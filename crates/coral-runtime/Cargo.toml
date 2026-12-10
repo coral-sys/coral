@@ -1,0 +1,12 @@
+[package]
+name = "coral-runtime"
+description = "Composable verified runtime building blocks for Coral LLM serving engines"
+readme = "../../README.md"
+keywords = ["llm", "verification", "verus", "runtime", "ml"]
+categories = ["science", "concurrency"]
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true

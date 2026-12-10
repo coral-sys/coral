@@ -1,0 +1,16 @@
+[package]
+name = "cargo-coral"
+description = "Cargo subcommand for verifying and linting Coral verified LLM serving engines"
+readme = "../../README.md"
+keywords = ["cargo", "verus", "verification", "llm", "cli"]
+categories = ["development-tools::cargo-plugins"]
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "cargo-coral"
+path = "src/main.rs"

@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/coral-spec",
+    "crates/coral-runtime",
+    "crates/coral-tcb",
+    "crates/coral-serve",
+    "crates/cargo-coral",
+]
+
+[workspace.package]
+version = "0.1.0-alpha.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/uw-syfi/coral"
+homepage = "https://github.com/uw-syfi/coral"
+rust-version = "1.75"
