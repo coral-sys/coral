@@ -1,7 +1,7 @@
 # Every push to main, some 10 minutes: format, lint, clippy and cargo doc whole, and the proofs and tests of the crates that the change reaches, as many as fit.
 # tools/public_ci/ci_stages.py plans it, from the last green commit of main on (ci_base.py), and names each crate and suite that goes on to the nightly. What main ran and found red
 # stays in the range until it is cured. What it sent on is seen by the nightly alone: no later push asks it for that change.
-# Each push has a run of its own; none is cancelled or dropped. Five of its jobs run at once at most, of the 20 that GitHub runs for us; the nightly takes 3, a pull request 3 and folder.yml 1. What finds no place waits.
+# Each push has a run of its own; none is cancelled or dropped. Five of its jobs run at once at most, of the 20 that GitHub runs for us; the nightly takes 6, a pull request 3 and folder.yml 1. What finds no place waits.
 name: Main
 
 on:
