@@ -25,13 +25,13 @@
 
 As LLM serving engines continuously evolve for new models, accelerators, and cross-layer optimizations, **checking correctness becomes the primary bottleneck**: GPU testing is expensive and can still miss silent accuracy degradation, corrupted outputs, and cross-request data leaks.
 
-**Coral is an open, extensible framework for building end-to-end verified LLM serving engines**, written in Rust and verified with [Verus](https://github.com/verus-lang/verus). Rather than a fixed serving engine, Coral provides a small, model- and hardware-agnostic verification core with plugin interfaces for models, operators, rewrites, kernels, backends, and schedulers that you can use and extend directly. We used Coral to build high-performance verified engines on unmodified production GPU libraries, reaching 0.98x to 1.64x the GPU output throughput of tuned vLLM across NVIDIA H100 and AMD MI210 GPUs.
+**Coral is an open, extensible framework for building end-to-end verified LLM serving engines**, written in Rust and verified with [Verus](https://github.com/verus-lang/verus). Rather than a fixed serving engine, Coral provides a small, model- and hardware-agnostic verification core with plugin interfaces for models, operators, rewrites, kernels, backends, and schedulers that you can use and extend directly. We used Coral to build high-performance verified engines on unmodified production GPU libraries, reaching 0.98x to 1.69x the GPU output throughput of tuned vLLM across NVIDIA H100 and AMD MI210 GPUs.
 
 ## Why Coral
 
 - **End-to-end verified correctness.** Given correct kernel results, every emitted token is valid under the prompt, prior outputs, decoding rule, and the pinned reference model. The host stack hands the kernels, as each request's inputs, the prompt, KV cache, and recurrent state valid for that request, never another request's in their place.
 - **Open framework with proportional verification.** Extend Coral with your own models, kernels, backends, or schedulers without modifying the core. Verification effort scales with the scope of change: serving a new model (from existing ops), tuning a scheduler, or lowering a new execution plan needs no new proofs and is checked at startup, while adding a new operator, rewrite rule, or GPU backend requires only one isolated local proof.
-- **Production speed, zero ceiling.** Engines built with Coral run unmodified CUDA, cuBLASLt, FlashAttention-3, ROCm, and RCCL libraries, reaching 0.98x to 1.64x the GPU output throughput of [tuned vLLM](docs/performance-curves.md) across dense, MoE, hybrid-attention, and multimodal models.
+- **Production speed, zero ceiling.** Engines built with Coral run unmodified CUDA, cuBLASLt, FlashAttention-3, ROCm, and RCCL libraries, reaching 0.98x to 1.69x the GPU output throughput of [tuned vLLM](docs/performance-curves.md) across dense, MoE, hybrid-attention, and multimodal models.
 
 <p align="center">
   <img alt="What Coral verifies across the host LLM serving layer above the kernel contract boundary" src="docs/assets/coral-architecture.svg" width="700">
@@ -84,7 +84,7 @@ We used Coral to build verified serving engines across diverse model architectur
 
 ![Coral vs. vLLM Pareto frontier across H100 and MI210 targets](docs/assets/pareto.svg)
 
-*Per-user output speed (log scale, higher is better) vs. GPU output throughput (higher is better) across 1 to 32 concurrent users. See [docs/performance-curves.md](docs/performance-curves.md) and the [blog post](https://syfi.cs.washington.edu/blog/2026-12-30-coral/) for full targets, methodology, and interactive plots.*
+*Per-user output speed (log scale, higher is better) vs. GPU output throughput (higher is better) across 1 to 32 concurrent users who never pause. See [docs/performance-curves.md](docs/performance-curves.md) and the [blog post](https://syfi.cs.washington.edu/blog/2026-12-30-coral/) for full targets, methodology, and interactive plots.*
 
 ## Citation
 
