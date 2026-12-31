@@ -1,7 +1,7 @@
 //! Pins of the files that an MI210 opens: one digest for each set. They are reviewed constants,
 //! never taken from a caller's config. `tests/pins.rs` compares each with the committed tree. Each
 //! digest is `coral-tcb`'s SHA-256 (trust assumption `digest`).
-pub use coral_tuning_mi210::{BANDS, BANDS_TREE, CHANNELS, TABLES, TUNED_WORLDS};
+pub use crate::collectives::{BANDS, BANDS_TREE, CHANNELS, TABLES, TUNED_WORLDS};
 use coral_backend_gpu_init::Pins;
 use vstd::prelude::*;
 

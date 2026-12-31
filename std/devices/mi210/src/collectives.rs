@@ -1,7 +1,6 @@
 //! **What RCCL runs under in a group of MI210s, as it was measured**: the sizes of a group, and for
 //! each the reviewed band tables with what belongs to them. A group opens under no other. Constants
-//! alone: the crate opens nothing and reads nothing.
-#![forbid(unsafe_code)]
+//! alone: the module opens nothing and reads nothing.
 use coral_backend_hip::rccl::BandTable;
 use vstd::prelude::*;
 
@@ -20,7 +19,7 @@ pub const TUNED_WORLDS: [u32; 1] = [2];
 ///
 /// A target's pins name the table that its group opens under, one of [`TABLES`].
 #[allow(clippy::redundant_static_lifetimes, reason = "Verus needs the named lifetime on a const")]
-pub const BANDS: &'static str = include_str!("../bands.txt");
+pub const BANDS: &'static str = include_str!("collectives/bands.txt");
 
 /// **The band table of two MI210s of one node whose all-reduce runs the tree**, with LL up to
 /// 344,064 bytes (32 rows of 5,376 numbers of 2 bytes) and with Simple above; all else is as in
@@ -32,7 +31,7 @@ pub const BANDS: &'static str = include_str!("../bands.txt");
 /// reaches RCCL. The tuner's file makes it with vLLM's one-shot kernel
 /// (`kernels/rccl/tuner/sum_two`), and the bands hold for all others.
 #[allow(clippy::redundant_static_lifetimes, reason = "Verus needs the named lifetime on a const")]
-pub const BANDS_TREE: &'static str = include_str!("../bands_tree.txt");
+pub const BANDS_TREE: &'static str = include_str!("collectives/bands_tree.txt");
 
 /// The channels of a communicator that both tables were measured with.
 pub const CHANNELS: u32 = 32;
@@ -40,9 +39,10 @@ pub const CHANNELS: u32 = 32;
 /// **The reviewed band tables**, each with its channels. A group opens under no other:
 /// the backend refuses a text that is not on this list.
 #[allow(clippy::redundant_static_lifetimes, reason = "Verus needs the named lifetime on a const")]
-/// Each text is a file of this folder, which has no line end, since every byte counts. A server's
-/// start takes them by the card's pins (`std/devices`), and the table of launch digests
-/// (`tools/contract-scaffold`) from here: that program writes files that the pins' crate needs.
+/// Each text is a file of the folder `collectives`, which has no line end, since every byte counts.
+/// A server's start takes them by the card's pins (`pins`). The program that writes the launch
+/// digests (`tools/contract-scaffold`) reads the same files, and its tests hold what it says beside
+/// them against this list: it writes files that this crate needs.
 pub exec const TABLES: [BandTable<u32>; 2]
     ensures
         TABLES@.len() == 2,

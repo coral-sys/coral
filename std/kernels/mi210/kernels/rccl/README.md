@@ -26,7 +26,7 @@ Each collective has an entry per row width; every entry is a call of the same li
 launches the broadcast or an entry under `BANDS`.
 
 A launch digest names the band table that the group runs under, so one call under two tables is two entries. A manifest whose `family coll` line ends in
-`tree` is of the table `BANDS_TREE` of `std/tuning/mi210/src/lib.rs`; its entry is called `rccl_tree_<call>`. Every other one is under `BANDS`.
+`tree` is of the table `BANDS_TREE` of `std/devices/mi210/src/collectives.rs`; its entry is called `rccl_tree_<call>`. Every other one is under `BANDS`.
 
 Moving the RCCL version: read again what `ncclCommGetAsyncError` records for a blocking communicator on one node, and the
 defaults of the variables named in assumption `std/drivers/hip`.

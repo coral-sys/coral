@@ -4,6 +4,7 @@
 //! target must name; [`pins`] fixes the files that an H100 opens.
 #![forbid(unsafe_code)]
 
+mod collectives;
 mod constants;
 pub mod pins;
 pub mod vendor;

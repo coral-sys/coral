@@ -21,7 +21,7 @@ typedef unsigned long (*CountF)(void);
 #define NA 7
 #define NP 3
 enum { AR = 4, AG = 2, BC = 0, RS = 3 };
-// The served tables (std/tuning/h100/src/lib.rs, `BANDS` and `BANDS_FOUR`, whose test looks for them here).
+// The served tables (std/devices/h100/src/collectives.rs, `BANDS` and `BANDS_FOUR`, whose test looks for them here).
 static const char* GOOD = "world=2;ar:0:2097152:ring:ll;ar:2097153:6291456:ring:ll128;ar:6291457:max:ring:simple;ag:0:2097152:ring:ll;ag:2097153:25165824:ring:ll128;ag:25165825:max:ring:simple;bc:0:2097152:ring:ll;bc:2097153:33554432:ring:ll128;bc:33554433:max:ring:simple";
 static const char* FOUR = "world=4;ar:0:1048575:tree:ll;ar:1048576:max:tree:ll128;ag:0:2097152:ring:ll;ag:2097153:33554432:ring:ll128;ag:33554433:max:ring:simple";
 

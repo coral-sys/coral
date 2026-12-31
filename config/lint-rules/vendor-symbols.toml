@@ -38,7 +38,6 @@ exclude = [
   "std/kernels/mi210-declarations/src/lib.rs",
   # the MI210's device initialization, in checked code: its vendor calls, constants and the pins of its files; it names no session
   "std/devices/**",
-  "std/tuning/**",
   # the H100's, the same
   # the root that picks the MI210, its one file: names of crates, types and constants
   "engines/shared/mi210/src/lib.rs",

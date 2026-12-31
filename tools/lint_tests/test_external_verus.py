@@ -1207,7 +1207,7 @@ exit $rc
                 self.assertEqual(self.unheard(planted), [want])
 
     # What a check of a graph alone must not build on: plans, their types too, the runtime, the server, a card or a vendor.
-    WITH_PLANS = ("plan/", "runtime/", "server/", "engines/", "cli", "engines/shared/", "std/open/", "std/drivers/", "std/backends/", "std/kernels/", "std/devices/", "std/tuning/",
+    WITH_PLANS = ("plan/", "runtime/", "server/", "engines/", "cli", "engines/shared/", "std/open/", "std/drivers/", "std/backends/", "std/kernels/", "std/devices/",
                   "std/sessions/")
 
     def stands_on(self, dependencies: dict) -> list[str]:

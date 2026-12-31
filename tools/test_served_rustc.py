@@ -274,7 +274,7 @@ class ServedBuild(OnNode):
         the binary's manifest asks for it alone. No application, card, root, library or boot has one. So no build opens what another refuses."""
         flag, coral = "unverified-test-build", TOOLS.parent
         crates = {}
-        for f in sorted(p for d in ("cli", "server", "engines", "std/devices", "std/tuning", "std/backends/gpu-init") for p in (coral / d).rglob("Cargo.toml")):
+        for f in sorted(p for d in ("cli", "server", "engines", "std/devices", "std/backends/gpu-init") for p in (coral / d).rglob("Cargo.toml")):
             m = tomllib.loads(f.read_text())
             if flag in m.get("features", {}):
                 crates[m["package"]["name"]] = (f.parent.relative_to(coral).as_posix(), m["features"][flag])

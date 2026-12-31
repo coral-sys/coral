@@ -2174,7 +2174,7 @@ def check_own_vendor(ws: Path) -> list[str]:
     cards = {at for at in crates if at.startswith("server/") and vendor_file(at).is_file()}
     if not cards and any(vendor(at) for at in crates):
         errs.append("own-vendor: no release/replays/<card>/vendor.toml says whose GPU a card is, so no opening and no application can be judged")
-    for start in sorted(at for at in crates if vendor(at) or re.fullmatch(r"std/backends/gpu-init|tests/(simulated-(backend|driver)|block-diffusion-plugins)|std/(devices|open|tuning)/[^/]+|server/(devices/)?[^/]+|engines/[^/]+/[^/]+", at)):
+    for start in sorted(at for at in crates if vendor(at) or re.fullmatch(r"std/backends/gpu-init|tests/(simulated-(backend|driver)|block-diffusion-plugins)|std/(devices|open)/[^/]+|server/(devices/)?[^/]+|engines/[^/]+/[^/]+", at)):
         came, todo = {start: None}, [start]
         for at in todo:
             for to in sorted(name_of[d] for d in crates[at] if d in name_of):

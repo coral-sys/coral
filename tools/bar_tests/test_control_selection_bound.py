@@ -296,7 +296,7 @@ class ControlSelectionBound:
             self.assertEqual(control_shards.copied(["s.py"], ["ci/one_tool.py"]), {("s.py", "A.test_a")})
 
     def test_an_edited_list_of_folders_asks_the_tests_that_hold_all_lists_to_a_rule(self):
-        """affected.py got a list with std/devices and without std/tuning. The test that refuses it reads the tools by a glob, was left to main, and main was red."""
+        """affected.py got a list with one folder of std/ and without the one that goes with it. The test that refuses it reads the tools by a glob, was left to main, and main was red."""
         with tempfile.TemporaryDirectory() as d:
             root, git = Path(d), lambda *a: subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True)
             tools = root / "coral/tools"

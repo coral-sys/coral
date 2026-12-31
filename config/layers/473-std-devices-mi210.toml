@@ -18,7 +18,6 @@ may_depend_on = [
   "std/backends/gpu-init",
   "std/kernels",
   "std/kernels/mi210-declarations",
-  "std/tuning/mi210",
   "support/sha256",
 ]
 external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]

@@ -16,6 +16,7 @@
 #![forbid(unsafe_code)]
 
 mod asks;
+mod band_tables;
 pub mod calls;
 pub mod check;
 mod cute;

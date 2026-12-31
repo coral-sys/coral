@@ -3,7 +3,5 @@
 # coral-shared-h100 and runs no test of it, while the root's test still asks for the refusal of two. One test each, under a second.
 [premerge]
 "coral/std/devices/h100/**" = ["coral-shared-h100/*=*", "coral-qwen36-h100-fp8-session/*=*"]
-"coral/std/tuning/h100/**" = ["coral-shared-h100/*=*", "coral-qwen36-h100-fp8-session/*=*"]
 "coral/engines/qwen36/h100-fp8-pins/**" = ["coral-qwen36-h100-fp8-session/*=*"]
 "coral/std/devices/mi210/**" = ["coral-shared-mi210/*=*", "coral-gemma3-mi210-session/*=*"]
-"coral/std/tuning/mi210/**" = ["coral-shared-mi210/*=*", "coral-gemma3-mi210-session/*=*"]
