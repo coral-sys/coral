@@ -9,6 +9,7 @@ fn prompt(number: u64, unread_tokens: u32, waited: u64, resumes_answer: bool) ->
         cached_tokens: CachedTokens(0),
         waited: Duration::from_secs(waited),
         resumes_answer,
+        had_slot: resumes_answer,
         begun: false,
         arrival,
     }

@@ -344,7 +344,7 @@ fn own_tokens(served: &ServedModel, kind: Kind, body: &str) -> Vec<u32> {
         served,
         body.as_bytes().to_vec(),
         None,
-        None,
+        &RequestRoom::new(&ServeLimits::default(), 1, false),
         &mut Share::default(),
     );
     let Ok((_, admitted)) = admitted else {

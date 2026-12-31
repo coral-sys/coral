@@ -1,5 +1,5 @@
 //! **What a request holds at each step, measured by the allocator, against what the transport
-//! counts for it** ([`PictureRoom`]). The bodies are the worst of each kind. The tokenizers are one
+//! counts for it** ([`RequestRoom`]). The bodies are the worst of each kind. The tokenizers are one
 //! that cuts a text at each digit as Qwen3.6's does, one that takes a text as a single word, and
 //! one of whole words.
 
@@ -171,7 +171,12 @@ fn admitting(cuts: &str, model: &ServedModel) -> f64 {
     // its words.
     const SMALL: usize = 64 << 10;
     let user = |text: &str| chat(&format!(r#"{{"role":"user","content":"{text}"}}"#));
-    let none = PictureRoom::new(&ServeLimits::default(), 1, 0);
+    let nothing = ServeLimits {
+        max_held: 0,
+        ..ServeLimits::default()
+    };
+    let none = RequestRoom::new(&nothing, 1, true);
+    let all = RequestRoom::new(&ServeLimits::default(), 1, false);
     let (mut heaviest, mut wrong) = (0.0f64, Vec::new());
     for (name, (kind, body), counted) in [
         (
@@ -213,7 +218,7 @@ fn admitting(cuts: &str, model: &ServedModel) -> f64 {
                 model,
                 body.clone().into(),
                 whose,
-                None,
+                &all,
                 &mut Share::default(),
             )
         });
@@ -233,7 +238,7 @@ fn admitting(cuts: &str, model: &ServedModel) -> f64 {
                 model,
                 body.clone().into(),
                 None,
-                None,
+                &all,
                 &mut Share::default(),
             )
         });
@@ -259,7 +264,7 @@ fn admitting(cuts: &str, model: &ServedModel) -> f64 {
                 model,
                 body.clone().into(),
                 None,
-                Some(&none),
+                &none,
                 &mut Share::default(),
             )
         });

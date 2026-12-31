@@ -17,7 +17,7 @@ use std::sync::Arc;
 use std::task::{Context, Poll, Waker};
 
 use coral_frontend_traits::{UsageDetails, OutputStream, WakeOn};
-use coral_runtime_requests::StreamItemWire;
+use coral_runtime_requests::{EndWire, StreamItemWire};
 use hyper::body::{Body, Bytes, Frame, Incoming, SizeHint};
 use hyper::header::{HeaderValue, CACHE_CONTROL, CONNECTION, CONTENT_TYPE, RETRY_AFTER};
 use hyper::service::{service_fn, Service};
@@ -177,7 +177,8 @@ fn said(stream: &impl OutputStream) -> UsageDetails {
 
 impl<S: OutputStream + WakeOn<Waker>> Answer<S> {
     /// The answer that `reply` makes of `stream`, after the bytes `first`. In a streaming mode it
-    /// returns at once; otherwise it waits until the reply is complete.
+    /// returns with the stream's first item, since an engine that gives the request up before that
+    /// is answered as a whole; otherwise it waits until the reply is complete.
     pub(super) async fn of(
         mode: ReplyMode,
         mut reply: ReplyStream,
@@ -185,19 +186,22 @@ impl<S: OutputStream + WakeOn<Waker>> Answer<S> {
         first: Vec<u8>,
     ) -> Self {
         let mut stream = Box::new(stream);
-        if mode.streams() {
-            return Answer::Stream {
-                head: mode.head(),
-                first,
-                stream,
-                reply: Box::new(reply),
-            };
-        }
         let mut out = first;
         let mut taken = 0;
         loop {
             let item = poll_fn(|cx| poll_in_turn(&mut *stream, &mut taken, cx)).await;
+            if mode.streams() && item == StreamItemWire::End(EndWire::Cancelled) {
+                return Answer::Whole(errors::error(Status::Busy, errors::BUSY, None));
+            }
             match reply.item(item, &|| said(&*stream), &mut out) {
+                ReplyStep::More if mode.streams() => {
+                    return Answer::Stream {
+                        head: mode.head(),
+                        first: out,
+                        stream,
+                        reply: Box::new(reply),
+                    }
+                }
                 ReplyStep::More => {}
                 ReplyStep::Stop(k) => {
                     stream.stop(k);

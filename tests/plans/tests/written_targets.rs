@@ -70,6 +70,7 @@ fn waits(number: u64, unread_tokens: u32, secs: u64) -> WaitingPrompt {
         cached_tokens: CachedTokens(0),
         waited: Duration::from_secs(secs),
         resumes_answer: false,
+        had_slot: false,
         begun: false,
         arrival,
     }
@@ -104,6 +105,7 @@ fn every_policy_lets_nobody_wait_for_ever() {
         let old = waits(40, 30_000, 3_600);
         let preempted = WaitingPrompt {
             resumes_answer: true,
+            had_slot: true,
             ..waits(41, 30_000, 0)
         };
         for waiting_prompts in [1, 8, 32, 200] {

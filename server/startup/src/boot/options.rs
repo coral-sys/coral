@@ -38,10 +38,9 @@ pub(super) const NEXT: [(&str, Takes); 2] = [
 ];
 
 /// The options after those of [`Card::several`].
-pub(super) const LAST: [(&str, Takes); 15] = [
+pub(super) const LAST: [(&str, Takes); 14] = [
     ("--name", Takes::Word("a-model")),
     ("--prefix-cache", Takes::Word("off")),
-    ("--max-waiting", Takes::Word("1000")),
     (STATES_EACH, Takes::Word("0")),
     (WINDOW_KEPT_PAGES, Takes::Word("0")),
     (PROMPT_ENDS, Takes::Word("gpu")),
@@ -379,15 +378,6 @@ pub(super) fn drafts_from_all_answers(
         Some("server") => Ok(true),
         Some(said) => Err(format!("{DRAFTS_FROM} {said}: server or own")),
     }
-}
-
-/// How many requests may wait to be served: the value of `--max-waiting`, where 0 lets none wait.
-/// `None`: as many as the connections leave.
-pub(super) fn max_waiting(said: Option<&str>) -> Result<Option<usize>, String> {
-    let Some(said) = said else { return Ok(None) };
-    said.parse()
-        .map(Some)
-        .map_err(|_| format!("--max-waiting {said}: how many requests may wait, a whole number"))
 }
 
 /// The tokens of a stretch in which a sequence keeps one state: the value of

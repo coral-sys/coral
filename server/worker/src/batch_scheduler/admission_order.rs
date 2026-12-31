@@ -5,6 +5,10 @@
 //! many are few, or to the one with the most of its prompt in the cache. One that lacks room lets
 //! others pass, unless it goes before all by that rule.
 //!
+//! What holds in the line of every target, whatever its policy says, stands in
+//! [`coral_server_scheduling_policy::slot_line`]: who goes first while more wait than there are
+//! request slots, and who is refused.
+//!
 //! **And the policy orders who reads among those with a request slot**
 //! ([`coral_server_scheduling_policy::SchedulingPolicy::order`]): it may read the fewest new tokens
 //! first. Prompts are read one behind the other, so
@@ -16,8 +20,12 @@
 use super::{BatchScheduler, For, One};
 use crate::BatchExecutor;
 use coral_server_scheduling_policy::active_requests::{pack_batch, Dealing, RequestAsk};
-use coral_server_scheduling_policy::{ArrivalOrder, CachedTokens, Moment, UnreadTokens, WaitingPrompt};
-use coral_runtime_requests::PlanLimits;
+use coral_server_scheduling_policy::{
+    slot_line, ArrivalOrder, CachedTokens, Moment, UnreadTokens, WaitingPrompt, GUARD,
+};
+use crate::clients::Clients;
+use coral_runtime_requests::{PlanLimits, ReqIdWire, ServerEndReason};
+use std::collections::VecDeque;
 use std::time::Duration;
 
 impl One {
@@ -53,6 +61,7 @@ impl One {
             cached_tokens,
             waited: now.saturating_sub(self.arrived_at),
             resumes_answer: self.seam > 0,
+            had_slot: self.had_slot,
             begun: !self.prefill_batches.is_empty(),
             arrival: self.arrival(),
         }
@@ -67,7 +76,7 @@ impl One {
 
     /// The tokens of its prompt that the cache or the host's memory has, by the same look: of one
     /// who has just come none. It waits for a request slot.
-    fn held_tokens(&self) -> u32 {
+    pub(super) fn held_tokens(&self) -> u32 {
         self.known.max(self.host_prefix.reaches()).min(self.prompt)
     }
 
@@ -81,9 +90,45 @@ impl One {
 /// for whether they may get a request slot: it runs in front of a launch.
 const CANDIDATES: usize = 32;
 
+/// What those come to who wait for a request slot.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Line {
+    /// The tokens of all that are still to be read.
+    unread_tokens: u64,
+    /// When the first of them came.
+    pub(super) came: Option<Duration>,
+}
+
 impl<S: BatchExecutor> BatchScheduler<S> {
+    /// Goes over the whole line once.
+    fn line_now(&self) -> Line {
+        let unread = self.waiting.iter().map(|o| u64::from(o.unread_tokens().0));
+        Line {
+            unread_tokens: unread.sum(),
+            came: self.waiting.iter().map(|o| o.arrived_at).min(),
+        }
+    }
+
+    /// Somebody came into the line, or, if `changed`, more or less of somebody's prompt was found:
+    /// it is added up anew and put in order anew. Who leaves it changes no order.
+    pub(super) fn line_changed(&mut self, changed: bool) {
+        if changed {
+            (self.line, self.in_order) = (None, false);
+        }
+    }
+
+    /// Adds the line up if it changed since. The policy is asked several times for one batch, and
+    /// the line may be thousands long.
+    pub(super) fn adds_up_the_line(&mut self) {
+        if self.line.is_none() {
+            self.line = Some(self.line_now());
+        }
+    }
+
     /// What the policy is told of now.
     pub(super) fn moment(&self) -> Moment {
+        let line = self.line.unwrap_or_else(|| self.line_now());
+        debug_assert_eq!(line, self.line_now(), "the line changed and nobody said so");
         let writing = self
             .ones
             .iter()
@@ -95,12 +140,13 @@ impl<S: BatchExecutor> BatchScheduler<S> {
             .iter()
             .flatten()
             .filter(|o| !o.is_decoding())
-            .map(|o| UnreadTokens(o.prompt.saturating_sub(o.pos)));
-        let all = reads.chain(self.waiting.iter().map(One::unread_tokens));
-        let (waiting_prompts, unread_tokens) =
-            all.fold((0, 0), |(n, sum), t| (n + 1, sum + u64::from(t.0)));
-        let reading = self.ones.iter().flatten().filter(|o| !o.is_decoding());
-        let came = reading.chain(&self.waiting).map(|o| o.arrived_at).min();
+            .map(|o| (u64::from(o.prompt.saturating_sub(o.pos)), o.arrived_at));
+        let (mut waiting_prompts, mut unread_tokens) = (self.waiting.len(), line.unread_tokens);
+        let mut came = line.came;
+        for (unread, at) in reads {
+            (waiting_prompts, unread_tokens) = (waiting_prompts + 1, unread_tokens + unread);
+            came = Some(came.map_or(at, |t| t.min(at)));
+        }
         let longest_wait = came.map_or(Duration::ZERO, |at| self.pace.now().saturating_sub(at));
         let (read, read_tokens, answers, answers_step) = self
             .batch_times
@@ -117,6 +163,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
             read_tokens,
             answers,
             answers_step,
+            request_slots: self.slots.into(),
         }
     }
 
@@ -154,7 +201,48 @@ impl<S: BatchExecutor> BatchScheduler<S> {
 
     /// Whether those who wait stand as the policy says, and not by arrival.
     pub(super) fn reordered(&self) -> bool {
-        self.policy.reorders(&self.ordered_at)
+        slot_line::reorders(&*self.policy, &self.ordered_at)
+    }
+
+    /// `next` has got a request slot: ends those in line that it passed though they came long
+    /// before it ([`slot_line::is_passed_too_long`]). Each hears that another request needed its
+    /// room, which its frontend tells as "the server is busy", and the server says on stderr who
+    /// passed it. `came`: when the first of the line came.
+    pub(super) fn refuses_who_is_passed(
+        &mut self,
+        h: &mut S,
+        clients: &Clients,
+        (next, came): (&One, Option<Duration>),
+    ) {
+        if came.is_none_or(|at| at.saturating_add(GUARD) >= next.arrived_at) {
+            return;
+        }
+        let now = self.pace.now();
+        let (passer, next) = (next.req, next.waiting_prompt(now));
+        let (passed, stay): (VecDeque<_>, _) = std::mem::take(&mut self.waiting)
+            .into_iter()
+            .partition(|o| slot_line::is_passed_too_long(&o.waiting_prompt(now), &next));
+        self.waiting = stay;
+        for o in passed {
+            self.events.refused_as_busy();
+            let waited = now.saturating_sub(o.arrived_at);
+            let line = says_who_passed((o.req, waited), (passer, next.waited));
+            self.reports.say(format_args!("{line}"));
+            clients.owe(h.end_request(o.req, ServerEndReason::Cancelled));
+            self.over.push(*o);
+        }
+    }
+
+    /// Those who wait, by arrival, or where the line `reorders` as the policy says.
+    fn ordered_line(&self, reorders: bool) -> Vec<WaitingPrompt> {
+        let now = self.pace.now();
+        let mut line: Vec<WaitingPrompt> =
+            self.waiting.iter().map(|o| o.waiting_prompt(now)).collect();
+        line.sort_unstable_by_key(|p| p.arrival);
+        if reorders {
+            slot_line::order(&*self.policy, &self.ordered_at, &mut line);
+        }
+        line
     }
 
     /// Before request slots are given: those who wait stand as the policy says, else by arrival.
@@ -163,19 +251,27 @@ impl<S: BatchExecutor> BatchScheduler<S> {
     /// back.
     pub(super) fn orders_admission(&mut self) {
         let was = self.reordered();
+        self.adds_up_the_line();
         self.ordered_at = self.moment();
         let reorders = self.reordered();
         if !reorders && !was {
             return;
         }
-        let now = self.pace.now();
-        let mut line: Vec<WaitingPrompt> =
-            self.waiting.iter().map(|o| o.waiting_prompt(now)).collect();
-        line.sort_unstable_by_key(|p| p.arrival);
-        if reorders {
-            self.policy.slot_order(&self.ordered_at, &mut line);
+        // The order of a long line goes by what stands in it, and by no time. This runs before each
+        // launch, with thousands in the line, and most steps change nothing of that.
+        let long = slot_line::is_long(&self.ordered_at);
+        if long && self.in_order {
+            debug_assert!(
+                self.ordered_line(true)
+                    .iter()
+                    .map(|p| p.arrival)
+                    .eq(self.waiting.iter().map(|o| o.arrival())),
+                "the line is not in order and nobody said so"
+            );
+            return;
         }
-        let place = places(&line);
+        self.in_order = long;
+        let place = places(&self.ordered_line(reorders));
         let waiting = self.waiting.make_contiguous();
         waiting.sort_by_cached_key(|o| place(o.arrival()));
         waiting
@@ -216,8 +312,8 @@ impl<S: BatchExecutor> BatchScheduler<S> {
 
     /// `o` waits and has no room: whether others may get a request slot before it.
     pub(super) fn may_be_passed(&self, o: &One) -> bool {
-        self.policy
-            .may_be_passed(&o.waiting_prompt(self.pace.now()), &self.ordered_at)
+        let prompt = o.waiting_prompt(self.pace.now());
+        slot_line::may_be_passed(&*self.policy, &prompt, &self.ordered_at)
     }
 
     /// `o` waits for something that only those with a request slot bring: room for its copy,
@@ -226,8 +322,8 @@ impl<S: BatchExecutor> BatchScheduler<S> {
     /// waits, also while they go by arrival. Then it gets its own in the end: who runs comes to an
     /// end, and with nobody left it is told that no room comes, and reads its text again.
     pub(super) fn blocks_admission(&self, o: &One) -> bool {
-        self.policy
-            .goes_before_all(&o.waiting_prompt(self.pace.now()), &self.ordered_at)
+        let prompt = o.waiting_prompt(self.pace.now());
+        slot_line::goes_before_all(&*self.policy, &prompt, &self.ordered_at)
     }
 
     /// Of those that wait so many, from the first on, are asked for whether they may get a request
@@ -239,6 +335,17 @@ impl<S: BatchExecutor> BatchScheduler<S> {
             usize::MAX
         }
     }
+}
+
+/// What the server says as it refuses one that `passer` passed: both, each with how long it waited.
+pub(super) fn says_who_passed(one: (ReqIdWire, Duration), passer: (ReqIdWire, Duration)) -> String {
+    format!(
+        "coral: request {} waited {:.1} s and is told that the server is busy: request {}, which waited {:.1} s, got a request slot",
+        one.0.number,
+        one.1.as_secs_f64(),
+        passer.0.number,
+        passer.1.as_secs_f64()
+    )
 }
 
 /// The place of each request in `line`, by its arrival.

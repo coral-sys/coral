@@ -265,7 +265,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
             .ones
             .iter()
             .flatten()
-            .chain(&self.waiting)
+            .chain(self.waiting.iter().map(|o| &**o))
             .map(|o| o.req)
             .min_by_key(|q| q.number);
         if let Some(q) = first {

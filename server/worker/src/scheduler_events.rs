@@ -44,8 +44,9 @@ pub(crate) struct SchedulerEvents {
     log: Option<RecordLog>,
     cached: Option<CachedPromptTokens>,
     /// Admitted requests that no batch has run yet, so it is not known how many of their prompt
-    /// tokens the cache had. Each has the report that it still owes, if clients are told.
-    unreported: HashMap<u64, Option<UnreportedTokens>>,
+    /// tokens the cache had. Each has the length of its prompt, and the report that it still owes,
+    /// if clients are told.
+    unreported: HashMap<u64, (u32, Option<UnreportedTokens>)>,
     /// Sends each tracked request's client the number of draft tokens submitted in each of its
     /// steps.
     draft_counts: HashMap<u64, Sender<u32>>,
@@ -111,12 +112,8 @@ impl SchedulerEvents {
         if let Some(log) = &self.log {
             log.let_in(req.number, prompt);
         }
-        self.counts
-            .prompt_tokens
-            .fetch_add(u64::from(prompt), Ordering::Relaxed);
-        let _old = self
-            .unreported
-            .insert(req.number, self.cached.as_ref().map(|c| c.owes(req.number)));
+        let owes = self.cached.as_ref().map(|c| c.owes(req.number));
+        let _old = self.unreported.insert(req.number, (prompt, owes));
     }
 
     /// Batch `invocation` of plan `plan` was sent, with the parts `requests` in the order of the
@@ -137,7 +134,12 @@ impl SchedulerEvents {
             if r.steps == 0 {
                 continue;
             }
-            if let Some(unreported) = self.unreported.remove(&r.req) {
+            // Its prompt is counted here, with what of it was found: one that is refused, or whose
+            // client leaves, before a batch runs it is in neither number.
+            if let Some((prompt, unreported)) = self.unreported.remove(&r.req) {
+                self.counts
+                    .prompt_tokens
+                    .fetch_add(u64::from(prompt), Ordering::Relaxed);
                 let cached = r.input.unwrap_or(0);
                 if cached > 0 {
                     self.counts
@@ -324,6 +326,12 @@ impl SchedulerEvents {
     /// too small for it (`fits_whole_pool`).
     pub(crate) fn unserved(&self) {
         self.counts.unserved.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// One that came long after this request got a request slot before it, and its client is told
+    /// that the server is busy.
+    pub(crate) fn refused_as_busy(&self) {
+        self.counts.refused_as_busy.fetch_add(1, Ordering::Relaxed);
     }
 
     /// The microseconds of a batch of each prompt class that was timed, each with the class's

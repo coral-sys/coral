@@ -20,15 +20,19 @@
 //! - A write that the client does not take for [`ServeLimits::write_timeout`] closes the
 //!   connection. At most [`ServeLimits::max_unsent`] reply bytes wait in a connection's buffer.
 //! - At most [`ServeLimits::max_connections`] connections are open, and at most
-//!   [`ServeLimits::max_requests`] requests are served at once. A further request waits, and is
-//!   refused with 503 after [`ServeLimits::place_timeout`], or at once when
-//!   [`ServeLimits::max_waiting`] wait already. Where the model takes pictures, a request asks for
-//!   its place only once its body and its pictures are read (`PictureRoom`).
+//!   [`ServeLimits::requests`] requests are in the server. A further one is refused with 503 at
+//!   once, and so is one for whose prompt no memory is left ([`ServeLimits::max_held`]).
 //!
-//! `GET /health`, `GET /metrics` and `GET /v1/models` need no place, so a full server can still be
-//! watched: an operator who cannot reach `/health` restarts a healthy server. A request for a path
-//! or with a method that is not served needs none either. Requests that are served or wait never
-//! take all connections. When few connections are free, one that has had no request in hand for a
+//! **No request waits here for its turn.** Each is read, checked and given to the engine, whose
+//! line is the only one: only there it is known whose text is still in the cache. An engine that
+//! gives up a request before its first token ends it with `Cancelled`, and its client is told to
+//! try again, with 503 also where the reply streams: so a stream's head goes out with its first
+//! token.
+//!
+//! `GET /health`, `GET /metrics` and `GET /v1/models` need no place among the requests, so a full
+//! server can still be watched: an operator who cannot reach `/health` restarts a healthy server. A
+//! request for a path or with a method that is not served needs none either. Requests never take
+//! all connections. When few connections are free, one that has had no request in hand for a
 //! tenth of a second closes, the longest idle first. That includes one on which nothing was sent
 //! yet: before its first line nobody knows whether it is a health check.
 //!
@@ -83,7 +87,7 @@ use room::{Room, QUIET};
 pub const MAX_BODY_CAP: usize = 64 << 20;
 
 /// The longest head of a request, its path included: 64 KiB. A longer one is refused with 431. It
-/// is bounded because a request that waits keeps its head in memory.
+/// is bounded because a request keeps its head in memory until it is read.
 const MAX_HEAD: usize = 64 << 10;
 
 /// The smallest connection buffer hyper accepts.
@@ -99,21 +103,18 @@ pub struct ServeLimits {
     /// clients that keep theirs busy do not shut it out. [`listen`] lowers it to what the process's
     /// limit on open files allows ([`ServeLimits::fitted`]).
     pub max_connections: usize,
-    /// The most requests served at once (at least 1). A request counts from when its head was read,
-    /// or, where the model takes pictures, from when its body and pictures were read. It counts
-    /// until its reply is over, or, if its client left before, until the engine has taken or
-    /// refused it. `GET /health`, `/metrics` and `/v1/models` are not counted. Below
-    /// `max_connections`, so that connections are left for those.
+    /// The most requests that may be in the server, those that wait for the engine among them: no
+    /// more than the engine can hold. A request counts from when its head was read until its reply
+    /// is over, or, if its client left before, until the engine has taken or refused it. A further
+    /// one is refused with 503 at once. Fewer fit when `max_connections` leaves no room
+    /// ([`ServeLimits::requests`]). `GET /health`, `/metrics` and `/v1/models` are not counted.
     pub max_requests: usize,
-    /// The most requests that wait to be one of `max_requests`; a further one is refused with 503
-    /// at once. Fewer may wait when `max_connections` leaves no room for more, beside
-    /// `max_requests` and the connections that are kept free: one in eight, at most 64.
-    pub max_waiting: usize,
-    /// How long a request may wait to be one of `max_requests` before it is refused with 503. Its
-    /// body is not read while it waits, so a client that left is noticed only after the wait, and
-    /// counts among `max_waiting` until then. Where the model takes pictures, the body was read
-    /// before, and a chat may wait this long for its pictures to be read, too.
-    pub place_timeout: Duration,
+    /// The most memory, in bytes, that bodies while they are read, prompts and read pictures take
+    /// together, each until its request's reply is over. A request that finds no room is refused
+    /// with 503.
+    pub max_held: usize,
+    /// How long a chat may wait for its pictures to be read before it is refused with 503.
+    pub picture_timeout: Duration,
     /// How long a client may take to send a request's head, counted from when the server could
     /// first read it: from accepting the connection, or from the end of the reply before. So it is
     /// also how long a connection may stay idle.
@@ -130,20 +131,25 @@ pub struct ServeLimits {
     pub drain_timeout: Duration,
 }
 
+impl ServeLimits {
+    /// The limits of a server that asks for no others.
+    pub const DEFAULT: Self = ServeLimits {
+        max_body: MAX_BODY_CAP,
+        max_connections: 5120,
+        max_requests: usize::MAX,
+        max_held: BODIES << 10,
+        picture_timeout: Duration::from_secs(300),
+        head_timeout: Duration::from_secs(30),
+        body_timeout: Duration::from_secs(60),
+        write_timeout: Duration::from_secs(30),
+        max_unsent: 64 << 10,
+        drain_timeout: Duration::from_secs(30),
+    };
+}
+
 impl Default for ServeLimits {
     fn default() -> Self {
-        ServeLimits {
-            max_body: MAX_BODY_CAP,
-            max_connections: 5120,
-            max_requests: 4096,
-            max_waiting: 4096,
-            place_timeout: Duration::from_secs(10),
-            head_timeout: Duration::from_secs(30),
-            body_timeout: Duration::from_secs(60),
-            write_timeout: Duration::from_secs(30),
-            max_unsent: 64 << 10,
-            drain_timeout: Duration::from_secs(30),
-        }
+        Self::DEFAULT
     }
 }
 
@@ -151,19 +157,28 @@ impl Default for ServeLimits {
 const KEPT: usize = 64;
 
 impl ServeLimits {
-    /// How many connections are kept free of requests that are served or wait.
-    fn kept(&self) -> usize {
-        (self.max_connections / 8).clamp(1, KEPT)
+    /// How many connections are kept free of requests: one in eight, at least one and at most
+    /// [`KEPT`].
+    const fn kept(&self) -> usize {
+        match self.max_connections / 8 {
+            0 => 1,
+            n if n > KEPT => KEPT,
+            n => n,
+        }
     }
 
-    /// The most requests that wait: [`ServeLimits::max_waiting`], or as many as the connections
-    /// leave room for.
-    fn waiting(&self) -> usize {
-        self.max_waiting.min(
-            self.max_connections
-                .saturating_sub(self.max_requests)
-                .saturating_sub(self.kept()),
-        )
+    /// The most requests that may be in the server, at least one: [`ServeLimits::max_requests`], or
+    /// as many as the connections leave room for.
+    pub const fn requests(&self) -> usize {
+        let room = self.max_connections.saturating_sub(self.kept());
+        match if room < self.max_requests {
+            room
+        } else {
+            self.max_requests
+        } {
+            0 => 1,
+            n => n,
+        }
     }
 }
 
@@ -220,12 +235,8 @@ struct Shared<E> {
     closing: watch::Sender<bool>,
     /// The connections that closing waits for: each [`Answered`] one still open.
     answered: Arc<AtomicUsize>,
-    /// The places of the requests served at once.
-    places: Arc<Semaphore>,
-    /// How many further requests may wait for a place.
-    waits: Semaphore,
-    /// The room for bodies and pictures. Used only where the model takes pictures.
-    pictures: PictureRoom,
+    /// The room for requests, their bodies, prompts and pictures.
+    held: RequestRoom,
     /// The connections' slots, and which connection closes when few are free.
     room: Arc<Room>,
 }
@@ -281,24 +292,18 @@ where
     E::Stream: WakeOn<Waker> + 'static,
     F: Future,
 {
-    run_with(
-        listener,
-        engine,
-        served,
-        cfg,
-        PictureRoom::new(&cfg, PICTURES_AT_ONCE, BODIES),
-        stop,
-    )
-    .await
+    let counts_encoding = served.pictures().is_some();
+    let held = RequestRoom::new(&cfg, PICTURES_AT_ONCE, counts_encoding);
+    run_with(listener, engine, served, cfg, held, stop).await
 }
 
-/// [`run`], with this room for reading pictures.
+/// [`run`], with this room for requests.
 async fn run_with<E, F>(
     listener: TcpListener,
     engine: Arc<E>,
     served: Arc<ServedModel>,
     cfg: ServeLimits,
-    pictures: PictureRoom,
+    held: RequestRoom,
     stop: F,
 ) -> F::Output
 where
@@ -313,9 +318,7 @@ where
         serial: AtomicU64::new(0),
         closing: watch::Sender::new(false),
         answered: Arc::new(AtomicUsize::new(0)),
-        places: semaphore(cfg.max_requests),
-        waits: Semaphore::new(cfg.waiting().min(Semaphore::MAX_PERMITS)),
-        pictures,
+        held,
         room: Room::new(cfg.max_connections, cfg.kept()),
     });
     let acceptor = tokio::spawn(accept(listener, shared.clone()));
@@ -438,22 +441,6 @@ enum Kind {
     Chat,
 }
 
-/// A request that waits for a place. The engine is told when the wait begins, and when it ends.
-struct Waits<'a, E: EngineClient>(&'a E);
-
-impl<'a, E: EngineClient> Waits<'a, E> {
-    fn on(engine: &'a E) -> Self {
-        engine.waits_outside(true);
-        Waits(engine)
-    }
-}
-
-impl<E: EngineClient> Drop for Waits<'_, E> {
-    fn drop(&mut self) {
-        self.0.waits_outside(false);
-    }
-}
-
 async fn route<E>(
     shared: &Shared<E>,
     answered: &Answered,
@@ -521,80 +508,12 @@ where
         _ => return stray(right, errors::plain(Status::NotFound)),
     };
     let whose = address.map(|a| whose(served, &a, req.headers()));
-    // Where the model takes pictures, the place comes later (`PictureRoom`).
-    if served.pictures().is_some() {
-        return match shared.pictures.inside.clone().try_acquire_owned() {
-            Ok(inside) => {
-                generate(
-                    shared,
-                    None,
-                    Some(Arc::new(inside)),
-                    req,
-                    right,
-                    kind,
-                    whose,
-                )
-                .await
-            }
-            Err(_) => right.last().whole(errors::error(Status::Busy, BUSY, None)),
-        };
-    }
-    match take_place(shared, None, Share::default()).await {
-        Ok(place) => {
-            generate(
-                shared,
-                place.clone(),
-                None,
-                req,
-                right.holding(place),
-                kind,
-                whose,
-            )
-            .await
-        }
-        // Without a place the request's body is not read, so nothing can follow it on this
-        // connection.
-        Err(w) => right.last().whole(w),
-    }
-}
-
-const BUSY: &str = "the server is busy; try again";
-
-/// A place among [`ServeLimits::max_requests`], waited for if none is free, or the answer to a
-/// refusal. The place keeps `inside` and `reply` until it is dropped.
-async fn take_place<E: EngineClient>(
-    shared: &Shared<E>,
-    inside: Inside,
-    reply: Share,
-) -> Result<Place, Whole> {
-    let held = |served| {
-        Ok(Some(Arc::new(Held {
-            _reply: reply,
-            _served: served,
-            _inside: inside,
-        })))
-    };
-    let refuse = |status, message| Err(errors::error(status, message, None));
-    // If a place is free, nobody waits for it: the semaphore gives a place that comes back to the
-    // first that waits.
-    if let Ok(place) = shared.places.clone().try_acquire_owned() {
-        return held(place);
-    }
-    let Ok(_waits) = shared.waits.try_acquire() else {
-        return refuse(Status::Busy, BUSY);
-    };
-    let _told = Waits::on(&*shared.engine);
-    let mut closing = shared.closing.subscribe();
-    tokio::select! {
-        // Closing first: it frees places, and a request that waited is refused then, not served.
-        biased;
-        _ = closing.wait_for(|c| *c) => refuse(Status::Unavailable, SHUTTING_DOWN),
-        place = shared.places.clone().acquire_owned() => match place {
-            Ok(place) => held(place),
-            // The semaphore is never closed.
-            Err(_) => refuse(Status::Busy, BUSY),
-        },
-        () = tokio::time::sleep(shared.cfg.place_timeout) => refuse(Status::Busy, BUSY),
+    // Without a place the request's body is not read, so nothing can follow it on this connection.
+    match shared.held.inside.clone().try_acquire_owned() {
+        Ok(inside) => generate(shared, Arc::new(inside), req, right, kind, whose).await,
+        Err(_) => right
+            .last()
+            .whole(errors::error(Status::Busy, errors::BUSY, None)),
     }
 }
 
@@ -609,7 +528,9 @@ const INLINE_BODY: usize = 8 << 10;
 /// takes a file of up to 32 MiB and the decoder's memory ([`crate::picture::decode_bound`]).
 const PICTURES_AT_ONCE: usize = 8;
 
-/// The memory for bodies and read pictures, in KiB, on a server whose model takes pictures: 2 GiB.
+/// The memory for bodies, prompts and read pictures, in KiB, unless more is asked for: 2 GiB. A
+/// prompt takes [`REPLY`] and [`REQUEST`] bytes a token, so that is room for 5,000 prompts of
+/// 35,000 tokens.
 const BODIES: usize = 2 << 20;
 
 /// **The most memory that reading pictures takes on a server whose model takes them**, in bytes: 2
@@ -624,9 +545,10 @@ pub const READING_TAKES: u64 = {
 };
 
 /// The first 256 KiB of a body and of its text (some 60,000 words), and as many of its tokens, are
-/// not counted. So a chat of that size is never refused because of other requests' bodies. What is
-/// not counted is bounded otherwise, as where the model takes no pictures: at most one such body is
-/// read on each connection, and one is encoded on each blocking thread.
+/// not counted while they are read. So a chat of that size is never refused because of other
+/// requests' bodies. What is not counted is bounded otherwise, as where the model takes no
+/// pictures: at most one such body is read on each connection, and one is encoded on each blocking
+/// thread.
 const FREE: usize = 256 << 10;
 
 /// What is counted of `n` bytes or tokens.
@@ -665,20 +587,24 @@ const ADMITTING: usize = 16;
 const REPLY: usize = 8;
 const REQUEST: usize = 4;
 
-/// **The room for bodies and pictures on a server whose model takes pictures.** There a request
-/// takes none of the places of [`ServeLimits::max_requests`] before its body and its pictures are
-/// read, so neither a slow body nor a picture that waits keeps a place from a chat of text. The
-/// memory it holds until then is counted here, before it is taken. This is done for every body, so
-/// nobody has to know from its first bytes whether it has a picture.
+/// What a prompt of so many tokens takes until its reply is over. All of it is counted, however
+/// short: thousands of requests may wait in the engine.
+const fn kept(tokens: usize) -> usize {
+    (REPLY + REQUEST) * tokens
+}
+
+/// **The room for requests, and the memory of their bodies, prompts and pictures.** This is all
+/// that bounds how many requests wait in the engine's line. The memory is counted here before it is
+/// taken, for every request.
 ///
-/// In two cases a text is worse off than where the model takes no pictures, since there bodies are
-/// read and encoded without a bound on their sum. A text longer than [`FREE`] is refused (503)
-/// while others fill the room, and one that would need more than the whole room, some 3.8 MB of
-/// text, is refused at once (413). Both refusals say why.
+/// Where the model takes pictures, the memory of encoding a text is counted too, and in two cases a
+/// text is worse off there: one longer than [`FREE`] is refused (503) while others fill the room,
+/// and one that would need more than the whole room, some 3.8 MB of text, is refused at once (413).
+/// Both refusals say why.
 #[derive(Clone)]
-pub(crate) struct PictureRoom {
-    /// The requests that may be in the server at all, from their heads until their replies are
-    /// over: as many as there are connections that requests may take, so that they never take all.
+pub(crate) struct RequestRoom {
+    /// The requests that may be in the server at all, from their heads until their replies are over
+    /// ([`ServeLimits::requests`]).
     inside: Arc<Semaphore>,
     /// The places of the chats whose pictures are being read.
     reading: Arc<Semaphore>,
@@ -688,12 +614,13 @@ pub(crate) struct PictureRoom {
     memory: Arc<Semaphore>,
     /// The memory in all, in KiB.
     all: usize,
+    /// Whether the memory of encoding a text is counted before it is taken.
+    counts_encoding: bool,
 }
 
-/// One of [`PictureRoom::inside`], where the model takes pictures. A request's work on a blocking
-/// thread holds it too, so the number of requests that wait for such a thread stays bounded even
-/// when their clients leave.
-type Inside = Option<Arc<OwnedSemaphorePermit>>;
+/// One of [`RequestRoom::inside`]. A request's work on a blocking thread holds it too, so the
+/// number of requests that wait for such a thread stays bounded even when their clients leave.
+type Inside = Arc<OwnedSemaphorePermit>;
 
 /// What a request holds of a room's memory, given back when this is dropped. So it is kept together
 /// with the memory that it counts and dropped after it, also on the thread that reads the pictures.
@@ -707,34 +634,32 @@ impl Share {
             drop(held.split(held.num_permits().saturating_sub(bytes.div_ceil(1024))));
         }
     }
-
-    /// Splits off `bytes` of it, or all if it holds less.
-    fn part(&mut self, bytes: usize) -> Share {
-        Share(
-            self.0
-                .as_mut()
-                .and_then(|held| held.split(held.num_permits().min(bytes.div_ceil(1024)))),
-        )
-    }
 }
 
-impl PictureRoom {
-    /// Room for reading the pictures of `at_once` chats, and for `kib` KiB of bodies and read
-    /// pictures, in a server with the limits `cfg`.
-    pub(crate) fn new(cfg: &ServeLimits, at_once: usize, kib: usize) -> Self {
-        let inside = semaphore(cfg.max_connections.saturating_sub(cfg.kept()));
-        PictureRoom {
-            inside,
+impl RequestRoom {
+    /// The room of a server with the limits `cfg`, which reads the pictures of `at_once` chats at
+    /// once. `counts_encoding`: the memory of encoding a text is counted.
+    pub(crate) fn new(cfg: &ServeLimits, at_once: usize, counts_encoding: bool) -> Self {
+        let kib = cfg.max_held / 1024;
+        RequestRoom {
+            inside: semaphore(cfg.requests()),
             reading: semaphore(at_once),
             at_once,
             memory: semaphore(kib),
             all: kib,
+            counts_encoding,
         }
+    }
+
+    /// Makes `share` just `bytes`, or returns the refusal when there is no room.
+    fn hold(&self, share: &mut Share, bytes: usize) -> Result<(), Whole> {
+        share.shrink(bytes);
+        self.grow(share, bytes)
     }
 
     /// Makes `share` at least `bytes`, or returns the refusal when there is no room.
     fn grow(&self, share: &mut Share, bytes: usize) -> Result<(), Whole> {
-        const FULL: &str = "the server holds too many long bodies and pictures; try again";
+        const FULL: &str = "the server holds too many long prompts and pictures; try again";
         if bytes.div_ceil(1024) > self.all {
             // Only text can need this much, counting [`MESSAGE`] for each message: whatever else
             // fits in [`MAX_BODY_CAP`] needs less.
@@ -775,12 +700,9 @@ impl PictureRoom {
         closing: &mut watch::Receiver<bool>,
     ) -> Result<(AdmittedRequest, Share), Whole> {
         const LONG: &str = "too many pictures wait to be read; try again";
-        let read = admitted.unread.map_or(0, |p| p.bytes())
-            + (REPLY + REQUEST) * beyond(admitted.prompt.len());
+        let read = admitted.unread.map_or(0, |p| p.bytes()) + kept(admitted.prompt.len());
         // The parsed text is in a buffer that may have just doubled.
-        let held = read + 2 * segs.bytes.total();
-        share.shrink(held);
-        self.grow(&mut share, held)?;
+        self.hold(&mut share, read + 2 * segs.bytes.total())?;
         let turn = tokio::select! {
             biased;
             _ = closing.wait_for(|c| *c) => return Err(errors::error(Status::Unavailable, SHUTTING_DOWN, None)),
@@ -841,18 +763,21 @@ enum Parsed {
 /// Parses and admits a body of route `kind` that `whose` sent: the parsed request and the engine's,
 /// or the refusal. The body is dropped once it is parsed, and the parsed prompt once it is
 /// admitted, since a reply needs neither. A chat whose pictures are still to be read
-/// ([`PictureRoom::read`]) keeps its text until then. With a room in `counted`, the memory that
-/// admission takes is counted in `share` before it is taken.
+/// ([`RequestRoom::read`]) keeps its text until then. What is left is counted in `share`, and in a
+/// `room` that counts encoding the memory that admission takes too, before it is taken.
 fn prepare(
     kind: Kind,
     served: &ServedModel,
     body: Vec<u8>,
     whose: Option<ChatOwner>,
-    counted: Option<&PictureRoom>,
+    room: &RequestRoom,
     share: &mut Share,
 ) -> Result<(Parsed, AdmittedRequest), Whole> {
     let vocab = served.vocab();
-    let mut count = |bytes| counted.map_or(Ok(()), |room| room.grow(share, bytes));
+    let mut count = |bytes| match room.counts_encoding {
+        true => room.grow(share, bytes),
+        false => Ok(()),
+    };
     let (parsed, admitted) = match kind {
         Kind::Completion => {
             let mut parsed = match parse_completion(&body, vocab) {
@@ -884,21 +809,19 @@ fn prepare(
         }
     };
     if admitted.unread.is_none() {
-        share.shrink((REPLY + REQUEST) * beyond(admitted.prompt.len()));
+        room.hold(share, kept(admitted.prompt.len()))?;
     }
     Ok((parsed, admitted))
 }
 
-/// A request's place among [`ServeLimits::max_requests`], given back when the last holder drops it:
-/// the request's reply, and its work on a blocking thread, which goes on when the client leaves.
+/// What a request holds from when it is read until the last holder drops it: its reply, and its
+/// work on a blocking thread, which goes on when the client leaves.
 type Place = Option<Arc<Held>>;
 
-/// What a request holds while it is served.
+/// What a request holds while it is in the engine.
 struct Held {
-    /// The memory that its reply keeps of the prompt, counted where the model takes pictures.
-    _reply: Share,
-    /// One of [`ServeLimits::max_requests`].
-    _served: OwnedSemaphorePermit,
+    /// The memory of its prompt and its pictures.
+    _memory: Share,
     _inside: Inside,
 }
 
@@ -913,12 +836,10 @@ async fn blocking<T: Send + 'static>(
     done.ok().map(|(r, _)| r)
 }
 
-/// A completion or chat request: read, parse, admit, submit, then reply. It comes with its `place`,
-/// or, where the model takes pictures, only with one of [`PictureRoom::inside`]: then the memory it
-/// holds is counted there, and it asks for its place once everything is read.
+/// A completion or chat request: read, parse, admit, submit, then reply. It comes with its place
+/// among the requests, `inside`.
 async fn generate<E>(
     shared: &Shared<E>,
-    mut place: Place,
     inside: Inside,
     req: hyper::Request<Incoming>,
     mut right: ReplyRight,
@@ -933,10 +854,9 @@ where
     let mut closing = shared.closing.subscribe();
     // Declared before the memory that it counts, so that it is dropped after it.
     let mut share = Share::default();
-    let counted = inside.is_some().then_some(&shared.pictures);
     let read = tokio::select! {
         biased;
-        read = read_body(req, shared.cfg, counted.map(|room| (room, parsing(kind))), &mut share) => read,
+        read = read_body(req, shared.cfg, (&shared.held, parsing(kind)), &mut share) => read,
         // Closing does not wait for the rest of a body: the engine takes no more requests.
         _ = closing.wait_for(|c| *c) => Err(errors::error(Status::Unavailable, SHUTTING_DOWN, None)),
     };
@@ -946,16 +866,14 @@ where
         Err(w) => return right.last().whole(w),
     };
     let prepared = if body.len() > INLINE_BODY {
-        let (served, counted, mut held) =
-            (served.clone(), counted.cloned(), std::mem::take(&mut share));
+        let (served, room, mut held) = (
+            served.clone(),
+            shared.held.clone(),
+            std::mem::take(&mut share),
+        );
         // The share goes along: if the client leaves, the thread still holds the body.
-        let work = move || {
-            (
-                prepare(kind, &served, body, whose, counted.as_ref(), &mut held),
-                held,
-            )
-        };
-        match blocking((place.clone(), inside.clone()), work).await {
+        let work = move || (prepare(kind, &served, body, whose, &room, &mut held), held);
+        match blocking(inside.clone(), work).await {
             Some((p, held)) => {
                 share = held;
                 p
@@ -967,7 +885,7 @@ where
             )),
         }
     } else {
-        prepare(kind, served, body, whose, counted, &mut share)
+        prepare(kind, served, body, whose, &shared.held, &mut share)
     };
     let (mut parsed, mut admitted) = match prepared {
         Ok(p) => p,
@@ -976,24 +894,20 @@ where
     if let (Parsed::Chat(chat), Some(_)) = (&mut parsed, admitted.unread) {
         // The reply needs nothing of the chat's text.
         let segs = std::mem::take(&mut chat.segs);
-        let (held, patience) = (std::mem::take(&mut share), shared.cfg.place_timeout);
-        let read =
-            shared
-                .pictures
-                .read(segs, admitted, held, inside.clone(), patience, &mut closing);
+        let (held, patience) = (std::mem::take(&mut share), shared.cfg.picture_timeout);
+        let read = shared
+            .held
+            .read(segs, admitted, held, inside.clone(), patience, &mut closing);
         (admitted, share) = match read.await {
             Ok(r) => r,
             Err(w) => return right.whole(w),
         };
     }
-    if inside.is_some() {
-        let reply = share.part(REPLY * beyond(admitted.prompt.len()));
-        place = match take_place(shared, inside, reply).await {
-            Ok(p) => p,
-            Err(w) => return right.whole(w),
-        };
-        right = right.holding(place.clone());
-    }
+    let place = Arc::new(Held {
+        _memory: share,
+        _inside: inside,
+    });
+    right = right.holding(Some(place.clone()));
     let (n, created) = (shared.serial.fetch_add(1, Ordering::Relaxed), now());
     let (stop, max_new) = (admitted.stop.clone(), admitted.max_new);
     let lead = served
@@ -1012,12 +926,9 @@ where
         Parsed::Completion(p) => p.own_text,
         Parsed::Chat(c) => c.own_text,
     };
-    let submits = move || {
-        let answer = match own_text {
-            true => engine.submit_own_text(request),
-            false => engine.submit(request),
-        };
-        (answer, share).0
+    let submits = move || match own_text {
+        true => engine.submit_own_text(request),
+        false => engine.submit(request),
     };
     let submitted = match blocking(place, submits).await {
         Some(r) => r,
@@ -1088,13 +999,12 @@ where
 }
 
 /// Reads a request's body. It is refused with 413 past the cap, and with 400 when it cannot be read
-/// or does not arrive in time. With a room in `counted`, the buffer is counted in `share` before it
-/// grows, times the factor beside the room, for all that parsing will hold; when there is no room,
-/// the body is refused with 503.
+/// or does not arrive in time. The buffer is counted in `share` before it grows, `times` as large,
+/// for all that parsing will hold; when there is no `room`, the body is refused with 503.
 async fn read_body(
     req: hyper::Request<Incoming>,
     cfg: ServeLimits,
-    counted: Option<(&PictureRoom, usize)>,
+    (room, times): (&RequestRoom, usize),
     share: &mut Share,
 ) -> Result<Vec<u8>, Whole> {
     let cap = cfg.max_body.min(MAX_BODY_CAP);
@@ -1123,7 +1033,7 @@ async fn read_body(
                     return Err(too_large());
                 }
                 let long = buf.len() + data.len();
-                if let Some((room, times)) = counted.filter(|_| long > buf.capacity()) {
+                if long > buf.capacity() {
                     let grown = long.max(2 * buf.capacity()).min(cap);
                     room.grow(share, times * beyond(grown))?;
                     buf.reserve_exact(grown - buf.len());
@@ -1207,7 +1117,7 @@ fn submit_refused(e: SubmitErrorWire, prompt_key: &str) -> Whole {
             errors::error(Status::Unavailable, &aux_input_refused(why, at), Some(prompt_key))
         }
         SubmitErrorWire::AuxiliaryInputRefused { why, at } => bad(&aux_input_refused(why, at), Some(prompt_key)),
-        SubmitErrorWire::Busy => errors::error(Status::Busy, "the server is busy; try again", None),
+        SubmitErrorWire::Busy => errors::error(Status::Busy, errors::BUSY, None),
         SubmitErrorWire::Faulted => errors::error(Status::Unavailable, "the engine faulted", None),
     }
 }

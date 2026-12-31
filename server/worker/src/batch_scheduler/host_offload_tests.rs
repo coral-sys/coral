@@ -819,6 +819,8 @@ fn who_got_no_copy_keeps_the_time_at_which_it_came() {
     };
     let mut scheduler = h
         .scheduler()
+        // No more wait than there are slots, so the target's own order holds.
+        .with_request_slots(64)
         .with_policy(Box::new(by))
         .paced_by(|| Duration::from_secs(1_000), FIRST_COPIES);
     let mut comes: Vec<_> = (0..24)

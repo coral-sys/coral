@@ -8,9 +8,13 @@ use coral_server_worker::{RequestQueue, ServedEngine};
 pub use coral_frontend_openai::picture::{PictureForm, PictureSize};
 pub use coral_frontend_openai::transport::READING_TAKES;
 use std::task::Waker;
-use std::time::Duration;
 
 pub use coral_frontend_openai::admit::{ClientSettings, DecodeRule, RefusedRequest, RuleSettings};
+
+/// The most requests that may be in a server at once, by the connections that it takes.
+pub(crate) const MOST_REQUESTS: usize = ServeLimits::DEFAULT.requests();
+/// The most memory that the bodies and prompts of requests take in a server without pictures.
+pub(crate) const MOST_HELD: usize = ServeLimits::DEFAULT.max_held;
 
 /// **How a model takes pictures** ([`PictureForm`]), read from the words of the served decode rule:
 /// they say which input the engine takes and at which positions. `None`: these words name no
@@ -34,12 +38,10 @@ pub struct ListeningFrontend {
 }
 
 impl HttpFrontend {
-    /// Lets at most `most` requests wait to be served, each for at most `long`. `None`: as many as
-    /// the limit on connections leaves room for. A further request, and one that waited that long,
-    /// is told that the server is busy.
-    pub fn waiting(mut self, most: Option<usize>, long: Duration) -> Self {
-        self.0.limits.max_waiting = most.unwrap_or(usize::MAX);
-        self.0.limits.place_timeout = long;
+    /// Lets the bodies, prompts and pictures of all requests take at most `bytes` of memory. A
+    /// request that finds no room is told that the server is busy.
+    pub fn holding(mut self, bytes: usize) -> Self {
+        self.0.limits.max_held = bytes;
         self
     }
 
@@ -70,14 +72,12 @@ impl ListeningFrontend {
         &self.address
     }
 
-    /// A text that says how many requests are served at once and how many more may wait. The
-    /// process's limit on open files may have lowered both.
+    /// A text that says how many requests may be in the server. The process's limit on open files
+    /// may have lowered it.
     pub fn room(&self) -> String {
-        let (limits, most) = (self.on.limits(), self.on.most_waiting());
-        let long = limits.place_timeout.as_secs();
         format!(
-            "{} requests at once, and at most {most} more wait, each for {long} s",
-            limits.max_requests
+            "at most {} requests, those that wait for a request slot among them; a further one is told at once that the server is busy",
+            self.on.limits().requests()
         )
     }
 }
@@ -93,8 +93,8 @@ impl Frontend for ListeningFrontend {
 }
 
 /// The OpenAI frontend over the checkpoint's text files, checked against the model that `engine`
-/// serves. It serves as many requests at once as the engine does, and lets as many more
-/// wait as the limit on connections leaves room for ([`HttpFrontend::waiting`] sets fewer).
+/// serves. It takes in as many requests as the engine can hold and the limit on
+/// connections leaves room for.
 ///
 /// - `rules`: the rules that the target can serve. The one that the deployment holds is served.
 /// - `pictures`: how the model takes pictures. `None`: it takes none.
@@ -130,7 +130,6 @@ pub fn openai_frontend<Q: RequestQueue>(
         rule,
         limits: ServeLimits {
             max_requests: engine.most(),
-            max_waiting: usize::MAX,
             ..ServeLimits::default()
         },
         owner: owner.into(),

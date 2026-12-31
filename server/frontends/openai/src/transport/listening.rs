@@ -54,12 +54,6 @@ impl Listening {
         &self.limits
     }
 
-    /// The most requests that may wait to be served: as many as asked for, or fewer when the
-    /// connections leave no more.
-    pub fn most_waiting(&self) -> usize {
-        self.limits.waiting()
-    }
-
     /// The port it listens on: the one the system chose where port 0 was asked for.
     pub fn port(&self) -> io::Result<u16> {
         self.listener.local_addr().map(|at| at.port())

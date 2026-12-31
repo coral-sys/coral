@@ -10,7 +10,7 @@ One serving loop runs every target (`coral_server_worker::BatchScheduler`). It k
 slot, which holds the request's pages, its recurrent state in a model that keeps one, and its pages in a sliding-window
 store. A sliding-window store is served only beside a store that keeps every page.
 
-**What a target decides of each step** is its policy: who is read next, how many tokens a step takes, and whether answers go alone for a while. It is a type in the target's crate, `src/policy.rs`, with its numbers and what was measured of them (`coral_server_scheduling_policy::SchedulingPolicy`); a target that measured none reads by arrival, each step as full as it goes (`coral_server_scheduling_policy::ByArrival`). It is chosen as the target is built, so no option changes it, and the server says its rules at the start, a line each. In each of them one who has waited long goes before all: 300 s, where the target names no other time.
+**What a target decides of each step** is its policy: who is read next, how many tokens a step takes, and whether answers go alone for a while. It is a type in the target's crate, `src/policy.rs`, with its numbers and what was measured of them (`coral_server_scheduling_policy::SchedulingPolicy`); a target that measured none reads by arrival, each step as full as it goes (`coral_server_scheduling_policy::ByArrival`). It is chosen as the target is built, so no option changes it, and the server says its rules at the start, a line each. In each of them one who has waited long goes before all: 300 s, where the target names no other time. **When more prompts wait than there are request slots, every target uses one rule** (`coral_server_scheduling_policy::slot_line`): the request with the most prompt tokens already in GPU cache or host memory gets the next slot.
 
 `--keep-prompt-ends host`: a conversation that is offloaded to host memory (`--host-cache-pages`) can continue from the end of its last prompt too, and not from its own end alone. It matters in a model with a sliding-window store and for a client that sends an answer back changed, or not at all: there a request continues only where the last window of tokens is kept. The window's pages before the end of the last prompt are offloaded as soon as the first page of the answer is written, those before the conversation's end once it is idle, so each conversation takes up to two windows of host memory in that store, and the second number of `--host-cache-pages` has to be larger. Those before earlier prompts' ends are evicted first on the GPU, and in host memory with the least recently used at the latest; those before the last prompt's end are evicted last there while the answer is written, and from then on by age, which counts from the end of the answer and anew when the conversation leaves the GPU. With `gpu` pages before a prompt's end are kept on the GPU alone, for as long as there is room. So they are without the option, but for a target whose own setting is `host` (`mi210-gemma3`). Refused without `--host-cache-pages` or a prefix cache for that store.
 
@@ -22,12 +22,13 @@ store. A sliding-window store is served only beside a store that keeps every pag
 
 `--allow-untested-driver`, which takes no value: an H100's server may start on a build of NVIDIA's driver that is not on Coral's list of tested builds. Such a run is outside the guarantee, and says so ([the card's page](../devices/h100/UNTESTED-DRIVER.md), with what is still refused, and that a library which such a driver loads by itself may have run its code before the start is refused). The MI210's servers do not know the option.
 
-The server serves 256 requests at once. More wait, each up to 5 minutes; one that finds the line full gets 503 with
-`Retry-After` at once (`server/worker/README.md`, Limits). `--max-waiting <n>` says how many may wait, 0 for none.
-Without it as many may wait as the connections leave: 4,800, or fewer where the process may open few files (about 600 at
-a shell's usual 1,024: raise it with `ulimit -n 8192`). A line at the start says the number that holds. Clients beyond
-the connections wait to be accepted. A request that waits holds about 18 KiB of the server's memory, or about 200 KiB on
-a connection that had a large body before.
+Requests wait in one queue for a request slot, with no fixed queue-length option. The server holds up to 5,056 requests
+(fewer when the open-file limit is low, about 740 at a shell's default 1,024; raise it with `ulimit -n 8192`) within
+2 GiB for request bodies and prompts (12 bytes per prompt token; images count on top), and prints the active limit at
+startup. Any request beyond those limits gets `503` with `Retry-After` at once; a waiting request gets it only if the
+next slot would go to a request that arrived more than 300 s after it (so a batch arriving together is answered even
+after a long wait). A streaming client receives nothing until its first token. Connections beyond the server's
+connection limit, which a low open-file limit reduces, wait to be accepted.
 
 With `--enable-prompt-tokens-details on` the `usage` of a reply says in `prompt_tokens_details.cached_tokens` how many
 prompt tokens came from the prefix cache and were not run, 0 included: in a whole reply, and in the last event of a

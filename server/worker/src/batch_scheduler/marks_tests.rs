@@ -4947,7 +4947,9 @@ fn what_was_found_for_those_who_wait_holds_no_longer_once_pages_went() {
         "{} wait",
         scheduler.waiting.len()
     );
-    scheduler.waiting.iter_mut().for_each(|o| o.looked = true);
+    let seen = scheduler.marks.changes;
+    let looked = |o: &mut Box<One>| o.looked_at = Some(seen);
+    scheduler.waiting.iter_mut().for_each(looked);
     scheduler.marks.lacks_none();
     let pages = h.cache.len();
     // Another request takes all free pages but one.
@@ -4960,7 +4962,7 @@ fn what_was_found_for_those_who_wait_holds_no_longer_once_pages_went() {
         .for_each(|p| (0..STORES).for_each(|e| h.pool[e][*p].readers += 1));
     scheduler.makes_room(&mut h);
     assert!(h.cache.len() < pages, "no page went");
-    assert!(scheduler.waiting.iter().all(|o| !o.looked));
+    assert!(scheduler.marks.changes > seen);
 }
 
 /// **If a batch can leave the state after a prompt's last whole page and go on, no prompt stops

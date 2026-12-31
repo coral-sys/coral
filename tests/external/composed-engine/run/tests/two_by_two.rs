@@ -1,7 +1,8 @@
 //! **The scheduler and the prefix cache are chosen apart from each other.** Two schedulers and two
-//! caches on one model, all four together: who is served when goes by the scheduler alone, how much
-//! of a prompt is run again goes by the cache alone, and the tokens go by neither. A test run on
-//! the simulated CPU, not verified.
+//! caches on one model, all four together: the tokens go by neither, and how much of a prompt is
+//! run again goes by the cache alone. Who is served when goes by the scheduler: this engine's own
+//! asks for the length alone, and Coral's asks the cache too while more wait than it has slots. A
+//! test run on the simulated CPU, not verified.
 use external_composed_engine_run::paged::{cases, run, Cache};
 use external_composed_engine_run::tiny::Case;
 use external_composed_engine_run::{Received, Order, Ran, Wave};
@@ -60,13 +61,16 @@ fn served(order: Order, cache: Cache) -> Ran {
 /// By length: the one of 17 first; the one of 15, which came meanwhile, next; then 20, 29 and 33.
 const BY_LENGTH: [usize; 5] = [3, 4, 1, 2, 0];
 const AS_THEY_CAME: [usize; 5] = [0, 1, 2, 3, 4];
+/// The third begins as the first did, so its two pages are in the cache and it goes next.
+const CACHED_FIRST: [usize; 5] = [0, 2, 1, 3, 4];
 
-/// Under `order` the five end as `ended` says with either cache. With one step a record, the cache
-/// of equal beginnings saves one record for each token that it had, and it had the two pages.
-fn with_either_cache(order: Order, ended: [usize; 5]) {
+/// Under `order` the five end as `ended` says: with the cache of equal beginnings, and without one.
+/// With one step a record, that cache saves one record for each token that it had, and it had the
+/// two pages.
+fn with_either_cache(order: Order, ended: [[usize; 5]; 2]) {
     let [cached, not] = [Cache::EqualBeginnings, Cache::Nothing].map(|cache| served(order, cache));
-    assert_eq!(cached.ended, ended, "{order:?} with the cache");
-    assert_eq!(not.ended, ended, "{order:?} without it");
+    assert_eq!(cached.ended, ended[0], "{order:?} with the cache");
+    assert_eq!(not.ended, ended[1], "{order:?} without it");
     assert_eq!(
         (cached.cached, not.cached),
         (SHARED as u64, 0),
@@ -81,10 +85,10 @@ fn with_either_cache(order: Order, ended: [usize; 5]) {
 
 #[test]
 fn this_engines_scheduler_with_two_caches() {
-    with_either_cache(Order::Shortest, BY_LENGTH);
+    with_either_cache(Order::Shortest, [BY_LENGTH; 2]);
 }
 
 #[test]
 fn corals_scheduler_with_the_same_two_caches() {
-    with_either_cache(Order::Arrival, AS_THEY_CAME);
+    with_either_cache(Order::Arrival, [CACHED_FIRST, AS_THEY_CAME]);
 }

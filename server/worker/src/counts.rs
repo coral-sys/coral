@@ -371,7 +371,8 @@ pub struct SchedulerMetrics {
     /// Pages that running requests returned to the pool once their sliding window had moved past
     /// them.
     pub window_pages_freed: AtomicU64,
-    /// Prompt tokens of the admitted requests.
+    /// Prompt tokens of the requests that a batch has run, each prompt whole from its first batch
+    /// on. Those of a request that was refused while it waited are not among them.
     pub prompt_tokens: AtomicU64,
     /// Pages in the completed copies to host memory.
     pub pages_offloaded: AtomicU64,
@@ -412,6 +413,9 @@ pub struct SchedulerMetrics {
     /// Requests that the scheduler ended because they could not be served. If it is not 0, standard
     /// error has a line for each that says why.
     pub unserved: AtomicU64,
+    /// Requests that were told that the server is busy: they waited for a request slot, and one
+    /// that came long after them got it (`coral_server_scheduling_policy::slot_line`).
+    pub refused_as_busy: AtomicU64,
     /// Requests that the loop ended because the scheduler had lost them. If it is not 0, the server
     /// has a fault, and standard error has a line that names each request.
     pub lost: AtomicU64,
@@ -622,7 +626,7 @@ impl SchedulerMetrics {
             n("cache_page_thread_ns", "Time the scheduler's thread needs to submit the restore of one page, in nanoseconds, a running mean. 0: not measured yet.", &self.page_thread_ns),
             n("cache_page_gpu_ns", "Time the GPU needs to copy one page, in nanoseconds, a running mean. 0: not measured yet, or copies have a queue of their own without a draft model.", &self.page_gpu_ns),
             n("cache_copies_asked", "Checks for completed copies, after a launch and only while a copy is in flight.", &self.ends_asked),
-            n("prompt_tokens", "Prompt tokens of the admitted requests.", &self.prompt_tokens),
+            n("prompt_tokens", "Prompt tokens of the requests that a batch has run, those found in the prefix cache among them.", &self.prompt_tokens),
             n("prompt_tokens_cached", "Prompt tokens found in the prefix cache.", &self.cached_prompt_tokens),
             n("states_not_kept", "Recurrent states of prompts that were not cached because no state slot was free.", &self.states_not_kept),
             n("states_evicted_without_offload", "Cached recurrent states that gave their place on the GPU to another one without a copy in host memory.", &self.states_evicted_without_offload),
@@ -633,6 +637,7 @@ impl SchedulerMetrics {
             n("draft_tokens_without_page", "Draft tokens held back because their request lacked the page that they reach into.", &self.drafts_without_page),
             n("draft_requests_without_page", "How often a request got no draft tokens because it lacked the page that the draft pass would have written into.", &self.undrafted_without_page),
             n("requests_unserved", "Requests ended because they could not continue.", &self.unserved),
+            n("requests_refused_as_busy", "Requests that waited for a request slot and were told that the server is busy, since one that came long after them got it.", &self.refused_as_busy),
             n("requests_lost", "Requests ended because the scheduler had lost them. Not 0: a fault.", &self.lost),
         ]);
         all.extend(self.step_us.list(
@@ -861,6 +866,7 @@ mod tests {
             cached_prompt_tokens: n(8),
             evicted: n(10),
             unserved: n(13),
+            refused_as_busy: n(54),
             lost: n(27),
             step_us: ByWhy::default(),
             step_sums: StepSums::of(&[size(32, 32), None, size(32, 512), size(32, 512)]),
@@ -868,7 +874,7 @@ mod tests {
         let printed = |c: &SchedulerMetrics| line(&c.list(), "a \"test\"");
         let none = "coral-server: counts records_sent=1 records_made=0 records_refused=0 batches_retried_without_drafts=0 passes_sent=24 passes_refused=0 passes_for_nobody=42 invalid_draft_rows=25 launches_while_requests_wait=0 records_put_off=0 client_lists_busy=30 records_short_of_pages=26 requests_set_aside=43 pages_held_most=4 pages=5 window_pages_held_most=21 \
                     window_pages=22 pages_empty_now=47 pages_without_a_request_now=48 window_pages_free_for_waiting=49 head_of_line_blocked=0 window_pages_given_back=23 cache_pages_let_go=10 cache_pages_to_host=32 cache_states_to_host=33 cache_pages_from_host=34 cache_states_from_host=35 cache_copies_behind_a_launch=37 cache_copies_with_nothing_running=38 cache_copies_failed=40 cache_launches_waited_most=39 cache_pages_on_the_way_most=41 cache_page_thread_ns=70 cache_page_gpu_ns=71 cache_copies_asked=36 prompt_tokens=6 \
-                    prompt_tokens_cached=8 states_not_kept=29 states_evicted_without_offload=44 prompt_tokens_recomputed_for_missing_state=45 requests_stopped_caching_states_without_draft_pass=46 state_slots_wanted_for_draft_tokens=50 draft_tokens_without_state_slot=51 draft_tokens_without_page=52 draft_requests_without_page=53 requests_unserved=13 requests_lost=27 step_us=0 plan_executions_by_size=0 plan_execution_us_by_size=0 prefill_tokens_by_size=0 decode_requests_by_size=0 end=\"a \\\"test\\\"\"";
+                    prompt_tokens_cached=8 states_not_kept=29 states_evicted_without_offload=44 prompt_tokens_recomputed_for_missing_state=45 requests_stopped_caching_states_without_draft_pass=46 state_slots_wanted_for_draft_tokens=50 draft_tokens_without_state_slot=51 draft_tokens_without_page=52 draft_requests_without_page=53 requests_unserved=13 requests_refused_as_busy=54 requests_lost=27 step_us=0 plan_executions_by_size=0 plan_execution_us_by_size=0 prefill_tokens_by_size=0 decode_requests_by_size=0 end=\"a \\\"test\\\"\"";
         assert_eq!(printed(&c), none);
         ["Full", "NotStored", "Full"]
             .iter()

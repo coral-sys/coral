@@ -49,8 +49,7 @@ impl ServeLimits {
     }
 
     /// These limits when `open` files are open and at most `limit` may be. If the connections do
-    /// not all fit, one in eight of those that do (at least one) is kept from requests, for `GET
-    /// /health`.
+    /// not all fit, fewer requests do too ([`ServeLimits::requests`]).
     fn fit(self, limit: u64, open: u64) -> Result<ServeLimits, TooFewFiles> {
         let free =
             usize::try_from(limit.saturating_sub(open).saturating_sub(SPARE)).unwrap_or(usize::MAX);
@@ -60,10 +59,8 @@ impl ServeLimits {
         if free < 2 {
             return Err(TooFewFiles { limit, open });
         }
-        let max_requests = self.max_requests.min(free - (free / 8).max(1));
         Ok(ServeLimits {
             max_connections: free,
-            max_requests,
             ..self
         })
     }
@@ -90,11 +87,11 @@ mod tests {
     #[test]
     fn limits_fit_the_open_files() {
         let caps =
-            |r: Result<ServeLimits, TooFewFiles>| r.map(|l| (l.max_connections, l.max_requests));
+            |r: Result<ServeLimits, TooFewFiles>| r.map(|l| (l.max_connections, l.requests()));
         let d = ServeLimits::default();
-        assert_eq!(caps(d.fit(65_536, 100)), Ok((5120, 4096)));
-        assert_eq!(caps(d.fit(5120 + 100 + SPARE, 100)), Ok((5120, 4096)));
-        assert_eq!(caps(d.fit(1024, 160)), Ok((800, 700)));
+        assert_eq!(caps(d.fit(65_536, 100)), Ok((5120, 5056)));
+        assert_eq!(caps(d.fit(5120 + 100 + SPARE, 100)), Ok((5120, 5056)));
+        assert_eq!(caps(d.fit(1024, 160)), Ok((800, 736)));
         assert_eq!(
             caps(
                 ServeLimits {

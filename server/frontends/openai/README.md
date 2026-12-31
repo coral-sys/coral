@@ -31,9 +31,11 @@ is about token ids, so the crate is plain Rust (`#![forbid(unsafe_code)]`), test
 - `transport`: the HTTP server (hyper over tokio, the only module that names them), with one task per connection.
   - It routes by method and path, and bounds the body (at most 64 MiB, else 413), the time for a head, a body and a
     write, and the bytes that wait unsent. The time for a head also closes an idle connection.
-  - It bounds the open connections (lowered to fit the process's limit on open files) and the requests served at once. A
-    further request waits and then gets 503, or gets it at once when too many wait. `GET /health`, `/metrics` and
-    `/v1/models` need no place. Some connections are left for them: when few are free, one that has had no request for a
+  - It bounds open connections (capped to the process's open-file limit), in-flight requests, and memory for request
+    bodies, prompts, and images. Requests that find no room get `503` at once; **none queue here** (each is read,
+    validated, and handed to the engine's single queue). Streaming responses send headers with the first token, so a
+    request refused by the engine before then still gets a clean `503`. `GET /health`, `/metrics` and `/v1/models` need
+    no place. Some connections are left for them: when few are free, one that has had no request for a
     while is closed.
   - A closed connection drops its request's stream, which the engine then frees. A request that is refused before its
     body has ended (413, or too slow) is answered with `Connection: close`.
