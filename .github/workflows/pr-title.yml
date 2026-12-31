@@ -1,0 +1,48 @@
+# The title of a pull request, which becomes the subject of its one commit on main, has the form of Conventional Commits. The commits inside a branch are free.
+# It checks nothing out and has no rights: the title comes by the environment and is never part of the script. tools/public_ci/test_pr_title.py runs this very script on good and bad titles.
+name: Title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    name: Pull request title
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: none
+    steps:
+      - name: type(optional-scope)[!] and a summary
+        shell: bash
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          export LC_ALL=C
+          types='feat|fix|proof|perf|refactor|test|docs|ci|build|chore|style|revert'
+          # The title is not printed: a line of it could be a command to GitHub's runner.
+          refuse() {
+            echo "::error title=Pull request title::$1"
+            echo "The form is: type(optional-scope)[!]: imperative summary"
+            echo "Types: ${types//|/ }. The scope may be left out. ! marks a breaking change."
+            echo "Example: fix(runtime): release pages when a request is cancelled"
+            echo "Edit the title of the pull request; this check then runs again by itself."
+            exit 1
+          }
+          [[ $TITLE != *[[:cntrl:]]* ]] || refuse "The title holds a line break or another control character."
+          [[ $TITLE != 'Revert "'* ]] || refuse 'Write revert: and then the old title, without the quotes around it.'
+          [[ $TITLE =~ ^([A-Za-z]+)(\([^\)]*\))?!?: ]] || refuse "The title does not begin with a type and a colon."
+          type=${BASH_REMATCH[1]} scope=${BASH_REMATCH[2]} rest=${TITLE:${#BASH_REMATCH[0]}}
+          [[ $type =~ ^($types)$ ]] || refuse "The type is not in the list below, in small letters."
+          [[ -z $scope || $scope =~ ^\([a-z0-9][a-z0-9._/-]*\)$ ]] || refuse "The scope is one word of small letters, digits and . _ / - in round brackets."
+          [[ $rest =~ ^\ [^[:space:]] ]] || refuse "Behind the colon stand one space and a summary."
+          [[ $rest != *[[:space:]] ]] || refuse "The title ends with a space."
+          echo "The title has the form type(optional-scope)[!]: summary."

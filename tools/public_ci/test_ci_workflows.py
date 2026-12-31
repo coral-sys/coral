@@ -15,6 +15,7 @@ sys.path.insert(0, str(HERE))
 import ci_times  # noqa: E402
 import ci_verdict  # noqa: E402
 import ci_workflows as rules  # noqa: E402
+from test_pr_title import Title  # noqa: E402,F401  the test of pr-title.yml, which runs with these
 
 RELEASE = """name: Release
 on:
