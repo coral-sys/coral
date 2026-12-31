@@ -1,84 +1,96 @@
 # Releasing Coral
 
-Two commands. The first stages a release on your machine and writes nowhere else. The second copies it to the public repository and uploads its crates, and does nothing without your go.
-Both take only what one commit of main holds. In the public repository the same two commands make the next release; there is no copy to make there.
+Releases run from `.github/workflows/release.yml` (**Release** under GitHub Actions), started by hand on `main` in two steps: `dry`, then `publish`. The same two commands can also be run by hand without GitHub.
 
-## 1. Stage
+## 1. Stage a release (`dry`)
 
-```
-git worktree add --detach ../release <commit of main> && cd ../release/coral
-python3 tools/release_prepare.py --commit <commit, 40 digits> --owner <crates.io login> --out <a new folder outside of any git repository>
-```
+Open **Actions -> Release -> Run workflow** on `main` and fill in:
 
-It needs Python 3.11.4 or later, git, cargo and Verus. It ends with a digest, the SHA-256 of `manifest.json` in the new folder. Or it ends with a reason; then cure that and stage into another folder.
-A staged folder is never written over, and a folder without a manifest is not a release.
+- `action`: `dry` (default)
+- `owner`: the crates.io login that owns the crates
+- Leave `dry_run`, `digest`, and `go` blank.
 
-Where some crates of this version are on crates.io already, uploaded by hand or by a release that was staged before, name them: `--published FILE`, with a line `<sha256> <name>-<version>.crate` for each.
-Their published files are staged in place of new ones, if they hold what the commit holds. A crate that is there and not on the list stops the preparation.
+This runs `tools/release_prepare.py` on `main`'s head with all release checks and prints the planned upload steps. It uploads nothing and has no access to any secret. Staging takes about 30 minutes (job limit: 3 hours).
 
-It checks:
+When the run is green:
 
-- the source is a commit of main, and the checkout stands at it without a change;
-- the public tree is that commit's, but for the files that `release/not-public.toml` leaves out and the pages that carry a generated table. The manifest lists both;
-- no private host name, path, address, link, mail address or key is in the tree, in an archive or in the commit's text. `search.tsv` says what was read, file by file;
-- each crate has its licence, description and readme, one version, and no name or version that crates.io has from somebody else or with other bytes;
-- each crate builds from its archive, and the outside crates of `tests/external` build, pass their tests and prove against the archives;
-- each crate from outside is on the index with the bytes that were built against.
+- Read the `manifest` artifact (`manifest.json`) and the upload steps in the run summary. GPU results are listed in the manifest under `gpu_evidence` and are not a check. The `staged-release` artifact (about 53 MB) is kept for 30 days.
+- Copy the two values printed in the summary for Step 2: the run's ID (`dry_run`, the long number given in the summary and in the run's URL after `/runs/`, not the small `#N` number) and the 64-digit SHA-256 `digest` of `manifest.json`.
 
-What the GPUs compared, and where that stands, is in the manifest under `gpu_evidence`. It is told and is no check.
+If the run is red, the first line of the summary states why. If the version is already on crates.io in whole or in part, raise the version in `Cargo.toml` and run `dry` again.
 
-Read before you go on: `changes.tsv` (what is added, changed and **deleted** in the public repository), and in `manifest.json` the commit's author and message.
+## 2. Publish to crates.io (`publish`)
 
-## 2. Release
+Open **Actions -> Release -> Run workflow** on `main` and fill in:
 
-Print the steps. Nothing is done:
+- `action`: `publish`
+- `owner`: the same crates.io login
+- `dry_run`: the run's ID from Step 1 (the long number after `/runs/`)
+- `digest`: the 64-digit SHA-256 digest from Step 1
+- `go`: `release <version>` (for example, `release 0.1.0`)
 
-```
-python3 tools/release_run.py <folder>/manifest.json --digest <digest>
-```
+This downloads the `staged-release` artifact from Step 1 and uploads those exact archives without repacking anything. A required reviewer of the `crates-io` environment must approve the run before any upload starts. Before you approve, compare the `digest` with the one in the dry run's summary.
 
-Then, from the same checkout, stage by stage:
+`main` may advance between Step 1 and Step 2; `publish` uploads what Step 1 staged, as long as that commit remains in `main`'s history. With all crate names already on crates.io, about 65 crates take about 35 minutes. New crate names upload 5 at once and then one every 10 minutes (60 new names take about 9 hours).
 
-```
-export RELEASE_BY=<your login>
-python3 tools/release_run.py <folder>/manifest.json --digest <digest> --copy --live
-python3 tools/release_run.py <folder>/manifest.json --digest <digest> --upload --live
-```
+## What stops an upload, and how to continue
 
-Each live run asks you to type the go. Without a terminal, `--go FILE` names a file with the one line `release <version> <digest>`; only who may give the go writes it.
+**Before a reviewer is asked**, `publish` stops if:
 
-By hand, between the two: make the repository public. The uploads stop while a stranger cannot read it, for every crate's page links there.
+- it was started on a branch other than `main`, or `main` moved on between pressing Run and the check;
+- `go`, `digest`, or `dry_run` is empty or has the wrong format;
+- `dry_run` is not a green `dry` run of `.github/workflows/release.yml` on `main`.
 
-What you need:
+**After approval and before the first upload**, `publish` stops if:
 
-- for `--copy`, a git login that may push to the public repository;
-- for `--upload`, a crates.io login that owns every crate that exists already, a confirmed mail address there, and its token in `CARGO_REGISTRY_TOKEN`. The token has to allow new crates and new versions. Take it back afterwards.
+- `digest` does not match the staged `manifest.json`, or the version in `go` does not match the staged version;
+- any staged file changed, the staged commit is not in `main`'s history, or `owner` is not an owner in the manifest;
+- a crate of this release went up less than 20 minutes ago.
 
-If somebody else uploads crates of the same version meanwhile, name their list here too: `--published FILE`. It is read anew at each crate, and one that came in between counts as done if it holds what the
-staged archive holds.
+**Concurrent uploads:** two runs of this workflow wait for each other; a third run started while one waits cancels the waiting one. If another upload published recently, `publish` stops (`--alone 20` refuses to run if a crate of this release went up less than 20 minutes ago, including from your own earlier run, or if a crate appears on crates.io mid-run).
 
-Before each step the command holds the source, every staged byte, the public main and the registry against the manifest, and stops at a difference. The copy is a plain step forward, never forced. Each upload is
-the staged file itself, and the next one waits until the index shows its checksum. First comes all that `coral-sdk` needs, then `coral-sdk`, then the same for `coral-std`, then the rest.
+**GitHub's 6-hour job limit:** the upload stops itself cleanly after 5 hours 30 minutes and marks the run red with instructions. Wait 20 minutes, then start `publish` again with the exact same `owner`, `dry_run`, `digest`, and `go`. Every crate already on crates.io with the manifest's checksum is skipped automatically.
 
-**It takes hours.** crates.io takes 5 new names at once and then one every 10 minutes, so 60 new names take about 9 hours. For new versions of known crates it is 30 at once, then one a minute. The command waits by
-itself and prints when each group will be there. Until it ends, leave the checkout and the staged folder as they are. The public main may go on, but the
-release's commit has to stay in its history.
+**Any other stop** (a crates.io refusal, an index delay, or a cancelled run): fix what the error names and start `publish` again with the same inputs (waiting 20 minutes if crates were just uploaded). The `upload-log-<attempt>` artifact holds `release.log`.
 
-## When it stops
-
-Do what its last line says and start the same command again. What is there with the manifest's checksum is passed over; nothing is sent twice blindly. `release.log` in the staged folder says what was done.
-
-| It says | Do |
-|---|---|
-| the destination moved on | the public main changed before the copy: stage anew |
-| the release's commit is not in its history | the copy was not made, or the public main was put back or written anew; its owner decides |
-| the registry refused | put right what it names, mostly the login or the owner; then the same command |
-| the registry does not have it | look at the crate's page; if it is not there, the same command sends it once more |
-| its index does not show it | wait, then the same command |
+| Error | Action |
+| --- | --- |
+| the destination moved on | `main` changed before `--copy`: stage anew |
+| the release's commit is not in its history | public `main` was rewritten or the copy was not made; its owner decides |
+| the registry refused | fix what it names (usually login or owner), then run `publish` again |
+| the registry does not have it | check the crate's page; if absent, run `publish` again |
+| its index does not show it | wait, then run `publish` again |
 | other bytes | a version cannot be replaced: raise the version and stage anew |
 
-## What cannot be undone
+**What cannot be undone:** an uploaded version stays on crates.io (it can be yanked, not deleted or replaced), a new crate name belongs to the login that uploaded it, and anything pushed publicly may have been read.
 
-- **An uploaded version stays.** It can be yanked, so that nobody newly depends on it, but not deleted, changed or used again.
-- **A new name is taken** by the login that uploads it.
-- **What was public may have been read.** A later commit does not take it back.
+## One-time repository setup
+
+A repository administrator must create the `crates-io` environment **before** the first `publish` run. GitHub creates a missing environment automatically with no protection rules, so it must be configured with reviewers first:
+
+1. Create environment `crates-io` under **Settings -> Environments**.
+2. Restrict **Deployment branches and tags** to `main` only.
+3. Add **Required reviewers**.
+4. Add the environment secret `CARGO_REGISTRY_TOKEN`: a crates.io token allowed to publish new versions (and new crates when new names are added).
+
+No other job or environment has access to any secret.
+
+## Releasing by hand without GitHub
+
+The workflow runs the same two scripts you can run locally (requires Python 3.11.4+, `git`, `cargo`, and Verus):
+
+1. **Stage** from a clean checkout of a `main` commit into a new folder outside any git repository:
+   ```bash
+   git worktree add --detach ../release <commit of main> && cd ../release
+   python3 tools/release_prepare.py --commit <40-digit commit> --owner <crates.io login> --out <new folder>
+   ```
+   `release_prepare.py` verifies the commit, `release/not-public.toml` exclusions, absence of private paths/hosts/keys (`search.tsv`), crate metadata and uniqueness on crates.io, archive builds, `tests/external` tests and proofs, and external dependency checksums. Review `changes.tsv` and `manifest.json` before proceeding. If some crates of this version are already on crates.io, pass `--published FILE` (`<sha256> <name>-<version>.crate` per line).
+
+2. **Preview and run** from the same checkout:
+   ```bash
+   python3 tools/release_run.py <folder>/manifest.json --digest <digest>
+   export RELEASE_BY=<your login>
+   python3 tools/release_run.py <folder>/manifest.json --digest <digest> --copy --live
+   python3 tools/release_run.py <folder>/manifest.json --digest <digest> --upload --live --alone 20
+   ```
+   Skip `--copy` when releasing directly from the public repository. `--upload --live` requires `CARGO_REGISTRY_TOKEN` in the environment (revoke it afterwards) and asks you to type the confirmation (or pass `--go FILE` containing `release <version> <digest>`). `--alone MINUTES` refuses to upload if a crate of this release went up within that window, including from your own earlier run. Before `--upload`, make sure the public repository is readable; each crate page links to it. Until the upload finishes, leave the checkout and the staged folder untouched. Crates upload in a fixed order: everything `coral-sdk` depends on, `coral-sdk`, everything `coral-std` depends on, `coral-std`, then the rest.
