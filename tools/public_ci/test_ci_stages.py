@@ -129,7 +129,8 @@ class Main(unittest.TestCase):
     def test_the_folder_that_main_keeps_makes_room(self):
         paths, session = [lib("coral-runtime-executor")], ["coral-runtime-executor"]
         self.assertLess(TREES.verus_s(session, TREES.built_but(paths)), TREES.verus_s(session) - 60)
-        self.assertEqual(TREES.verus_s(["coral-shared-h100"], set()) + stages.STRICT - stages.STRICT_KEPT, TREES.verus_s(["coral-shared-h100"], {"coral-collections"}) - TREES.verus_cost["coral-collections"][0])
+        h100 = ["coral-shared-h100"]  # built once more by plain rustc: from nothing where what stands below it has changed
+        self.assertGreater(TREES.verus_s(h100, TREES.built_but([lib("coral-collections")])), TREES.verus_s(h100, set()) + stages.STRICT - stages.STRICT_KEPT)
         for path in stages.NAMES_FOLDER:
             self.assertIsNone(TREES.built_but([path, *paths]), path)
         self.assertIsNone(TREES.built_but("not known"))
@@ -204,7 +205,9 @@ class Sent(unittest.TestCase):
         self.p = ask("main", every="planted")
         with mock.patch.object(TREES, "built_but", lambda paths: set()):  # planned as if all came built
             self.p = ask("main", "tools/public_ci/ci_part.py")
-        self.names = [i.removeprefix("verus ") for i in self.p["jobs"]["proofs-1"]]
+        # Crates that no other proved one stands on: with the folder nothing is built for them, without it all that is below.
+        tops = [n for n in TREES.proofs.proved if not (verify_plan.closure({n}, verify_plan.upwards(TREES.proofs.on)) - {n}) & TREES.proofs.proved]
+        [self.names], _ = stages.fill(sorted(tops), 1, stages.MAIN_VERUS, lambda ns: TREES.verus_s(ns, set()))
 
     def test_with_the_folder_all_and_without_it_what_fits(self):
         self.assertEqual(stages.here(TREES, "main", self.names, set()), (self.names, []))
