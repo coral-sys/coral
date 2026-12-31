@@ -29,6 +29,8 @@ pub struct WaitingPrompt {
     pub waited: Duration,
     /// It was preempted in the middle of its answer.
     pub resumes_answer: bool,
+    /// It had a request slot before and gave it up, since room was short.
+    pub had_slot: bool,
     /// Some of its prompt was read since it got its request slot. Without a slot: no.
     pub begun: bool,
     /// Its place in the order of arrival.
@@ -55,6 +57,8 @@ pub struct Moment {
     pub answers: Duration,
     /// How long the last step of answers alone took. 0: none was timed.
     pub answers_step: Duration,
+    /// So many requests can have a request slot. 0: whoever asks does not say.
+    pub request_slots: usize,
 }
 
 /// The requests of the next step and the plans that can carry it.

@@ -22,6 +22,7 @@ use crate::admit::TextFiles;
 /// all ready at once, one a chunk. After `shutdown` every live stream ends with `Shutdown`. Some
 /// prompts of one token get something else:
 /// - 84 to 90: refused, since the auxiliary inputs do not fit ([`AUX_INPUT_REFUSALS`]);
+/// - 82 and 83: the engine gives it up, after one token and before any;
 /// - 91: the stream reports 5 cached tokens;
 /// - 92: refused as invalid;
 /// - 93 and 94: the stream ends with a fault, after one token and before any;
@@ -45,8 +46,8 @@ struct MockStream {
     max_new: u32,
     ended: bool,
     hang: bool,
-    /// The stream ends with `EndWire::Fault` after this many tokens.
-    fault_after: Option<u32>,
+    /// The stream ends so after this many tokens.
+    ends_after: Option<(u32, EndWire)>,
     cached: Option<u32>,
     live: Arc<AtomicUsize>,
     closing: Arc<AtomicBool>,
@@ -67,9 +68,11 @@ impl OutputStream for MockStream {
             self.ended = true;
             return Some(StreamItemWire::End(EndWire::Shutdown));
         }
-        if self.fault_after == Some(self.next) && !self.ended {
-            self.ended = true;
-            return Some(StreamItemWire::End(EndWire::Fault));
+        if let Some((after, end)) = self.ends_after.filter(|_| !self.ended) {
+            if after == self.next {
+                self.ended = true;
+                return Some(StreamItemWire::End(end));
+            }
         }
         if self.next < self.max_new {
             let at = self.next;
@@ -165,9 +168,11 @@ impl EngineClient for Mock {
             max_new: u32::try_from(max_new).expect("a budget"),
             ended: false,
             hang: prompt == 98,
-            fault_after: match prompt {
-                94 => Some(0),
-                93 => Some(1),
+            ends_after: match prompt {
+                94 => Some((0, EndWire::Fault)),
+                93 => Some((1, EndWire::Fault)),
+                83 => Some((0, EndWire::Cancelled)),
+                82 => Some((1, EndWire::Cancelled)),
                 _ => None,
             },
             cached: (prompt == 91).then_some(5),
@@ -281,23 +286,19 @@ fn start_served(
     model: Model,
     stop: impl Future<Output = ()> + Send + 'static,
 ) -> Server {
-    start_room(
-        cfg,
-        model,
-        PictureRoom::new(&cfg, PICTURES_AT_ONCE, BODIES),
-        512,
-        stop,
-    )
+    let counts_encoding = model.1.pictures().is_some();
+    let held = RequestRoom::new(&cfg, PICTURES_AT_ONCE, counts_encoding);
+    start_room(cfg, model, held, 512, stop)
 }
 
 /// A mock engine and its served model.
 type Model = (Arc<Mock>, Arc<ServedModel>);
 
-/// [`start_served`], with this room for pictures and at most `threads` blocking threads.
+/// [`start_served`], with this room for requests and at most `threads` blocking threads.
 fn start_room(
     cfg: ServeLimits,
     (engine, served): Model,
-    pictures: PictureRoom,
+    pictures: RequestRoom,
     threads: usize,
     stop: impl Future<Output = ()> + Send + 'static,
 ) -> Server {
@@ -905,7 +906,7 @@ fn text_is_answered(srv: &Server) {
 }
 
 /// How much of the room's `kib` KiB of memory is taken, in KiB.
-fn taken(room: &PictureRoom, kib: usize) -> usize {
+fn taken(room: &RequestRoom, kib: usize) -> usize {
     kib - room.memory.available_permits()
 }
 
@@ -914,17 +915,14 @@ fn taken(room: &PictureRoom, kib: usize) -> usize {
 const ONE: usize = crate::admit::tests::FORM.size.bytes() / 1024 + 1;
 
 /// **Neither pictures that wait nor bodies that come slowly hold up a chat of text, and no more
-/// pictures are read at once than allowed.** The server serves two requests at once and has two
-/// blocking threads. The one place for reading is taken, six chats with a picture wait for it, and
-/// 64 clients send their body at a byte a second. Chats of text, short and long, are answered, and
-/// a chat whose picture is refused is told so. The six are answered only once the place is free.
+/// pictures are read at once than allowed.** The server has two blocking threads. The one place for
+/// reading is taken, six chats with a picture wait for it, and 64 clients send their body at a byte
+/// a second. Chats of text, short and long, are answered, and a chat whose picture is refused is
+/// told so. The six are answered only once the place is free.
 #[test]
 fn waiting_pictures_hold_nobody_up() {
-    let cfg = ServeLimits {
-        max_requests: 2,
-        ..ServeLimits::default()
-    };
-    let room = PictureRoom::new(&cfg, 1, BODIES);
+    let cfg = ServeLimits::default();
+    let room = RequestRoom::new(&cfg, 1, true);
     let srv = start_room(
         cfg,
         picture_model(),
@@ -976,14 +974,14 @@ fn waiting_pictures_hold_nobody_up() {
 }
 
 /// **A picture waits only so long**: while the place for reading stays taken, the chat is refused
-/// by name (503) after `place_timeout`, and the memory counted for it comes back.
+/// by name (503) after `picture_timeout`, and the memory counted for it comes back.
 #[test]
 fn a_picture_does_not_wait_for_ever() {
     let cfg = ServeLimits {
-        place_timeout: Duration::from_millis(300),
+        picture_timeout: Duration::from_millis(300),
         ..ServeLimits::default()
     };
-    let room = PictureRoom::new(&cfg, 1, BODIES);
+    let room = RequestRoom::new(&cfg, 1, true);
     let srv = start_room(
         cfg,
         picture_model(),
@@ -1001,15 +999,15 @@ fn a_picture_does_not_wait_for_ever() {
 }
 
 /// **A chat whose client leaves stops waiting for its picture at once**, not when the
-/// `place_timeout` of an hour is over: its counted memory and its place among the requests come
+/// `picture_timeout` of an hour is over: its counted memory and its place among the requests come
 /// back.
 #[test]
 fn a_picture_whose_client_left_does_not_wait() {
     let cfg = ServeLimits {
-        place_timeout: Duration::from_secs(3600),
+        picture_timeout: Duration::from_secs(3600),
         ..ServeLimits::default()
     };
-    let room = PictureRoom::new(&cfg, 1, BODIES);
+    let room = RequestRoom::new(&cfg, 1, true);
     let srv = start_room(
         cfg,
         picture_model(),
@@ -1041,7 +1039,7 @@ fn clients_that_leave_leave_no_line_behind() {
             max_connections: 16,
             ..ServeLimits::default()
         };
-        let room = PictureRoom::new(&cfg, 64, BODIES);
+        let room = RequestRoom::new(&cfg, 64, true);
         let srv = start_room(
             cfg,
             picture_model(),
@@ -1071,7 +1069,10 @@ fn clients_that_leave_leave_no_line_behind() {
             came += 1;
         }
         let r = srv.ask(&text_chat(0));
-        assert!(r.starts_with("HTTP/1.1 503") && r.contains(BUSY), "{r}");
+        assert!(
+            r.starts_with("HTTP/1.1 503") && r.contains(errors::BUSY),
+            "{r}"
+        );
         *srv.gate.0.lock().expect("the gate") = true;
         srv.gate.1.notify_all();
         for s in &mut busy {
@@ -1092,7 +1093,7 @@ fn clients_that_leave_leave_no_line_behind() {
 /// again.
 #[test]
 fn bodies_and_pictures_are_counted() {
-    let room = PictureRoom::new(&ServeLimits::default(), 1, BODIES);
+    let room = RequestRoom::new(&ServeLimits::default(), 1, true);
     let srv = start_room(
         ServeLimits::default(),
         picture_model(),
@@ -1116,7 +1117,7 @@ fn bodies_and_pictures_are_counted() {
         let r = srv.ask(&raw);
         assert!(
             r.starts_with("HTTP/1.1 503")
-                && r.contains("too many long bodies and pictures; try again"),
+                && r.contains("too many long prompts and pictures; try again"),
             "{r}"
         );
     }
@@ -1143,7 +1144,7 @@ fn bodies_and_pictures_are_counted() {
 #[test]
 fn the_longest_prompt_is_not_too_long_for_the_count() {
     const PLACES: usize = 131_072;
-    let room = PictureRoom::new(&ServeLimits::default(), 1, BODIES);
+    let room = RequestRoom::new(&ServeLimits::default(), 1, true);
     let srv = start_room(
         ServeLimits::default(),
         picture_model(),
@@ -1169,12 +1170,13 @@ fn the_longest_prompt_is_not_too_long_for_the_count() {
     assert!(eventually(|| taken(&room, BODIES) == 0), "all came back");
 }
 
-/// **What a reply keeps of its prompt is counted until the reply is over**, streamed or not: here
-/// 300,000 token ids whose reply never comes. When the client leaves, the memory comes back.
+/// **What the reply and the engine keep of a prompt is counted until the reply is over**, streamed
+/// or not: here 300,000 token ids whose reply never comes. When the client leaves, the memory comes
+/// back.
 #[test]
 fn a_replys_prompt_stays_counted() {
     for stream in [false, true] {
-        let room = PictureRoom::new(&ServeLimits::default(), 1, BODIES);
+        let room = RequestRoom::new(&ServeLimits::default(), 1, true);
         let srv = start_room(
             ServeLimits::default(),
             picture_model(),
@@ -1188,7 +1190,7 @@ fn a_replys_prompt_stays_counted() {
             ",1".repeat(ids - 1)
         );
         let client = srv.open(&post("/v1/completions", &body));
-        let of_reply = (REPLY * beyond(ids)).div_ceil(1024);
+        let of_reply = kept(ids).div_ceil(1024);
         assert!(
             of_reply > 0 && eventually(|| srv.live.load(Ordering::SeqCst) == 1),
             "it runs"
@@ -1213,7 +1215,7 @@ fn a_replys_prompt_stays_counted() {
 #[test]
 fn closing_ends_the_wait_for_a_picture() {
     let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
-    let room = PictureRoom::new(&ServeLimits::default(), 1, BODIES);
+    let room = RequestRoom::new(&ServeLimits::default(), 1, true);
     let srv = start_room(
         ServeLimits::default(),
         picture_model(),
@@ -1239,10 +1241,9 @@ fn closing_ends_the_wait_for_a_picture() {
 fn slow_bodies_leave_connections() {
     let cfg = ServeLimits {
         max_connections: 16,
-        max_requests: 2,
         ..ServeLimits::default()
     };
-    let room = PictureRoom::new(&cfg, 1, BODIES);
+    let room = RequestRoom::new(&cfg, 1, true);
     let srv = start_room(
         cfg,
         picture_model(),
@@ -1380,13 +1381,12 @@ fn a_stalled_reader_is_cut_by_the_write_timeout() {
     srv.close(held);
 }
 
-/// **At most `max_requests` requests are served at once; a further one waits, and `/health`,
-/// `/metrics` and `/v1/models` are answered**: with one place, held by a generation that never
-/// ends, another client's request gets no reply, while those three are answered (one that needed a
-/// place would get 503); once the first client leaves, the waiting request is answered. Without the
-/// cap the request is answered at once and the first check fails.
+/// **A server that is full refuses a request at once**, with 503, `Retry-After` and `Connection:
+/// close`, since its body was not read, and however long that is; `/health`, `/metrics` and
+/// `/v1/models` are answered all the while. Once the one that filled it has left, the next is
+/// answered.
 #[test]
-fn a_client_past_the_cap_waits_and_health_is_answered() {
+fn a_full_server_refuses_at_once_and_is_watched() {
     let srv = start(ServeLimits {
         max_requests: 1,
         ..ServeLimits::default()
@@ -1396,110 +1396,121 @@ fn a_client_past_the_cap_waits_and_health_is_answered() {
         r#"{"prompt":[98],"max_tokens":5}"#,
     ));
     assert!(eventually(|| srv.live.load(Ordering::SeqCst) == 1));
-    let mut waiting = srv.open(&post("/v1/completions", r#"{"prompt":[1],"max_tokens":3}"#));
-    let early = srv.rt.block_on(async {
-        let mut buf = [0u8; 64];
-        tokio::time::timeout(Duration::from_millis(500), waiting.read(&mut buf))
-            .await
-            .is_ok()
-    });
-    assert!(!early, "answered past the cap");
+    let long = format!(
+        r#"{{"prompt":[1{}],"max_tokens":3}}"#,
+        ",1".repeat(30 << 10)
+    );
+    for body in ["", r#"{"prompt":[1],"max_tokens":3}"#, &long] {
+        let r = srv.ask(&post("/v1/completions", body)).to_ascii_lowercase();
+        assert!(
+            r.starts_with("http/1.1 503")
+                && r.contains("retry-after: 1")
+                && r.contains("connection: close")
+                && r.contains(errors::BUSY),
+            "{r}"
+        );
+    }
     for path in ["/health", "/metrics", "/v1/models"] {
         let r = srv.ask(&get("GET", path));
         assert!(r.starts_with("HTTP/1.1 200"), "{path}: {r}");
     }
     srv.close(holder);
-    let r = String::from_utf8_lossy(&srv.read_rest(&mut waiting)).into_owned();
-    assert!(
-        r.starts_with("HTTP/1.1 200") && r.contains(r#""text":"hellohellohello""#),
-        "{r}"
-    );
+    assert!(eventually(|| srv
+        .ask(&post("/v1/completions", r#"{"prompt":[1],"max_tokens":3}"#))
+        .contains(r#""text":"hellohellohello""#)));
 }
 
-/// **A request that waits too long for a place gets 503**, with `Retry-After` and `Connection:
-/// close` (its body was not read).
+/// **A request that the engine gives up before its first token is told to try again, by one whole
+/// answer**: 503 with `Retry-After`, no event and no other status before it, also where the reply
+/// was to stream. After a token it is an error like any other, and nobody is told to ask again.
 #[test]
-fn a_request_that_waits_too_long_gets_503() {
-    let place_timeout = Duration::from_millis(500);
-    let srv = start(ServeLimits {
-        max_requests: 1,
-        place_timeout,
-        ..ServeLimits::default()
-    });
-    let holder = srv.open(&post(
-        "/v1/completions",
-        r#"{"prompt":[98],"max_tokens":5}"#,
-    ));
-    assert!(eventually(|| srv.live.load(Ordering::SeqCst) == 1));
-    let mut waiting = srv.open(NEEDS_A_PLACE);
-    let r = String::from_utf8_lossy(&srv.read_rest(&mut waiting)).to_ascii_lowercase();
-    assert!(
-        r.starts_with("http/1.1 503")
-            && r.contains("retry-after: 1")
-            && r.contains("connection: close"),
-        "{r}"
-    );
-    srv.close(holder);
-}
-
-/// **Past `max_waiting` a request is refused at once**, with 503 and `Retry-After`, also when its
-/// body is long. The one that waits goes on waiting, and is served. Without the limit the third
-/// request would wait too, and be refused only after `place_timeout`, an hour here.
-#[test]
-fn past_the_waiting_ones_a_request_is_refused_at_once() {
-    let place_timeout = Duration::from_secs(3600);
-    let srv = start(ServeLimits {
-        max_requests: 1,
-        max_waiting: 1,
-        place_timeout,
-        ..ServeLimits::default()
-    });
-    let holder = srv.open(&post(
-        "/v1/completions",
-        r#"{"prompt":[98],"max_tokens":5}"#,
-    ));
-    assert!(eventually(|| srv.live.load(Ordering::SeqCst) == 1));
-    let mut waiting = srv.open(&post("/v1/completions", r#"{"prompt":[1],"max_tokens":3}"#));
-    let early = srv.rt.block_on(async {
-        let mut buf = [0u8; 64];
-        tokio::time::timeout(Duration::from_millis(500), waiting.read(&mut buf))
-            .await
-            .is_ok()
-    });
-    assert!(!early, "the first one past the cap waits");
-    let long = format!(
-        r#"{{"prompt":[1{}],"max_tokens":3}}"#,
-        ",1".repeat(30 << 10)
-    );
-    for body in [r#"{"prompt":[1],"max_tokens":3}"#, &long] {
-        let r = srv.ask(&post("/v1/completions", body)).to_ascii_lowercase();
+fn a_request_that_the_engine_gives_up_is_told_to_try_again() {
+    let srv = start(ServeLimits::default());
+    let ask = |prompt: u32, stream: bool| {
+        let body = format!(r#"{{"prompt":[{prompt}],"max_tokens":3,"stream":{stream}}}"#);
+        srv.ask(&post("/v1/completions", &body))
+    };
+    for stream in [false, true] {
+        let r = ask(83, stream).to_ascii_lowercase();
         assert!(
             r.starts_with("http/1.1 503")
                 && r.contains("retry-after: 1")
-                && r.contains("try again"),
-            "{r}"
+                && r.contains(errors::BUSY)
+                && !r.contains("data:"),
+            "streamed {stream}: {r}"
+        );
+        let r = ask(82, stream).to_ascii_lowercase();
+        assert!(
+            r.contains("the engine cancelled the request") && !r.contains("retry-after"),
+            "streamed {stream}: {r}"
         );
     }
-    srv.close(holder);
-    let r = String::from_utf8_lossy(&srv.read_rest(&mut waiting)).into_owned();
+}
+
+/// **A stream's head goes out with its first token**: until then a client hears nothing, for the
+/// engine may still give its request up.
+#[test]
+fn a_streams_head_comes_with_its_first_token() {
+    let srv = start(ServeLimits::default());
+    let mut waits = srv.open(&post(
+        "/v1/completions",
+        r#"{"prompt":[98],"max_tokens":5,"stream":true}"#,
+    ));
+    assert!(eventually(|| srv.live.load(Ordering::SeqCst) == 1));
+    let early = srv.rt.block_on(async {
+        let mut buf = [0u8; 64];
+        tokio::time::timeout(Duration::from_millis(300), waits.read(&mut buf))
+            .await
+            .is_ok()
+    });
+    assert!(!early, "a head without a token");
+    srv.close(waits);
     assert!(
-        r.starts_with("HTTP/1.1 200") && r.contains(r#""text":"hellohellohello""#),
-        "{r}"
+        eventually(|| srv.live.load(Ordering::SeqCst) == 0),
+        "its client left and the engine still has it"
     );
 }
 
-/// **A request for what is not served takes no place**: with every place taken and as many waiting
-/// as may, a wrong path, a wrong method and `/v1/embeddings` are answered at once, however many
-/// come, with their bodies unread. With one waiting place free they leave it to a request that is
-/// served. If they asked for a place, they would get 503, and one that waited would keep a real
-/// request out.
+/// **Prompts are counted for every model, however short**: with room for one prompt of 30,000
+/// tokens and a half, the second is told that the server is busy, and is answered once the first
+/// has left.
+#[test]
+fn a_prompt_without_room_is_refused() {
+    let ids = 30_000;
+    let srv = start(ServeLimits {
+        max_held: kept(ids) * 3 / 2,
+        ..ServeLimits::default()
+    });
+    let body = |first: u32| {
+        format!(
+            r#"{{"prompt":[{first}{}],"max_tokens":3}}"#,
+            ",1".repeat(ids - 1)
+        )
+    };
+    let holder = srv.open(&post("/v1/completions", &body(98)));
+    assert!(eventually(|| srv.live.load(Ordering::SeqCst) == 1));
+    let r = srv
+        .ask(&post("/v1/completions", &body(1)))
+        .to_ascii_lowercase();
+    assert!(
+        r.starts_with("http/1.1 503")
+            && r.contains("retry-after: 1")
+            && r.contains("too many long prompts"),
+        "{r}"
+    );
+    srv.close(holder);
+    assert!(eventually(|| srv
+        .ask(&post("/v1/completions", &body(1)))
+        .starts_with("HTTP/1.1 200")));
+}
+
+/// **A request for what is not served takes no place**: in a full server a wrong path, a wrong
+/// method and `/v1/embeddings` are answered at once, however many come, with their bodies unread.
+/// If they asked for a place, they would get 503.
 #[test]
 fn a_stray_request_takes_no_place() {
-    let place_timeout = Duration::from_secs(3600);
     let srv = start(ServeLimits {
         max_requests: 1,
-        max_waiting: 1,
-        place_timeout,
         ..ServeLimits::default()
     });
     let holder = srv.open(&post(
@@ -1520,40 +1531,25 @@ fn a_stray_request_takes_no_place() {
             assert!(r.starts_with(&format!("HTTP/1.1 {status}")), "{raw}: {r}");
         }
     };
-    // If one of these took the one waiting place, the real request would be refused.
-    let open: Vec<_> = (0..40)
-        .map(|i| srv.open(&strays[i % strays.len()].0))
-        .collect();
-    let mut waiting = srv.open(&post("/v1/completions", r#"{"prompt":[1],"max_tokens":3}"#));
-    let early = srv.rt.block_on(async {
-        let mut buf = [0u8; 64];
-        tokio::time::timeout(Duration::from_millis(500), waiting.read(&mut buf))
-            .await
-            .is_ok()
-    });
-    assert!(!early, "the real one waits, and is not refused");
     answered();
+    let r = srv.ask(&post("/v1/completions", r#"{"prompt":[1],"max_tokens":3}"#));
+    assert!(r.starts_with("HTTP/1.1 503"), "the server is full: {r}");
     srv.close(holder);
-    let r = String::from_utf8_lossy(&srv.read_rest(&mut waiting)).into_owned();
-    assert!(r.starts_with("HTTP/1.1 200"), "{r}");
     answered();
-    drop(open);
 }
 
 /// **As many idle connections close as new clients need, the longest idle first, and none that has
 /// a request in hand.** Of 40 connections 5 are kept free. The others are 32 idle ones, one that is
-/// served, one whose request waits, and the slot kept ready for the next client. Then 10 clients
-/// come and stay. The first ten of the idle connections close, and no more do later. The one whose
-/// request waits gets its answer, stays open, and is used for another request.
+/// served, one whose request waits for the engine, and the slot kept ready for the next client.
+/// Then 10 clients come and stay. The first ten of the idle connections close, and no more do
+/// later. The one whose request waits gets its answer, stays open, and is used for another request.
 #[test]
 fn as_many_give_way_as_clients_come() {
     const KEEP: &str = "GET /health HTTP/1.1\r\nHost: t\r\n\r\n";
     let hour = Duration::from_secs(3600);
     let limits = ServeLimits {
         max_connections: 40,
-        max_requests: 1,
         head_timeout: hour,
-        place_timeout: hour,
         ..ServeLimits::default()
     };
     let srv = start(limits);
@@ -1562,7 +1558,13 @@ fn as_many_give_way_as_clients_come() {
         r#"{"prompt":[98],"max_tokens":5}"#,
     ));
     assert!(eventually(|| srv.live.load(Ordering::SeqCst) == 1));
-    let mut busy = srv.open(NEEDS_A_PLACE);
+    let body = r#"{"prompt":[95],"max_tokens":2}"#;
+    let asks = format!(
+        "POST /v1/completions HTTP/1.1\r\nHost: t\r\nContent-Length: {}\r\n\r\n{body}",
+        body.len()
+    );
+    let mut busy = srv.open(&asks);
+    assert!(eventually(|| srv.at_gate.load(Ordering::SeqCst) == 1));
     let idle = |n: usize| -> Vec<TcpStream> {
         (0..n)
             .map(|_| {
@@ -1601,7 +1603,8 @@ fn as_many_give_way_as_clients_come() {
         );
         assert!(closed(&mut then).iter().all(|c| !c), "those that came stay");
     }
-    srv.close(holder);
+    *srv.gate.0.lock().expect("the gate") = true;
+    srv.gate.1.notify_all();
     for _ in 0..2 {
         let mut buf = [0u8; 4096];
         let n = srv.rt.block_on(async {
@@ -1610,13 +1613,14 @@ fn as_many_give_way_as_clients_come() {
         let r = String::from_utf8_lossy(&buf[..n.expect("an answer").expect("read")])
             .to_ascii_lowercase();
         assert!(
-            r.starts_with("http/1.1 400") && !r.contains("connection: close"),
+            r.starts_with("http/1.1 200") && !r.contains("connection: close"),
             "{r}"
         );
         srv.rt
-            .block_on(busy.write_all(NEEDS_A_PLACE.as_bytes()))
+            .block_on(busy.write_all(asks.as_bytes()))
             .expect("its connection is open");
     }
+    srv.close(holder);
 }
 
 /// **A connection that is asked to close sends its last bytes first**: a client that asked for 5 MB
@@ -1681,7 +1685,6 @@ fn forty() -> Server {
     let hour = Duration::from_secs(3600);
     start(ServeLimits {
         max_connections: 40,
-        max_requests: 40,
         head_timeout: hour,
         ..ServeLimits::default()
     })
@@ -1804,32 +1807,28 @@ fn a_request_beside_a_new_client_keeps_its_connection() {
     println!("{served} of 12 were served");
 }
 
-/// Requests that are served or wait leave connections free, whatever limits are asked for.
+/// Requests leave connections free, whatever limits are asked for, and one is always let in.
 #[test]
 fn requests_never_have_all_connections() {
-    let all = |max_connections, max_requests, max_waiting| {
-        let l = ServeLimits {
+    let most = |max_connections, max_requests| {
+        ServeLimits {
             max_connections,
             max_requests,
-            max_waiting,
             ..ServeLimits::default()
-        };
-        (l.waiting(), l.kept())
+        }
+        .requests()
     };
-    assert_eq!(all(5120, 256, 256), (256, 64), "the server's own");
-    assert_eq!(all(5120, 4096, 4096), (960, 64));
-    assert_eq!(all(800, 700, 700), (36, 64), "lowered to the open files");
-    assert_eq!(
-        (all(2, 1, 8), all(1, 1, 8), all(3, 1, 8)),
-        ((0, 1), (0, 1), (1, 1))
-    );
+    assert_eq!(ServeLimits::default().requests(), 5_056, "the server's own");
+    assert_eq!([most(5_120, 256), most(5_120, 9_999)], [256, 5_056]);
+    assert_eq!(most(800, usize::MAX), 736, "lowered to the open files");
+    assert_eq!([3, 2, 1].map(|n| most(n, 8)), [2, 1, 1]);
 }
 
 /// **A full server with more clients than connections still answers `GET /health`, `/metrics` and
-/// `/v1/models`**: every place is taken, more requests ask than may wait, each of their clients
+/// `/v1/models`**: every place is taken, more requests ask all the while, each of their clients
 /// leaves early and comes again, and more clients than there are connections open one and send
 /// nothing, again and again. Each of the three is answered before ten times as many quiet
-/// connections have closed as there are clients. Without the limit on waiting requests, or if quiet
+/// connections have closed as there are clients. Without the limit on requests, or if quiet
 /// connections did not close, one of them would not be answered for an hour. The test counts
 /// connections, not time, since the server, its clients and this test share the machine's cores
 /// with other tests.
@@ -1839,8 +1838,6 @@ fn a_full_server_with_more_clients_than_connections_is_watched() {
     let limits = ServeLimits {
         max_connections: 256,
         max_requests: 4,
-        max_waiting: 16,
-        place_timeout: hour,
         head_timeout: hour,
         ..ServeLimits::default()
     };
@@ -1903,11 +1900,10 @@ fn a_full_server_with_more_clients_than_connections_is_watched() {
     holders.into_iter().for_each(|h| srv.close(h));
 }
 
-/// **A client that left while it waited does not keep `/health` from being answered**: its body is
-/// too long to have been read with its head, so the server has not noticed that it left, and it
-/// still holds its connection. One connection is left beside it.
+/// **A client that was refused and left does not keep `/health` from being answered**, though its
+/// body was too long to have been read with its head. One connection is left beside it.
 #[test]
-fn a_waiting_client_that_left_does_not_block_health() {
+fn a_refused_client_that_left_does_not_block_health() {
     let limits = ServeLimits {
         max_connections: 3,
         max_requests: 1,
@@ -1930,7 +1926,7 @@ fn a_waiting_client_that_left_does_not_block_health() {
 
 /// **A place is a request's, not its connection's**: with one place, a client that keeps its
 /// connection open and asks again and again does not keep another client from being answered. If
-/// its connection held the place, the other would get 503 once `place_timeout` is over.
+/// its connection held the place, the other would get 503 each time.
 #[test]
 fn a_kept_connection_does_not_keep_a_place() {
     let srv = start(ServeLimits {
@@ -1943,15 +1939,15 @@ fn a_kept_connection_does_not_keep_a_place() {
             .block_on(kept.write_all(NEEDS_A_PLACE.as_bytes()))
             .expect("send");
         assert!(srv.read_some(&mut kept) > 0);
-        let r = srv.ask(&post("/v1/completions", r#"{"prompt":[1],"max_tokens":3}"#));
-        assert!(r.starts_with("HTTP/1.1 200"), "{r}");
+        let ask = post("/v1/completions", r#"{"prompt":[1],"max_tokens":3}"#);
+        assert!(eventually(|| srv.ask(&ask).starts_with("HTTP/1.1 200")));
     }
 }
 
 /// **A place is held while the engine takes the request, though its client left**: with one place,
-/// five clients in turn send a request whose submit waits, and leave. The engine sees one submit at
-/// a time. If the place came back when the connection closed, all five would be in the engine at
-/// once.
+/// five clients in turn send a request whose submit waits, and leave. The engine sees one submit,
+/// and the others are refused. If the place came back when the connection closed, all five would be
+/// in the engine at once.
 #[test]
 fn a_submit_whose_client_left_keeps_its_place() {
     let srv = start(ServeLimits {
@@ -1973,8 +1969,9 @@ fn a_submit_whose_client_left_keeps_its_place() {
     srv.gate.1.notify_all();
     assert_eq!(most, 1, "submits in the engine at once");
     assert!(
-        srv.ask(&post("/v1/completions", ""))
-            .starts_with("HTTP/1.1 400"),
+        eventually(|| srv
+            .ask(&post("/v1/completions", ""))
+            .starts_with("HTTP/1.1 400")),
         "the place came back"
     );
     assert!(
@@ -2228,41 +2225,7 @@ fn closing_does_not_wait_for_idle_connections() {
     srv.close(silent);
 }
 
-/// **A request that waits for a place when the server closes gets 503**, and does not wait for the
-/// place.
-#[test]
-fn a_waiting_request_gets_503_when_the_server_closes() {
-    let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
-    let limits = ServeLimits {
-        max_requests: 1,
-        drain_timeout: Duration::from_secs(3),
-        ..ServeLimits::default()
-    };
-    let srv = start_until(limits, async move {
-        stopped.await.expect("the test sends the signal")
-    });
-    let holder = srv.open(&post(
-        "/v1/completions",
-        r#"{"prompt":[98],"max_tokens":5}"#,
-    ));
-    assert!(eventually(|| srv.live.load(Ordering::SeqCst) == 1));
-    let mut waiting = srv.open(NEEDS_A_PLACE);
-    std::thread::sleep(Duration::from_millis(300));
-    stop.send(()).expect("the server waits for it");
-    let r = String::from_utf8_lossy(&srv.read_rest(&mut waiting)).to_ascii_lowercase();
-    assert!(
-        r.starts_with("http/1.1 503") && r.contains("connection: close"),
-        "{r}"
-    );
-    assert_eq!(
-        srv.live.load(Ordering::SeqCst),
-        1,
-        "the place was still held"
-    );
-    srv.close(holder);
-}
-
-/// **Closing answers a request that waits for a place, and one whose body has not arrived whole,
+/// **Closing answers a request that found no place, and one whose body has not arrived whole,
 /// before the server ends**, both with 503 and without waiting for the rest of the body. The server
 /// runs on one thread whose runtime ends when `run` returns, as in `serve`: a `run` that does not
 /// count these requests returns before either is answered.

@@ -36,6 +36,15 @@ const FREE_TOKENS: u32 = 4_096;
 /// themselves.
 const PATIENCE: u32 = 3;
 
+/// When a prompt is looked up.
+#[derive(Clone, Copy)]
+struct Look {
+    /// By the clock of the pages' use.
+    now: u64,
+    /// At which change of the cache.
+    changes: u64,
+}
+
 /// The request that another one waits for.
 #[derive(Clone, Copy)]
 pub(super) struct WaitsFor {
@@ -113,6 +122,9 @@ pub(super) struct Marks {
     /// A clock for the use of pages: it advances with each iteration, and for each prompt that uses
     /// its pages.
     use_clock: u64,
+    /// How often pages entered or left the cache. What was found for a prompt holds until the next
+    /// time ([`One::looked_at`]).
+    changes: u64,
     /// How many pages were missing that a request needs for the next batch: in the stores that
     /// keep every page, and in the sliding-window stores.
     lack: [u32; 2],
@@ -156,6 +168,19 @@ pub(super) struct Marks {
 }
 
 impl Marks {
+    /// A look-up now.
+    fn look(&self) -> Look {
+        Look {
+            now: self.use_clock,
+            changes: self.changes,
+        }
+    }
+
+    /// Pages entered or left the cache: what was found for any prompt holds no longer.
+    pub(super) fn cache_changed(&mut self) {
+        self.changes += 1;
+    }
+
     /// The session is to keep prefixes. `recurrent_states`: the model keeps a state for each
     /// request, and texts keep theirs as `how` says.
     pub(super) fn asked(recurrent_states: bool, how: StatesKept) -> Self {
@@ -284,8 +309,10 @@ impl One {
     /// Looks up what the cache has of its prompt, and marks those pages as used `now`. **This takes
     /// time in proportion to the prompt's length**, so it is done after a launch, or when the
     /// request gets its slot. If the cache has more than this request can use, two texts part
-    /// there, and others may continue from that place. So its state is kept there too.
-    fn look<S: BatchExecutor>(&mut self, h: &mut S, now: u64) {
+    /// there, and others may continue from that place. So its state is kept there too. Returns
+    /// whether more or less of its prompt was found than the last time.
+    fn look<S: BatchExecutor>(&mut self, h: &mut S, Look { now, changes }: Look) -> bool {
+        let had = self.held_tokens();
         let x = h.lookup_prefix(self.root, now).unwrap_or_default();
         self.host_prefix.found(&x);
         self.host_prefix.note_missing_window_pages(|| {
@@ -296,9 +323,16 @@ impl One {
             self.stops[0],
             self.known,
             self.stateless,
-            self.looked,
+            self.looked_at,
             self.last_used_at,
-        ) = (x.found, x.reusable_tokens, without_state(&x), true, now);
+        ) = (
+            x.found,
+            x.reusable_tokens,
+            without_state(&x),
+            Some(changes),
+            now,
+        );
+        self.held_tokens() != had
     }
 
     /// How many tokens are looked up in the cache: those of its prompt but the last one, which runs
@@ -461,8 +495,8 @@ impl<S: BatchExecutor> BatchScheduler<S> {
         }
         // The last token of a prompt runs in any case.
         let whole = |prompt: u32| prompt.saturating_sub(1) / page * page;
-        if !o.looked {
-            o.look(h, self.marks.use_clock);
+        if o.looked_at != Some(self.marks.changes) && o.look(h, self.marks.look()) {
+            (self.line, self.in_order) = (None, false);
         }
         let mut most = (o.known, None);
         for (request_slot, a) in
@@ -528,11 +562,11 @@ impl<S: BatchExecutor> BatchScheduler<S> {
             at = h.begin_restore(s, request_slot);
         }
         let comes = matches!(at, PrefixReuse::Restoring(_));
-        if o.looked && !comes {
+        if o.looked_at == Some(self.marks.changes) && !comes {
             at = h.resume_from_prefix(s, request_slot);
         }
         if at == PrefixReuse::Stale {
-            o.look(h, self.marks.use_clock);
+            let _it_has_its_slot = o.look(h, self.marks.look());
             at = h.resume_from_prefix(s, request_slot);
         }
         o.host_prefix.gets_request_slot(comes, self.went.batches);
@@ -743,7 +777,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
         if let Some(o) = &mut self.ones[request_slot.index()] {
             (o.stops, o.draft_cache_invalid) = ([0; 3], true);
         }
-        self.waiting.iter_mut().for_each(|o| o.looked = false);
+        self.marks.cache_changed();
     }
 
     /// Puts the full pages whose tokens were judged into the cache, for later requests with the
@@ -756,7 +790,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
             return;
         };
         if self.marks.keeps() && h.cache_full_pages(s, self.marks.use_clock) > 0 {
-            self.waiting.iter_mut().for_each(|o| o.looked = false);
+            self.marks.cache_changed();
         }
         self.count_pages(h);
     }
@@ -801,7 +835,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
         };
         self.line_looks(h, first);
         // What was found for any request no longer holds once pages were evicted.
-        self.waiting.iter_mut().for_each(|o| o.looked = false);
+        self.marks.cache_changed();
         let Some(s) = &mut self.request_slots else {
             return false;
         };
@@ -867,35 +901,38 @@ impl<S: BatchExecutor> BatchScheduler<S> {
             self.keep(h);
         }
         if self.marks.keeps() && self.marks.recurrent_states && self.has_pages_to_admit(0) {
+            let mut changed = false;
             for o in self
                 .waiting
                 .iter_mut()
                 .take(n.min(AHEAD))
-                .filter(|o| !o.looked)
+                .filter(|o| o.looked_at != Some(self.marks.changes))
             {
-                o.look(h, self.marks.use_clock);
+                changed |= o.look(h, self.marks.look());
             }
+            self.line_changed(changed);
         }
     }
 
     /// Marks what the first `n` in line need as used, the first one's last: of all that no request
     /// reads, that is evicted last.
     pub(super) fn line_looks(&mut self, h: &mut S, n: usize) {
+        let mut changed = false;
         for o in self.waiting.iter_mut().take(n).rev() {
             self.marks.use_clock += 1;
-            o.look(h, self.marks.use_clock);
+            changed |= o.look(h, self.marks.look());
         }
+        self.line_changed(changed);
     }
 
     /// Looks up the `i`th in line, if a page entered or left the cache since its last lookup.
     pub(super) fn looks(&mut self, h: &mut S, i: usize) {
-        if let Some(o) = self
+        let changed = self
             .waiting
             .get_mut(i)
-            .filter(|o| self.marks.keeps() && !o.looked)
-        {
-            o.look(h, self.marks.use_clock);
-        }
+            .filter(|o| self.marks.keeps() && o.looked_at != Some(self.marks.changes))
+            .is_some_and(|o| o.look(h, self.marks.look()));
+        self.line_changed(changed);
     }
 
     /// The last work after a launch: looks up a few waiting requests, those first whose pages were
@@ -906,16 +943,18 @@ impl<S: BatchExecutor> BatchScheduler<S> {
         if !self.marks.keeps() {
             return;
         }
+        let mut changed = false;
         for _ in 0..LOOKS {
             let next = self
                 .waiting
                 .iter_mut()
-                .filter(|o| !o.looked)
+                .filter(|o| o.looked_at != Some(self.marks.changes))
                 .min_by_key(|o| o.last_used_at);
-            let Some(o) = next else { return };
+            let Some(o) = next else { break };
             self.marks.use_clock += 1;
-            o.look(h, self.marks.use_clock);
+            changed |= o.look(h, self.marks.look());
         }
+        self.line_changed(changed);
     }
 }
 

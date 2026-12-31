@@ -179,6 +179,7 @@ mod tests {
             cached_tokens: coral_server_startup::policy::CachedTokens(0),
             waited: Duration::from_secs(secs),
             resumes_answer: false,
+            had_slot: false,
             begun: false,
             arrival: ArrivalOrder(number),
         }

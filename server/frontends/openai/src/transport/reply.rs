@@ -29,7 +29,7 @@ use crate::admit::ServedModel;
 use crate::parse::stop::StopStrings;
 use crate::render::chat::ChatReply;
 use crate::render::completion::{OpenAiFinish, Reply};
-use crate::render::errors::{push_error_event, Status};
+use crate::render::errors::{push_error_event, Status, BUSY};
 use crate::render::finish::{deliverable, outcome, EndFacts, ReplyEnd};
 use crate::render::utf8::Utf8Hold;
 use crate::stop_text::StopRender;
@@ -331,6 +331,7 @@ impl ReplyStream {
             ReplyEnd::Unavailable(message) => {
                 self.fail_after(&tail, Status::Unavailable, message, out)
             }
+            ReplyEnd::Busy => self.fail(Status::Busy, BUSY, out),
             ReplyEnd::Faulted(message) => {
                 self.fail_after(&tail, Status::InternalError, message, out)
             }

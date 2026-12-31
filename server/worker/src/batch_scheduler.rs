@@ -124,8 +124,9 @@ struct One {
     has: u32,
     /// Those of them that come back when it ends, since no younger request reads them.
     own: u32,
-    /// Its prompt was looked up in the prefix cache, and no page was inserted or evicted since.
-    looked: bool,
+    /// At which change of the prefix cache its prompt was last looked up (`Marks::changes`).
+    /// `None`: never.
+    looked_at: Option<u64>,
     /// When its pages were last marked as used, by the counter in [`Marks`]. 0: it was never looked
     /// up.
     last_used_at: u64,
@@ -162,6 +163,8 @@ struct One {
     /// Nothing keeps it out of the next batch: it has its pages, and its client has room for a
     /// token.
     runs: bool,
+    /// It had a request slot before this run, and gave it up.
+    had_slot: bool,
     /// It is being preempted: it gets no further part, and leaves its request slot once nothing of
     /// it is in flight.
     rests: bool,
@@ -249,7 +252,7 @@ impl One {
             unlisted_tokens: vec![],
             has: 0,
             own: 0,
-            looked: false,
+            looked_at: None,
             last_used_at: 0,
             stops: [0; 3],
             mid_prompt_state: false,
@@ -263,6 +266,7 @@ impl One {
             ends: vec![],
             counted: false,
             runs: false,
+            had_slot: false,
             rests: false,
             stays: false,
             preemptions: None,
@@ -308,7 +312,7 @@ impl One {
             unlisted_tokens: _,
             has: _,
             own: _,
-            looked: _,
+            looked_at: _,
             last_used_at: _,
             stops: _,
             mid_prompt_state: _,
@@ -322,6 +326,7 @@ impl One {
             ends: _,
             counted: _,
             runs: _,
+            had_slot: _,
             rests: _,
             stays: _,
             preemptions: _,
@@ -343,6 +348,7 @@ impl One {
         } = anew;
         let waits = One::queued(*req, root, (prompt, *places), (*most, input));
         One {
+            had_slot: true,
             seam,
             counted,
             host_prefix,
@@ -511,8 +517,15 @@ pub struct BatchScheduler<S: BatchExecutor> {
     /// Every token that was read has been delivered to its client.
     shown: bool,
     /// The requests that wait for a slot, in order of arrival or as [`Self::orders_admission`] left
-    /// them.
-    waiting: VecDeque<One>,
+    /// them. **Those whose pages are reserved ([`One::counted`]) are its first ones.** Each is
+    /// boxed, so that putting a line of thousands in order moves their addresses alone.
+    waiting: VecDeque<Box<One>>,
+    /// What the line comes to together. `None`: it changed since that was last added up
+    /// ([`Self::adds_up_the_line`]).
+    line: Option<admission_order::Line>,
+    /// The line stands as the rule for a long one puts it, and nothing that the rule goes by has
+    /// changed since ([`Self::orders_admission`]).
+    in_order: bool,
     /// Requests that are over and still hold pages.
     over: Vec<One>,
     /// The request slots in use, in order of arrival. **Pages are given out in this order.** If a
@@ -644,6 +657,8 @@ impl<S: BatchExecutor> BatchScheduler<S> {
             next: None,
             shown: true,
             waiting: VecDeque::new(),
+            line: None,
+            in_order: false,
             over: Vec::with_capacity(n),
             slots_oldest_first: Vec::with_capacity(n),
             arrival_order: Vec::with_capacity(n),
@@ -850,7 +865,8 @@ impl<S: BatchExecutor> BatchScheduler<S> {
         // A request that the whole pool cannot hold would wait forever, and block those behind it.
         if places.is_some_and(|n| n <= self.knobs.places) && fits_whole_pool(most, self.knobs.pages)
         {
-            self.waiting.push_back(o);
+            self.waiting.push_back(Box::new(o));
+            self.line_changed(true);
         } else {
             self.tell_unserved(req, "it needs more places or pages than one request gets");
             clients.owe(h.end_request(req, ServerEndReason::Unserved));
@@ -862,7 +878,8 @@ impl<S: BatchExecutor> BatchScheduler<S> {
     /// Request `q` is over or its client left. What it has in flight runs for nothing.
     fn left(&mut self, h: &mut S, q: ReqIdWire) {
         if let Some(i) = self.waiting.iter().position(|o| o.req == q) {
-            self.over.extend(self.waiting.remove(i));
+            self.over.extend(self.waiting.remove(i).map(|o| *o));
+            self.line = None;
             self.first_lacks = self.first_lacks.filter(|_| i > 0);
         } else if let Some(request_slot) = self
             .ones
@@ -954,6 +971,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
                 .as_ref()
                 .map(One::arrival)
         });
+        self.adds_up_the_line();
         self.orders_prompt_reads(&mut order);
         let goes = |s: &RequestSlot| self.alone.is_none_or(|one| one == *s);
         let one = |i: usize| {
@@ -1458,10 +1476,7 @@ impl<S: BatchExecutor> Scheduler<S> for BatchScheduler<S> {
     }
 
     fn has_one(&self, q: ReqIdWire) -> bool {
-        self.waiting
-            .iter()
-            .chain(self.ones.iter().flatten())
-            .any(|o| o.req == q)
+        self.waiting.iter().any(|o| o.req == q) || self.ones.iter().flatten().any(|o| o.req == q)
     }
 
     fn begun(&mut self) -> Option<Vec<ReqIdWire>> {

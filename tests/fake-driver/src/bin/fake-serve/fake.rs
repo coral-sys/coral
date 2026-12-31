@@ -171,8 +171,6 @@ const ROOMY: Application = Application {
 /// (`coral_fake_driver::small`), through startup's fake entry.
 struct Fake {
     made: StandIn,
-    /// How long a request waits to be served; `None`: as long as at the target.
-    wait: Option<Duration>,
     /// It serves only once this file is there: a test does something first, after every line of
     /// startup.
     after: Option<String>,
@@ -243,7 +241,7 @@ impl ServeTarget for Fake {
             ..
         } = small::all_of_one_layer(&self.made)?;
         session.request_slots = batching.slots;
-        session.max_live_requests = live_for(REQUESTS) as u64;
+        session.max_live_requests = live_for(batching.requests) as u64;
         declare(&mut open)?;
         if let Some(s @ (Stuck::Refused | Stuck::RefusedLate)) = self.stuck {
             s.begin();
@@ -308,14 +306,11 @@ impl ServeTarget for Fake {
         let sizes = classes.iter().zip(picks).map(size).collect();
         // No tokenizer: a client asks with token numbers.
         let late = coral_backend_gpu::device::a_step_is_late;
-        let wait = self.wait.unwrap_or(batching.wait);
         let ready = LoadedSession::new(running, late).serve(
             Batching {
                 sizes,
                 width: 1,
                 pages,
-                requests: REQUESTS,
-                wait,
                 copies_have_own_queue,
                 ..batching
             },
@@ -338,27 +333,22 @@ impl ServeTarget for Fake {
 }
 
 const USAGE: &str = "usage: fake-serve [--listen 127.0.0.1:<port>] [--prefix-cache on|off] \
-                     [--wait-s <seconds>] [--max-waiting <requests>] [--after <file>] [--hold <file>] \
+                     [--after <file>] [--hold <file>] \
                      [--stuck opening|serving|lost|refused|refused-late] [--refuse kernel] [--layers all] \
                      [--enable-prompt-tokens-details on|off] [--words own]";
-
-/// The requests that this server serves at once: few, so that a test can ask more. The next one
-/// waits.
-const REQUESTS: usize = 9;
 
 /// Makes the inputs in a new directory, runs `coral pin` and `coral serve` on them and removes the
 /// directory.
 pub fn serve(args: &[String]) -> Result<i32, String> {
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     let (mut address, mut more) = ("127.0.0.1:0", vec![]);
-    let (mut wait, mut after, mut stuck, mut layers) = (None, None, None, one_layer()?);
+    let (mut after, mut stuck, mut layers) = (None, None, one_layer()?);
     for pair in words.chunks(2) {
         match pair {
             ["--listen", at] => address = at,
-            ["--prefix-cache" | "--max-waiting" | "--enable-prompt-tokens-details", _] => {
+            ["--prefix-cache" | "--enable-prompt-tokens-details", _] => {
                 more.extend(pair.iter().map(|w| w.to_string()))
             }
-            ["--wait-s", s] => wait = Some(Duration::from_secs(s.parse().map_err(|_| USAGE)?)),
             ["--after", file] => after = Some(file.to_string()),
             ["--hold", file] => {
                 HOLD.set(file.to_string()).map_err(|_| USAGE)?;
@@ -383,7 +373,7 @@ pub fn serve(args: &[String]) -> Result<i32, String> {
     }
     let dir = std::env::temp_dir().join(format!("coral-fake-serve-{}", std::process::id()));
     std::fs::create_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    let code = serve_in(&dir, address, &layers, (wait, after, stuck), more);
+    let code = serve_in(&dir, address, &layers, (after, stuck), more);
     std::fs::remove_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     code
 }
@@ -398,7 +388,7 @@ fn serve_in(
     dir: &Path,
     address: &str,
     config: &str,
-    (wait, after, stuck): (Option<Duration>, Option<String>, Option<Stuck>),
+    (after, stuck): (Option<String>, Option<Stuck>),
     more: Vec<String>,
 ) -> Result<i32, String> {
     let made = small::files()?;
@@ -422,12 +412,7 @@ fn serve_in(
     )?;
     write(&dir.join("checkpoint/config.json"), config.as_bytes())?;
 
-    let target = Fake {
-        made,
-        wait,
-        after,
-        stuck,
-    };
+    let target = Fake { made, after, stuck };
     let text = |p: &str| {
         dir.join(p)
             .to_str()

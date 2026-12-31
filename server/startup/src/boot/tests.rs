@@ -222,7 +222,7 @@ fn serve(target: &Application, dir: &Path, more: &[&str]) -> Result<String, std:
 #[test]
 fn the_options_follow_from_the_groups() {
     let one =
-        "--kernels --objects --runtime --pages --gpus --name --prefix-cache --max-waiting --state-every-tokens --window-kept-pages --keep-prompt-ends --draft-tokens --draft-tokens-from --enable-prompt-tokens-details --max-in-flight --host-cache-pages --max-copy-pages --host-cache-states --offload-free-divisor --running-tokens";
+        "--kernels --objects --runtime --pages --gpus --name --prefix-cache --state-every-tokens --window-kept-pages --keep-prompt-ends --draft-tokens --draft-tokens-from --enable-prompt-tokens-details --max-in-flight --host-cache-pages --max-copy-pages --host-cache-states --offload-free-divisor --running-tokens";
     assert_eq!(TOY.options().join(" "), one);
     assert_eq!(
         TOYS.options().join(" "),
@@ -836,23 +836,6 @@ fn a_target_without_a_session_says_why() {
         said(no_session(Err(FaultWire::Panicked))),
         NotServed::NotAtRest(fault.to_string())
     );
-}
-
-/// Nothing said is no limit of its own, 0 lets nobody wait, and what is no whole number is refused
-/// with what was said.
-#[test]
-fn how_many_may_wait_is_a_number() {
-    assert_eq!(max_waiting(None), Ok(None));
-    for (said, most) in [("0", 0), ("1000", 1000)] {
-        assert_eq!(max_waiting(Some(said)), Ok(Some(most)));
-    }
-    for wrong in ["", "-1", "all", "1e3", "1000 ", "99999999999999999999999"] {
-        assert!(
-            max_waiting(Some(wrong))
-                .is_err_and(|e| e.starts_with(&format!("--max-waiting {wrong}: "))),
-            "{wrong}"
-        );
-    }
 }
 
 /// The window's pages before a prompt's end are kept on the GPU alone unless a start says `host`,

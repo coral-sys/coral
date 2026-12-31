@@ -164,6 +164,7 @@ mod tests {
             read_tokens: 14_000,
             answers: ms(38),
             answers_step: ms(17),
+            request_slots: 32,
         };
         assert!(COMPANY.waits(&now));
         let just_come = Moment {
@@ -247,6 +248,7 @@ mod tests {
                 read_tokens: 700,
                 answers: Duration::from_micros(us),
                 answers_step: step,
+                request_slots: 32,
             })
         };
         assert!(waits(50_000) && !waits(50_100));

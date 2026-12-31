@@ -4,7 +4,7 @@ use crate::answers::{limits, model};
 use crate::by_slots::{try_open_model, OneCpu, Session};
 use crate::model::{table, CONTEXT};
 use coral_server_scheduling_policy::Knobs;
-use coral_server_worker::{standard_engine, BatchScheduler, RequestQueue, ServedEngine};
+use coral_server_worker::{live_for, standard_engine, BatchScheduler, RequestQueue, ServedEngine};
 
 /// The places of an answer: two whole blocks and one that is not full.
 pub const PLACES: u64 = 12;
@@ -12,6 +12,10 @@ pub const PLACES: u64 = 12;
 pub const LONGEST: u32 = 64;
 /// The request slots of the session.
 const SLOTS: u16 = 3;
+/// The requests that may be in the engine, those that wait for a slot among them: the frontend
+/// tells a further one that the server is busy. Five clients ask at once, and a client's next
+/// request may come before the one that it has read counts as over.
+const AT_ONCE: usize = 10;
 
 /// Coral's scheduler. The model has no pages, so one is as long as the longest request.
 fn scheduler(session: &mut Session) -> Result<BatchScheduler<Session>, String> {
@@ -37,6 +41,7 @@ fn scheduler(session: &mut Session) -> Result<BatchScheduler<Session>, String> {
 fn session(longest: u64) -> Session {
     try_open_model(OneCpu(table), model(PLACES, true), |c| {
         c.max_request_tokens = longest;
+        c.max_live_requests = live_for(AT_ONCE) as u64;
     })
     .unwrap_or_else(|why| panic!("no session: {why:?}"))
 }
@@ -48,6 +53,8 @@ fn session(longest: u64) -> Session {
 pub fn served(longest: u64) -> ServedEngine<impl RequestQueue> {
     let mut session = session(longest);
     let scheduler = scheduler(&mut session).unwrap_or_else(|why| panic!("no scheduler: {why}"));
-    ServedEngine::start(4, |handle| standard_engine(session, scheduler, handle))
-        .unwrap_or_else(|why| panic!("no engine: {why}"))
+    ServedEngine::start(AT_ONCE, |handle| {
+        standard_engine(session, scheduler, handle)
+    })
+    .unwrap_or_else(|why| panic!("no engine: {why}"))
 }

@@ -33,6 +33,9 @@ pub use served::*;
 #[cfg(coral_fake_driver)]
 #[path = "support/short_questions.rs"]
 mod short_questions;
+#[cfg(coral_fake_driver)]
+#[path = "support/kept_in_line.rs"]
+mod kept_in_line;
 
 #[cfg(coral_fake_driver)]
 fn main() -> std::process::ExitCode {
@@ -69,6 +72,10 @@ fn main() -> std::process::ExitCode {
                 "a_request_without_a_length_is_taken",
                 requests_without_a_length,
             ),
+            ("a_conversation_that_waits_keeps_its_text", || {
+                const DETAILS: &str = "--enable-prompt-tokens-details";
+                kept_in_line::keeps_its_text(&[MODEL, LLAMA, "--pages", "1024", DETAILS, "on"])
+            }),
             ("short_questions_pass_a_long_prompt", || {
                 short_questions::pass(&roomy(GEMMA3), &roomy(GEMMA3_BY_ARRIVAL))
             }),

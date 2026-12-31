@@ -154,6 +154,9 @@ pub fn plain(status: Status) -> Whole {
     error(status, plain_message(status), None)
 }
 
+/// What a client is told whose request the server has no room for now, beside [`Status::Busy`].
+pub const BUSY: &str = "the server is busy; try again";
+
 /// The request key a refused value is under, and the message naming it.
 fn unserved_text(u: Unserved) -> (&'static str, &'static str) {
     match u {

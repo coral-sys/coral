@@ -13,7 +13,8 @@
 //! | `Shutdown` | before any token | [`ReplyEnd::Unavailable`] |
 //! | `Unserved` | any | [`ReplyEnd::Unavailable`] |
 //! | `Fault` | any | [`ReplyEnd::Faulted`] |
-//! | `Cancelled` | any | [`ReplyEnd::Unavailable`] |
+//! | `Cancelled` | before any token | [`ReplyEnd::Busy`] |
+//! | `Cancelled` | after at least one token | [`ReplyEnd::Unavailable`] |
 //!
 //! A stop string completed while tokens are still arriving finishes the reply before any end is
 //! read, so it is not a case here. The engine's proof says that each end it gives is allowed. This
@@ -37,6 +38,9 @@ pub enum ReplyEnd {
     /// cannot serve it): the held text and an error event if the reply has started, else a whole
     /// 503 with this message.
     Unavailable(&'static str),
+    /// The engine gave the request up before its first token, for another needs its room: a whole
+    /// 503 that tells the client to try again. (A client that left reads no end.)
+    Busy,
     /// The engine faulted: the held text and an error event, with no finish reason, if the reply
     /// has started, else a whole 500 with this message. Never a reply that looks finished.
     Faulted(&'static str),
@@ -70,6 +74,7 @@ pub fn outcome(
         EndWire::Shutdown => ReplyEnd::Unavailable("the server shut down"),
         EndWire::Unserved => ReplyEnd::Unavailable("this server cannot serve the request"),
         EndWire::Fault => ReplyEnd::Faulted("the engine faulted: the request was not finished"),
+        EndWire::Cancelled if d.count == 0 => ReplyEnd::Busy,
         EndWire::Cancelled => ReplyEnd::Unavailable("the engine cancelled the request"),
     }
 }
@@ -220,8 +225,13 @@ mod tests {
         let f = ReplyEnd::Faulted("the engine faulted: the request was not finished");
         assert_eq!(out(&s, STOP, false, EndWire::Fault, got(3, Some(0))), f);
         assert_eq!(out(&s, STOP, false, EndWire::Fault, got(0, None)), f);
-        let c = out(&s, STOP, false, EndWire::Cancelled, got(0, None));
-        assert_eq!(c, ReplyEnd::Unavailable("the engine cancelled the request"));
+        let before = out(&s, STOP, false, EndWire::Cancelled, got(0, None));
+        assert_eq!(before, ReplyEnd::Busy);
+        let after = out(&s, STOP, false, EndWire::Cancelled, got(1, Some(0)));
+        assert_eq!(
+            after,
+            ReplyEnd::Unavailable("the engine cancelled the request")
+        );
     }
 
     /// **A deliverable id is in the vocabulary**, whether or not the tokenizer knows it (it knows 0

@@ -1,8 +1,9 @@
-//! **More requests than `fake-serve` serves at once**: who waits, for how long, what one that waits
-//! costs, and who is told to try again. What the server answers is in `fake_serve.rs`.
+//! **More requests than `fake-serve` has request slots**: that all wait for their answer in the
+//! engine, how many the server takes in, and what one that waits costs. What the server answers is
+//! in `fake_serve.rs`.
 #![cfg(coral_fake_driver)]
-use fake_server::{ask, asked_of, fake_serve, Running};
-use std::io::{BufRead, BufReader, Error, ErrorKind, Read, Write};
+use fake_server::{ask, asked_of, inside, Running};
+use std::io::{Error, Read, Write};
 use std::net::TcpStream;
 use std::process::Command;
 use std::sync::Barrier;
@@ -11,21 +12,23 @@ use std::time::{Duration, Instant};
 #[path = "support/fake_server.rs"]
 mod fake_server;
 
-/// The requests that the fake server serves at once.
-const PLACES: usize = 9;
+/// How many requests the server says that it takes in.
+fn most(running: &Running) -> Option<usize> {
+    let room = running
+        .said
+        .iter()
+        .find_map(|l| l.strip_prefix("coral-server: at most "))?;
+    let (n, of) = room.split_once(' ')?;
+    of.starts_with("requests, those that wait for a request slot among them")
+        .then(|| n.parse().ok())?
+}
 
-/// **More requests at once than the server serves wait, and each gets its own whole answer**: twice
-/// as many, each of another length. One more is told to try again at once: a wait is over only
-/// after 5 minutes here, and the bodies that hold the places are given up after one.
+/// **More requests at once than the server has request slots wait, and each gets its own whole
+/// answer**, each of another length.
 #[test]
-fn a_request_past_the_limit_waits_for_its_answer() -> Result<(), Error> {
-    let running = Running::start(&["--max-waiting", &PLACES.to_string()])?;
-    let room = "coral-server: 9 requests at once, and at most 9 more wait, each for 300 s";
-    assert!(
-        running.said.iter().any(|l| l == room),
-        "{:#?}",
-        running.said
-    );
+fn a_request_without_a_slot_waits_for_its_answer() -> Result<(), Error> {
+    const CLIENTS: usize = 100;
+    let running = Running::start(&[])?;
     let at = running.at.as_str();
     let answers: Vec<(usize, Result<String, Error>)> = std::thread::scope(|t| {
         let one = |i: usize| {
@@ -35,10 +38,10 @@ fn a_request_past_the_limit_waits_for_its_answer() -> Result<(), Error> {
             );
             t.spawn(move || (tokens, ask(at, &body)))
         };
-        let all: Vec<_> = (0..2 * PLACES).map(one).collect();
+        let all: Vec<_> = (0..CLIENTS).map(one).collect();
         all.into_iter().filter_map(|c| c.join().ok()).collect()
     });
-    assert_eq!(answers.len(), 2 * PLACES);
+    assert_eq!(answers.len(), CLIENTS);
     for (tokens, got) in answers {
         let got = got?;
         assert!(got.starts_with("HTTP/1.1 200"), "{tokens}: {got}");
@@ -47,25 +50,6 @@ fn a_request_past_the_limit_waits_for_its_answer() -> Result<(), Error> {
             "{tokens}: {got}"
         );
     }
-    let _holding: Vec<TcpStream> = (0..PLACES)
-        .map(|_| with_a_place(at))
-        .collect::<Result<_, _>>()?;
-    let _waiting: Vec<TcpStream> = (0..PLACES)
-        .map(|_| without_its_body(at))
-        .collect::<Result<_, _>>()?;
-    // Nothing tells a client that it waits. One that comes before they all do waits too, until the
-    // bodies are given up.
-    std::thread::sleep(Duration::from_millis(500));
-    let refused = loop {
-        let got = ask(at, r#"{"prompt":[1],"max_tokens":1,"ignore_eos":true}"#)?;
-        if !got.starts_with("HTTP/1.1 200") {
-            break got;
-        }
-    };
-    assert!(
-        refused.starts_with("HTTP/1.1 503") && refused.to_lowercase().contains("retry-after: "),
-        "{refused}"
-    );
     assert_eq!(running.stop()?.1, Some(0));
     Ok(())
 }
@@ -89,9 +73,9 @@ fn with_many_files(name: &str) -> Result<bool, Error> {
     Ok(false)
 }
 
-/// **A thousand clients at once are all served**, nine at a time, and none is told that the server
-/// is busy: without `--max-waiting` as many wait as the connections leave, which the server says
-/// when it starts. `GET /health` is answered all the while.
+/// **A thousand clients at once are all served**, and none is told that the server is busy: it
+/// takes in as many as the connections leave, which it says when it starts. `GET /health` is
+/// answered all the while.
 #[test]
 fn a_thousand_clients_at_once_are_all_served() -> Result<(), Error> {
     if !with_many_files("a_thousand_clients_at_once_are_all_served")? {
@@ -147,14 +131,10 @@ fn a_thousand_clients_at_once_are_all_served() -> Result<(), Error> {
         refused.len(),
         refused.first()
     );
-    let room = running
-        .said
-        .iter()
-        .find_map(|l| l.strip_prefix("coral-server: 9 requests at once, and at most "));
-    let most = room.and_then(|l| l.split(' ').next()?.parse::<usize>().ok());
+    let most = most(&running);
     assert!(
         most.is_some_and(|n| (CLIENTS..5120).contains(&n)),
-        "{room:?}"
+        "{most:?}"
     );
     assert_eq!(running.stop()?.1, Some(0));
     Ok(())
@@ -168,73 +148,7 @@ fn resident(id: u32) -> Result<u64, Error> {
         .ok_or(Error::other("no VmRSS"))
 }
 
-/// Sends `bytes` as far as the system takes them now: how many.
-fn push(to: &mut TcpStream, bytes: &[u8]) -> Result<usize, Error> {
-    to.set_nonblocking(true)?;
-    let mut sent = 0;
-    while sent < bytes.len() {
-        match to.write(&bytes[sent..]) {
-            Ok(n) => sent += n,
-            Err(e) if e.kind() == ErrorKind::WouldBlock => break,
-            Err(e) => return Err(e),
-        }
-    }
-    Ok(sent)
-}
-
-/// **A request that waits on a connection which had a large body before holds little memory too**,
-/// though the server's buffer grows with that body, and stays while the connection does. 100
-/// connections, each with a body of 2 MiB that is served, then with the same again, which waits.
-#[test]
-fn a_request_that_waits_on_a_used_connection_holds_little_memory() -> Result<(), Error> {
-    const WAIT: u64 = 100;
-    let running = Running::start(&[])?;
-    let at = running.at.as_str();
-    let mut body = br#"{"prompt":[1],"max_tokens":1,"temperature":0,"ignore_eos":true"#.to_vec();
-    body.resize(2 << 20, b' ');
-    body.push(b'}');
-    let head = format!(
-        "POST /v1/completions HTTP/1.1\r\nHost: coral\r\nContent-Length: {}\r\n\r\n",
-        body.len()
-    );
-    let asked = [head.as_bytes(), &body[..]].concat();
-    let before = resident(running.server.0.id())?;
-    let mut waiting = Vec::new();
-    for _ in 0..WAIT {
-        let mut to = TcpStream::connect(at)?;
-        to.write_all(&asked)?;
-        let mut answer = BufReader::new(to.try_clone()?);
-        let (mut line, mut length) = (String::new(), 0);
-        answer.read_line(&mut line)?;
-        assert!(line.starts_with("HTTP/1.1 200"), "{line}");
-        while line != "\r\n" {
-            line.clear();
-            answer.read_line(&mut line)?;
-            let of = line.to_ascii_lowercase();
-            length = of
-                .strip_prefix("content-length: ")
-                .and_then(|n| n.trim().parse().ok())
-                .unwrap_or(length);
-        }
-        answer.read_exact(&mut vec![0; length])?;
-        waiting.push(to);
-    }
-    let _holding: Vec<TcpStream> = (0..PLACES)
-        .map(|_| with_a_place(at))
-        .collect::<Result<_, _>>()?;
-    for to in &mut waiting {
-        push(to, &asked)?;
-    }
-    std::thread::sleep(Duration::from_secs(1));
-    let more = resident(running.server.0.id())?.saturating_sub(before);
-    println!("{WAIT} wait on used connections: {more} KiB more memory");
-    assert!(more < 512 * WAIT, "{more} KiB for {WAIT} that wait");
-    drop(waiting);
-    assert_eq!(running.stop()?.1, Some(0));
-    Ok(())
-}
-
-/// **A head longer than 64 KiB is refused with 431**, so that one that waits does not hold more.
+/// **A head longer than 64 KiB is refused with 431**, so that no request holds more.
 /// One of 60 KiB is served, also with a body of 2 MiB: what is longer than a connection's buffer is
 /// read in pieces.
 #[test]
@@ -271,181 +185,64 @@ fn a_long_head_is_refused() -> Result<(), Error> {
     Ok(())
 }
 
-/// **A request that waits holds little of the server's memory, however long its body is**, since
-/// nobody reads the body before there is a place: 300 of them, each with a body of 1 MiB that its
-/// client sends as far as the system takes it, cost less than 64 KiB each.
+/// **A request that waits holds its prompt and little more, however long its body was**: 200 of
+/// them, each with 20,000 tokens and 1 MiB of spaces behind them, in front of a server whose slots
+/// are all taken by answers that nobody reads. They come one behind the other, so what reading one
+/// took is there for the next. 12 bytes a token are 235 KiB, and a connection has its buffers.
+/// `GET /health`, `/metrics` and `/v1/models` are answered meanwhile.
 #[test]
-fn a_request_that_waits_holds_little_memory() -> Result<(), Error> {
-    const WAIT: u64 = 300;
+fn a_request_that_waits_holds_its_prompt_and_little_more() -> Result<(), Error> {
+    const WAIT: usize = 200;
     let running = Running::start(&[])?;
     let at = running.at.as_str();
-    let _holding: Vec<TcpStream> = (0..PLACES)
-        .map(|_| with_a_place(at))
-        .collect::<Result<_, _>>()?;
-    let before = resident(running.server.0.id())?;
-    let (mut waiting, mut sent) = (Vec::new(), 0);
-    for _ in 0..WAIT {
+    let sent = |body: &str| -> Result<TcpStream, Error> {
         let mut to = TcpStream::connect(at)?;
-        write!(
-            to,
-            "POST /v1/completions HTTP/1.1\r\nHost: coral\r\nContent-Length: {}\r\n\r\n",
-            1 << 20
-        )?;
-        sent += push(&mut to, &vec![b' '; 1 << 20])? / 1024;
-        waiting.push(to);
-    }
-    std::thread::sleep(Duration::from_secs(1));
-    let more = resident(running.server.0.id())?.saturating_sub(before);
-    println!("{WAIT} wait, {sent} KiB of their bodies were sent: {more} KiB more memory");
-    assert!(
-        sent > 100 * waiting.len(),
-        "their bodies are on the way: {sent} KiB"
-    );
-    assert!(more < 64 * WAIT, "{more} KiB for {WAIT} that wait");
-    drop(waiting);
-    assert_eq!(running.stop()?.1, Some(0));
-    Ok(())
-}
-
-/// How many may wait is a whole number: anything else is refused by name, before a GPU is opened.
-/// With 0 nobody waits.
-#[test]
-fn how_many_may_wait_is_read_from_the_command_line() -> Result<(), Error> {
-    let (code, said, _) = fake_serve(&["--max-waiting", "many"])?;
-    let last = said.lines().last().unwrap_or_default();
-    assert_eq!(code, Some(2), "{said}");
-    assert!(
-        last.ends_with("refused: --max-waiting many: how many requests may wait, a whole number"),
-        "{last}"
-    );
-    assert!(!said.contains("opened GPUs"), "{said}");
-    let running = Running::start(&["--max-waiting", "0"])?;
-    let at = running.at.as_str();
-    let _holding: Vec<TcpStream> = (0..PLACES)
-        .map(|_| with_a_place(at))
-        .collect::<Result<_, _>>()?;
-    let refused = ask(at, r#"{"prompt":[1],"max_tokens":1,"ignore_eos":true}"#)?;
-    assert!(
-        refused.starts_with("HTTP/1.1 503"),
-        "{PLACES} hold a place, and nobody may wait: {refused}"
-    );
-    assert_eq!(running.stop()?.1, Some(0));
-    Ok(())
-}
-
-/// A request to the server at `at` that has its place, and whose body does not come. The server
-/// asks for a body (`100 Continue`) when it begins to read it, and it reads none before the request
-/// has its place; one that finds none is refused instead.
-fn with_a_place(at: &str) -> Result<TcpStream, Error> {
-    const GO_ON: &[u8] = b"HTTP/1.1 100 Continue\r\n\r\n";
-    let mut to = TcpStream::connect(at)?;
-    write!(to, "POST /v1/completions HTTP/1.1\r\nHost: coral\r\nContent-Length: 50\r\nExpect: 100-continue\r\n\r\n")?;
-    let mut got = [0; GO_ON.len()];
-    to.read_exact(&mut got)?;
-    if got != GO_ON {
-        return Err(Error::other(format!(
-            "it has no place: {}",
-            String::from_utf8_lossy(&got)
-        )));
-    }
-    Ok(to)
-}
-
-/// A request to the server at `at` whose body does not come: it takes a place as soon as one is
-/// free.
-fn without_its_body(at: &str) -> Result<TcpStream, Error> {
-    let mut to = TcpStream::connect(at)?;
-    write!(
-        to,
-        "POST /v1/completions HTTP/1.1\r\nHost: coral\r\nContent-Length: 50\r\n\r\n"
-    )?;
-    Ok(to)
-}
-
-/// **A request that waits too long is told to try again**, after the time that the server was given
-/// and not before; `GET /health`, `/metrics` and `/v1/models` are answered all the while. When the
-/// places are free again, the next request is served.
-#[test]
-fn a_request_that_waits_too_long_is_told_to_try_again() -> Result<(), Error> {
-    let running = Running::start(&["--wait-s", "2"])?;
-    let at = running.at.as_str();
-    let body = r#"{"prompt":[1],"max_tokens":1,"ignore_eos":true}"#;
-    let holding: Vec<TcpStream> = (0..PLACES)
-        .map(|_| with_a_place(at))
-        .collect::<Result<_, _>>()?;
-    let from = Instant::now();
-    let got = ask(at, body)?;
-    assert!(
-        got.starts_with("HTTP/1.1 503") && got.to_lowercase().contains("retry-after: "),
-        "{got}"
-    );
-    assert!(got.contains("the server is busy; try again"), "{got}");
-    assert!(
-        from.elapsed() >= Duration::from_secs(2),
-        "it waited {:?}",
-        from.elapsed()
-    );
-    let waits = std::thread::scope(|t| {
-        let waits = t.spawn(|| ask(at, body));
-        for path in ["/health", "/metrics", "/v1/models"] {
-            let mut to = TcpStream::connect(at)?;
-            write!(
-                to,
-                "GET {path} HTTP/1.1\r\nHost: coral\r\nConnection: close\r\n\r\n"
-            )?;
-            let mut got = String::new();
-            to.read_to_string(&mut got)?;
-            assert!(got.starts_with("HTTP/1.1 200"), "{path}: {got}");
-        }
-        assert!(!waits.is_finished(), "the other one still waits");
-        drop(holding);
-        waits
-            .join()
-            .map_err(|_| Error::other("the client panicked"))?
-    })?;
-    assert!(
-        waits.starts_with("HTTP/1.1 200"),
-        "a place came free while it waited: {waits}"
-    );
-    assert_eq!(running.stop()?.1, Some(0));
-    Ok(())
-}
-
-/// **Clients that leave in the middle make nobody else be refused**: as many as there are places
-/// ask, hear the first tokens, leave, and ask again at once, forty times each.
-#[test]
-fn clients_that_leave_make_nobody_be_refused() -> Result<(), Error> {
-    let running = Running::start(&[])?;
-    let at = running.at.as_str();
-    let body =
-        r#"{"prompt":[1,2,3],"max_tokens":400,"temperature":0,"ignore_eos":true,"stream":true}"#;
-    let one = || -> Result<(), Error> {
-        for turn in 0..40 {
-            let mut to = TcpStream::connect(at)?;
-            write!(
-                to,
-                "POST /v1/completions HTTP/1.1\r\nHost: coral\r\nContent-Length: {}\r\n\r\n{body}",
-                body.len()
-            )?;
-            let mut first = [0; 12];
-            to.read_exact(&mut first)?;
-            if first != *b"HTTP/1.1 200" {
-                return Err(Error::other(format!(
-                    "turn {turn}: {}",
-                    String::from_utf8_lossy(&first)
-                )));
+        let head = "POST /v1/completions HTTP/1.1\r\nHost: coral\r\nContent-Length:";
+        write!(to, "{head} {}\r\n\r\n{body}", body.len())?;
+        Ok(to)
+    };
+    let all_in = |n: usize| -> Result<(), Error> {
+        let since = Instant::now();
+        while inside(at)? < n {
+            if since.elapsed() > Duration::from_secs(20) {
+                return Err(Error::other(format!("{} of {n} are in", inside(at)?)));
             }
+            std::thread::sleep(Duration::from_millis(2));
         }
         Ok(())
     };
-    let all: Vec<Result<(), Error>> = std::thread::scope(|t| {
-        let clients: Vec<_> = (0..PLACES).map(|_| t.spawn(one)).collect();
-        clients
-            .into_iter()
-            .map(|c| c.join().unwrap_or(Err(Error::other("a client panicked"))))
-            .collect()
-    });
-    all.into_iter().collect::<Result<Vec<()>, _>>()?;
+    // More than there are slots, so that every slot is taken.
+    let long =
+        r#"{"prompt":[1],"max_tokens":60000,"temperature":0,"ignore_eos":true,"stream":true}"#;
+    let holding: Vec<TcpStream> = (0..64).map(|_| sent(long)).collect::<Result<_, _>>()?;
+    all_in(holding.len())?;
+    let body = format!(
+        r#"{{"prompt":[5{}],"max_tokens":1,"temperature":0,"ignore_eos":true{}}}"#,
+        ",7".repeat(19_999),
+        " ".repeat(1 << 20)
+    );
+    // What the first one takes is there for the others.
+    let mut waiting = vec![sent(&body)?];
+    all_in(holding.len() + 1)?;
+    let before = resident(running.server.0.id())?;
+    for n in 1..=WAIT {
+        waiting.push(sent(&body)?);
+        all_in(holding.len() + 1 + n)?;
+    }
+    let each = resident(running.server.0.id())?.saturating_sub(before) / WAIT as u64;
+    println!("each of {WAIT} that wait takes {each} KiB");
+    assert!((200..480).contains(&each), "{each} KiB for each that waits");
+    for path in ["/health", "/metrics", "/v1/models"] {
+        let mut to = TcpStream::connect(at)?;
+        write!(
+            to,
+            "GET {path} HTTP/1.1\r\nHost: coral\r\nConnection: close\r\n\r\n"
+        )?;
+        let mut got = String::new();
+        to.read_to_string(&mut got)?;
+        assert!(got.starts_with("HTTP/1.1 200"), "{path}: {got}");
+    }
+    drop((holding, waiting));
     assert_eq!(running.stop()?.1, Some(0));
     Ok(())
 }

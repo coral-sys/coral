@@ -889,6 +889,7 @@ fn two_gpus_give_request_slots_to_the_most_cached_first() {
             cached_tokens: CachedTokens(cached),
             waited: std::time::Duration::from_secs(s),
             resumes_answer: false,
+            had_slot: false,
             begun: false,
             arrival: ArrivalOrder(n),
         });

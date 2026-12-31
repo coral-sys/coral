@@ -34,6 +34,7 @@ fn order_of(policy: &DeepSeek4Policy, prompts: &[(u32, u64, bool)]) -> Vec<u64> 
             cached_tokens: CachedTokens(0),
             waited: Duration::from_millis(waited),
             resumes_answer: false,
+            had_slot: false,
             begun,
             arrival: ArrivalOrder(number),
         })
@@ -136,6 +137,7 @@ fn who_was_preempted_in_the_middle_of_an_answer_goes_before_short_ones() {
         cached_tokens: CachedTokens(0),
         waited: Duration::ZERO,
         resumes_answer,
+        had_slot: resumes_answer,
         begun: false,
         arrival: ArrivalOrder(number),
     };
@@ -215,6 +217,7 @@ fn the_line_is_the_one_that_was_replayed() {
                 cached_tokens: CachedTokens(0),
                 waited: Duration::from_millis(draw(20_000)),
                 resumes_answer: false,
+                had_slot: false,
                 begun: draw(4) == 0,
                 arrival: ArrivalOrder(number),
             })

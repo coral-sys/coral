@@ -18,7 +18,7 @@ pub(crate) fn look() -> Result<Option<String>, String> {
 fn lowered(asked: &ServeLimits, fitted: &ServeLimits) -> Option<String> {
     let (n, of) = (fitted.max_connections, asked.max_connections);
     (n < of).then(|| {
-        let r = fitted.max_requests;
+        let r = fitted.requests();
         let most = format!("at most {n} connections and {r} requests at once, not {of}");
         format!("the limit on open files allows {most} (raise it with ulimit -n)")
     })
@@ -30,12 +30,11 @@ fn only_lowered_limits_are_said() {
     assert_eq!(lowered(&asked, &asked), None);
     let fitted = ServeLimits {
         max_connections: 800,
-        max_requests: 700,
         ..asked
     };
     let line = lowered(&asked, &fitted).unwrap_or_default();
     assert!(
-        line.contains("at most 800 connections and 700 requests at once, not 5120"),
+        line.contains("at most 800 connections and 736 requests at once, not 5120"),
         "{line}"
     );
 }

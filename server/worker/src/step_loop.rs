@@ -112,7 +112,8 @@ impl<P> LoopController<P> {
 
     /// **Ends every request that the scheduler does not have.** Nothing would ever run for it, its
     /// client would wait forever, and the loop would never sleep. Its client is told, and a line on
-    /// standard error reports it. A correct scheduler loses none.
+    /// standard error reports it. A correct scheduler loses none. One that the scheduler ended is
+    /// not lost, though it stands in `waiting` until it is checked.
     fn end_forgotten<S: Executor>(&mut self, s: &mut S)
     where
         P: Scheduler<S>,
@@ -127,12 +128,11 @@ impl<P> LoopController<P> {
             return;
         }
         self.missed = 0;
-        for q in self
-            .served
-            .iter()
-            .chain(&self.waiting)
-            .filter(|q| !self.scheduler.has_one(**q))
-        {
+        let all = self.served.iter().chain(&self.waiting).copied();
+        let lost: Vec<_> = all
+            .filter(|q| s.is_live(*q) && !self.scheduler.has_one(*q))
+            .collect();
+        for q in lost {
             self.reports.say(format_args!(
                 "coral: request {} was ended after {MISSED} iterations in which nobody had it: the server lost it",
                 q.number
@@ -142,7 +142,7 @@ impl<P> LoopController<P> {
             }
             self.handle
                 .clients()
-                .wake_all(s.end_request(*q, ServerEndReason::Unserved));
+                .wake_all(s.end_request(q, ServerEndReason::Unserved));
         }
     }
 }

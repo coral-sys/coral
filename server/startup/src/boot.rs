@@ -10,9 +10,7 @@ use crate::host::{
     file_sizes, files_beside_pins, load_fits, pins_fit, NodesMemory, FEWER_HOST_CACHE_PAGES,
 };
 use crate::placement::host_cache_bytes;
-use crate::live::{
-    self, pages_for_scheduler, request_slots, session_config, Batching, Room, REQUESTS, WAIT,
-};
+use crate::live::{self, pages_for_scheduler, request_slots, session_config, Batching, Room, REQUESTS};
 use crate::uses::{least_params, sizes, step_size};
 use crate::lacking;
 use crate::{
@@ -31,7 +29,7 @@ use coral_plan_schema::open::{
 };
 use coral_plan_schema::read_config::read_config;
 use coral_server_worker::{TextDraftsPerStep, AuxInputPlans};
-use crate::web::READING_TAKES;
+use crate::web::{MOST_HELD, READING_TAKES};
 use crate::weights::WeightReader;
 use coral_plan_schema::token_step::{one_token_a_step, Fp8WeightCopy, MadeTable, StoreWire, TokenModel};
 use coral_server_worker::wire::StatesKept;
@@ -160,24 +158,33 @@ pub struct HostCacheFootprint {
     pub bytes: u64,
 }
 
+/// The memory for read pictures is that of so many chats, each with as many as one may bring. A
+/// chat that finds no room is told to try again.
+const PICTURED: u64 = 256;
+
+/// The bytes of the pictures of [`PICTURED`] chats.
+fn pictures_held(form: &PictureForm) -> u64 {
+    PICTURED
+        .saturating_mul(form.most as u64)
+        .saturating_mul(form.size.bytes() as u64)
+}
+
 /// How many pictures a chat may bring, and the most bytes that those of all chats take while the
-/// server runs: of the requests served at once, those that the session remembers behind them, and
-/// what the frontend takes to read others meanwhile ([`READING_TAKES`]). Refused: more than the
-/// host `has` beside the `stays` bytes that the load pins and the host cache. The load's own go
-/// back by then (`PathParts::release_load_staging`), so it asks for more than it needs. The
+/// server runs: of the requests in it ([`pictures_held`]), those that the session remembers behind
+/// them, and what the frontend takes to read others meanwhile ([`READING_TAKES`]). Refused: more
+/// than the host `has` beside the `stays` bytes that the load pins and the host cache. The load's
+/// own go back by then (`PathParts::release_load_staging`), so it asks for more than it needs. The
 /// checkpoint's files are given back by then too, unless the host holds them beside all this
 /// ([`Setup::files_may_stay`]).
 fn pictures_fit(form: &PictureForm, stays: u64, has: u64) -> Result<(usize, u64), String> {
-    let count = (REQUESTS as u64)
-        .saturating_mul(form.most as u64)
-        .saturating_add(KEPT_VALUES);
-    let bytes = count
+    let bytes = KEPT_VALUES
         .saturating_mul(form.size.bytes() as u64)
+        .saturating_add(pictures_held(form))
         .saturating_add(READING_TAKES);
     match bytes.saturating_add(stays) <= has {
         true => Ok((form.most, bytes)),
         false => Err(format!(
-            "the pictures of {REQUESTS} requests, {KEPT_VALUES} remembered ones and the reading of others take {bytes} bytes of host memory, and the host has {has}, {stays} of them for what the load pins and the host cache"
+            "the pictures of {PICTURED} requests, {KEPT_VALUES} remembered ones and the reading of others take {bytes} bytes of host memory, and the host has {has}, {stays} of them for what the load pins and the host cache"
         )),
     }
 }
@@ -475,8 +482,8 @@ impl Application {
             model_name(options, &checkpoint.dir)?,
             prefix_cache(options)?,
         );
-        let waiting = max_waiting(options.get("--max-waiting"))?;
         (self.policy)().describe().iter().for_each(|line| say(line));
+        say(&coral_server_scheduling_policy::slot_line::describe());
         let prompt_tokens_details = prompt_tokens_details(options.get(DETAILS))?;
         // Every option that a start on one GPU needs is asked for before anything is built.
         let (kernels, objects) = (needed(options, "--kernels")?, needed(options, "--objects")?);
@@ -982,9 +989,11 @@ impl Application {
             policy: self.policy,
             initial_copy_pacing: self.measured.initial_copy_pacing,
             requests: REQUESTS,
-            waiting,
+            max_held: pictures.map_or(MOST_HELD, |form| {
+                MOST_HELD
+                    .saturating_add(usize::try_from(pictures_held(&form)).unwrap_or(usize::MAX))
+            }),
             prompt_tokens_details,
-            wait: WAIT,
             page_rows: world.page_rows,
             slots: active_requests,
             depth,

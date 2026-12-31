@@ -124,9 +124,12 @@ fn cached_prompt_tokens_are_reported_with_the_first_batch_once_and_released_on_d
 
     assert_eq!((s0.get(), s1.get(), s2.get()), (Some(0), Some(16), None));
     assert_eq!(cached.held(), 0);
+    let counts = seen.counts();
+    let of = |n: &std::sync::atomic::AtomicU64| n.load(Ordering::Relaxed);
+    // Request 12 is in neither number: no batch ran it.
     assert_eq!(
-        seen.counts().cached_prompt_tokens.load(Ordering::Relaxed),
-        16
+        (of(&counts.prompt_tokens), of(&counts.cached_prompt_tokens)),
+        (20 + 32, 16)
     );
 }
 

@@ -2,6 +2,7 @@
 //! and whose prompt is read first.
 use super::deep::Dice;
 use super::*;
+use crate::batch_scheduler::admission_order::says_who_passed;
 use crate::recorded_load_tests::sizes_of_plays;
 use crate::policies_for_tests::{BegunFirst, MostCached, Order};
 use coral_server_scheduling_policy::{SchedulingPolicy, UnreadTokens};
@@ -25,6 +26,10 @@ const TWO_KINDS: Order = Order {
     ..ALWAYS
 };
 
+/// More request slots than any load here has requests, though a batch still holds eight: so the
+/// line is never longer than the slots, and the target's own order holds in it.
+const ROOMY: u16 = 256;
+
 /// Requests that come at an iteration each, with a prompt and the tokens that their client asks
 /// for.
 type Arrival = (usize, Vec<u32>, usize);
@@ -43,17 +48,29 @@ fn slots_given_by(
     comes: &[Arrival],
     at: impl Fn(usize) -> u64,
 ) -> Vec<(usize, u32)> {
-    let scheduler = h.scheduler().with_policy(Box::new(rule));
+    let scheduler = h.scheduler().with_request_slots(ROOMY);
+    let scheduler = scheduler.with_policy(Box::new(rule));
     played(h, scheduler, comes, at)
 }
 
-/// The same with this `scheduler`.
-fn played(
+/// All of them come to an end with this `scheduler`: their numbers, in the order of `comes`.
+fn plays(
     h: &mut Made,
     scheduler: BatchScheduler<Made>,
     comes: &[Arrival],
     at: impl Fn(usize) -> u64,
-) -> Vec<(usize, u32)> {
+) -> Vec<u64> {
+    plays_seen(h, scheduler, comes, at, |_, _, _| {})
+}
+
+/// The same, and `sees` looks at each iteration once it is over, by its number.
+fn plays_seen(
+    h: &mut Made,
+    scheduler: BatchScheduler<Made>,
+    comes: &[Arrival],
+    at: impl Fn(usize) -> u64,
+    mut sees: impl FnMut(usize, &Made, &BatchScheduler<Made>),
+) -> Vec<u64> {
     let now = Arc::new(AtomicU64::new(0));
     let clock = Arc::clone(&now);
     let mut scheduler = scheduler.paced_by(
@@ -73,10 +90,22 @@ fn played(
             .schedule(h, &clients, new, &[])
             .expect("the session goes on");
         counts_no_page_too_many(h, &scheduler, "a long line");
+        sees(t, h, &scheduler);
         if comes.iter().all(|c| c.0 <= t) && h.asked.values().all(|a| a.ended.is_some()) {
             break;
         }
     }
+    who
+}
+
+/// The same, and each is answered. The requests as [`slots_given`] says them.
+fn played(
+    h: &mut Made,
+    scheduler: BatchScheduler<Made>,
+    comes: &[Arrival],
+    at: impl Fn(usize) -> u64,
+) -> Vec<(usize, u32)> {
+    let who = plays(h, scheduler, comes, at);
     for (q, (_, prompt, outputs)) in who.iter().zip(comes) {
         let a = &h.asked[q];
         assert_eq!(
@@ -147,11 +176,13 @@ fn who_comes_back_sits_before_those_with_more_to_read() {
 /// **A conversation whose next turn waits for a request slot keeps its text**: sixteen new prompts
 /// that nobody knows stand before it, with twice the tokens that the store holds. The most cached
 /// first gives it the next slot while its text is still in the cache, and it is not read whole.
-/// Control: by arrival it sits last, its text is gone by then, and it is read whole.
+/// **So it is for a target that reads by arrival too, once more wait than there are slots.**
+/// Control: where the line counts as short it goes by arrival, sits last, its text is gone by
+/// then, and it is read whole.
 #[test]
 fn who_waits_with_most_in_the_cache_keeps_its_text() {
     let first = tokens(1_000, 40);
-    let sat_by = |policy: Option<Box<dyn SchedulingPolicy>>| {
+    let sat_by = |policy: Option<Box<dyn SchedulingPolicy>>, slots: u16| {
         let mut h = Made {
             longest: 100,
             ..Made::new(60)
@@ -159,7 +190,7 @@ fn who_waits_with_most_in_the_cache_keeps_its_text() {
         let mut comes = vec![(0, first.clone(), 3)];
         comes.extend((0..16).map(|i| (1, tokens(2_000 + 100 * i, 60), 9)));
         comes.push((9, again(&first, 3), 3));
-        let mut scheduler = h.scheduler();
+        let mut scheduler = h.scheduler().with_request_slots(slots);
         if let Some(policy) = policy {
             scheduler = scheduler.with_policy(policy);
         }
@@ -168,15 +199,174 @@ fn who_waits_with_most_in_the_cache_keeps_its_text() {
         let found = sat.iter().find(|s| s.0 == last).expect("it sat").1;
         (place(&sat, last), found, last, sat)
     };
-    let (at, found, last, sat) = sat_by(Some(Box::new(MostCached)));
-    println!("SAT most cached first: {sat:?}");
-    assert!(
-        at < last - 4 && found >= 32,
-        "{found} tokens found at place {at}: {sat:?}"
-    );
-    let (at, found, last, sat) = sat_by(None);
+    for (policy, slots) in [
+        (
+            Some(Box::new(MostCached) as Box<dyn SchedulingPolicy>),
+            ROOMY,
+        ),
+        (None, 0),
+    ] {
+        let (at, found, last, sat) = sat_by(policy, slots);
+        println!("SAT most cached first: {sat:?}");
+        assert!(
+            at < last - 4 && found >= 32,
+            "{found} tokens found at place {at}: {sat:?}"
+        );
+    }
+    let (at, found, last, sat) = sat_by(None, ROOMY);
     println!("SAT by arrival: {sat:?}");
     assert_eq!((at, found), (last, 0), "{sat:?}");
+}
+
+/// How many of `comes` were answered and how many were told that the server is busy, by a target
+/// that reads by arrival, where an iteration takes so many seconds; and the seconds in all.
+fn answered_and_refused(h: &mut Made, comes: &[Arrival], seconds: u64) -> ([usize; 2], u64) {
+    let last = Arc::new(AtomicU64::new(0));
+    let scheduler = h.scheduler();
+    let counts = scheduler.events.counts();
+    let who = plays(h, scheduler, comes, |t| {
+        last.store(t as u64 * seconds, Relaxed);
+        t as u64 * seconds
+    });
+    let ended = |end| who.iter().filter(|q| h.asked[q].ended == Some(end)).count();
+    let refused = ended(EndWire::Cancelled);
+    assert_eq!(counts.refused_as_busy.load(Relaxed), refused as u64);
+    assert_eq!(counts.unserved.load(Relaxed), 0);
+    ([ended(EndWire::Done), refused], last.load(Relaxed))
+}
+
+/// **The clock alone refuses nobody**: 200 at once, with nothing in the cache, for eight request
+/// slots that each answer holds for ten minutes and more. The last of them waits for hours, and all
+/// are answered.
+#[test]
+fn many_at_once_are_all_answered_however_long_it_takes() {
+    let comes: Vec<Arrival> = (0..200)
+        .map(|i| (0, tokens(2_000 + 100 * i, 20), 12))
+        .collect();
+    let mut h = Made::new(200);
+    let (ends, seconds) = answered_and_refused(&mut h, &comes, 60);
+    assert_eq!(ends, [200, 0]);
+    assert!(seconds > 3 * 3_600, "all was over in {seconds} s");
+}
+
+/// The same where two groups come together whose first tokens are in the cache, more of those of
+/// one group than of the other: the second one waits until the first is through, and is answered.
+#[test]
+fn two_groups_with_other_cached_heads_are_all_answered() {
+    let heads = [tokens(50_000, 40), tokens(60_000, 16)];
+    let mut comes: Vec<Arrival> = heads.iter().map(|head| (0, head.clone(), 2)).collect();
+    for i in 0..100 {
+        for head in &heads {
+            let own = tokens(100_000 + 100 * i, 5);
+            comes.push((40, [&head[..], &own[..]].concat(), 12));
+        }
+    }
+    let mut h = Made::new(200);
+    let (ends, seconds) = answered_and_refused(&mut h, &comes, 60);
+    assert_eq!(ends, [202, 0]);
+    assert!(seconds > 3 * 3_600, "all was over in {seconds} s");
+}
+
+/// **Whoever would be passed by one that came more than 300 s later is refused, once, and nobody
+/// else is**: more come than eight request slots serve, all with a head that the cache has, and one
+/// among the first that has nothing there. It hears so in the iteration in which such a one gets
+/// its request slot.
+#[test]
+fn who_is_passed_by_one_much_younger_is_told_that_the_server_is_busy() {
+    let head = tokens(50_000, 40);
+    let mut comes: Vec<Arrival> = vec![(0, head.clone(), 2)];
+    for t in 0..70 {
+        for i in 0..2 {
+            let own = tokens(100_000 + 1_000 * t + 100 * i, 5);
+            comes.push((40 + t as usize, [&head[..], &own[..]].concat(), 9));
+        }
+    }
+    let new = comes.len();
+    comes.push((50, tokens(9_000, 45), 9));
+    let mut h = Made::new(200);
+    let scheduler = h.scheduler();
+    let counts = scheduler.events.counts();
+    let (mut did, mut told) = (0, false);
+    let who = plays_seen(
+        &mut h,
+        scheduler,
+        &comes,
+        |t| t as u64 * 20,
+        |t, h, scheduler| {
+            let began = h.did[did..].iter().filter_map(|d| match d {
+                Did::Begin(q, _) => Some(*q),
+                _ => None,
+            });
+            let mut came = began.filter_map(|q| {
+                let ones = scheduler.ones.iter().flatten();
+                ones.map(|o| (o.req.number, o.arrived_at))
+                    .find(|o| o.0 == q)
+            });
+            if !told && counts.refused_as_busy.load(Relaxed) > 0 {
+                told = true;
+                assert!(
+                    came.any(|o| o.1 > Duration::from_secs(50 * 20 + 300)),
+                    "iteration {t}: nobody so young got a request slot in it"
+                );
+            }
+            did = h.did.len();
+        },
+    );
+    let ends: Vec<_> = who.iter().map(|q| h.asked[q].ended).collect();
+    assert_eq!(ends[new], Some(EndWire::Cancelled));
+    assert!(h.asked[&who[new]].heard.is_empty());
+    let others = ends.iter().enumerate().filter(|(i, _)| *i != new);
+    assert!(others.clone().all(|(_, end)| *end == Some(EndWire::Done)));
+    assert_eq!(counts.refused_as_busy.load(Relaxed), 1);
+    // The refused prompt was read by nobody, so it is not counted as one of which nothing was
+    // found.
+    let read = comes.iter().map(|c| c.1.len()).sum::<usize>() - comes[new].1.len();
+    assert_eq!(counts.prompt_tokens.load(Relaxed), read as u64);
+}
+
+/// **Nobody is refused for one who stands first and gets no request slot.** One long prompt holds
+/// the pages. Twelve that need more than are left came early, and 400 s later one whose text lies
+/// in the host's memory. It stands before them all, but there is no room for its copy while others
+/// run, so they get the request slots before it. All are answered.
+#[test]
+fn nobody_is_refused_for_one_who_gets_no_request_slot() {
+    const YOUNG: u64 = 14;
+    let mut comes = vec![(0, tokens(5_000, 300), 90)];
+    comes.extend((0..12).map(|i| (1, tokens(20_000 + 1_000 * i, 200), 3)));
+    comes.push((40, tokens(1_000, 202), 3));
+    let mut h = Made {
+        longest: 400,
+        ..Made::new(120)
+    };
+    h.host.most = 64;
+    h.host.has.insert(YOUNG, 200);
+    let scheduler = h.scheduler_for(8);
+    let counts = scheduler.events.counts();
+    let mut stood = 0;
+    let who = plays_seen(
+        &mut h,
+        scheduler,
+        &comes,
+        |t| t as u64 * 10,
+        |_, _, scheduler| {
+            let first = scheduler.waiting.front();
+            stood += u32::from(first.is_some_and(|o| o.req.number == YOUNG));
+        },
+    );
+    let refused = counts.refused_as_busy.load(Relaxed);
+    assert_eq!(refused, 0, "refused, though the young one had no slot");
+    assert!(who.iter().all(|q| h.asked[q].ended == Some(EndWire::Done)));
+    assert!(stood > 10, "it stood first in {stood} iterations");
+}
+
+/// The line of the server at a refusal names both, and how long each waited.
+#[test]
+fn a_refusal_says_who_passed() {
+    let of = |number, ms| (req(number), Duration::from_millis(ms));
+    assert_eq!(
+        says_who_passed(of(17, 312_340), of(912, 260)),
+        "coral: request 17 waited 312.3 s and is told that the server is busy: request 912, which waited 0.3 s, got a request slot"
+    );
 }
 
 /// **Who has waited for the bound gets the next request slot**, though shorter ones come and come.
@@ -242,7 +432,7 @@ fn who_lacks_pages_lets_others_pass() {
 /// here: each page has to be copied out before it is free, one at a time. Short questions come at
 /// every iteration. It comes at each of many iterations, so in some of them the room is not there.
 /// So it is where many wait and where the line goes by arrival, for too few wait. Control: without
-/// a bound they pass it.
+/// a bound they pass it. They come 250 s after it, and not more than 300, or it would be refused.
 #[test]
 fn who_waited_long_and_waits_for_room_is_passed_by_nobody() {
     let passed = |beyond: usize, max_wait: u64| {
@@ -269,12 +459,13 @@ fn who_waited_long_and_waits_for_room_is_passed_by_nobody() {
                 max_wait: Duration::from_secs(max_wait),
                 ..ALWAYS
             };
-            let scheduler = h.scheduler().with_policy(Box::new(rule));
+            let scheduler = h.scheduler().with_request_slots(ROOMY);
+            let scheduler = scheduler.with_policy(Box::new(rule));
             let sat = played(&mut h, scheduler, &comes, |t| {
                 if t <= comes_at {
                     0
                 } else {
-                    400
+                    250
                 }
             });
             // Those that came behind it, before it in the order of request slots.
@@ -290,7 +481,7 @@ fn who_waited_long_and_waits_for_room_is_passed_by_nobody() {
     // By arrival fewer get ready to pass it: 6 of these loads' requests, and 16 by their unread
     // tokens.
     for (beyond, least) in [(0, 10), (1_000, 4)] {
-        let (never, bound) = (passed(beyond, 100_000), passed(beyond, 300));
+        let (never, bound) = (passed(beyond, 100_000), passed(beyond, 200));
         assert!(
             never >= least && bound == 0,
             "beyond {beyond}: {never} passed it without a bound, and {bound} with one"
@@ -362,10 +553,10 @@ fn as_many_as_the_number_go_as_they_came() {
                 recurrent_states: states,
                 ..Made::new(pages)
             };
-            let scheduler = if let Some(by) = rule {
-                h.scheduler().with_policy(Box::new(by))
-            } else {
-                h.scheduler()
+            let scheduler = h.scheduler().with_request_slots(ROOMY);
+            let scheduler = match rule {
+                Some(by) => scheduler.with_policy(Box::new(by)),
+                None => scheduler,
             };
             let sat = played(&mut h, scheduler, &comes, |t| 9 * t as u64);
             (h.did, sat)
@@ -1012,7 +1203,8 @@ fn many_behind_a_window_of_one_page_all_end() {
             } as u32;
             let comes = load(&mut d, requests);
             let slow = 1 + d.pick(9) as u64;
-            let scheduler = h.scheduler().with_policy(Box::new(Order {
+            let scheduler = h.scheduler().with_request_slots(ROOMY);
+            let scheduler = scheduler.with_policy(Box::new(Order {
                 turns: true,
                 ..ALWAYS
             }));

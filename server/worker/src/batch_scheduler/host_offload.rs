@@ -837,7 +837,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
             }
         }
         // Its pages are now in the cache too, for waiting requests with the same tokens.
-        self.waiting.iter_mut().for_each(|o| o.looked = false);
+        self.marks.cache_changed();
         self.transfers.moved = true;
     }
 
@@ -900,10 +900,17 @@ impl<S: BatchExecutor> BatchScheduler<S> {
         self.waiting
             .iter_mut()
             .take(AHEAD)
+            .map(|o| &mut **o)
             .filter(came)
             .for_each(|o| o.host_prefix.room_came());
         let waits = |o: &One| !room.fits(&o.host_prefix) && !copied(o);
-        let Some(i) = self.waiting.iter().take(AHEAD).position(waits) else {
+        let Some(i) = self
+            .waiting
+            .iter()
+            .take(AHEAD)
+            .map(|o| &**o)
+            .position(waits)
+        else {
             return;
         };
         let active_requests = self.ones.iter().flatten().any(|o| !o.is_restoring());
@@ -926,6 +933,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
         let (here, comes) = self.room_for(h, i);
         self.transfers.moved |= !again;
         let ends = rests && !here && (self.transfers.tried || !self.transfers.lacks);
+        self.line_changed(true);
         let prefix = &mut self.waiting[i].host_prefix;
         (prefix.asked, prefix.promised, prefix.no_room) = (true, comes, ends);
         // Beside a sliding-window store request slots are assigned after this batch. If the pages
@@ -969,7 +977,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
         let went = whole_went + window_went;
         self.events.pages_evicted(went);
         if went > 0 {
-            self.waiting.iter_mut().for_each(|o| o.looked = false);
+            self.marks.cache_changed();
             self.transfers.moved = true;
         }
         self.transfers.heard(need, Some(there));

@@ -125,12 +125,19 @@ impl<S: BatchExecutor> BatchScheduler<S> {
             .iter()
             .chain(self.departed.iter().map(|l| &l.one))
             .map(|o| o.held(true));
-        first.chain(active_requests.map(|o| o.held(false))).chain(
-            self.waiting
-                .iter()
-                .filter(|o| o.counted)
-                .map(|o| o.held(false)),
-        )
+        first
+            .chain(active_requests.map(|o| o.held(false)))
+            .chain(self.counted_in_line().map(|o| o.held(false)))
+    }
+
+    /// Those in line whose pages are reserved: its first ones.
+    fn counted_in_line(&self) -> impl Iterator<Item = &One> + Clone + '_ {
+        let first = self.waiting.iter().take_while(|o| o.counted).count();
+        debug_assert!(
+            self.waiting.iter().skip(first).all(|o| !o.counted),
+            "pages are reserved behind one who has none"
+        );
+        self.waiting.iter().take(first).map(|o| &**o)
     }
 
     /// The pages of the pool that no request has. Pages that only the prefix cache has count as
@@ -167,14 +174,14 @@ impl<S: BatchExecutor> BatchScheduler<S> {
 
     /// No request has a slot and none in line has pages reserved, so the next one is alone.
     pub(super) fn is_alone(&self) -> bool {
-        self.slots_oldest_first.is_empty() && !self.waiting.iter().any(|o| o.counted)
+        self.slots_oldest_first.is_empty() && self.counted_in_line().next().is_none()
     }
 
     /// Whether there are `input` pages for one more request beside those with a slot, and some to
     /// spare for each of them ([`spare`]), within the limit of
     /// [`Self::active_request_token_budget`]. A request that is alone may use all pages.
     pub(super) fn has_room(&self, input: u32) -> bool {
-        let kept = self.waiting.iter().filter(|o| o.counted).count();
+        let kept = self.counted_in_line().count();
         let (above, more) = if self.is_alone() {
             (0, 0)
         } else {
@@ -272,14 +279,17 @@ impl<S: BatchExecutor> BatchScheduler<S> {
                 }
                 continue;
             }
+            self.adds_up_the_line();
+            let came = self.line.and_then(|l| l.came);
             let Some(mut o) = self.waiting.remove(i) else {
                 return Ok(());
             };
+            self.line = None;
             // The second in line is the first now, and is asked next.
             self.first_lacks = self.first_lacks.filter(|_| i > 0);
             if !h.is_live(o.req) {
                 clients.wake_all(h.end_request(o.req, ServerEndReason::Cancelled));
-                self.over.push(o);
+                self.over.push(*o);
                 continue;
             }
             o.counted = true;
@@ -289,6 +299,8 @@ impl<S: BatchExecutor> BatchScheduler<S> {
             let Some(request_slot) = h.try_admit_request(s, o.root, 1) else {
                 return Err("the session has no request slot where the loop knows of one".into());
             };
+            // Behind the admission, so that nobody is refused for one who gets no slot after all.
+            self.refuses_who_is_passed(h, clients, (&*o, came));
             // Without a page it is paused until there is one.
             self.begins(h, request_slot, &mut o);
             // A request that is being restored runs nothing before its copies are over. Beside a
@@ -306,7 +318,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
             // A request that was preempted gets its slot after later arrivals, but keeps its place
             // before them.
             let came = o.arrival();
-            self.ones[request_slot.index()] = Some(o);
+            self.ones[request_slot.index()] = Some(*o);
             let at = |s: &RequestSlot| {
                 self.ones[s.index()]
                     .as_ref()
@@ -440,10 +452,12 @@ impl<S: BatchExecutor> BatchScheduler<S> {
         to: &mut Vec<u32>,
     ) -> (bool, Option<usize>) {
         let first = self.deal(h, asked, to);
-        if first.1.is_none() || !self.waiting.iter().any(|o| o.counted) {
+        if first.1.is_none() || self.counted_in_line().next().is_none() {
             return first;
         }
-        self.waiting.iter_mut().for_each(|o| o.counted = false);
+        for o in self.waiting.iter_mut().take_while(|o| o.counted) {
+            o.counted = false;
+        }
         self.deal(h, asked, to)
     }
 
@@ -556,14 +570,20 @@ impl<S: BatchExecutor> BatchScheduler<S> {
     }
 
     /// Puts `o`, which had a request slot, back in line before all later arrivals. So only an
-    /// earlier request that waits for the tokens of another can be before it.
+    /// earlier request that waits for the tokens of another can be before it. The pages reserved
+    /// for those behind it are given up: it has none.
     pub(super) fn waits_again(&mut self, o: One) {
         let at = if self.reordered() {
             0
         } else {
             self.waiting.partition_point(|a| a.arrival() < o.arrival())
         };
-        self.waiting.insert(at, o);
+        self.waiting.insert(at, Box::new(o));
+        self.line_changed(true);
+        let behind = self.waiting.iter_mut().skip(at + 1);
+        for o in behind.take_while(|o| o.counted) {
+            o.counted = false;
+        }
     }
 
     /// Takes pages for a request with a slot. `(least, want)`: how many it needs, and how many it

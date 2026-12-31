@@ -183,6 +183,9 @@ fn a_record_that_waits_for_a_client_is_counted() {
     });
 }
 
+/// The request slots of `fake-serve`.
+const SLOTS: u64 = 32;
+
 /// The answer to `GET /metrics`.
 fn page(at: &str) -> Result<String, Error> {
     let (mut to, mut got) = (TcpStream::connect(at)?, String::new());
@@ -191,14 +194,18 @@ fn page(at: &str) -> Result<String, Error> {
     Ok(got)
 }
 
-/// The requests that wait now, by vLLM's name for them.
-fn waiting(at: &str) -> Result<u64, Error> {
+/// How many requests have a request slot now and how many wait for one, by vLLM's names for them.
+fn running_and_waiting(at: &str) -> Result<(u64, u64), Error> {
     let got = page(at)?;
-    let line = got
-        .lines()
-        .find(|l| l.starts_with("vllm:num_requests_waiting{"));
-    line.and_then(|l| l.split_once("} ")?.1.parse().ok())
-        .ok_or(Error::other(got))
+    let now = |name: &str| {
+        let line = got.lines().find(|l| l.starts_with(name));
+        line.and_then(|l| l.split_once("} ")?.1.parse().ok())
+            .ok_or_else(|| Error::other(got.clone()))
+    };
+    Ok((
+        now("vllm:num_requests_running{")?,
+        now("vllm:num_requests_waiting{")?,
+    ))
 }
 
 /// The values of our own counts in `GET /metrics` by their names, as the closing line writes them.
@@ -238,9 +245,9 @@ fn settled(at: &str) -> Result<BTreeMap<String, u64>, Error> {
 }
 
 /// **The closing line of the server has what `/metrics` said last**, and it stands before the last
-/// line. First the same prompt goes twice and is found in the cache. Then nine requests whose
-/// bodies never come hold all the places, so three more wait for one, where the engine does not see
-/// them.
+/// line. First the same prompt goes twice and is found in the cache. Then more answers than there
+/// are request slots are asked for by clients that read nothing, so three more requests wait for a
+/// slot until these clients leave.
 #[test]
 fn the_closing_line_has_the_numbers_of_metrics() -> Result<(), Error> {
     let mut running = Running::start(&["--prefix-cache", "on"])?;
@@ -266,24 +273,33 @@ fn the_closing_line_has_the_numbers_of_metrics() -> Result<(), Error> {
     );
     let without = now["requests_waiting_most"];
 
-    // Requests whose body does not come hold a place each.
+    // Long answers that nobody reads: each stands once its client has no room.
     let holds = || -> Result<TcpStream, Error> {
         let mut to = TcpStream::connect(&at)?;
-        write!(
-            to,
-            "POST /v1/completions HTTP/1.1\r\nHost: coral\r\nContent-Length: 50\r\nExpect: 100-continue\r\n\r\n"
-        )?;
-        to.read_exact(&mut [0; 25])?;
+        let long =
+            r#"{"prompt":[1],"max_tokens":60000,"temperature":0,"ignore_eos":true,"stream":true}"#;
+        let head = "POST /v1/completions HTTP/1.1\r\nHost: coral\r\nContent-Length:";
+        write!(to, "{head} {}\r\n\r\n{long}", long.len())?;
         Ok(to)
     };
-    let holding: Vec<TcpStream> = (0..9).map(|_| holds()).collect::<Result<_, _>>()?;
-    let last = std::thread::scope(|t| {
-        let waits: Vec<_> = (0..3).map(|_| t.spawn(|| ask(&at, &body))).collect();
-        while metrics(&at)?["requests_waiting_most"] < 3 {
+    // Whoever has just come waits for a moment, a slot free or not. So this asks for both numbers:
+    // all the slots are taken, and that many wait behind them.
+    let until = |wait: u64| -> Result<(), Error> {
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        while running_and_waiting(&at)? != (SLOTS, wait) {
+            if std::time::Instant::now() > end {
+                let now = running_and_waiting(&at)?;
+                return Err(Error::other(format!("{now:?}, not {:?}", (SLOTS, wait))));
+            }
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
-        // All three wait, where the engine does not see them.
-        assert_eq!(waiting(&at)?, 3);
+        Ok(())
+    };
+    let holding: Vec<TcpStream> = (0..=SLOTS).map(|_| holds()).collect::<Result<_, _>>()?;
+    until(1)?;
+    let last = std::thread::scope(|t| {
+        let waits: Vec<_> = (0..3).map(|_| t.spawn(|| ask(&at, &body))).collect();
+        until(4)?;
         drop(holding);
         for w in waits {
             let got = w.join().map_err(|_| Error::other("a client panicked"))??;
@@ -292,12 +308,12 @@ fn the_closing_line_has_the_numbers_of_metrics() -> Result<(), Error> {
         settled(&at)
     })?;
     assert!(
-        without < 3 && last["requests_waiting_most"] == 3,
+        without < 3 && last["requests_waiting_most"] >= 4,
         "{last:?}"
     );
-    assert_eq!(waiting(&at)?, 0, "nobody waits any more");
-    // Two requests of three records each, then three that may share theirs.
-    assert!((9..=15).contains(&last["records_sent"]), "{last:?}");
+    assert_eq!(running_and_waiting(&at)?.1, 0, "nobody waits any more");
+    // Two requests of three records each, then three that may share theirs, and the long ones.
+    assert!(last["records_sent"] >= 9, "{last:?}");
 
     assert!(std::process::Command::new("kill")
         .args(["-TERM", &running.server.0.id().to_string()])

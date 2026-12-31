@@ -14,19 +14,17 @@ use coral_server_worker::{
     OwnTextOnly, RequestReports, Scheduler, RecordLog, BatchExecutor, BatchScheduler, ServedEngine,
     StopReason, Stopped, TextDraftsPerStep, AuxInputPlans,
 };
-use crate::web::{openai_frontend, DecodeRule, HttpFrontend, PicturesOf, ReadFile};
+use crate::web::{openai_frontend, DecodeRule, HttpFrontend, PicturesOf, ReadFile, MOST_REQUESTS};
 use coral_server_worker::wire::{ModelInfo, PlanLimits, StatesKept, StepSchemaWire};
 use coral_server_command::{HashOf, NotServed, OpenedServer, Say};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 /// The pages that a request takes at once when it needs more.
 const PAGES_AT_ONCE: u32 = 8;
-/// The requests that are served at once: those in a request slot, and those that wait for one with
-/// their input read. A further one waits before its input is read.
-pub(crate) const REQUESTS: usize = 256;
-/// How long a request waits to be one of [`REQUESTS`]. Then the client is told to try again, which
-/// has to come before it gives up by itself: OpenAI's own client waits 10 minutes for an answer.
-pub(crate) const WAIT: Duration = Duration::from_secs(300);
+/// The requests that may be in the server, those that wait for a request slot among them: as many
+/// as may have a connection. How many of these there are is bounded by their memory too
+/// ([`Batching::max_held`]).
+pub(crate) const REQUESTS: usize = MOST_REQUESTS;
 /// The most outputs that a client may leave unread.
 const UNREAD: u64 = 64;
 /// Who `GET /v1/models` says owns the model.
@@ -392,14 +390,13 @@ pub struct Batching {
     /// How many pages go to the host's memory or come back at once, and what one is taken to cost,
     /// until the server has timed a step and a page.
     pub initial_copy_pacing: CopyPacing,
-    /// The requests that are served at once. The session has to take [`live_for`] them in.
+    /// The requests that may be in the server, those that wait among them. The session has to take
+    /// [`live_for`] them in.
     pub requests: usize,
-    /// How many more may wait; `None`: as many as the connections leave.
-    pub waiting: Option<usize>,
+    /// The most bytes of the host's memory that their bodies, prompts and pictures take together.
+    pub max_held: usize,
     /// A reply's usage says how many of the prompt's tokens the prefix cache had.
     pub prompt_tokens_details: bool,
-    /// How long one waits.
-    pub wait: Duration,
     /// The positions of a page.
     pub page_rows: u64,
     /// The request slots: the most requests a step holds.
@@ -542,7 +539,7 @@ where
     // What the frontend gives a request that names no length, and what it refuses more than: a
     // request that the session takes.
     let longest = session.model_info().map_or(0, |i| longest_told(&i));
-    let (requests, waiting, wait, sha256) = (how.requests, how.waiting, how.wait, how.sha256);
+    let (requests, max_held, sha256) = (how.requests, how.max_held, how.sha256);
     let (rules, pictures) = (how.rules, how.pictures);
     let untested_driver = how.untested_driver.clone();
     let reports = RequestReports {
@@ -575,7 +572,7 @@ where
     match openai_frontend(&engine, rules, pictures, OWNER, read) {
         Ok(web) => Ok(Box::new(Live {
             engine,
-            web: web.waiting(waiting, wait),
+            web: web.holding(max_held),
             longest,
         })),
         Err(why) => Err(ended(engine.refuse(why), &reason, NotServed::Refused)),

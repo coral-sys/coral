@@ -134,7 +134,8 @@ fn everybody_ends_in_stores_that_are_too_small() {
             anew: Some(d.pick(2) == 0),
             ..Made::new(pages)
         };
-        let mut scheduler = h.scheduler();
+        // No more wait than there are slots, so the line goes by arrival.
+        let mut scheduler = h.scheduler().with_request_slots(16);
         let comes: Vec<Arrival> = (0..4 + d.pick(6) as u32)
             .map(|i| {
                 let alike = tokens(500_000 + 1_000 * d.pick(2) as u32, 4 * d.pick(6) as u32);

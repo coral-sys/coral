@@ -27,7 +27,7 @@ struct Inside {
     counts: Counts,
     labels: Labels,
     reason: StopReason,
-    /// The most requests that are served at once.
+    /// The most requests that may be in the engine.
     most: usize,
 }
 
@@ -36,12 +36,9 @@ struct Inside {
 struct Counts {
     running: AtomicU64,
     waiting: AtomicU64,
-    /// Requests that wait for a place in the frontend. The engine has not seen them.
-    outside: AtomicU64,
     /// The most requests that ran at once.
     running_most: AtomicU64,
-    /// The most requests that waited at once, in the engine and for a place in the frontend
-    /// together.
+    /// The most requests that waited at once.
     waiting_most: AtomicU64,
     /// The scheduler's own counters.
     scheduler: Published<PublishedCounts>,
@@ -64,7 +61,7 @@ impl Notify for PublishedCounts {
 }
 
 impl SessionHandle {
-    /// For an engine that serves at most `most` requests at once, whose loop runs on `thread`, and
+    /// For an engine that holds at most `most` requests at once, whose loop runs on `thread`, and
     /// whose server reports its requests in `reports`.
     pub(crate) fn new(most: usize, thread: Thread, reports: RequestReports) -> Self {
         let signals = Arc::new(SessionSignals::new(thread));
@@ -80,8 +77,8 @@ impl SessionHandle {
         }))
     }
 
-    /// The most requests that are served at once. The frontend lets no more in, but the engine may
-    /// still have some beside them whose client left ([`live_for`](crate::live_for)).
+    /// The most requests that may be in the engine. The frontend lets no more in, but the engine
+    /// may still have some beside them whose client left ([`live_for`](crate::live_for)).
     pub fn most(&self) -> usize {
         self.0.most
     }
@@ -108,24 +105,7 @@ impl SessionHandle {
         c.waiting.store(waiting as u64, Ordering::Release);
         c.running.store(running as u64, Ordering::Release);
         c.running_most.fetch_max(running as u64, Ordering::Relaxed);
-        self.waits();
-    }
-
-    /// Counts one more request, or one fewer, that waits for a place in the frontend.
-    pub(crate) fn outside(&self, more: bool) {
-        let outside = &self.0.counts.outside;
-        let _before = if more {
-            outside.fetch_add(1, Ordering::Relaxed)
-        } else {
-            outside.fetch_sub(1, Ordering::Relaxed)
-        };
-        self.waits();
-    }
-
-    fn waits(&self) {
-        let c = &self.0.counts;
-        let all = c.waiting.load(Ordering::Relaxed) + c.outside.load(Ordering::Relaxed);
-        c.waiting_most.fetch_max(all, Ordering::Relaxed);
+        c.waiting_most.fetch_max(waiting as u64, Ordering::Relaxed);
     }
 
     /// The counters of the engine's scheduler, once they were given.
@@ -209,7 +189,7 @@ impl SessionHandle {
     pub(crate) fn counts(&self) -> (u64, u64) {
         let c = &self.0.counts;
         let running = c.running.load(Ordering::Acquire);
-        let waiting = c.waiting.load(Ordering::Acquire) + c.outside.load(Ordering::Relaxed);
+        let waiting = c.waiting.load(Ordering::Acquire);
         (running, waiting)
     }
 }

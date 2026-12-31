@@ -25,7 +25,7 @@ These crates of Coral's are for tests, or are what a real engine would replace. 
 - each is given its reference's tokens, with one, two and three request slots, and by `answer_alone`.
 
 `tests/two_by_two.rs`, on a tiny model in Llama's shape that keeps pages, since a cache of equal beginnings shows nothing without them: five requests, of which two share two whole pages, under this engine's scheduler and under Coral's, each with `RadixCache` and with
-`NoPrefixes`. In all four each client is given the reference's tokens. The order in which they end goes by the scheduler alone, and with either cache it is the same. The cache saves the 8 tokens of the two pages under either scheduler, by the scheduler's count and by 8 records fewer.
+`NoPrefixes`. All four runs match the reference tokens. This engine's scheduler finishes requests in the same order with either cache because it looks only at a request's length, prompt and answer together. Coral's scheduler also checks the cache when more requests wait than there are slots: with `RadixCache` the second request sharing pages runs right after the first, whereas without a cache requests finish in arrival order. The cache saves the 8 shared tokens under both schedulers (in the scheduler's count and as 8 fewer records).
 
 `tests/refused.rs`: the engine without `SquareReluOp` refuses RWKV-7 with `UnknownId(Op, row, "external.rwkv7/square-relu")`, from `compose`, and with the same in its own words from the start, with no device left open. The whole engine takes the same plans, and
 the engine without that operator takes Mamba-2, which does not use it.

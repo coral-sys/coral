@@ -53,10 +53,6 @@ pub trait EngineClient: Sized + Send + Sync {
         Vec::new()
     }
 
-    /// Tells the engine that one more request waits in the frontend (`more`), or one fewer. The
-    /// engine has not seen that request; it only counts it.
-    fn waits_outside(&self, _more: bool) {}
-
     /// Stops admitting and ends every stream with `EndWire::Shutdown`.
     fn shutdown(&self);
 }
@@ -195,7 +191,6 @@ pub struct EngineCount {
 pub struct Metrics {
     /// Requests that the engine is working on.
     pub running: u64,
-    /// Requests that wait: submitted ones that the engine has not started, and those that wait in
-    /// the frontend ([`EngineClient::waits_outside`]).
+    /// Requests that wait: submitted ones that the engine has not started.
     pub waiting: u64,
 }

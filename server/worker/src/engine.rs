@@ -83,11 +83,11 @@ fn refused(engine: impl Engine, why: &str) -> NoLoop {
 }
 
 /// **How many requests a session must be able to hold so that it refuses none from a frontend that
-/// serves `most` at once.** Twice as many: a client that leaves frees its place in the frontend at
-/// once, but its request stays in the session until the loop next checks it. If the session holds
-/// `most` requests or more, the loop checks all of them, so at most `most` remain, and at most
-/// `most` others can come from the frontend in the same iteration. If it holds fewer, those others
-/// fit beside them.
+/// has at most `most` in it.** Twice as many: a client that leaves frees its place in the frontend
+/// at once, but its request stays in the session until the loop next checks it. If the session
+/// holds `most` requests or more, the loop checks all of them, so at most `most` remain, and at
+/// most `most` others can come from the frontend in the same iteration. If it holds fewer, those
+/// others fit beside them.
 pub const fn live_for(most: usize) -> usize {
     most.saturating_mul(2)
 }
@@ -97,9 +97,9 @@ impl<Q: RequestQueue> ServedEngine<Q> {
     /// [`standard_engine`](crate::standard_engine) around a session, or an engine of another
     /// design, which wakes its clients through the [`SessionHandle`] that `make` gets.
     ///
-    /// `most` is how many requests are served at once ([`ServedEngine::most`]); the frontend makes
-    /// further ones wait. The engine must be able to hold [`live_for`]`(most)` requests, or
-    /// it refuses some that could have waited.
+    /// `most` is how many requests may be in the engine at once, those that wait among them
+    /// ([`ServedEngine::most`]); the frontend refuses further ones. The engine must be able to hold
+    /// [`live_for`]`(most)` requests, or it refuses some that the frontend let in.
     ///
     /// `Err`: the thread cannot be started, or the engine has already stopped or names no model.
     /// The engine is closed then, and the error says whether that failed too.
@@ -223,7 +223,8 @@ impl<Q: RequestQueue> ServedEngine<Q> {
         EngineCounts(self.handle.clone())
     }
 
-    /// The most requests that are served at once: a frontend makes further ones wait.
+    /// The most requests that may be in the engine, those that wait among them: a frontend refuses
+    /// further ones.
     pub fn most(&self) -> usize {
         self.handle.most()
     }
@@ -309,10 +310,9 @@ impl<Q: RequestQueue> EngineClient for ServedEngine<Q> {
     }
 
     /// `running`: the requests that the engine works on. `waiting`: those that it admitted and has
-    /// not begun, those that no iteration has admitted yet, and those that wait for a place in the
-    /// frontend. No request is counted twice. One that is admitted just now may be missing for a
-    /// moment: the loop takes it out of those that wait before it publishes its own counts, so
-    /// those are read first here.
+    /// not begun, and those that no iteration has admitted yet. No request is counted twice. One
+    /// that is admitted just now may be missing for a moment: the loop takes it out of those that
+    /// wait before it publishes its own counts, so those are read first here.
     fn metrics(&self) -> Metrics {
         let (running, waiting) = self.handle.counts();
         Metrics {
@@ -323,10 +323,6 @@ impl<Q: RequestQueue> EngineClient for ServedEngine<Q> {
 
     fn counts(&self) -> Vec<EngineCount> {
         self.handle.list()
-    }
-
-    fn waits_outside(&self, more: bool) {
-        self.handle.outside(more);
     }
 
     fn shutdown(&self) {
