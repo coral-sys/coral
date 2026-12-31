@@ -113,6 +113,12 @@ class Main(unittest.TestCase):
     def test_a_file_that_other_crates_tests_open_asks_them(self):
         self.assertTrue({"tests coral-test-plans", "tests coral-cli"} <= set(ask("main", "docs/guarantee/40-statement.md")["affected"]))
 
+    def test_what_holds_much_memory_goes_to_the_nightly(self):
+        p = ask("main", "tests/plans/src/lib.rs")
+        self.assertIn("coral-test-plans/llama", TREES.large)
+        self.assertFalse({f"tests {x}" for x in TREES.large} & runs(p))
+        self.assertIn("tests coral-test-plans/llama", p["goes_on"])
+
     def test_everything_is_run_or_named(self):
         p = ask("main", every="planted")
         want = {f"verus {c}" for c in TREES.proofs.proved} | {f"verus tests/external/{x}" for x in TREES.proofs.outside} | {f"tests {x}" for x in ci_plan.pieces(TREES.tests.at, TREES.test_cost)} | {f"suite {s}" for s in stages.SUITES}

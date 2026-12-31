@@ -27,13 +27,13 @@ import ci_plan  # noqa: E402
 import verify_plan  # noqa: E402
 
 WORKFLOW = "main.yml"
-# Seconds of one job, by the tables of costs. GitHub's machines took about three quarters of ci_test_costs.tsv's in the first runs; verify_costs.tsv's hold there as they are.
+# Seconds of one job, by the tables of costs. GitHub's machines take some 0.85 of ci_test_costs.tsv's; verify_costs.tsv's hold there as they are.
 REQUEST_VERUS, REQUEST_CHECK = 210, 150  # behind some 25 s of setup, with a minute of room under the 5 minutes
-MAIN_VERUS, MAIN_VERUS_JOBS, MAIN_TESTS, MAIN_TESTS_JOBS = 400, 1, 520, 1  # played at 540 and 700 they took 652 and 747 s, and a push is to be through in ten minutes, setup too
+MAIN_VERUS, MAIN_VERUS_JOBS, MAIN_TESTS, MAIN_TESTS_JOBS = 480, 1, 590, 1  # main's first run on GitHub: 392 s for 399 by the table, and 526 for 625. With these a job ends within 9 minutes, its setup too
 STRICT = 120  # tools/api_safety.py builds below the crates that plain Rust calls once more, by plain rustc: 76 to 122 s in GitHub's logs
 CHECK_SHARE = 0.5  # a type check of a crate and its tests beside their build
 # The suites: seconds on GitHub's machine, the first stage that has them, and the job there. Main asks its own whatever the change is; the nightly's go on to it when code changes.
-SUITES = {"format": (250, "main", "style"), "lint": (130, "main", "style"), "clippy": (400, "main", "build"), "doc": (270, "main", "build"),
+SUITES = {"format": (160, "main", "style"), "lint": (90, "main", "style"), "clippy": (150, "main", "build"), "doc": (120, "main", "build"),
           "python": (480, "nightly", ""), "outside-users": (390, "nightly", ""), **{f"gpu {k}": (s, "nightly", "") for k, s in {"1": 950, "2": 950, "3": 710, "4": 770, "by-hand": 370}.items()}}
 
 
@@ -45,7 +45,7 @@ class Trees:
         self.tests = ci_plan.for_tests(verify_plan.Tree(ws, metadata), metadata)
         self.verus_cost = verify_plan.costs(verify_plan.COSTS)
         self.test_cost = ci_plan.costs(ci_plan.COSTS)
-        self.large = {p for p in ci_plan.large(ci_plan.LARGE)}
+        self.large = {*ci_plan.large(ci_plan.LARGE), *ci_plan.at_once(ci_plan.COSTS)}  # what holds many GB: main's machine has no swap
 
     def verus_s(self, names) -> float:
         return verify_plan.seconds(self.proofs, names, (), self.verus_cost) + (STRICT if set(names) & self.proofs.strict else 0)
