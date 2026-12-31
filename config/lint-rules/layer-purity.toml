@@ -1,5 +1,5 @@
 # Core, the serving blocks, the shared server and the `coral` binary stay kernel-family- and reference-engine-neutral: no
-# identifier in core/, in a serving block (runtime/: docs/architecture.md), in the plain data they exchange (runtime/requests/), in the shared server
+# identifier in core/, in a serving block (runtime/: docs/architecture.d/00-terms.md), in the plain data they exchange (runtime/requests/), in the shared server
 # (server/) or in the `coral` binary (cli/) names a kernel or op family (fa3, flashmla, gdn, moe, mla), a decoding
 # mode (mtp), a model family the model-name rule does not cover (mamba, rwkv), or a reference engine or kernel toolkit
 # (vllm, sglang, flashinfer, triton, cutlass). An application (engines/<model>/) is of one model and may name its families. Such code belongs in leaf plugins (std/models, std/kernels,

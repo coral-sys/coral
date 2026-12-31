@@ -1,6 +1,6 @@
 # Design principles
 
-How every part of Coral is designed, most important first. [architecture.md](architecture.md) says how the architecture applies them, and
+How every part of Coral is designed, most important first. [architecture.d/](architecture.d/README.md) says how the architecture applies them, and
 [the guarantee](guarantee/README.md#what-is-claimed) holds the claim that they serve.
 
 1. End-to-end skeleton first. Connect the running server to the top theorem before proving the parts. What the

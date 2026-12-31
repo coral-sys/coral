@@ -47,7 +47,7 @@ file's owner.
     does it prove or rebuild how near a kernel's numbers are, which is out of scope? Does a faster kernel for
     an operator that exists still cost one declaration, with its legal sizes written in it and read against the kernel's source, no proof and no code of its own in
     the tests? What does the change add to the contract core, and what does it delete there?
-13. **These pages.** Do `docs/architecture.md` and its pages still describe the system after the change? If not, the same pull request
+13. **These pages.** Do `docs/architecture.d/README.md` and its pages still describe the system after the change? If not, the same pull request
     edits it.
 14. **Terminology.** Do names and docs keep the rules of [6.1](62-naming.md)? Can a reader follow a concept from the architecture through the public API, private helpers, proof lemmas and tests
     using the same standard systems, ML systems or formal verification term? Use the module or type to supply context. For example,

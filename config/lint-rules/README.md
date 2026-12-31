@@ -31,7 +31,7 @@ is gone, the structural invariants and review keep it from coming back.
 
 ## The zones: what keeps a serving block movable
 
-[docs/architecture.md, section 3](../../docs/architecture.md) defines the zones (Core <- serving blocks <- plugins <-
+[docs/architecture.d, section 3](../../docs/architecture.d/40-layers-and-owners.md) defines the zones (Core <- serving blocks <- plugins <-
 applications <- the program). These checks hold that, all structural invariants with a shrink-only baseline:
 
 | What | Where | Baseline |

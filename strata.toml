@@ -385,7 +385,7 @@ name = "coral-driver-hip"
 allow = ["coral-driver-ffi"]
 allow_dev = ["coral-ffi-fakes", "coral-tcb"]
 
-# The zones (docs/architecture.md), lowest first: core/ <- plan/schema <- graph/ <- plan/ir <- plan/ <- runtime/requests/ (with plan/schema Layer 1, the plain data both sides of the
+# The zones (docs/architecture.d/40-layers-and-owners.md), lowest first: core/ <- plan/schema <- graph/ <- plan/ir <- plan/ <- runtime/requests/ (with plan/schema Layer 1, the plain data both sides of the
 # serving boundary exchange) <- std/memory/pools/ <- runtime/ (what runs a checked plan, coral-runtime-serving's generic session among it) <- std/<kind>/ (plugins)
 # <- engines/<model>/<card>-pins/ (what a server of one model opens, as data; named one by one) <- engines/shared/ and engines/<model>/<card>-session/ (the boundary: one checked crate a server, which picks its plugins and shows them to plain Rust as concrete
 # types) <- the plain Rust above it (server/: frontends, scheduling policy, worker, command, startup, devices) <- engines/<model>/ (the applications:

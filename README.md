@@ -29,7 +29,7 @@ As LLM serving engines continuously evolve for new models, accelerators, and cro
 
 ## Why Coral
 
-- **End-to-end verified correctness.** Given correct kernel results, every emitted token is valid under the prompt, prior outputs, decoding rule, and the pinned reference model. The host stack gives each request only the prompt, KV cache, and recurrent state valid for that request.
+- **End-to-end verified correctness.** Given correct kernel results, every emitted token is valid under the prompt, prior outputs, decoding rule, and the pinned reference model. The host stack hands the kernels, as each request's inputs, the prompt, KV cache, and recurrent state valid for that request, never another request's in their place.
 - **Open framework with proportional verification.** Extend Coral with your own models, kernels, backends, or schedulers without modifying the core. Verification effort scales with the scope of change: serving a new model (from existing ops), tuning a scheduler, or lowering a new execution plan needs no new proofs and is checked at startup, while adding a new operator, rewrite rule, or GPU backend requires only one isolated local proof.
 - **Production speed, zero ceiling.** Engines built with Coral run unmodified CUDA, cuBLASLt, FlashAttention-3, ROCm, and RCCL libraries, reaching 0.98x to 1.64x the GPU output throughput of [tuned vLLM](docs/performance-curves.md) across dense, MoE, hybrid-attention, and multimodal models.
 
@@ -48,7 +48,7 @@ As LLM serving engines continuously evolve for new models, accelerators, and cro
 Coral separates verifying a serving engine into two layers:
 
 - **Computation graph refinement:** Starting from a model's single-request reference graph, Coral verifies that parallelism, operator fusion, and lowering to GPU kernels and buffers all refine the reference computation.
-- **Runtime control plane:** Everything that happens dynamically as requests arrive (continuous batching, KV paging, prefix caching, offloading, speculative decoding) runs on a verified runtime proved to keep each request's memory and outputs isolated across every dynamic interleaving.
+- **Runtime control plane:** Everything that happens dynamically as requests arrive (continuous batching, KV paging, prefix caching, offloading, speculative decoding) runs on a verified runtime proved to hand each request its own inputs and outputs across every dynamic interleaving.
 
 Under the kernel contracts, the runtime control plane proves the end-to-end client specification (up to kernel floating-point rounding) from the verified properties of each lowered execution plan, keeping verification effort proportional to the scope of a change:
 

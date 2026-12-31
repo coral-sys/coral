@@ -51,9 +51,19 @@ Coral separates its small verified core (`core/`, `graph/`, `plan/`, `runtime/`)
 
 Before designing a new interface or plugin, check:
 
-1. [Architecture and design rules](architecture.md), including [6.1 Naming](architecture.d/62-naming.md) and [7. Review guidance](architecture.d/70-review.md).
+1. [Architecture and design rules](architecture.d/README.md), including [6.1 Naming](architecture.d/62-naming.md) and [7. Review guidance](architecture.d/70-review.md).
 2. [6.2 Serving-path interfaces](architecture.d/63-serving-interfaces.md) (five zero-ceiling interface principles).
 3. The [Plugin scenarios](#plugin-scenarios) checklist below.
+
+## How a performance change is judged
+
+End-to-end A/B pairs on H100 spread by 2 to 6 percentage points, so they cannot resolve a change under 1%. A change passes when:
+
+- it costs at most 0.5% of step time in low-noise component measures per shape class (device step time by CUDA events, and host time per step);
+- the decode step is no slower than `main`;
+- end to end stays at or above 1.00x live vLLM on all four metrics of [the performance bar](performance-curves.md#the-bar), over at least four ABBA pairs (a guard, not the decider; run by turns with `main` while vLLM is not run anew).
+
+Run the cheapest checks first: host time per step on CPU, a device microbenchmark, component measures, then the end-to-end guard. Any change to request scheduling order must also check who waits longer for it, with and without pauses, using `tests/hardware/bench/repro/lib/harm.py`.
 
 ## Kernel onboarding logs
 

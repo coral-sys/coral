@@ -65,10 +65,10 @@ On 30 December 2026, `./coral` started all three MI210 targets on two MI210s eac
 **On MI210s** also:
 
 - `ROCM`, `HIPBLASLT`, `RCCL`: Coral reads ROCm's files itself and refuses any but those that it names. They are those of ROCm core 10.2.0-2
-  (`stable.repo.amd.com/rocm/core/packages/rhel9`: `amdrocm-runtime10.2`, `-base10.2`, `-sysdeps10.2`, `-profiler-base10.2`, `-llvm10.2`, `-blas-host10.2`,
+  (`stable.repo.amd.com/rocm/core/packages/rhel9/x86_64`: `amdrocm-runtime10.2`, `-base10.2`, `-sysdeps10.2`, `-profiler-base10.2`, `-llvm10.2`, `-blas-host10.2`,
   `-blas10.2-gfx90a`) and of the el8 packages of 7.2.0 (`repo.radeon.com/rocm/rhel8/7.2/main`: `rccl-2.27.7.70200-43.el8`, `rocm-smi-lib-7.8.0.70200-43.el8`); the
   packages of other systems hold other files. `ROCM` is the folder that has `rocm/core-10.2` and `rocm-7.2.0` in it, `HIPBLASLT` its `rocm/core-10.2/lib`, `RCCL` its
-  `rocm-7.2.0/lib/librccl.so.1`. Where these packages are installed for the whole system, one step comes first: [ROCM-INSTALLED.md](../../../../server/devices/mi210/ROCM-INSTALLED.md).
+  `rocm-7.2.0/lib/librccl.so.1`. To unpack the RPMs without installing them, run `rpm2cpio FILE | cpio -idm` in an empty folder (on Rocky Linux; Ubuntu does not include either tool by default), then set `ROCM` to that folder's `opt`, `HIPBLASLT` to `$ROCM/rocm/core-10.2/lib`, and `RCCL` to `$ROCM/rocm-7.2.0/lib/librccl.so.1`. Where these packages are installed for the whole system, one step comes first: [ROCM-INSTALLED.md](../../../../server/devices/mi210/ROCM-INSTALLED.md).
 - `CORAL_RCCL_TUNER`, `VLLM_RCCL_TUNER`: our RCCL plugin, which picks the way of the all-reduces, in the build that each server takes: Coral's has sums of its own besides; "Building Coral" makes both.
 - `VLLM_IMAGE` (vLLM's container as an Apptainer file: `apptainer pull vllm.sif docker://vllm/vllm-openai-rocm@DIGEST`, the digest of `containers` in `deployments/<deployment>.json`).
 

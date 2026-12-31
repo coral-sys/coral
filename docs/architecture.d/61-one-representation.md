@@ -5,4 +5,4 @@
    proved equal.
 2. **One public name, one type** (rule `one-name-one-type`).
 3. **A migration ends when the old form is gone from `main`.** A design never adds a third form.
-4. **One doc per topic.** The architecture is `docs/architecture.md` with its pages; superseded docs are deleted (git keeps them).
+4. **One doc per topic.** The architecture is `docs/architecture.d/README.md` with its pages; superseded docs are deleted (git keeps them).
