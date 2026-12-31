@@ -244,7 +244,7 @@ cards of the machine beside the second build. No single token of either was wron
 start of `main`'s server (`985e0e1bd8de`) on 30 December 2026. What would be compared, and how, was fixed before the first request; the second start at 3 users was decided once the first had been read, and stands beside it.
 **The longest wait for a first token is longer than vLLM's at 8, 24 and 32 users.**
 
-**By [the bar](../performance.md#the-bar)'s four metrics it misses at 1, 3, 8 and 12 users,** each time by the time a token; at 8 and 12 the sums below hide it. **2 of 6 levels pass in every start.** Missed, by the number of users: time a token p50 0.995 at 1, 0.972 and 0.952 at 3, 0.917 at 8, 0.973 at 12; time a token p90 0.937 at 1, 0.998 and 0.923 at 3. Read after the play by the harness's scorer (`tests/hardware/bench/repro/lib/score.py`) and a second program from the same records, one ratio a start, over 1 Coral is ahead; the last column is vLLM's own.
+**By [the bar](../performance-curves.md#the-bar)'s four metrics it misses at 1, 3, 8 and 12 users,** each time by the time a token; at 8 and 12 the sums below hide it. **2 of 6 levels pass in every start.** Missed, by the number of users: time a token p50 0.995 at 1, 0.972 and 0.952 at 3, 0.917 at 8, 0.973 at 12; time a token p90 0.937 at 1, 0.998 and 0.923 at 3. Read after the play by the harness's scorer (`tests/hardware/bench/repro/lib/score.py`) and a second program from the same records, one ratio a start, over 1 Coral is ahead; the last column is vLLM's own.
 
 | Users | the bar | tokens a second | first token p50 | time a token p50 | time a token p90 | vLLM: starts; tokens a second; first token p50, s; time a token p50 and p90, ms |
 |---:|---|---:|---:|---:|---:|---|

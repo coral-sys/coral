@@ -107,7 +107,7 @@ took 29 minutes on a machine that others used too, the server the most of it.
 
 `OUT/grid.svg` and `OUT/grid.html`, a panel for each deployment that was played, and in `OUT/<deployment>/`:
 
-- `scores.md`, `scores.json`: every number, and pass or miss by the four metrics of [the bar](../../../../docs/performance.md#the-bar), level by level; beside it the waits that the bar does not see, which judge nothing. `lib/second_score.py`, which shares no code with `lib/score.py`, has found each of them again.
+- `scores.md`, `scores.json`: every number, and pass or miss by the four metrics of [the bar](../../../../docs/performance-curves.md#the-bar), level by level; beside it the waits that the bar does not see, which judge nothing. `lib/second_score.py`, which shares no code with `lib/score.py`, has found each of them again.
 - `{coral,vllm}/c<USERS>/start<K>/`, one start:
   - `start.json`: which server this was: version (Coral's is the commit of its build), start line, commit of this harness, GPUs, SHA-256 of the load
   - `summary.json`: the client's own numbers, with `start.json` as `about`

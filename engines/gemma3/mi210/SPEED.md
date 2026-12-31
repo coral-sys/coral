@@ -2,7 +2,7 @@
 
 The claim says nothing of speed. The server with pictures has a [page of its own](SPEED-PICTURES.md). Everywhere 1.00 is level with vLLM 0.34.0, more is better for Coral, unless a table says that it holds one Coral over another.
 
-**In short.** By all four numbers of [the bar](../../../docs/performance.md#the-bar) Gemma's text beats vLLM at 1, 3, 8 and 12 users on recorded coding sessions, and at 1 to 32 users on a pool of requests where nobody pauses. **On the sessions it misses one of the four with 24 users, the slowest tenth of the time per output token: 0.77 of vLLM's speed on the two sets of the table, 0.60 on two others.** With 32 users that number is level, 0.96 and 1.08 in two looks. Numbers are of the release R4, `840fe636`, 30 December 2026, over vLLM's saved starts.
+**In short.** By all four numbers of [the bar](../../../docs/performance-curves.md#the-bar) Gemma's text beats vLLM at 1, 3, 8 and 12 users on recorded coding sessions, and at 1 to 32 users on a pool of requests where nobody pauses. **On the sessions it misses one of the four with 24 users, the slowest tenth of the time per output token: 0.77 of vLLM's speed on the two sets of the table, 0.60 on two others.** With 32 users that number is level, 0.96 and 1.08 in two looks. Numbers are of the release R4, `840fe636`, 30 December 2026, over vLLM's saved starts.
 
 ## What speaks against it
 
@@ -12,7 +12,7 @@ The claim says nothing of speed. The server with pictures has a [page of its own
 
 ## The numbers
 
-By the four metrics of [the bar](../../../docs/performance.md#the-bar), the lowest of the four in bold where it is under 1.00.
+By the four metrics of [the bar](../../../docs/performance-curves.md#the-bar), the lowest of the four in bold where it is under 1.00.
 
 **Recorded coding sessions, users pause** (14 starts of `840fe636`, 18 plays, held against all of vLLM's saved starts on the same questions, all answers together; the questions that count are those behind each chat's first ones):
 

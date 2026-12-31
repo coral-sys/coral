@@ -13,7 +13,7 @@ What is not won, or not known:
 - **At 3 users one of the ten sets holds an answer of vLLM's in a circle.** Without it it is 1.289 (1.205 to 1.374), at least 1.14.
 - **Part of the slow first tokens come later than vLLM's:** nine of ten are there after 5.7 s at 24 users, vLLM's after 4.4, at 32 after 8.4 and 5.5. Further out Coral's are sooner: 95 of 100 after 12.4 and 16.4 s, 16.5 and 20.0. Most of Coral's over 5 s were asked in a run's first 30 s, when all come at once. Short questions waiting over 3 s: 4.2 a run for vLLM's 3.2 at 32 users, no more than vLLM's below.
 - **vLLM had not its best settings:** some were found later. At 32 users they are worth 1.046 to it, which the doubt there holds; at 3 and 12 nothing; at 1, 8 and 24 nobody compared them. Beside them, on questions that Coral was tuned on, Coral had 1.290, 1.452 and 1.410 times the tokens a second at 3, 12 and 32 users; at 32 the first token was not shown to be earlier.
-- **By each run's own p50 and p90, as the [bar](../../../docs/performance.md#the-bar) has it,** all six loads are over 1.00 too: first token 1.42 to 1.68, time per output token 1.34 to 1.83 and 1.45 to 1.93.
+- **By each run's own p50 and p90, as the [bar](../../../docs/performance-curves.md#the-bar) has it,** all six loads are over 1.00 too: first token 1.42 to 1.68, time per output token 1.34 to 1.83 and 1.45 to 1.93.
 - **The questions are not new to Coral:** earlier builds played them. Nothing was tuned on them. Over the release candidate 487dcd66, judged on them the same morning, main has 1.00 to 1.03 times the tokens a second, and its first token comes no sooner (0.975 at 8 users).
 
 Ten sets of questions at 1 and 3 users, one run a side on each; from 8 on four, two runs of Coral and one of vLLM on each. Geometric mean and bounds, 98 of 100 to each side:
@@ -38,7 +38,7 @@ Ten sets of questions at 1 and 3 users, one run a side on each; from 8 on four, 
 
 ## Two MI210s, a pool of 467 recorded requests, 30 December 2026
 
-**The release R4, `840fe636`, passes [the bar](../../../docs/performance.md#the-bar) at all six levels, in 12 of 12 starts.** Nobody pauses: a user asks the next question as soon as the answer is there. Two starts a level over vLLM's two saved ones; the lower and the higher start:
+**The release R4, `840fe636`, passes [the bar](../../../docs/performance-curves.md#the-bar) at all six levels, in 12 of 12 starts.** Nobody pauses: a user asks the next question as soon as the answer is there. Two starts a level over vLLM's two saved ones; the lower and the higher start:
 
 | Users at once | Tokens a second | First token p50 | Time per output token p50 | p90 |
 |---|---|---|---|---|

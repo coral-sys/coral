@@ -157,7 +157,7 @@ def compared(rows, vllm):
 
 
 def by_the_bar(ours, theirs):
-    """The bar of docs/performance.md, flat: each of our starts' files beside all of theirs together."""
+    """The bar of docs/performance-curves.md, flat: each of our starts' files beside all of theirs together."""
     def part_way(values, share):
         """The value that this share of the way from the least to the greatest, counted by places, comes to."""
         ranked, place = sorted(values), share * (len(values) - 1)

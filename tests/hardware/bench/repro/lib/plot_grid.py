@@ -270,7 +270,7 @@ def markdown(every):
             "\n" if out else "", title(scores), words(scores), scores["version"]["vllm"], " | ".join(HEAD),
             "---:|" * (len(HEAD) - 1)))
         out += ["| %s |\n" % " | ".join(cells) for cells in rows(scores)]
-        out.append("\n[The bar](performance.md#the-bar), each metric over vLLM's, 1.00 or more: %s" % score.bar_table([(x["users"], x["bar"]) for x in scores["levels"]]))
+        out.append("\n[The bar](#the-bar), each metric over vLLM's, 1.00 or more: %s" % score.bar_table([(x["users"], x["bar"]) for x in scores["levels"]]))
     return "".join(out)
 
 

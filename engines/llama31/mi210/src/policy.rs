@@ -10,7 +10,7 @@ pub struct OneGpu {
     room: MixRoom,
 }
 
-/// For the trace of `docs/performance.md`, 32 requests at once on one MI210 (this crate's README).
+/// For the trace of `docs/performance-curves.md`, 32 requests at once on one MI210 (this crate's README).
 const MIX: Mix = Mix {
     most: 768,
     from: 28,

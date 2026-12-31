@@ -1,12 +1,18 @@
 # Speed at 1 to 32 active users
 
-Coral beside vLLM 0.34.0, run by turns on MI210s on 29 December 2026: Llama 3.1 8B and Gemma 3 27B on the same recorded coding-agent sessions, and Gemma 3 27B with an image in each request, plus `main` runs on 30 December 2026 (including H100s against saved vLLM runs). This is a measurement sweep and not a verdict by [the bar](performance.md#the-bar): no level is left out or rerun for its number.
+Coral beside vLLM 0.34.0, run by turns on MI210s on 29 December 2026: Llama 3.1 8B and Gemma 3 27B on the same recorded coding-agent sessions, and Gemma 3 27B with an image in each request, plus `main` runs on 30 December 2026 (including H100s against saved vLLM runs). This is a measurement sweep and not a verdict by [the bar](#the-bar): no level is left out or rerun for its number.
 
 *(Commits named on this page are commits of the private development repository.)*
 
+## The bar
+
+On the same hardware, model, and workload, Coral is to serve at or above **1.00x live tuned vLLM 0.34.0** on four metrics: output tokens per second, time to first token (p50), and time per output token (p50 and p90). It is met across 1 to 32 concurrent users, short and long prompts, closed loop (each user waits for the answer before asking again), and open loop (requests arrive at their own times).
+
+"Tuned" means vLLM 0.34.0 with the settings and kernels that make it fastest on that card and load, its prefix cache on, the faster of its attention modes (as deployed, and with its Triton kernels), run live in the same job as Coral. Most numbers for `main` compare against saved runs of vLLM (on H100s, one start per level from another day and machine); a ratio over saved runs is not a verdict under the bar, even when over 1.00.
+
 ## What it shows
 
-- **By the four metrics of [the bar](performance.md#the-bar), 15 of 18 MI210 levels pass in both starts of the 29 December release.** Missed: Llama's median first token at 32 users (0.476 and 0.491 of vLLM's speed) and in one start at 24 (0.960); Gemma's median time per token at 12 users in one start (0.993). **`main` since then passes for Llama at all six levels** ([both rows](#the-four-metrics-on-recorded-sessions)). vLLM's side is both of its starts together; how far they lie apart stands in the tables.
+- **By the four metrics of [the bar](#the-bar), 15 of 18 MI210 levels pass in both starts of the 29 December release.** Missed: Llama's median first token at 32 users (0.476 and 0.491 of vLLM's speed) and in one start at 24 (0.960); Gemma's median time per token at 12 users in one start (0.993). **`main` since then passes for Llama at all six levels** ([both rows](#the-four-metrics-on-recorded-sessions)). vLLM's side is both of its starts together; how far they lie apart stands in the tables.
 - **Work per GPU** (output tokens per second while all users are busy): Coral does 1.55 to 1.64 times vLLM's with Llama and 1.15 to 1.35 times with Gemma over the six levels. **Speed for one user** at the same number of users: 1.36 to 2.12 and 1.16 to 1.47 times.
 - **Coral is behind in time to first token** at 32 users of Llama (6.07 s vs 4.56 s mean; 3.15 s vs 1.52 s median) and at 24 users of Gemma (12.85 s vs 12.55 s mean).
 - **Why the first token is late there:** Coral reads prompts in arrival order, whereas vLLM lets requests with less new text go first. So at 32 users of Llama vLLM's median first token comes sooner, while Coral's whole answers finish sooner: 15.8 s vs 25.0 s mean. Reading shortest prompts first was tried in Coral on other text and not taken: median first token came sooner where many wait, whole answers did not improve in the mean, and the longest wait grew.
@@ -38,7 +44,7 @@ Coral over vLLM 0.34.0 at 1, 3, 8, 12, 24, and 32 users who never pause: 467 req
 
 ## On H100s, against saved runs of vLLM
 
-On H100s `main` at `985e0e1b` ran six levels of 467 recorded requests on 30 December 2026, with users who never pause. **None of the three was judged by [the bar](performance.md#the-bar):** vLLM's side is one saved start per level from the day before on another machine with the same GPU type and driver, so nothing shows what the machine or the hour did to one side alone, nor how far vLLM's own starts vary; and open loop was not run. What would be compared was fixed before the first request, by the sums of the times.
+On H100s `main` at `985e0e1b` ran six levels of 467 recorded requests on 30 December 2026, with users who never pause. **None of the three was judged by [the bar](#the-bar):** vLLM's side is one saved start per level from the day before on another machine with the same GPU type and driver, so nothing shows what the machine or the hour did to one side alone, nor how far vLLM's own starts vary; and open loop was not run. What would be compared was fixed before the first request, by the sums of the times.
 
 **Read by the bar's four metrics afterwards, 6 of these 18 levels pass in every start:** FP8 and DeepSeek-V2-Lite at 1 and 3 users, V4 at 24 and 32. FP8 misses on median first token alone, V4 and DeepSeek-V2-Lite above all on median time per token ([every miss](#the-four-metrics-on-recorded-sessions); full tables stand on the three target pages named below).
 
@@ -81,7 +87,7 @@ Mean of 2 starts a side. The servers compute 3.7 to 3.8 prompt tokens for one an
 | vLLM | 24 | 14.7 | 14.7 to 14.8 | 162.6 | 162.5 to 162.7 | 556 | 0.45 | 0.47 | 0.93 | 135 | 8.18 | 16.16 | 22,051 | 192 of 192 |
 | vLLM | 32 | 12.8 | 12.8 to 12.9 | 186.2 | 185.2 to 187.1 | 622 | 0.52 | 0.50 | 1.00 | 137 | 9.43 | 19.07 | 22,098 | 192 of 192 |
 
-[The bar](performance.md#the-bar), each metric over vLLM's, 1.00 or more: **6 of 6 levels pass in every start.** No metric is missed.
+[The bar](#the-bar), each metric over vLLM's, 1.00 or more: **6 of 6 levels pass in every start.** No metric is missed.
 
 | Users | the bar | tokens a second | first token p50 | time a token p50 | time a token p90 | vLLM: starts; tokens a second; first token p50, s; time a token p50 and p90, ms |
 | ---: | --- | ---: | ---: | ---: | ---: | --- |
@@ -111,7 +117,7 @@ Mean of 2 starts a side. The servers compute 43 to 46 prompt tokens for one answ
 | vLLM | 24 | 3.5 | 3.4 to 3.5 | 29.6 | 29.1 to 30.1 | 1,288 | 12.55 | 6.92 | 150.06 | 1,327 | 44.23 | 212.75 | 51,716 | 78 of 467 |
 | vLLM | 32 | 3.3 | 3.2 to 3.4 | 29.2 | 28.6 to 29.9 | 1,277 | 26.75 | 19.67 | 205.43 | 1,445 | 59.55 | 283.11 | 51,244 | 78 of 467 |
 
-[The bar](performance.md#the-bar), each metric over vLLM's, 1.00 or more: **5 of 6 levels pass in every start.** Missed, by the number of users: time a token p50 0.993 at 12.
+[The bar](#the-bar), each metric over vLLM's, 1.00 or more: **5 of 6 levels pass in every start.** Missed, by the number of users: time a token p50 0.993 at 12.
 
 | Users | the bar | tokens a second | first token p50 | time a token p50 | time a token p90 | vLLM: starts; tokens a second; first token p50, s; time a token p50 and p90, ms |
 | ---: | --- | ---: | ---: | ---: | ---: | --- |
@@ -141,7 +147,7 @@ Mean of 2 starts a side. The servers compute 40 to 43 prompt tokens for one answ
 | vLLM | 24 | 5.5 | 5.3 to 5.7 | 53.0 | 51.4 to 54.5 | 2,204 | 3.52 | 1.53 | 51.31 | 722 | 18.52 | 99.28 | 38,939 | 174 of 467 |
 | vLLM | 32 | 4.0 | 4.0 to 4.0 | 51.7 | 51.3 to 52.1 | 2,172 | 4.56 | 1.52 | 67.54 | 832 | 24.96 | 140.37 | 38,728 | 168 of 467 |
 
-[The bar](performance.md#the-bar), each metric over vLLM's, 1.00 or more: **4 of 6 levels pass in every start.** Missed, by the number of users: first token p50 0.960 at 24, 0.476 and 0.491 at 32.
+[The bar](#the-bar), each metric over vLLM's, 1.00 or more: **4 of 6 levels pass in every start.** Missed, by the number of users: first token p50 0.960 at 24, 0.476 and 0.491 at 32.
 
 | Users | the bar | tokens a second | first token p50 | time a token p50 | time a token p90 | vLLM: starts; tokens a second; first token p50, s; time a token p50 and p90, ms |
 | ---: | --- | ---: | ---: | ---: | ---: | --- |

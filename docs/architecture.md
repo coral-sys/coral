@@ -56,4 +56,4 @@ One page per subsystem, read in this order. A change edits the page of its subsy
 | Every trust assumption | [trust/README.md](../trust/README.md) |
 | What the tree holds, crate by crate | [README.md](../README.md) |
 | Plugin-openness checklist and development guide | [development.md](development.md#plugin-scenarios) |
-| The performance bar | [performance.md](performance.md) |
+| The performance bar | [performance-curves.md](performance-curves.md#the-bar) |

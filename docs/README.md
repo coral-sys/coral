@@ -6,7 +6,7 @@ Start with the path that matches what you want to do.
 - **Run the Verus proofs yourself:** [verification.md](verification.md)
 - **Check what is proved, assumed, and not claimed:** [the guarantee ("What is claimed")](guarantee/README.md#what-is-claimed) and [trust/README.md](../trust/README.md)
 - **Understand or change the design:** [principles.md](principles.md), [architecture.md](architecture.md) (with [architecture.d/](architecture.d/)), and [development.md](development.md)
-- **Inspect benchmarks and release evidence:** [performance.md](performance.md), [performance-curves.md](performance-curves.md), and [release-evidence.md](release-evidence.md)
+- **Inspect benchmarks and release evidence:** [performance-curves.md](performance-curves.md) and [release-evidence.md](release-evidence.md)
 
 ## All pages
 
@@ -19,8 +19,7 @@ Start with the path that matches what you want to do.
 | [principles.md](principles.md) | The nine design principles, most important first. |
 | [architecture.md](architecture.md), with [architecture.d/](architecture.d/) | Architecture and design rules: the three graphs from model to GPU, plugin ecosystem, verified vs trusted boundary, layers and owners, purity rules, naming, serving-path interfaces, and review guidance. |
 | [development.md](development.md) | Contributor guide: CPU-only Docker / VS Code development container, plugin extension points, kernel onboarding logs, and the plugin-scenarios openness checklist. |
-| [performance.md](performance.md) | The performance bar (1.00x live tuned vLLM 0.34.0), MI210 release R4 verdicts, and how performance changes are judged. |
-| [performance-curves.md](performance-curves.md) | Full 1-to-32-user benchmark tables (29 December MI210 live sweep and 30 December `main` / H100 runs) and measurement methodology. |
+| [performance-curves.md](performance-curves.md) | The performance bar (1.00x live tuned vLLM 0.34.0), full 1-to-32-user benchmark tables (29 December MI210 live sweep and 30 December `main` / H100 runs), and measurement methodology. |
 | [release-evidence.md](release-evidence.md) | MI210 release R4 proof, negative-control, kernel-contract, replay, speed, and accuracy evidence, plus the H100-R5 candidate (not a release) and earlier MI210 releases R3 and R2. |
 | [releasing.md](releasing.md) | How a Coral release is staged, copied to the public repository, and uploaded to crates.io. |
 | [trust/README.md](../trust/README.md) | Index of every trust premise in [`trust/assumptions/`](../trust/assumptions/), checked against source by `tools/lint.sh`. |
