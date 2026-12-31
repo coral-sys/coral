@@ -493,7 +493,9 @@ def main(argv=None):
     ap.add_argument("--git-dir", type=Path, required=True)
     a = ap.parse_args(argv)
     try:
-        print(json.dumps(measure(a.git_dir, a.base, a.head), sort_keys=True))
+        import claim_reach  # as in measure()
+        with claim_reach.view(a.git_dir, a.base, a.head) as (git_dir, (base, head)):
+            print(json.dumps(measure(git_dir, base, head), sort_keys=True))
     except Exception as e:  # noqa: BLE001  no answer is no yes
         print(f"assumed_changes.py: {type(e).__name__}: {e}", file=sys.stderr)
         return 2

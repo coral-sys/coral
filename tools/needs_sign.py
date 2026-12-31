@@ -1126,7 +1126,8 @@ def main(argv: list[str] | None = None) -> int:
     if a.premises:  # the lander's read: one JSON object, or exit 2 and no object
         gc.disable()  # one short run that keeps nearly all it makes: collections took an eighth of it
         try:
-            asks, listed, read = measure(a.git_dir or a.workspace, *a.premises)
+            with claim_reach.view(a.git_dir or a.workspace, *a.premises) as (git_dir, (base, head)):
+                asks, listed, read = measure(git_dir, base, head)
             print(f"needs_sign.py --premises: {read}", file=sys.stderr)
             print("".join(f"{line}\n" for line in asking(sorted(asks), listed, a.all)), end="", file=sys.stderr)
             print(json.dumps(asks, sort_keys=True))
@@ -1156,7 +1157,8 @@ def main(argv: list[str] | None = None) -> int:
         by_main = ThreadPoolExecutor(1).submit(unread_by_main, a.workspace, a.base, own, "HEAD")
         waits = assumed(a.workspace, own, "HEAD")
         rows = trust_sign.touched_assumptions(a.workspace, own, "HEAD")
-        asks, listed, read = measure(a.workspace, own, "HEAD")
+        with claim_reach.view(a.workspace, own, "HEAD") as (git_dir, (base, head)):
+            asks, listed, read = measure(git_dir, base, head)
         held = held_of(waits)
         told = sorted(set(asks) - set(held))
         lines = block(rows, body_once, sorted(held)) + asking(sorted(held), [*told, *listed] if a.all else [], a.all)
