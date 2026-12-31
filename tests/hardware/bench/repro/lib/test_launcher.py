@@ -59,6 +59,7 @@ sys.exit(int(env.get("ENDS_WITH", 0)))
 STAND_INS = {
     "tools/hardware/lease-kit/node-build.sh": '''[ -z "${COMPILE_FAILS:-}" ] || { echo "error: could not compile"; exit 1; }
 root=$(cd "$(dirname "$0")/../../.." && pwd); C=$(tar -xOf "$1" stage/C); echo compiled >> "$LEASE_ROOT/../compiled"
+for i in $(seq ${MEETS:-0}); do [ $(wc -l < "$LEASE_ROOT/../compiled") -lt 2 ] || break; sleep 0.1; done  # a second compile beside this one is waited for, so that two starts meet on a busy machine too
 printf "%s|%s|%s" "${LD_LIBRARY_PATH:-}" "${LD_PRELOAD:-}" "${LD_AUDIT:-}" > "$LEASE_ROOT/../loader"
 mkdir -p "$LEASE_ROOT/coral/$C/bin"; S=$LEASE_ROOT/coral/$C/bin/coral-server-${C:0:12}
 cp "$root/stand-in-server" "$S"; chmod +x "$S"; bash "$root/tools/served_build_guard.sh" record "$S" "$C"
@@ -369,7 +370,7 @@ class Launcher(unittest.TestCase):
             self.refused(self.start(CORAL_BUILD=folder), "REFUSED: the build folder has to be a whole path without spaces")
 
     def test_two_first_starts_at_once(self):
-        both = [subprocess.Popen([self.root + "/coral", "serve", V2, self.model], env=self.env({"SLURM_JOB_ID": "17"}), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for _ in range(2)]
+        both = [subprocess.Popen([self.root + "/coral", "serve", V2, self.model], env=self.env({"SLURM_JOB_ID": "17", "MEETS": "40"}), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for _ in range(2)]
         said = [p.communicate(timeout=60)[0] for p in both]
         self.assertEqual([p.returncode for p in both], [0, 0], said)
         self.assertEqual((self.compiled(), sum(s.count("PIN ") for s in said)), (1, 1), said)
