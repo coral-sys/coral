@@ -43,7 +43,7 @@ WORDS = '''import hashlib, re
 def word_hash(w): return hashlib.sha256(w.encode()).hexdigest()[:16]
 HOST_HASHES = frozenset({word_hash("buildbox7")})
 def findings(text, hashes=HOST_HASHES):
-    return [(n, why) for n, line in enumerate(text.splitlines(), 1) for why, bad in (("names a private host", any(word_hash(w) in hashes for w in re.findall("[a-z0-9]+", line.lower()))), ("names a private path", "/ho" + "me/" in line)) if bad]
+    return [(n, why) for n, line in enumerate(text.splitlines(), 1) for why, bad in (("names a private host", any(word_hash(w) in hashes for w in re.findall("[a-z0-9]+", line.lower()))), ("names a private path", "/ho" + "me/ann/" in line)) if bad]
 '''
 
 
@@ -172,7 +172,7 @@ class Base(unittest.TestCase):
         self.head = git(self.public, "rev-parse", "main")
         self.crates, self.more, self.names, self.passes = dict(CRATES), {}, {}, 0
         for at, name, new in ((rp.publish, "metadata", lambda ws: {}), (rp.publish, "check", lambda meta: ([], sorted(self.crates))), (rp.publish, "fill", self.fill), (rp.publish, "stage", self.stage),
-                              (rp.rr, "Tree", lambda *a, **k: types.SimpleNamespace(release=lambda: sorted(self.crates))), (rp.rr, "archives", self.rehearse), (rp.rr, "users", self.rehearse),
+                              (rp.rr, "Tree", lambda *a, **k: types.SimpleNamespace(release=lambda: sorted(self.crates), gpus=k["gpus"])), (rp.rr, "archives", self.rehearse), (rp.rr, "users", self.rehearse),
                               (rp.replay_sources, "coverage", lambda root: ["h100: a line"])):
             p = mock.patch.object(at, name, new)
             p.start()
@@ -197,6 +197,16 @@ class Base(unittest.TestCase):
             (out / "crates" / d / "Cargo.toml").write_text(f'[package]\nname = "{d.rsplit("-", 1)[0]}"\nversion = "{d.rsplit("-", 1)[1]}"\n')
             (out / "crates" / d / ".cargo-checksum.json").write_text(json.dumps({"package": cksum}))
         return 0
+
+    def published(self, name: str, needs: list[str], more: dict[str, str] | None = None) -> Path:
+        """Uploads NAME, as somebody did by hand before, and gives the list that names it."""
+        at = self.top / "before"
+        at.mkdir(exist_ok=True)
+        archive(at, name, needs, more)
+        data = (at / f"{name}-{V}.crate").read_bytes()
+        self.io.files[f"{name}-{V}.crate"], self.io.has[name, V], self.io.owner[name] = data, hashlib.sha256(data).hexdigest(), ["me"]
+        (at / "list").write_text("".join(f"{hashlib.sha256(d).hexdigest()} {f}\n" for f, d in self.io.files.items()))
+        return at / "list"
 
     def rehearse(self, t, work, *part) -> int:
         print("PASS a crate builds\nrehearsal: 1 of 1 passed" if not self.passes else "FAIL coral-std: builds from its archive\nrehearsal: 0 of 1 passed")
@@ -372,16 +382,6 @@ class Prepare(Base):
         self.crates["coral-ops"] = ["coral-gone"]
         self.refused("coral-ops: needs coral-gone, which is neither", self.prepare)
 
-    def published(self, name: str, needs: list[str], more: dict[str, str] | None = None) -> Path:
-        """Uploads NAME, as somebody did by hand before, and gives the list that names it."""
-        at = self.top / "before"
-        at.mkdir(exist_ok=True)
-        archive(at, name, needs, more)
-        data = (at / f"{name}-{V}.crate").read_bytes()
-        self.io.files[f"{name}-{V}.crate"], self.io.has[name, V], self.io.owner[name] = data, hashlib.sha256(data).hexdigest(), ["me"]
-        (at / "list").write_text("".join(f"{hashlib.sha256(d).hexdigest()} {f}\n" for f, d in self.io.files.items()))
-        return at / "list"
-
     def test_a_crate_that_was_published_before_is_taken_over(self):
         """Its published file is what is staged and what the others are built against, also where its Cargo.lock is of another day; the run sends it no more."""
         self.published("coral-spec", [])
@@ -456,10 +456,10 @@ class Release(Base):
             p.start()
             self.addCleanup(p.stop)
 
-    def release(self, copy=False, upload=False, live=True, go=True, digest=None) -> str:
+    def release(self, copy=False, upload=False, live=True, go=True, digest=None, published=None) -> str:
         with contextlib.redirect_stdout(io.StringIO()) as out:
             try:
-                run.release(self.ws, self.out / "manifest.json", digest or self.digest, copy, upload, live, self.go if go else None)
+                run.release(self.ws, self.out / "manifest.json", digest or self.digest, copy, upload, live, self.go if go else None, published)
             finally:
                 self.said = out.getvalue()
         return self.said
@@ -606,6 +606,29 @@ class Release(Base):
         self.refused("coral-spec 0.1.0 is on the registry with other bytes, ff", self.release, upload=True)
         self.assertEqual(self.io.sent, ["coral-spec"])
 
+    def test_a_crate_that_somebody_uploads_beside_the_run(self):
+        """With our files and another Cargo.lock: taken as done, also where it comes in the middle of the run. The list is read anew each time."""
+        self.release(copy=True)
+        given, real = self.published("coral-spec", [], {"Cargo.lock": "x"}), run.Run.send
+
+        def beside(me, a):
+            if a["name"] == "coral-ops":
+                self.published("coral-sdk", CRATES["coral-sdk"], {"Cargo.lock": "x"})
+            return real(me, a)
+        self.refused("on the registry with other bytes", self.release, upload=True)
+        with mock.patch.object(run.Run, "send", beside):
+            said = self.release(upload=True, published=given)
+        self.assertEqual(self.io.sent, ["coral-ops", "coral-alpha", "coral-std", "coral-aaa"])
+        self.assertEqual(said.count("was uploaded beside this run"), 2)
+
+    def test_control_a_crate_that_somebody_uploads_beside_the_run_otherwise(self):
+        self.release(copy=True)
+        given = self.published("coral-ops", ["coral-spec"], {"src/lib.rs": "// other\n"})
+        self.refused("was published with other files than the tree has now", self.release, upload=True, published=given)
+        given.write_text("")
+        self.refused("does not name it", self.release, upload=True, published=given)
+        self.assertEqual(self.io.sent, [])
+
     def test_a_limit_is_waited_for_and_the_same_crate_goes_again(self):
         self.release(copy=True)
         self.io.faults = ["ok", "limit", "limit"]
@@ -648,11 +671,45 @@ class Release(Base):
         self.release(upload=True)
         self.assertEqual(self.io.sent, ORDER)
 
-    def test_control_a_destination_that_moves_during_the_uploads(self):
+    def push(self, *commits: str, onto: str) -> str:
+        """Somebody else's commits on ONTO, made the public main, whatever stood there."""
+        clone = Path(tempfile.mkdtemp(dir=self.top))
+        git(self.top, "clone", "-q", str(self.public), str(clone))
+        git(clone, "reset", "-q", "--hard", onto)
+        for c in commits:
+            git(clone, "commit", "-q", "--allow-empty", "-m", c)
+        git(clone, "push", "-q", "--force", "origin", "HEAD:main")
+        return self.public_head()
+
+    def during(self, call):
+        """The uploads, with CALL done right after the first crate went up."""
+        real = run.Run.send
+
+        def send(me, a):
+            got = real(me, a)
+            if a["name"] == ORDER[0]:
+                call()
+            return got
+        return mock.patch.object(run.Run, "send", send)
+
+    def test_a_public_main_that_goes_on_during_the_uploads(self):
         self.release(copy=True)
-        with mock.patch.object(run.rm, "destination_head", side_effect=[self.new, self.new, self.head]):
-            self.refused("the destination moved on", self.release, upload=True)
-        self.assertEqual(self.io.sent, ["coral-spec"])
+        with self.during(lambda: self.push("a page", "another", onto=self.new)):
+            self.release(upload=True)
+        self.assertNotEqual(self.public_head(), self.new)
+        self.assertEqual(self.io.sent, ORDER)
+        self.release(upload=True)  # and a run that begins then
+
+    def test_control_a_public_main_that_loses_the_release_during_the_uploads(self):
+        """Put back to what stood there before, and written anew on another line."""
+        for commits in ((), ("another line",)):
+            with self.subTest(commits):
+                self.setUp()
+                self.release(copy=True)
+                with self.during(lambda: self.push(*commits, onto=self.head)):
+                    self.refused("is not in its history any more", self.release, upload=True)
+                self.assertEqual(self.io.sent, ORDER[:1])
+                self.refused("is not in its history", self.release, upload=True)
 
     def test_control_a_dependency_that_was_yanked_since(self):
         self.release(copy=True)

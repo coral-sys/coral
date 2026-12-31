@@ -46,10 +46,10 @@ def deps(manifest: dict, kinds: tuple[str, ...] = USES) -> dict[str, dict]:
 class Tree:
     """The workspace's packages, and the outside crates that stand beside them."""
 
-    def __init__(self, ws: Path, metadata: dict | None = None, record: Path | None = None):
-        """RECORD: the checkout whose record of the GPUs' comparisons is told, where it is not WS itself."""
+    def __init__(self, ws: Path, metadata: dict | None = None, gpus: list[str] | None = None):
+        """GPUS: what is told of the GPUs' comparisons, where it is not to be read of WS."""
         self.ws = ws.resolve()
-        self.record = record or self.ws
+        self.gpus = gpus
         self.pkgs = {p["name"]: p for p in (metadata or publish.metadata(self.ws))["packages"]}
         self.at = {n: Path(p["manifest_path"]).parent.relative_to(self.ws).as_posix() for n, p in self.pkgs.items()}
         self.outside = outside(self.ws / "tests/external")
@@ -141,7 +141,7 @@ class Said:
     """The verdicts of a part, each printed as it comes, and behind them what the GPUs compared, which is no verdict."""
 
     def __init__(self, t: Tree):
-        self.gpus = replay_sources.coverage(t.record.parent)
+        self.gpus = replay_sources.coverage(t.ws.parent) if t.gpus is None else t.gpus
         self.bad: list[str] = []
         self.count = 0
 

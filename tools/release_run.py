@@ -12,7 +12,7 @@ A live run asks for all of these: the manifest's digest typed in full; a flag fo
 CARGO_REGISTRY_TOKEN for the uploads. No variable gives the go, and there is no default.
 
 Before every step it holds against the manifest: the source commit, each staged byte, the public repository's head, and what the registry has. A difference ends it. What is done is read from the
-repository and the registry alone, so the same command goes on after any end: what is there with the manifest's checksum is passed over, what is there with other bytes ends the run. An answer that leaves
+repository and the registry alone (and from --published, for crates that somebody uploaded beside this run: each has to hold what the staged archive holds), so the same command goes on after any end: what is there with the manifest's checksum is passed over, what is there with other bytes ends the run. An answer that leaves
 open whether an upload arrived is never followed by a second try: the registry is asked, and where it does not have the crate the run ends. DIR/release.log says what was done; nothing reads it.
 Exit status: 0 all steps done or printed, 1 stopped with the reason, 130 broken off by hand."""
 
@@ -77,11 +77,12 @@ def kind(a: dict) -> str:
 
 
 class Run:
-    def __init__(self, ws: Path, path: Path, digest: str, live: bool):
+    def __init__(self, ws: Path, path: Path, digest: str, live: bool, published: Path | None = None):
         self.ws, self.path, self.out, self.digest, self.live = ws, path, path.absolute().parent, digest, live
         self.m = rm.load(path, digest)
         self.reg = rm.Registry(self.m["registry"])
-        self.token = ""
+        self.token, self.published, self.same = "", published, set()
+        self.stood = ""  # the last head of the public main that was seen to hold the release
 
     def say(self, line: str) -> None:
         line = line.replace(self.token, "<token>") if self.token else line
@@ -99,6 +100,15 @@ class Run:
     def done_at(self) -> str:
         """The commit that the public main has once the copy is made."""
         return (self.m["commit"] or {"id": self.m["destination"]["head"]})["id"]
+
+    def off_main(self) -> str:
+        """What is wrong with the public main for an upload: the release's commit has to be its head or to stand before it, so that what the crates were made of stays public. Later commits do no harm:
+        what goes up is the staged file."""
+        head = rm.destination_head(self.m["destination"]["url"])
+        if head != self.stood and not rm.in_history(self.m["destination"]["url"], self.done_at(), head):
+            return f"the public main is at {head}, and the release's commit {self.done_at()} is not in its history"
+        self.stood = head
+        return ""
 
     # The copy.
 
@@ -126,10 +136,16 @@ class Run:
     # The uploads.
 
     def state(self, a: dict) -> str:
-        """`there` (on the index with our bytes), `accepted` (the registry has it, its index not yet) or `absent`. Other bytes end the run."""
+        """`there` (on the index with our bytes, or uploaded by somebody else with our files, --published), `accepted` (the registry has it, its index not yet) or `absent`. Other bytes end the run."""
         v = self.reg.versions(a["name"]).get(a["version"])
         has = v["cksum"] if v else self.reg.accepted(a["name"], a["version"])
-        if has not in (None, a["sha256"]):
+        if has not in (None, a["sha256"]) and (a["name"], has) not in self.same and self.published:
+            _, _, wrong = rm.published_as_ours(self.reg, a["name"], a["version"], has, rm.published_list(self.published), self.out / "archives" / a["file"])  # the list is read anew each time
+            if wrong:
+                raise Stop(wrong)
+            self.say(f"{a['name']} {a['version']}: was uploaded beside this run with {has}; it is on the list and holds what the staged archive holds, but for its Cargo.lock")
+            self.same.add((a["name"], has))
+        if has not in (None, a["sha256"]) and (a["name"], has) not in self.same:
             raise Stop(f"{a['name']} {a['version']} is on the registry with other bytes, {has}, and the manifest says {a['sha256']}. A version cannot be replaced: find out who uploaded it, then raise the version and prepare anew")
         if v and v.get("yanked"):
             raise Stop(f"{a['name']} {a['version']} was yanked: find out why, then raise the version and prepare anew")
@@ -200,11 +216,10 @@ class Run:
     def upload(self) -> None:
         self.hold()
         d, all_ = self.m["destination"], self.m["archives"]
-        head = rm.destination_head(d["url"])
-        lacks = [] if head == self.done_at() else [f"the public main is at {head}, not at {self.done_at()}: " + ("make the copy first (--copy)" if head == d["head"] else "the destination moved on, prepare anew")]
+        lacks = [f"{off}: make the copy first (--copy), or prepare anew if main went another way"] if (off := self.off_main()) else []
         if not rm.answers(d["url"]):
             lacks.append(f"{d['url']} is not public, and every crate's page links to it: its owner makes it public first")
-        elif head == self.done_at():
+        elif not off:
             lacks += [f"{x} does not answer a stranger, and a crate's page links to it" for x in self.m["links"] if not rm.answers(x)]
         lacks += [f"a dependency is not to be had: {x}" for x in self.lost_outside()]
         if self.live and lacks:
@@ -235,7 +250,7 @@ class Run:
             if i == len(all_) or all_[i]["group"] != a["group"]:
                 self.say(f"upload: the group {a['group']} is whole" + ("" if a["group"] == "rest" else f": {a['group']} {a['version']} can be used"))
         if self.live:
-            self.say(f"upload: done, all {len(all_)} are on the index with the manifest's checksums")
+            self.say(f"upload: done, all {len(all_)} are on the index")
 
     def one(self, a: dict, what: str, limit: Limit) -> None:
         """One crate, until the index has it. Each way out but that is a Stop."""
@@ -243,8 +258,8 @@ class Run:
         while state == "absent":
             time.sleep(max(0.0, limit.take(kind(a), now := time.time()) - now))
             self.hold()
-            if (head := rm.destination_head(self.m["destination"]["url"])) != self.done_at():
-                raise Stop(f"the destination moved on: its main is at {head}, not at the release's {self.done_at()}. Nobody pushes there until the uploads are through. Put main back only as its owner decides, then start the same command again")
+            if off := self.off_main():
+                raise Stop(f"{off} any more: it was put back or written anew. Its owner decides what stands there; then start the same command again")
             if (state := self.state(a)) != "absent":
                 break
             self.say(f"{what}: sending")
@@ -266,7 +281,7 @@ class Run:
                 state = "there"
         if state == "accepted" and not self.wait_for_index(a):
             raise Stop(f"{a['name']}: the registry accepted it, and its index does not show it after {hm(self.m['pace']['index_wait'])}. The next crate may need it. Start the same command again later: it goes on behind this crate")
-        self.say(f"{what}: on the index with this checksum")
+        self.say(f"{what}: on the index")
 
     def lost_outside(self) -> list[str]:
         import release_prepare  # noqa: PLC0415  (it reads all of the workspace's tools)
@@ -289,8 +304,8 @@ def go_given(m: dict, digest: str, file: Path | None) -> bool:
         return False
 
 
-def release(ws: Path, path: Path, digest: str, copy: bool, upload: bool, live: bool, go: Path | None = None) -> None:
-    run = Run(ws, path, digest, live)
+def release(ws: Path, path: Path, digest: str, copy: bool, upload: bool, live: bool, go: Path | None = None, published: Path | None = None) -> None:
+    run = Run(ws, path, digest, live, published)
     m = run.m
     if not live:
         for stage, on in ((run.copy, copy), (run.upload, upload)):
@@ -334,9 +349,10 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--upload", action="store_true", help="the uploads to crates.io")
     ap.add_argument("--live", action="store_true", help="do the steps; without it they are printed")
     ap.add_argument("--go", type=Path, metavar="FILE", help="the go for a live run without a terminal")
+    ap.add_argument("--published", type=Path, metavar="FILE", help="a line `<sha256> <name>-<version>.crate` for each crate that somebody uploads beside this run; read anew at each crate")
     a = ap.parse_args(argv)
     try:
-        release(HERE.parent, a.manifest, a.digest, a.copy, a.upload, a.live, a.go)
+        release(HERE.parent, a.manifest, a.digest, a.copy, a.upload, a.live, a.go, a.published)
     except Stop as e:
         print(f"release: STOPPED: {e}")
         return 1

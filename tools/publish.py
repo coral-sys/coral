@@ -369,17 +369,13 @@ def inject(text: str, block: str, again: bool = False) -> str | None:
 
 
 def published_readmes(meta: dict) -> list[tuple[str, Path]]:
-    """(a crate naming it, path) for each distinct readme of a publishable workspace member, in name order, then the
-    workspace's own README.md (named "workspace"): the release repository's front page."""
+    """(a crate naming it, path) for each distinct readme of a publishable workspace member, in name order."""
     members, seen, out = set(meta["workspace_members"]), set(), []
     for p in sorted(meta["packages"], key=lambda p: p["name"]):
         r = readme_path(p) if p["id"] in members and publishable(p) else None
         if r is not None and r.is_file() and r.resolve() not in seen:
             seen.add(r.resolve())
             out.append((p["name"], r.resolve()))
-    root = (Path(meta["workspace_root"]) / "README.md").resolve()
-    if root.is_file() and root not in seen:
-        out.append(("workspace", root))
     return out
 
 
@@ -398,23 +394,19 @@ def injected_readmes(meta: dict) -> tuple[dict[Path, str], list[str]]:
         if text is None:
             errs.append(f"{n}: readme {r.name} has no toolchain marker line to put the toolchain block in")
             continue
-        # The workspace README's crate table is generated, never committed (tools/hygiene.py check 6 requires its
-        # marker line): it goes in here, built from the tree being shipped.
-        if n == "workspace":
-            text = hygiene.inject_crate_table(ws, text) or text
         out[r] = text
     return out, errs
 
 
 def fill(ws: Path) -> list[str]:
-    """Puts the generated tables in a tree of coral/ alone, the public repository's: the toolchain block in each published readme, the crate table in README.md, the vendored files in THIRD_PARTY.md. The
-    paths that they stand in. Filling again changes nothing; after a pin, a crate or a vendored file changed it makes the tables new."""
+    """Puts the generated tables in a tree of coral/ alone, the public repository's: the toolchain block in each published readme, the vendored files in THIRD_PARTY.md. The
+    paths that they stand in. Filling again changes nothing; after a pin or a vendored file changed it makes the tables new."""
     if not hygiene.alone(ws):
         raise SystemExit("publish: --fill is for a tree of coral/ alone: here the tables are never committed")
     texts, errs = injected_readmes(metadata(ws))
     third = ws / "THIRD_PARTY.md"
     texts[third] = hygiene.inject_third_party(ws, third.read_text(encoding="utf-8")) if third.is_file() else None
-    errs += [f"{p.relative_to(ws)}: has no place for its generated table" for p in (third, ws / "README.md") if not texts.get(p) or any(m in texts[p] for m in (hygiene.CRATES_MARKER, hygiene.THIRD_PARTY_MARKER))]
+    errs += [] if texts[third] and hygiene.THIRD_PARTY_MARKER not in texts[third] else ["THIRD_PARTY.md: has no place for its generated table"]
     if errs:
         raise SystemExit("publish: nothing filled:\n  " + "\n  ".join(errs))
     for p, text in texts.items():
@@ -694,16 +686,13 @@ def check(meta: dict, standalone: tuple[str, ...] = ()) -> tuple[list[str], list
     errs += host_only_errors(meta)
     for p in sorted(pkgs, key=lambda p: p["name"]):
         errs += readme_decl_errors(ws, p)
-    root = Path(meta["workspace_root"]) / "README.md"
-    if pub and root.is_file():
-        errs += pins_errors("workspace", ws, root)
     return errs, sorted(pub)
 
 
 def inputs(meta: dict) -> list[str]:
     """The paths (relative to the directory holding the workspace, the llm-eq repository root; directories end in /)
     whose edit can change what check() finds on this tree: this tool and the modules it imports, the workspace
-    manifest, readme and license texts, the pin files pins() reads, and per member its manifest and its README.md (any
+    manifest and license texts, the pin files pins() reads, and per member its manifest and its README.md (any
     member: readme_decl_errors), per member with the feature `mutant` its library root (guard_errors), and per
     publishable crate its LICENSE, LICENSES/ and the UPSTREAM.toml files it ships, and per WHOLE crate all of its folder and what its links lead to. tools/test_publish.py plants its controls in a copy of
     this tree and asserts facts about it (which crates carry `test-support`, which features a manifest names), so
@@ -711,7 +700,7 @@ def inputs(meta: dict) -> list[str]:
     ws = Path(meta["workspace_root"])
     up = ws.parent
     out = {ws / "tools" / f for f in ("publish.py", "test_publish.py", "hygiene.py", "claim_ledger.py", "parked.py", "rust_items.py", "sync_tree.py", "affected.py")}
-    out |= {ws / "Cargo.toml", ws / "README.md", ws / "LICENSE", ws / "LICENSES", ws / "rust-toolchain.toml",
+    out |= {ws / "Cargo.toml", ws / "LICENSE", ws / "LICENSES", ws / "rust-toolchain.toml",
             ws / "tools" / "lint-tools.env", ws / ".devcontainer" / "Dockerfile", up / "ci" / "verus-oracle" / "Dockerfile"}
     members = set(meta["workspace_members"])
     for p in (p for p in meta["packages"] if p["id"] in members):

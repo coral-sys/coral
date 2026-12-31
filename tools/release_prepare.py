@@ -288,32 +288,19 @@ def of_the_registry(reg: rm.Registry, name: str, version: str, cksum: str, owner
 
 
 def taken_over(reg: rm.Registry, names: list[str], version: str, given: Path | None, archives: Path, crates: Path) -> tuple[list[str], list[str], str]:
-    """The crates of the release that the registry has already: each has to be on the list GIVEN with the registry's checksum, and what it holds has to be what the tree's own archive holds, but for the
-    Cargo.lock that cargo made on that day. Its published file then takes the place of the archive, and of the unpacked crate that the checks build against. (names, what stops the release, a log)."""
-    said = dict(reversed(ln.split()) for ln in given.read_text(encoding="utf-8").splitlines() if ln.strip()) if given else {}
-    took, found, log = [], [], ""
-
-    def files(p) -> dict[str, tuple[int, bytes]]:
-        with tarfile.open(**({"name": p} if isinstance(p, Path) else {"fileobj": io.BytesIO(p)}), mode="r:gz") as tar:
-            return {m.name: (m.mode & 0o111, tar.extractfile(m).read()) if m.isfile() else (-1, m.linkname.encode()) for m in tar.getmembers()}
+    """The crates of the release that the registry has already, each as release_manifest.published_as_ours wants it. The published file then takes the place of the archive, and of the unpacked crate that
+    the checks build against. (names, what stops the release, a log)."""
+    said, took, found, log = rm.published_list(given), [], [], ""
     for n in names:
         file, has = f"{n}-{version}.crate", reg.versions(n).get(version)
         if not has:
             found += [f"{file}: is on the list of published crates and not on the registry's index"] if file in said else []
             continue
-        if said.get(file) != has["cksum"]:
-            found.append(f"{file}: the registry has it with {has['cksum']}, and the list of published crates (--published) " + (f"says {said[file]}" if file in said else "does not name it"))
+        data, other, wrong = rm.published_as_ours(reg, n, version, has["cksum"], said, archives / file)
+        if wrong:
+            found.append(wrong)
             continue
-        data = reg.archive(n, version)
-        if (is_ := rm.hashlib.sha256(data).hexdigest()) != has["cksum"]:
-            found.append(f"{file}: the registry's file has the checksum {is_}, and its index says {has['cksum']}")
-            continue
-        theirs, ours = files(data), files(archives / file)
-        other = sorted(x for x in theirs.keys() | ours.keys() if theirs.get(x) != ours.get(x))
-        if real := [x for x in other if x != f"{n}-{version}/Cargo.lock"]:
-            found.append(f"{file}: was published with other files than the tree has now: {', '.join(real[:5])}. A version cannot be replaced: put the tree back to what was published, or raise the version")
-            continue
-        log += f"{file}: published before, {has['cksum']}, {len(theirs)} files as in the tree" + (", another Cargo.lock\n" if other else "\n")
+        log += f"{file}: published before, {has['cksum']}, its files as in the tree" + (", another Cargo.lock\n" if other else "\n")
         (archives / file).write_bytes(data)
         shutil.rmtree(crates / f"{n}-{version}")
         with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
@@ -400,7 +387,7 @@ def prepare(ws: Path, commit: str, out: Path, owners: list[str], author: str | N
     checks("destination", f"head {head}, {len(changes.splitlines())} files change", [] if src["kind"] == "workspace" or head == commit else [f"the public main is at {head}, and the release at {commit}: the source of a release from the public repository is the head of its main"])
     files = (out / "files.tsv").read_text(encoding="utf-8", errors="surrogateescape").count("\n")
     checks("files", f"{files} files", tree_errors(tree) if files else ["the tree is empty"])
-    t = rr.Tree(tree, record=ws)
+    t = rr.Tree(tree, gpus=gpus(ws))
     meta = publish.metadata(tree)
     errs, pub = publish.check(meta)
     names = t.release()
@@ -452,7 +439,7 @@ def prepare(ws: Path, commit: str, out: Path, owners: list[str], author: str | N
         "changes": by_folder(changes), "files": files, "lists": {n: rm.sha256(out / n) for n in rm.LISTS},
         "links": links, "archives": [{"name": n, "version": version, "file": archives[n].name, "sha256": rm.sha256(archives[n]), "size": archives[n].stat().st_size, "group": g, "published_before": n in took, "needs": sorted(needs[n]), **rows[n]} for n, g in order],
         "outside": from_outside, "registry": registry or rm.CRATES_IO, "pace": pace or rm.PACE, "tools": tools(ws), "checks": checks.done,
-        "gpu_evidence": {"is_a_check": False, "where": ["docs/release-r4.md", "release/replays"], "compared": gpus(ws)},
+        "gpu_evidence": {"is_a_check": False, "where": ["docs/release-r4.md", "release/replays"], "compared": t.gpus},
     }
     for p in out.rglob("*"):
         if p.is_file() and not p.is_symlink():

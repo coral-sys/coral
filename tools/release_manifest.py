@@ -18,10 +18,12 @@ from __future__ import annotations
 
 import gzip
 import hashlib
+import io
 import json
 import os
 import subprocess
 import tarfile
+import tempfile
 import time
 import tomllib
 import urllib.error
@@ -77,6 +79,18 @@ def destination_head(url: str) -> str:
     if len(said) != 2:
         raise Stop(f"{url} has no branch main")
     return said[0]
+
+
+def in_history(url: str, commit: str, head: str) -> bool:
+    """Whether COMMIT is HEAD of the destination's main or stands before it, by the destination's own history, fetched now without its files."""
+    if commit == head:
+        return True
+    with tempfile.TemporaryDirectory() as d:
+        git(Path(d), "init", "--quiet", "--bare")
+        git(Path(d), "fetch", "--quiet", "--no-tags", "--filter=tree:0", url, BRANCH)
+        if git(Path(d), "rev-parse", "FETCH_HEAD").strip() != head:
+            raise Stop(f"{url} moved while it was read: start the same command again")
+        return git(Path(d), "merge-base", commit, head, ok=False).strip() == commit
 
 
 def tree_files(tree: Path) -> list[tuple[str, str, str]]:
@@ -202,6 +216,30 @@ class Registry:
     def owners(self, name: str) -> list[str]:
         said = self.read(f"{self.at['api']}/api/v1/crates/{name}/owners")
         return sorted(u["login"] for u in json.loads(said)["users"]) if said else []
+
+
+def published_list(path: Path | None) -> dict[str, str]:
+    """What somebody uploaded beside this release: the file's name -> its checksum, from lines `<sha256> <name>-<version>.crate`."""
+    return dict(reversed(ln.split()) for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()) if path else {}
+
+
+def published_as_ours(reg: Registry, name: str, version: str, cksum: str, said: dict[str, str], ours: Path) -> tuple[bytes, bool, str]:
+    """A crate that the registry has with CKSUM, held against the list SAID and the archive OURS: it has to be on the list with that checksum, and to hold what ours holds, but for the Cargo.lock that
+    cargo made on that day. (the registry's file, whether its Cargo.lock is another, what is wrong)."""
+    def files(p: io.BytesIO) -> dict[str, tuple[int, bytes]]:
+        with tarfile.open(fileobj=p, mode="r:gz") as tar:
+            return {m.name: (m.mode & 0o111, tar.extractfile(m).read()) if m.isfile() else (-1, m.linkname.encode()) for m in tar.getmembers()}
+    file = f"{name}-{version}.crate"
+    if said.get(file) != cksum:
+        return b"", False, f"{file}: the registry has it with {cksum}, and the list of published crates (--published) " + (f"says {said[file]}" if file in said else "does not name it")
+    data = reg.archive(name, version)
+    if (is_ := hashlib.sha256(data).hexdigest()) != cksum:
+        return b"", False, f"{file}: the registry's file has the checksum {is_}, and its index says {cksum}"
+    theirs, mine = files(io.BytesIO(data)), files(io.BytesIO(ours.read_bytes()))
+    other = sorted(x for x in theirs.keys() | mine.keys() if theirs.get(x) != mine.get(x))
+    if real := [x for x in other if x != f"{name}-{version}/Cargo.lock"]:
+        return b"", False, f"{file}: was published with other files than the tree has now: {', '.join(real[:5])}. A version cannot be replaced: put the tree back to what was published, or raise the version"
+    return data, bool(other), ""
 
 
 def archive_manifest(path: Path) -> dict:

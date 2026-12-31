@@ -54,11 +54,15 @@ What you need:
 - for `--copy`, a git login that may push to the public repository;
 - for `--upload`, a crates.io login that owns every crate that exists already, a confirmed mail address there, and its token in `CARGO_REGISTRY_TOKEN`. The token has to allow new crates and new versions. Take it back afterwards.
 
+If somebody else uploads crates of the same version meanwhile, name their list here too: `--published FILE`. It is read anew at each crate, and one that came in between counts as done if it holds what the
+staged archive holds.
+
 Before each step the command holds the source, every staged byte, the public main and the registry against the manifest, and stops at a difference. The copy is a plain step forward, never forced. Each upload is
 the staged file itself, and the next one waits until the index shows its checksum. First comes all that `coral-sdk` needs, then `coral-sdk`, then the same for `coral-std`, then the rest.
 
 **It takes hours.** crates.io takes 5 new names at once and then one every 10 minutes, so 60 new names take about 9 hours. For new versions of known crates it is 30 at once, then one a minute. The command waits by
-itself and prints when each group will be there. Until it ends, leave the checkout, the staged folder and the public main as they are.
+itself and prints when each group will be there. Until it ends, leave the checkout and the staged folder as they are. The public main may go on, but the
+release's commit has to stay in its history.
 
 ## When it stops
 
@@ -66,7 +70,8 @@ Do what its last line says and start the same command again. What is there with 
 
 | It says | Do |
 |---|---|
-| the destination moved on | before the copy: stage anew. During the uploads: somebody pushed to the public main; its owner decides |
+| the destination moved on | the public main changed before the copy: stage anew |
+| the release's commit is not in its history | the copy was not made, or the public main was put back or written anew; its owner decides |
 | the registry refused | put right what it names, mostly the login or the owner; then the same command |
 | the registry does not have it | look at the crate's page; if it is not there, the same command sends it once more |
 | its index does not show it | wait, then the same command |

@@ -2055,7 +2055,7 @@ pub open spec fn sixth(t: T) -> bool {
 
 
     def _crate_ws(self) -> Path:
-        """A two-crate workspace with one strata layer per crate and a README holding the crate-table markers."""
+        """A two-crate workspace with one strata layer per crate and a README without a generated block."""
         root = self._scratch()
         (root / "Cargo.toml").write_text('[workspace]\nmembers = ["std/*"]\nexclude = ["std/bench"]\n', encoding="utf-8")
         (root / "strata.toml").write_text('include = ["config/layers"]\n', encoding="utf-8")
@@ -2068,7 +2068,7 @@ pub open spec fn sixth(t: T) -> bool {
                 f'[package]\nname = "coral-{name}"\ndescription = "The {name} plugin."\n', encoding="utf-8")
         (root / "std" / "bench").mkdir()
         (root / "std" / "bench" / "Cargo.toml").write_text('[package]\nname = "bench"\n', encoding="utf-8")
-        (root / "README.md").write_text(f"# x\n\n{hygiene.CRATES_MARKER}\n", encoding="utf-8")
+        (root / "README.md").write_text("# x\n", encoding="utf-8")
         return root
 
     def test_package_and_library_follow_folder(self):
@@ -2105,7 +2105,7 @@ pub open spec fn sixth(t: T) -> bool {
 
     def test_crate_table_negative_controls(self):
         root = self._crate_ws()
-        # The README holds the marker once and no table: no finding, and the table is built from the workspace.
+        # No finding, and the table is built from the workspace.
         self.assertEqual(hygiene.check_crate_table(root), [])
         lines, errs = hygiene.crate_table(root)
         self.assertEqual(errs, [])
@@ -2113,32 +2113,34 @@ pub open spec fn sixth(t: T) -> bool {
         self.assertLess(lines.index("| `coral-alpha` | `std/alpha` | std | The alpha plugin. |"),
                         next(i for i, line in enumerate(lines) if "coral-beta" in line))
         self.assertFalse(any("`bench`" in line for line in lines))  # the excluded directory is left out
-        # The export puts the table in place of the marker; a new crate needs no README edit to appear in it.
+        # A new crate is in the table with no edit of a shared page.
         (root / "std" / "gamma").mkdir()
-        (root / "std" / "gamma" / "Cargo.toml").write_text('[package]\nname = "coral-gamma"\ndescription = "G."\n',
-                                                           encoding="utf-8")
-        text = hygiene.inject_crate_table(root, (root / "README.md").read_text(encoding="utf-8"))
-        self.assertIn("| `coral-gamma` | `std/gamma` | std | G. |", text)
-        self.assertNotIn(hygiene.CRATES_MARKER, text)
+        manifest = root / "std" / "gamma" / "Cargo.toml"
+        manifest.write_text('[package]\nname = "coral-gamma"\ndescription = "G."\n', encoding="utf-8")
+        self.assertIn("| `coral-gamma` | `std/gamma` | std | G. |", hygiene.crate_table(root)[0])
         self.assertEqual(hygiene.check_crate_table(root), [])
-        self._filled(root, "README.md", text, hygiene.check_crate_table, hygiene.inject_crate_table, "The alpha plugin.")
-        # A committed table (one that a merge brought back, say) is refused.
-        readme = root / "README.md"
-        readme.write_text(readme.read_text(encoding="utf-8") + hygiene.CRATES_RETIRED + " -->\n| x |\n<!-- /crates -->\n",
-                          encoding="utf-8")
-        self.assertTrue(any("committed crate table" in e for e in hygiene.check_crate_table(root)))
         # A crate without a description, or held by no layer, is a finding.
-        readme.write_text(f"# x\n\n{hygiene.CRATES_MARKER}\n", encoding="utf-8")
-        (root / "std" / "gamma" / "Cargo.toml").write_text('[package]\nname = "coral-gamma"\n', encoding="utf-8")
+        manifest.write_text('[package]\nname = "coral-gamma"\n', encoding="utf-8")
         self.assertTrue(any("no `package.description`" in e for e in hygiene.check_crate_table(root)))
         (root / "config/layers" / "010-std.toml").write_text(
             '[[layer]]\nname = "std"\ndir = "std"\nexclude = ["coral-gamma"]\nmay_depend_on = []\n', encoding="utf-8")
         self.assertTrue(any("held by 0 strata layers" in e for e in hygiene.check_crate_table(root)))
-        # A README without the marker, or with it twice or inside a line, is refused, and the export will not guess.
-        for body in ("# x\n", f"{hygiene.CRATES_MARKER}\n{hygiene.CRATES_MARKER}\n", f"See {hygiene.CRATES_MARKER}\n"):
-            readme.write_text(body, encoding="utf-8")
-            self.assertTrue(any("marker line once" in e for e in hygiene.check_crate_table(root)), body)
-            self.assertIsNone(hygiene.inject_crate_table(root, body))
+
+    def test_the_front_page_holds_no_generated_block(self):
+        """In llm-eq and in a tree of coral/ alone: the crate table, a block that a tool made, and the marker of one."""
+        root = self._crate_ws()
+        for planted in ("\n".join(hygiene.crate_table(root)[0]), "<!-- crates: the crate table is put here -->", "<!-- /crates -->",
+                        "<!-- toolchain-pins: the toolchain table is put here -->", "<!-- /toolchain-pins -->", hygiene.THIRD_PARTY_MARKER,
+                        "<!-- layers: generated by `a tool` -->"):
+            for beside in (True, False):
+                with self.subTest(planted.split("\n")[0], beside=beside), mock.patch.object(hygiene, "alone", lambda ws: not beside):
+                    (root / "README.md").write_text(f"# x\n\n{planted}\n", encoding="utf-8")
+                    found = hygiene.check_crate_table(root)
+                    self.assertEqual(len(found), 1, found)
+                    self.assertIn("crate-table: README.md:3: a generated block or its marker", found[0])
+        # Another table and a plain comment are the page's own.
+        (root / "README.md").write_text("# x\n\n<!-- a note -->\n| Model | Speed |\n| --- | --- |\n| a | 1 |\n", encoding="utf-8")
+        self.assertEqual(hygiene.check_crate_table(root), [])
 
     def _third_party_ws(self) -> Path:
         """A workspace with THIRD_PARTY.md holding the marker and one kernel set of two vendored files."""

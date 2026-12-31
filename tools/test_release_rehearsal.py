@@ -131,6 +131,22 @@ class Rehearsal(unittest.TestCase):
                 self.assertEqual(rr.main([args[0], str(self.work), *args[1:]]), 2)
             self.assertEqual(out.getvalue(), "rehearsal: what the GPUs compared cannot be read, so nothing was asked:\none-gpu.txt: a line of another form\n")
 
+    def test_what_is_told_of_the_gpus_can_be_given(self):
+        """release_prepare.py gives it, for a tree out of git has no record that could be read: then no part ends for want of it."""
+        def unread(root):
+            raise rr.replay_sources.Unreadable("not a git repository")
+        with mock.patch.object(TREE, "gpus", ["cannot be read here"]):
+            say_all = {}
+            for name, part in self.PARTS.items():
+                self.setUp()
+                out = io.StringIO()
+                with self.subTest(name), mock.patch.object(rr, "run", lambda cmd, cwd, **env: (0, GOOD)), mock.patch.object(rr.publish, "stage", stage), mock.patch.object(rr.replay_sources, "coverage", unread), \
+                        mock.patch.object(rr, "faults", lambda *a: None), contextlib.redirect_stdout(out):
+                    part(TREE, self.work)
+                say_all[name] = out.getvalue()
+            for name, said in say_all.items():
+                self.assertIn("GPU comparison, no check: cannot be read here", said, name)
+
     def test_a_users_manifest_names_versions_alone(self):
         """Every crate that is asked parses, stands on no path but to a neighbour that is there too, and has its tests' packages only where these are released."""
         self.asked(self.users)

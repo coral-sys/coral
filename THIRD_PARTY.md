@@ -92,6 +92,12 @@ marker below. Each directory's `UPSTREAM.toml` header says what its files are fo
 
 1065 third-party files, every one listed in the `UPSTREAM.toml` of its directory.
 
+Written by a compiler, and so in no `UPSTREAM.toml`: the 66 files `k_<8 hex digits>.py` and `k_<8 hex digits>_nf.py` in the folders
+`src/inductor/` of four kernel sets. PyTorch's compiler TorchInductor (BSD-3-Clause) wrote them: 53 from code of vLLM (Apache-2.0), the
+other 13 from functions of our own (`src/torch_ops/` in `std/kernels/mi210/kernels/gfx90a`). Five of the 53, the `_nf` ones, are changed by us,
+and their heads say what changed. Neither license says whether a compiler's output falls under it, so both are named here; their texts are in
+`LICENSES/`, and PyTorch's with its holders in the list below.
+
 Not third-party despite the names: copies from this project's own engines, the vLLM and PyTorch import shims in
 `std/kernels/stand-ins` (links to them stand in the kernel folders, and the `first_party` list of each `UPSTREAM.toml` names them), and kernels that reimplement an upstream algorithm without its
 code. Code that only calls or `#include`s an
@@ -104,8 +110,8 @@ Coral itself is MIT-licensed: `LICENSE` here, the `license = "MIT"` every crate 
 texts of the third-party licenses above (Apache-2.0, LLVM-exception, MIT, BSD-3-Clause), each named by its SPDX id; the copyright
 notices stay in the vendored files, which are never edited. Every publishable crate ships `LICENSE`, and a crate that
 vendors third-party files also ships `LICENSES/<id>.txt` for each SPDX id its `UPSTREAM.toml` entries name, as links
-into this directory (today no publishable crate does: the H100 and MI210 kernel trees are data directories, not
-crates, and keep their own `LICENSES/` beside the vendored files). `tools/publish.py` checks both, and after
+into this directory. Today `coral-frontend-openai` alone does, for DeepSeek's test texts and chat template (MIT). The H100 and MI210 kernel trees
+are not published as crates, and keep their own `LICENSES/` beside the vendored files. `tools/publish.py` checks both, and after
 `cargo package` checks that each packaged archive holds the texts.
 
 ## Whose code it is: the MIT and BSD-3-Clause projects

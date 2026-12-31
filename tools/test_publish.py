@@ -167,7 +167,7 @@ class Publish(Tree):
     def test_inputs_name_what_the_check_reads(self):  # tools/bar.sh runs this suite on these paths (bar-reads-from)
         meta = publish.metadata(self.root)
         got = publish.inputs(meta)
-        for rel in ("coral/Cargo.toml", "coral/README.md", "coral/LICENSES/", "coral/rust-toolchain.toml",
+        for rel in ("coral/Cargo.toml", "coral/LICENSES/", "coral/rust-toolchain.toml",
                     "coral/tools/lint-tools.env", "coral/.devcontainer/Dockerfile", "ci/verus-oracle/Dockerfile", "coral/tools/publish.py",
                     "coral/std/kernels/manifest/Cargo.toml", "coral/support/collections/README.md", "coral/support/collections/LICENSE",
                     "coral/std/planted/lib/src/lib.rs", "coral/std/planted/user/src/lib.rs"):
@@ -367,10 +367,6 @@ class Publish(Tree):
         self.only("coral-driver-cuda: std/drivers/cuda/Cargo.toml says `readme.workspace = true` but the crate has its own "
                   "README.md")
 
-    def test_workspace_readme_needs_the_marker(self):  # the release repository's front page
-        self.edit("README.md", publish.PINS_MARKER + "\n", "")
-        self.only("workspace: readme README.md needs the toolchain marker")
-
     def test_readme_with_two_toolchain_markers(self):
         self.edit("std/planted/lib/README.md", publish.PINS_MARKER, publish.PINS_MARKER + "\n\n" + publish.PINS_MARKER)
         self.only("coral-planted-lib: readme std/planted/lib/README.md needs the toolchain marker on a line of its own, once")
@@ -391,14 +387,17 @@ class Publish(Tree):
         self.assertEqual(self.findings(), [])
 
     def test_a_tree_of_coral_alone_holds_its_generated_tables(self):
-        """Filled they pass and filling again changes nothing; one that another pin or another crate makes untrue is refused, and filling cures it."""
+        """Filled they pass and filling again changes nothing; one that another pin makes untrue is refused, and filling cures it."""
         shutil.rmtree(self.root.parent / "ci")
+        front = (self.root / "README.md").read_bytes()
         filled = publish.fill(self.root)
+        self.assertNotIn("README.md", filled)  # the front page is the same text here and in public
+        self.assertEqual((self.root / "README.md").read_bytes(), front)
         self.assertIn("THIRD_PARTY.md", filled)
         self.assertIn("support/sha256/README.md", filled)
         texts = {p: (self.root / p).read_text() for p in filled}
         for p, text in texts.items():
-            for marker in (publish.PINS_MARKER, hygiene.CRATES_MARKER, hygiene.THIRD_PARTY_MARKER):
+            for marker in (publish.PINS_MARKER, hygiene.THIRD_PARTY_MARKER):
                 self.assertNotIn(marker, text, p)
         self.assertEqual(self.findings(), [])
         self.assertEqual((publish.fill(self.root), {p: (self.root / p).read_text() for p in filled}), (filled, texts))
@@ -422,12 +421,12 @@ class Publish(Tree):
         self.assertIn("| Rust | `9", cli)
         self.assertNotIn(publish.PINS_MARKER, cli)
 
-    def test_workspace_readme_gets_the_generated_crate_table(self):  # the table is never committed, so it ships here
+    def test_nothing_is_put_into_the_front_page(self):  # not even where its text has the marker
+        (self.root / "README.md").write_text(f"# x\n\n{publish.PINS_MARKER}\n")
         texts, errs = publish.injected_readmes(publish.metadata(self.root))
         self.assertEqual(errs, [])
-        front = texts[(self.root / "README.md").resolve()]
-        self.assertNotIn(hygiene.CRATES_MARKER, front)
-        self.assertIn("| `coral-collections` | `support/collections` |", front)
+        self.assertIn((self.root / "tools/cli/README.md").resolve(), texts)
+        self.assertNotIn((self.root / "README.md").resolve(), texts)
 
     def test_injection_refuses_a_readme_without_the_marker(self):  # what --package and the release export ship
         self.edit("std/planted/lib/README.md", publish.PINS_MARKER + "\n", "")
