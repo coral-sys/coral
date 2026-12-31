@@ -189,26 +189,26 @@ def stale(tree: Tree, paths: list[str]) -> set[str]:
 
 
 def seconds(tree: Tree, names, parts, cost: dict[str, tuple[float, float]], built_but: set[str] | None = None) -> float:
-    """What one shard takes, from nothing: what stands below is built, the crates themselves are proved. With the folder that main keeps, of what stands below only BUILT_BUT is built (`stale`), and what stands on one
-    of NAMES: each of these is wiped and proved, so cargo builds anew what uses it. None: there is no such folder. The outside parts never have it. The longest chain, or all of it over the processors, whichever is more; the outside parts one behind the other."""
-    names = set(names)
+    """What one shard takes. From nothing (BUILT_BUT is None): what stands below is built, the crates themselves are proved, the longest chain or all of it over the processors, whichever is more; the outside parts one
+    behind the other, and these never have a kept folder. With the folder that main keeps, `verify_prove.py --apart`: of what stands below NAMES only BUILT_BUT is built (`stale`), and then each crate is proved by itself,
+    so no proof waits for another: the longest one, or all of them over the processors."""
+    names, together = set(names), cost.get("(together)", (2.0, 0))[0]
     below = closure(names | {c for p in parts for c in tree.outside_on[p] if c in tree.on}, tree.on)
-    kept = built_but is not None and not parts
-    anew: dict[str, bool] = {}
 
-    def again(n: str) -> bool:
-        if n not in anew:
-            anew[n] = not kept or n in names or n in built_but or any(again(d) for d in tree.on[n] if d in below and d != n)
-        return anew[n]
-    takes = {n: cost.get(n, UNKNOWN)[n in names] if again(n) else 0.0 for n in below}
-    end: dict[str, float] = {}
+    def work(takes: dict[str, float]) -> float:
+        end: dict[str, float] = {}
 
-    def ends(n: str) -> float:
-        if n not in end:
-            end[n] = takes[n] + max((ends(d) for d in tree.on[n] if d in takes and d != n), default=0.0)
-        return end[n]
-    base = max((ends(n) for n in below), default=0.0)
-    return (FETCH if kept else SETUP) + max(base, sum(takes.values()) / cost.get("(together)", (2.0, 0))[0]) + sum(cost.get(f"{OUTSIDE}/{p}", (0.0, PART))[1] for p in parts)
+        def ends(n: str) -> float:
+            if n not in end:
+                end[n] = takes.get(n, 0.0) + max((ends(d) for d in tree.on[n] if d in below and d != n), default=0.0)
+            return end[n]
+        return max(max((ends(n) for n in below), default=0.0), sum(takes.values()) / together)
+    price = lambda n: cost.get(n, UNKNOWN)
+    if built_but is None or parts:
+        return SETUP + work({n: price(n)[n in names] for n in below}) + sum(cost.get(f"{OUTSIDE}/{p}", (0.0, PART))[1] for p in parts)
+    used = {d for n in below for d in tree.on[n] if d in below and d != n}  # an asked crate that another one here stands on is built for that one, and proved by itself all the same
+    proofs = [price(n)[1] for n in names]
+    return FETCH + work({n: price(n)[0] for n in (below & built_but) - (names - used)}) + max([0.0, *proofs, sum(proofs) / together])
 
 
 def split(tree: Tree, items: list[str], cost, of_parts: bool) -> list[list[str]]:
