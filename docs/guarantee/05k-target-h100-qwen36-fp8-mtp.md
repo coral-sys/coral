@@ -114,6 +114,7 @@ rejected draft token costs time and no token.
   ran each of them five times from the same bytes: the list's order alone moved, which the kernel leaves free, and no number made from it differed. Asked again with that order allowed, the five wrote and read as they say; one more question
   of that test, whether the server's own draft tokens come out, is open for two of them, probably by a fault of the test. The test saw each fault that it plants by itself, a moved pointer or a changed byte. *Not asked of the passes:* a broken
   kernel put into one, and those behind steps of more than 128 batch tokens.
+- **Kept rows not named by an input:** 40 of its 761 contracts let the recurrent and convolution units read an old state row for a request that has no state yet, which can be another request's (see "Item isolation" in [what is trusted](50-trust.md)). 14 of the 40 serve steps of running requests alone, where every request already has a state, so no such row exists. Of the other 26, 16 were asked on an H100 on 29 and 30 December 2026 with other finite numbers in those rows (6 of the 16 with a NaN and an infinity too) and no byte of a result changed; 10 were not asked. No fault is known.
 
 What was seen for the rows of the trust base:
 

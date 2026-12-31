@@ -47,6 +47,7 @@ The model's own drafter proposes up to six tokens behind each request's last one
   was asked since. None of their 12 kernels was asked under an earlier contract either. What speaks for them is whole servers alone: the one of commit
   `985e0e1b`, whose answers were scored (below), has the same 36 in its plans. Tokens do not show whether a kernel writes outside its own memory, nor
   how near its numbers are.
+- **Kept rows not named by an input:** 80 of its 739 contracts let a kernel read kept rows that no input names and that can be another request's: 63 read whole pages with no limit at the request's length, and 17 read the last row of page 0 (see "Item isolation" in [what is trusted](50-trust.md)). None of the 80 was asked on a GPU; no fault is known.
 
 **Where the graph is not the authors' formula.** The claim says that the server computes this graph, so at these five places it says vLLM's
 arithmetic and not the paper's.
