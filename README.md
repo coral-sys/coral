@@ -84,7 +84,7 @@ We used Coral to build verified serving engines across diverse model architectur
 
 ![Coral vs. vLLM Pareto frontier across H100 and MI210 targets](docs/assets/pareto.svg)
 
-*Per-user output speed (log scale, higher is better) vs. GPU output throughput (higher is better) across 1 to 32 concurrent users. See [docs/performance-curves.md](docs/performance-curves.md) and the [blog post](https://syfi.cs.washington.edu/blog/2026-12-30-coral/) for full targets, methodology, and interactive plots.*
+*Per-user output speed (log scale, higher is better) vs. GPU output throughput (higher is better) across 1 to 32 concurrent users who never pause. See [docs/performance-curves.md](docs/performance-curves.md) and the [blog post](https://syfi.cs.washington.edu/blog/2026-12-30-coral/) for full targets, methodology, and interactive plots.*
 
 ## Citation
 
