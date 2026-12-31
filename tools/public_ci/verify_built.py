@@ -4,6 +4,7 @@
   verify_built.py make [--plan PLAN] [--github-output FILE]    builds it from nothing, in CARGO_TARGET_DIR, and writes down what it holds: made=true. PLAN is ci_stages.py's: where the change reaches no proof, the
                                                   folder of an earlier commit is as good, and none is made: made=false
   verify_built.py look [--github-output FILE]     whether the folder that came is the one that was written down, and of what this job has: built=true, or built=false with the reason, and then it is emptied
+  verify_built.py clear                           on a CI machine: takes away what the setup left in CARGO_TARGET_DIR, by name; it comes before `make`, and before a kept folder is laid there
   verify_built.py key [--github-output FILE]      the name it is kept by: another value of anything in `made_of` is another name
 
 It stands for no proof: verify_prove.py wipes each crate that it asks and counts it by Verus's own result of that run. But Verus believes what a dependency's .vir says, and takes it as it lies there. So the folder holds
@@ -78,6 +79,18 @@ def reaches(plan: Path) -> bool:
     return any(i.startswith("verus ") for i in json.loads(plan.read_text())["affected"])
 
 
+def clear() -> int:
+    at = target()
+    left = sorted(p for p in at.iterdir() if p.name != "ci-times.json") if at.is_dir() else []
+    if left and os.environ.get("CI") != "true":
+        print(f"verify_built: {at} is not empty, and only a CI machine may empty it")
+        return 1
+    for p in left:
+        shutil.rmtree(p) if p.is_dir() and not p.is_symlink() else p.unlink()
+    print(f"verify_built: the build folder is empty; taken away: {' '.join(p.name for p in left) or 'nothing'}")
+    return 0
+
+
 def make() -> int:
     at = target()
     if [p.name for p in at.iterdir() if p.name != "ci-times.json"] if at.is_dir() else []:
@@ -134,10 +147,12 @@ def look(out: Path | None) -> int:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=["make", "look", "key"])
+    ap.add_argument("what", choices=["make", "look", "key", "clear"])
     ap.add_argument("--plan", type=Path)
     ap.add_argument("--github-output", type=Path)
     a = ap.parse_args()
+    if a.what == "clear":
+        sys.exit(clear())
     if a.what == "key":
         name = "verus-built-" + hashlib.sha256(json.dumps(made_of(), sort_keys=True).encode()).hexdigest()[:24]
         print(name)

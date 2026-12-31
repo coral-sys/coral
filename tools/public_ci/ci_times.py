@@ -2,7 +2,8 @@
 """ci_times.py TARGET: gives each file of the checkout that has not changed since TARGET was kept the time that it had then.
 
 Cargo builds a crate again when a file of it is newer than its build, and a fresh clone has only new files. TARGET holds the list of the files that it was built from, each with its
-checksum and time. A file with the same checksum gets that time back, any other keeps its new one, so what changed is built again. The list of this checkout then takes its place."""
+checksum and time. A file with the same checksum gets that time back, any other keeps its new one, so what changed is built again. The list of this checkout then takes its place.
+The names of the files that are new, changed or gone since then are written beside TARGET, in ci-changed.json."""
 from __future__ import annotations
 
 import hashlib
@@ -11,6 +12,8 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+
+CHANGED = "ci-changed.json"
 
 
 def put_back(root: Path, target: Path) -> tuple[int, int]:
@@ -29,6 +32,7 @@ def put_back(root: Path, target: Path) -> tuple[int, int]:
             same += 1
         now[n] = [sha, p.stat().st_mtime_ns]
     at.write_text(json.dumps(now))
+    (target.parent / CHANGED).write_text(json.dumps(sorted(n for n in {*old, *now} if (old.get(n) or [""])[0] != (now.get(n) or [""])[0])))
     return same, len(now)
 
 

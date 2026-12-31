@@ -24,7 +24,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 WS = HERE.parents[1]
-LYCHEE = ("https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/lychee-x86_64-unknown-linux-gnu.tar.gz", "1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a")
+LYCHEE = ("https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/lychee-x86_64-unknown-linux-musl.tar.gz", "73657a111819a30c47c08352896796f23d64e4eb2b3ed39b6d32149241566fc5")
 NPM = {"package.json": "ci_docs_package.json", "package-lock.json": "ci_docs_package-lock.json"}  # the lock has the checksum of each package
 RULES = HERE / "ci_docs.markdownlint-cli2.jsonc"
 # Their tables have rows that go over several lines, for a tool reads them so; the rule on cells counts each line as a row, and so does GitHub.

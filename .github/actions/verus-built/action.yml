@@ -10,7 +10,9 @@ runs:
     - name: The name that a folder of this compiler, Verus, lock, flags and machine has
       id: key
       shell: bash
-      run: python3 tools/public_ci/verify_built.py key --github-output "$GITHUB_OUTPUT"
+      run: |
+        python3 tools/public_ci/verify_built.py clear
+        python3 tools/public_ci/verify_built.py key --github-output "$GITHUB_OUTPUT"
     # Behind the name stands the commit that it was built from. Another commit's folder may come: cargo compares each source with it, and builds what differs.
     - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:

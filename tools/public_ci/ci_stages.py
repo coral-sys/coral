@@ -28,13 +28,18 @@ import verify_plan  # noqa: E402
 
 WORKFLOW = "main.yml"
 # Seconds of one job, by the tables of costs. GitHub's machines take some 0.85 of ci_test_costs.tsv's; verify_costs.tsv's hold there as they are.
-REQUEST_VERUS, REQUEST_CHECK = 210, 150  # behind some 25 s of setup, with a minute of room under the 5 minutes
-MAIN_VERUS, MAIN_VERUS_JOBS, MAIN_TESTS, MAIN_TESTS_JOBS = 480, 1, 590, 1  # main's first run on GitHub: 392 s for 399 by the table, and 526 for 625. With these a job ends within 9 minutes, its setup too
+REQUEST_VERUS, REQUEST_CHECK = 240, 150  # behind some 25 s of setup, under the 5 minutes
+MAIN_VERUS, MAIN_VERUS_JOBS, MAIN_TESTS, MAIN_TESTS_JOBS = 430, 2, 590, 1  # on GitHub a job of proofs filled to 480 took 411 to 589 s with its setup, one of tests filled to 590 368 to 511 s
 STRICT = 120  # tools/api_safety.py builds below the crates that plain Rust calls once more, by plain rustc: 76 to 122 s in GitHub's logs
+STRICT_KEPT = 30  # the same when the folder that main keeps (verify_built.py) holds what is below them
+LATE = 60  # a job of proofs may be so much longer than its budget before it leaves crates out (`here`)
 CHECK_SHARE = 0.5  # a type check of a crate and its tests beside their build
 # The suites: seconds on GitHub's machine, the first stage that has them, and the job there. Main asks its own whatever the change is; the nightly's go on to it when code changes.
 SUITES = {"format": (160, "main", "style"), "lint": (90, "main", "style"), "clippy": (150, "main", "build"), "doc": (120, "main", "build"),
           "python": (480, "nightly", ""), "outside-users": (390, "nightly", ""), **{f"gpu {k}": (s, "nightly", "") for k, s in {"1": 950, "2": 950, "3": 710, "4": 770, "by-hand": 370}.items()}}
+
+
+NAMES_FOLDER = {"Cargo.toml", "outside.lock", "rust-toolchain.toml", ".cargo/config.toml", "tools/public_ci/verify_built.py"}  # with another of these, verify_built.py takes no folder that was kept
 
 
 class Trees:
@@ -47,8 +52,15 @@ class Trees:
         self.test_cost = ci_plan.costs(ci_plan.COSTS)
         self.large = {*ci_plan.large(ci_plan.LARGE), *ci_plan.at_once(ci_plan.COSTS)}  # what holds many GB: main's machine has no swap
 
-    def verus_s(self, names) -> float:
-        return verify_plan.seconds(self.proofs, names, (), self.verus_cost) + (STRICT if set(names) & self.proofs.strict else 0)
+    def verus_s(self, names, built_but: set[str] | None = None) -> float:
+        """A job that proves NAMES: with the folder that main keeps, but for the crates BUILT_BUT; None: without it."""
+        strict = set(names) & self.proofs.strict
+        kept = built_but is not None and not (verify_plan.closure(strict, self.proofs.on) - strict) & built_but
+        return verify_plan.seconds(self.proofs, names, (), self.verus_cost, built_but) + (0 if not strict else STRICT_KEPT if kept else STRICT)
+
+    def built_but(self, paths: list[str] | str) -> set[str] | None:
+        """What main's folder lacks after a change of PATHS; None: it is not known, or the folder is of another lock, compiler or Verus."""
+        return None if isinstance(paths, str) or NAMES_FOLDER & set(paths) else verify_plan.stale(self.proofs, paths)
 
     def tests_s(self, pieces) -> float:
         return ci_plan.seconds(self.tests, pieces, self.test_cost)
@@ -71,18 +83,18 @@ def affected(t: Trees, paths: list[str] | str) -> dict:
     items |= {f"suite {s}" for s in SUITES if (code or s == "lint")  # the lint reads the pages too
               and (not s.startswith("gpu ") or ci_plan.FAKE in crates) and (s != "outside-users" or every or tests["outside"])}
     why = [f"everything: {proofs.get('every') or tests.get('every')}"] if every else list(dict.fromkeys([*proofs["why"], *tests["why"]]))
-    return {"items": items, "why": why, "known": not isinstance(paths, str), "edited": set() if isinstance(paths, str) else t.edited(paths), "docs": not code}
+    return {"items": items, "why": why, "known": not isinstance(paths, str), "edited": set() if isinstance(paths, str) else t.edited(paths), "docs": not code, "built_but": t.built_but(paths)}
 
 
-def cost_of(t: Trees, item: str) -> float | None:
-    """The seconds of ITEM in a job of its own, with all that it stands on; None: nobody measured it."""
+def cost_of(t: Trees, item: str, built_but: set[str] | None) -> float | None:
+    """The seconds of ITEM in a job of its own, with all that it stands on and main's folder lacks; None: nobody measured it."""
     kind, name = item.split(" ", 1)
     if kind == "suite":
         return SUITES[name][0]
     if kind == "verus":
         if name.startswith("tests/external/"):
             return t.verus_cost[name][1] + verify_plan.SETUP if name in t.verus_cost else None
-        return t.verus_s([name]) if name in t.verus_cost else None
+        return t.verus_s([name], built_but) if name in t.verus_cost else None
     if name not in t.test_cost:
         return None
     return t.tests_s([name]) if kind == "tests" else CHECK_SHARE * sum(t.test_cost[name][:2]) / ci_plan.PROCESSORS
@@ -103,9 +115,9 @@ def fill(names: list[str], jobs: int, budget: float, price) -> tuple[list[list[s
 
 def of_main(t: Trees, a: dict) -> tuple[dict[str, list[str]], dict[str, str]]:
     """The jobs of a push to main with their items, and where every other item goes."""
-    cost = {i: cost_of(t, i) for i in a["items"]}
+    cost = {i: cost_of(t, i, a["built_but"]) for i in a["items"]}
     known = lambda kind: sorted((i.split(" ", 1)[1] for i, s in cost.items() if i.startswith(f"{kind} ") and s is not None), key=lambda n: (n.split("/")[0] not in a["edited"], cost[f"{kind} {n}"], n))  # noqa: E731
-    verus, _ = fill([n for n in known("verus") if n in t.proofs.at], MAIN_VERUS_JOBS, MAIN_VERUS, t.verus_s)
+    verus, _ = fill([n for n in known("verus") if n in t.proofs.at], MAIN_VERUS_JOBS, MAIN_VERUS, lambda ns: t.verus_s(ns, a["built_but"]))
     tests, _ = fill([n for n in known("tests") if n not in t.large], MAIN_TESTS_JOBS, MAIN_TESTS, t.tests_s)
     jobs = {f"proofs-{k}": [f"verus {n}" for n in v] for k, v in enumerate(verus, 1)} | {f"tests-{k}": [f"tests {n}" for n in v] for k, v in enumerate(tests, 1)}
     for s, (_, stage, job) in SUITES.items():
@@ -117,9 +129,9 @@ def of_main(t: Trees, a: dict) -> tuple[dict[str, list[str]], dict[str, str]]:
 
 def of_request(t: Trees, a: dict) -> tuple[dict[str, list[str]], dict[str, str]]:
     """The jobs of a pull request: the edited crates that fit. All else goes where a push of it to main would ask it."""
-    ordered = lambda names, kind: sorted((n for n in names if cost_of(t, f"{kind} {n}") is not None), key=lambda n: (cost_of(t, f"{kind} {n}"), n))  # noqa: E731
-    [verus], _ = fill(ordered(a["edited"] & t.proofs.proved, "verus"), 1, REQUEST_VERUS, t.verus_s)
-    [check], _ = fill(ordered(a["edited"], "check"), 1, REQUEST_CHECK, lambda ns: sum(cost_of(t, f"check {n}") or 0 for n in ns))
+    ordered = lambda names, kind: sorted((n for n in names if cost_of(t, f"{kind} {n}", a["built_but"]) is not None), key=lambda n: (cost_of(t, f"{kind} {n}", a["built_but"]), n))  # noqa: E731
+    [verus], _ = fill(ordered(a["edited"] & t.proofs.proved, "verus"), 1, REQUEST_VERUS, lambda ns: t.verus_s(ns, a["built_but"]))
+    [check], _ = fill(ordered(a["edited"], "check"), 1, REQUEST_CHECK, lambda ns: sum(cost_of(t, f"check {n}", None) or 0 for n in ns))
     jobs = {"proofs": [f"verus {n}" for n in verus], "check": [f"check {n}" for n in check]}
     a["items"] |= {f"check {n}" for n in a["edited"]}
     here = {i for v in jobs.values() for i in v}
@@ -128,13 +140,22 @@ def of_request(t: Trees, a: dict) -> tuple[dict[str, list[str]], dict[str, str]]
     return jobs, {i: "main" if i in there or i.startswith("check ") else "nightly" for i in a["items"] - here}
 
 
+def here(t: Trees, stage: str, names: list[str], built_but: set[str] | None) -> tuple[list[str], list[str]]:
+    """What a job of proofs asks of NAMES, and what it sends on. The plan reckons with a folder as of the commit before; only the job knows whether one came and what it lacks (BUILT_BUT). When that takes the job over its time, it keeps what fits."""
+    budget = {"request": REQUEST_VERUS, "main": MAIN_VERUS}[stage]
+    if not names or t.verus_s(names, built_but) <= budget + LATE:
+        return names, []
+    [fits], left = fill(names, 1, budget, lambda ns: t.verus_s(ns, built_but))
+    return fits, left
+
+
 def plan(t: Trees, stage: str, paths: list[str] | str, commit: str, asked: str) -> dict:
     a = affected(t, paths)
     jobs, on = (of_request if stage == "request" else of_main)(t, a)
-    seconds = {i: None if (s := cost_of(t, i)) is None else round(s) for i in a["items"]}
+    seconds = {i: None if (s := cost_of(t, i, a["built_but"])) is None else round(s) for i in a["items"]}
     # `shards` is what ci_tests.py reads.
     return {"stage": stage, "commit": commit, "range": asked, "known": a["known"], "docs": a["docs"], "why": a["why"], "affected": sorted(a["items"]), "jobs": jobs, "goes_on": dict(sorted(on.items())), "seconds": seconds,
-            "reckoned": {j: round(t.verus_s([i[6:] for i in v]) if j.startswith("proofs") and v else t.tests_s([i[6:] for i in v]) if j.startswith("tests") and v else sum(seconds[i] or 0 for i in v)) for j, v in jobs.items()},
+            "reckoned": {j: round(t.verus_s([i[6:] for i in v], a["built_but"]) if j.startswith("proofs") and v else t.tests_s([i[6:] for i in v]) if j.startswith("tests") and v else sum(seconds[i] or 0 for i in v)) for j, v in jobs.items()},
             "shards": [{"name": j, "pieces": [i[6:] for i in v]} for j, v in jobs.items() if j.startswith("tests")]}
 
 
@@ -159,8 +180,22 @@ def wrong_in(p: dict) -> list[str]:
     return red + ([] if len(ran) + len(on) == len(reached) else [f"{len(ran)} run and {len(on)} go on, of {len(reached)}"]) + ([] if p["why"] and p["range"] else ["the plan gives no reason or no range"])
 
 
+def as_it_went(p: dict, answers: dict[str, dict]) -> tuple[dict, list[str]]:
+    """The plan with what its jobs of proofs sent on (`here`) named as going on; and what is wrong with that."""
+    p, red = {**p, "jobs": dict(p["jobs"]), "goes_on": dict(p["goes_on"])}, []
+    for j, got in answers.items():
+        for i in got.get("goes_on") or []:
+            if not (j.startswith("proofs") and i.startswith("verus ") and i in p["jobs"].get(j, ())) or i in got["counts"]:
+                red.append(f"{j}: {i} is not a proof of its own that it can send on")
+                continue
+            p["jobs"][j] = [x for x in p["jobs"][j] if x != i]
+            p["goes_on"][i] = "main" if p["stage"] == "request" else "nightly"
+    return p, red
+
+
 def verdict(p: dict, answers: dict[str, dict], commit: str) -> list[str]:
-    red = wrong_in(p) + ([] if p["commit"] == commit else [f"the plan is of commit {p['commit']}, and this run of {commit}"])
+    p, sent = as_it_went(p, answers)
+    red = sent + wrong_in(p) + ([] if p["commit"] == commit else [f"the plan is of commit {p['commit']}, and this run of {commit}"])
     for j, items in p["jobs"].items():
         if not (got := answers.get(j)):
             red.append(f"{j}: no answer, so nothing is known of {', '.join(items) or 'it'}")
@@ -212,7 +247,8 @@ def main(argv: list[str]) -> int:
     commit = ci_base.git("rev-parse", "HEAD").strip()
     if a.what == "verdict":
         p = json.loads(a.plan.read_text())
-        red = verdict(p, {f.stem: json.loads(f.read_text()) for f in sorted(a.answers.glob("*.json"))}, commit)
+        answers = {f.stem: json.loads(f.read_text()) for f in sorted(a.answers.glob("*.json"))}
+        red, p = verdict(p, answers, commit), as_it_went(p, answers)[0]
         lines = [*(f"RED: {r}" for r in red), "every job answered, and nothing that the change reaches is missing" if not red else f"{len(red)} faults", *told(p)]
         print("\n".join(lines))
         if at := os.environ.get("GITHUB_STEP_SUMMARY"):

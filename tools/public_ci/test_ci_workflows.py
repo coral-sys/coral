@@ -2,6 +2,7 @@
 """The files of .github keep the rules of ci_workflows.py, and each rule refuses a planted breach by its own words; ci_verdict.py and ci_times.py too."""
 from __future__ import annotations
 
+import ast
 import json
 import os
 import subprocess
@@ -38,6 +39,12 @@ jobs:
 class Files(unittest.TestCase):
     def test_the_files_keep_the_rules(self):
         self.assertEqual(rules.faults(*rules.files(HERE.parents[1])), [])
+
+    def test_every_program_here_can_be_read(self):
+        """ci_play.py is run by hand alone, so no other test would see it."""
+        for p in (every := sorted(HERE.glob("*.py"))):
+            ast.parse(p.read_text(), p.name)
+        self.assertIn(HERE / "ci_play.py", every)
 
     def test_the_release_form_is_allowed(self):
         self.assertEqual(rules.faults({"release.yml": RELEASE}, {}), [])
@@ -181,6 +188,7 @@ class Times(unittest.TestCase):
                 os.utime(root / n, (2000, 2000))
             self.assertEqual(ci_times.put_back(root, target), (1, 2))
             self.assertEqual([(root / n).stat().st_mtime for n in ("same", "edited")], [1000, 2000])
+            self.assertEqual(json.loads((target.parent / ci_times.CHANGED).read_text()), ["edited"])
 
 
 if __name__ == "__main__":

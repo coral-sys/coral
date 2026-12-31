@@ -14,6 +14,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 WS = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+import ci_stages  # noqa: E402
+import ci_times  # noqa: E402
+
 FOLDER = "tools/public_ci/ci_in_folder.sh"
 # A suite: its calls, and the words that carry its count, summed.
 SUITES: dict[str, tuple[list[list[str]], str]] = {
@@ -65,12 +69,20 @@ def of_check(crates: list[str]) -> tuple[dict[str, int], list[str]]:
     return {f"check {c}": seen.get(home[c], 0) for c in crates}, [f"cargo clippy ended with {code}"] if code else []
 
 
-def of_proofs(crates: list[str]) -> tuple[dict[str, int], list[str]]:
+def of_proofs(stage: str, asked: list[str]) -> tuple[dict[str, int], list[str], list[str]]:
+    """The counts, what is wrong, and what goes on because main's folder did not come or lacks much."""
+    changed = Path(os.environ.get("CARGO_TARGET_DIR") or WS / "target").parent / ci_times.CHANGED
+    built = os.environ.get("BUILT") == "true" and changed.is_file()
+    t = ci_stages.trees()
+    crates, on = ci_stages.here(t, stage, asked, t.built_but(json.loads(changed.read_text())) if built else None)
+    print(f"ci_part: {'with' if built else 'without'} the folder that main keeps; {len(crates)} of {len(asked)} crates are proved here" + (f", GOES ON: {' '.join(on)}" if on else ""), flush=True)
+    if not crates:
+        return {}, [], on
     at = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "verus-answer.json"
     at.unlink(missing_ok=True)
     code, _ = run([sys.executable, str(HERE / "verify_prove.py"), "--crates", *crates, "--answer", str(at)])
     got = json.loads(at.read_text()) if at.exists() else {"proved": {}, "wrong": ["verify_prove.py gave no answer"]}
-    return {f"verus {c}": got["proved"].get(c, 0) for c in crates}, [*got["wrong"], *([f"verify_prove.py ended with {code}"] if code else [])]
+    return {f"verus {c}": got["proved"].get(c, 0) for c in crates}, [*got["wrong"], *([f"verify_prove.py ended with {code}"] if code else [])], on
 
 
 def of_tests(job: str, plan: Path, pieces: list[str]) -> tuple[dict[str, int], list[str]]:
@@ -89,21 +101,24 @@ def main() -> int:
     items = (plan := json.loads(a.plan.read_text()))["jobs"][a.job]
     names = [i.split(" ", 1)[1] for i in items]
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=WS, capture_output=True, text=True, check=True).stdout.strip()
-    counts, wrong = {}, ["it was cut before it ended"]
+    counts, wrong, on = {}, ["it was cut before it ended"], []
 
     def write() -> None:
         a.answer.parent.mkdir(parents=True, exist_ok=True)
-        a.answer.write_text(json.dumps({"job": a.job, "commit": commit, "counts": counts, "wrong": wrong}, indent=1) + "\n")
+        a.answer.write_text(json.dumps({"job": a.job, "commit": commit, "counts": counts, "wrong": wrong} | ({"goes_on": [f"verus {c}" for c in on]} if on else {}), indent=1) + "\n")
     write()
     if not items:
         print("\n".join([f"{a.job}: nothing to ask here, for", *plan["why"]]))
         wrong = []
     else:
         try:
-            counts, wrong = (of_suites(names) if items[0].startswith("suite ") else of_check(names) if a.job == "check" else of_proofs(names) if a.job.startswith("proofs") else of_tests(a.job, a.plan, names))
+            if a.job.startswith("proofs"):
+                counts, wrong, on = of_proofs(plan["stage"], names)
+            else:
+                counts, wrong = of_suites(names) if items[0].startswith("suite ") else of_check(names) if a.job == "check" else of_tests(a.job, a.plan, names)
         except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as e:
             wrong = [f"{type(e).__name__}: {e}"]
-        wrong += [f"{i} gave no count" for i in items if not counts.get(i)]
+        wrong += [f"{i} gave no count" for i in items if not counts.get(i) and i.removeprefix("verus ") not in on]
     write()
     print("\n".join([*(f"ci_part: {i}: {n}" for i, n in counts.items()), *(f"ci_part: RED: {w}" for w in wrong)]))
     return bool(wrong)

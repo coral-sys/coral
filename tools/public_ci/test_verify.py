@@ -301,6 +301,18 @@ class Built(unittest.TestCase):
             self.assertIn("it was made with another ", why)
             self.assertEqual(left, self.LEFT)
 
+    def test_what_the_setup_left_goes_before_a_folder_is_made_or_laid(self):
+        """Left where a kept folder is laid, it would make that folder another than it was; and a new one would not be from nothing."""
+        for ci, rc, left in (("", 1, 4), ("true", 0, 1)):
+            with mock.patch.dict(os.environ, CARGO_TARGET_DIR=str(self.at), CI=ci), contextlib.redirect_stdout(io.StringIO()) as said:
+                self.assertEqual((built.clear(), len(list(self.at.iterdir()))), (rc, left))
+        self.assertIn("api-safety verify-built.json verus-partial", said.getvalue())
+        flows, actions = ci_workflows.files(HERE.parents[1])
+        [make] = [s["run"] for s in ci_workflows.read(flows["main.yml"])["jobs"]["folder"]["steps"] if "verify_built.py make" in str(s.get("run", ""))]
+        self.assertIn("verify_built.py clear", make.splitlines()[0])
+        steps = ci_workflows.read(actions["actions/verus-built/action.yml"])["runs"]["steps"]
+        self.assertIn("verify_built.py clear", steps[0]["run"])
+
     def test_no_folder_at_all(self):
         self.at = self.at.parent / "none"
         self.assertEqual(self.ask(), ("main has kept none that fits", []))
