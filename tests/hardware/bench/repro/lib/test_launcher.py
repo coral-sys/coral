@@ -7,6 +7,7 @@ Run: python3 -m unittest coral/tests/hardware/bench/repro/lib/test_launcher.py
 # bar-reads: coral/coral
 # bar-reads: coral/tests/hardware/bench/repro
 # bar-reads: coral/tools/served_build_guard.sh
+# bar-reads: coral/std/drivers/ffi/src/pinned_tree.rs
 import glob
 import json
 import os
@@ -22,6 +23,7 @@ CORAL = os.path.abspath(REPRO + "/../../../..")
 HERE = "tests/hardware/bench/repro"
 V2 = "h100-deepseek-v2"
 MINE = "--these-gpus-are-mine"
+LOADER = {"LD_LIBRARY_PATH": "/modules/lib", "LD_PRELOAD": "libm.so.6", "LD_AUDIT": "/modules/audit.so"}
 ROCM = dict(ROCM="/r oc", HIPBLASLT="/r oc/lib", RCCL="/rccl.so")
 
 SERVER = '''#!/usr/bin/env python3
@@ -31,6 +33,7 @@ now = {n: hashlib.sha256(open(os.path.join(folder, n), "rb").read()).hexdigest()
 pins = os.path.join(folder, "coral.pins")
 if verb == "pin":
     print("PIN", target)
+    print("PINNED WITH", json.dumps(dict(os.environ)))
     if os.environ.get("PIN_FAILS"):
         sys.exit("coral pin: refused: the disk is full")
     json.dump(now, open(pins, "w"))
@@ -53,6 +56,7 @@ sys.exit(int(env.get("ENDS_WITH", 0)))
 STAND_INS = {
     "tools/hardware/lease-kit/node-build.sh": '''[ -z "${COMPILE_FAILS:-}" ] || { echo "error: could not compile"; exit 1; }
 root=$(cd "$(dirname "$0")/../../.." && pwd); C=$(tar -xOf "$1" stage/C); echo compiled >> "$LEASE_ROOT/../compiled"
+printf "%s|%s|%s" "${LD_LIBRARY_PATH:-}" "${LD_PRELOAD:-}" "${LD_AUDIT:-}" > "$LEASE_ROOT/../loader"
 mkdir -p "$LEASE_ROOT/coral/$C/bin"; S=$LEASE_ROOT/coral/$C/bin/coral-server-${C:0:12}
 cp "$root/stand-in-server" "$S"; chmod +x "$S"; bash "$root/tools/served_build_guard.sh" record "$S" "$C"
 ''',
@@ -184,6 +188,30 @@ class Launcher(unittest.TestCase):
         code, said, given = self.start(MINE, SLURM_JOB_ID=None)
         self.assertEqual((code, given["env"]["CORAL_GPU_LEASE"], given["env"]["SLURM_JOB_ID"]), (0, "local", "local"), said)
         self.assertNotIn(MINE, given["words"])
+
+    def test_the_loaders_names_reach_the_build_alone(self):
+        """A server that is given one of them does not open its device."""
+        for names in [[name] for name in LOADER] + [list(LOADER)]:
+            shutil.rmtree(self.build, ignore_errors=True)
+            if os.path.exists(self.model + "/coral.pins"):
+                os.remove(self.model + "/coral.pins")
+            code, said, given = self.start(ENDS_WITH="3", **{name: LOADER[name] for name in names})
+            self.assertEqual(code, 3, said)
+            with open(self.build + "/loader") as f:
+                self.assertEqual(f.read(), "|".join(LOADER[name] if name in names else "" for name in LOADER), "what the build saw")
+            pinned = json.loads(re.search(r"^PINNED WITH (.*)$", said, re.M)[1])
+            self.assertEqual([name for name in LOADER if name in pinned], [], "what the pin saw")
+            self.assertEqual([name for name in LOADER if name in given["env"]], [], "what the server saw")
+            self.assertEqual(re.findall(r"^coral: (\w+) is set here; the server takes only its own pinned libraries, so it starts without it$", said, re.M), names, "what was said")
+        self.assertNotIn("is set here", self.start()[1])
+
+    def test_the_loaders_names_are_those_that_the_server_refuses(self):
+        with open(CORAL + "/std/drivers/ffi/src/pinned_tree.rs") as f:
+            refused = re.search(r"pub const LOADER_ENV: &\[&str\] = &\[(.*?)\];", f.read(), re.S)[1]
+        with open(self.root + "/coral") as f:
+            taken = re.search(r"^for name in (LD_.*); do$", f.read(), re.M)[1]
+        self.assertEqual(taken.split(), re.findall(r'"(\w+)"', refused), "the launcher's names and the server's")
+        self.assertEqual(taken.split(), list(LOADER))
 
     def test_a_wrong_target(self):
         for name in ("h100", "h100-deepseek-v2-lite", ""):
@@ -327,6 +355,12 @@ class Launcher(unittest.TestCase):
 
 # A fault in the launcher, the test that has to see it, and a word of what that test then says.
 FAULTS = {
+    "the server gets a loader's name": ('  unset "$name"\n', "", "test_the_loaders_names_reach_the_build_alone", "what the pin saw"),
+    "the pin alone goes without them": ('9>&- || { code=$?; say "\\`coral pin', '9>&- && export LD_AUDIT=/x || { code=$?; say "\\`coral pin', "test_the_loaders_names_reach_the_build_alone", "what the server saw"),
+    "the build goes without them": ("set -euo pipefail\n", "set -euo pipefail\nunset LD_LIBRARY_PATH\n", "test_the_loaders_names_reach_the_build_alone", "what the build saw"),
+    "it takes a name away and says nothing": ('[ -z "${!name:-}" ] || say', "true || say", "test_the_loaders_names_reach_the_build_alone", "what was said"),
+    "it speaks of names that are not set": ('[ -z "${!name:-}" ] || say', "say", "test_the_loaders_names_reach_the_build_alone", "what was said"),
+    "it forgets a name of the server's": ("LD_PRELOAD LD_AUDIT; do", "LD_PRELOAD; do", "test_the_loaders_names_are_those_that_the_server_refuses", "the launcher's names and the server's"),
     "it takes a lease that nobody gave": ("else\n  refuse \"this is no Slurm job", "else\n  export SLURM_JOB_ID=local CORAL_GPU_LEASE=local; false && refuse \"this is no Slurm job", "test_no_lease", "this is no Slurm job"),
     "it writes over the lease": ("CORAL_GPU_LEASE=${CORAL_GPU_LEASE:-", "CORAL_GPU_LEASE=${NOTHING:-", "test_a_lease_of_another_job_stays_and_the_server_refuses_it", "'17'"),
     "own GPUs in a job of Slurm": ("[ $mine = no ] ||", "true ||", "test_a_slurm_job_and_own_gpus", "this is the Slurm job"),

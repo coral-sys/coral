@@ -91,6 +91,13 @@ fi
 bash "$REPRO/lib/build_coral.sh" "$deployment" "$BUILD" 9>&- || { code=$?; say "the build failed, by its words above; nothing was started"; exit $code; }
 . "$BUILD/coral.env"
 
+# The server refuses a start with one of these (LOADER_ENV in std/drivers/ffi), for they lead the loader to libraries that nobody pinned. A cluster's modules set them, and the
+# compilers of the build above may need them: so they go here, and not before.
+for name in LD_LIBRARY_PATH LD_PRELOAD LD_AUDIT; do
+  [ -z "${!name:-}" ] || say "$name is set here; the server takes only its own pinned libraries, so it starts without it"
+  unset "$name"
+done
+
 if [ ! -e "$model/coral.pins" ]; then
   say "FIRST USE of $model: \`coral pin\` now writes into it a table that the model needs, and coral.pins, a checksum of each file as it is now. Every later start refuses files that have changed since."
   say "This is trust at first use. It does not show that the files are the publisher's: compare them with the checksums that the publisher gives."

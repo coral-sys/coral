@@ -21,6 +21,7 @@ The launcher has been tested with stand-ins on a CPU only, not on a real H100; n
   ```
   On the first use, the folder must be writable so `coral pin` can write its files there (unless `coral.pins` already exists).
 - **MI210 ROCm files:** On MI210 targets, ROCm's files must already be present and named by the environment variables `ROCM`, `HIPBLASLT`, and `RCCL`, and building the RCCL plugin uses GCC 13.3.0 from Ubuntu 24.04. Coral checks the exact ROCm files and refuses other versions. See [tests/hardware/bench/repro/README.md](../tests/hardware/bench/repro/README.md#what-a-real-run-needs) and [server/devices/mi210/ROCM-INSTALLED.md](../server/devices/mi210/ROCM-INSTALLED.md). On H100 targets, `build_coral.sh` fetches NVIDIA's libraries (`CUDA`, `CUBLASLT`, `NCCL`), builds the NCCL plugin, and compiles kernels inside the toolchain image using `proot` (no Docker required).
+- **Dynamic-loader environment:** The servers refuse to start with `LD_LIBRARY_PATH`, `LD_PRELOAD`, or `LD_AUDIT` set (common on clusters with module systems), since they load only the pinned GPU libraries; `./coral` clears these variables for `coral pin` and `coral serve` (not for the build) and says so when one was set, while running the steps by hand requires unsetting them first.
 
 `./coral` downloads no model, installs no driver, and asks for no elevated privileges.
 
@@ -93,6 +94,8 @@ tests/hardware/bench/repro/lib/build_coral.sh h100-deepseek-v2-lite ~/coral-buil
 . ~/coral-build/coral.env
 # Coral opens a GPU only in its Slurm job; without Slurm, on GPUs that are yours, set both names to `local`
 export CORAL_GPU_LEASE=$SLURM_JOB_ID
+# Coral refuses dynamic-loader overrides so it loads only the pinned GPU libraries
+unset LD_LIBRARY_PATH LD_PRELOAD LD_AUDIT
 # Start an OpenAI-compatible server
 "$CORAL" pin h100-deepseek-v2 <model-dir>
 "$CORAL" serve h100-deepseek-v2 <model-dir> 127.0.0.1:8000 \
@@ -112,3 +115,4 @@ See [tests/hardware/bench/repro/README.md](../tests/hardware/bench/repro/README.
 - **Launcher waits on `launcher.lock`:** Another `./coral` start is currently building in the same `CORAL_BUILD` directory. Wait for it to finish, or use a separate `CORAL_BUILD` directory.
 - **Refused because the target has no deployment script (for example `h100`):** `./coral` only starts targets in the [Targets](#targets) table.
 - **Weight checksum mismatch on a later start:** If you intentionally modified files in `<model-dir>`, re-pin them by hand with `. ~/.cache/coral/coral.env && "$CORAL" pin <target> <model-dir>` (replace `~/.cache/coral` with `$CORAL_BUILD` if set).
+- **Refused with `EnvRefused("LD_LIBRARY_PATH")` (or `LD_PRELOAD`, `LD_AUDIT`):** The servers refuse to start when dynamic-loader variables are set (common on clusters with module systems), since they load only the pinned GPU libraries. Run `unset LD_LIBRARY_PATH LD_PRELOAD LD_AUDIT` before `coral pin` and `coral serve` when running by hand (`./coral` clears them automatically for `pin` and `serve` and notes when one was set).
