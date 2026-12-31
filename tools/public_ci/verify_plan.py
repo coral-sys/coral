@@ -211,6 +211,7 @@ def plan(tree: Tree, asks: dict, commit: str, cost) -> dict:
     # A list of shards is never empty: GitHub would skip the job, and a skipped job is red. The shard `nothing` proves nothing and says so.
     made += [{"name": f"outside-{k}", "crates": [], "strict": [], "outside": s, "reckoned": round(seconds(tree, (), s, cost))}
              for k, s in enumerate(split(tree, parts, cost, True), 1)]
+    made.sort(key=lambda s: -s["reckoned"])  # GitHub starts them in this order, a few at a time
     made = made or [{"name": "nothing", "crates": [], "strict": [], "outside": [], "reckoned": 0}]
     if sorted(c for s in made for c in s["crates"]) != crates or sorted(p for s in made for p in s["outside"]) != parts:
         raise SystemExit("verify_plan: a crate is in no shard, or in two")
