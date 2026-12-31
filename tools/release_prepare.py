@@ -39,6 +39,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import export_release  # noqa: E402
+import hygiene  # noqa: E402
 import publish  # noqa: E402
 import release_manifest as rm  # noqa: E402
 import release_rehearsal as rr  # noqa: E402
@@ -159,16 +160,11 @@ def by_folder(changes: str) -> dict[str, dict[str, int]]:
     return dict(sorted(out.items()))
 
 
-def skills_link(tree: Path, mode: str, path: str) -> bool:
-    """The one thing of a DENIED name that a tree may hold: `.claude/skills` at its top, a link to the folder of the public skills, where an agent looks for them. It holds nothing of its own."""
-    return (path, mode) == (".claude/skills", "120000") and os.readlink(tree / path) == "../.agents/skills" and (tree / ".agents/skills").is_dir()
-
-
 def tree_errors(tree: Path) -> list[str]:
     """Files of the tree that no release holds, links that lead out of it or nowhere, and a licence that is missing."""
     out = [] if (tree / "LICENSE").is_file() else ["LICENSE: missing"]
     for mode, _, path in rm.tree_files(tree):
-        if DENIED.search(path) and not skills_link(tree, mode, path):
+        if DENIED.search(path) and not hygiene.skills_link(path, mode, os.readlink(tree / path) if mode == "120000" else "", (tree / ".agents/skills").is_dir()):
             out.append(f"{path}: a release never holds such a file")
         if mode == "120000" and not ((tree / path).exists() and (tree / path).resolve().is_relative_to(tree.resolve())):
             out.append(f"{path}: a link that leads nowhere in the tree")

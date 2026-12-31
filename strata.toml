@@ -37,6 +37,8 @@ path_deps = []
 [files]
 places = [
   ".",
+  ".agents/skills/**",
+  ".claude",
   ".devcontainer",
   ".github/**",
   "LICENSES",
