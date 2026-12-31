@@ -26,7 +26,7 @@ The model is small and its weights are made up. What its kernels are declared to
 | `run/tests/pieces.rs` | the same start and scheduler, where a record takes up to 8, 16 or 64 tokens of a prompt. Prompts of 1 to 300 tokens, among them each of these lengths, one less and one more, get the reference's tokens and logits (within 1e-4) alone, and their tokens with room for three. 300 tokens take 38, 19 or 5 records, and 300 at one token a record. Pieces of two prompts go in beside a request that answers. A request gets the unit of one that left in the middle of its prompt. Three planted faults: a piece told one row too few gives other tokens; a state from the middle of a piece gives other logits, and other tokens but for one prompt; a wrong name for the requests' parameter is refused |
 | `run/tests/pieces_own.rs` | in pieces, a request that goes on from another one's state is heard: from that of one that left in the middle of its prompt, whose unit the next one gets, and from that of one beside it, among three. A plan in which a piece finds the next request's state, by its name or by its place, is refused, also where the plan starts from the same wrong state |
 
-`tools/external_build.sh --test` builds and runs them, and `--verus rwkv7` proves `ops` and `library`; the other crates are plain Rust. Both also run on main (`../README.md`).
+`tools/external_build.sh --test` builds and runs them, and `--verus rwkv7` proves `ops` and `library`; the other crates are plain Rust. Both also run in CI (`../README.md`).
 
 ## What they do not show
 

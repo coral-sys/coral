@@ -141,6 +141,13 @@ class Main(unittest.TestCase):
             self.assertIsNone(TREES.built_but([path, *paths]), path)
         self.assertIsNone(TREES.built_but("not known"))
 
+    def test_a_push_that_asks_everything_proves_the_theorems(self):
+        """Where main's folder is as good as new. What still goes on is named, and the nightly proves every crate (test_nightly.py)."""
+        p = ask("main", "tools/public_ci/ci_part.py")
+        self.assertEqual({i for i in p["affected"] if i.startswith("verus ") and "/" not in i}, {f"verus {c}" for c in TREES.proofs.proved})
+        self.assertIn("verus coral-theorems", runs(p))
+        self.assertLessEqual(max(s for j, s in p["reckoned"].items() if j.startswith("proofs")), stages.MAIN_VERUS)
+
     def test_every_job_of_the_plan_is_a_job_of_the_workflow(self):
         jobs = ci_workflows.read((stages.WS / ".github/workflows/main.yml").read_text())["jobs"]
         self.assertEqual([f"proofs-{k + 1}" for k in range(stages.MAIN_VERUS_JOBS)], jobs["proofs"]["strategy"]["matrix"]["shard"])
@@ -220,7 +227,7 @@ class Sent(unittest.TestCase):
         fits, on = stages.here(TREES, "main", self.names, None)
         self.assertTrue(fits and on)
         self.assertEqual(sorted(fits + on), sorted(self.names))
-        self.assertLessEqual(TREES.verus_s(fits), stages.MAIN_VERUS)
+        self.assertLessEqual(TREES.verus_s(fits), stages.MAIN_VERUS_BARE)
         self.assertEqual(stages.here(TREES, "request", ["coral-runtime-session"], None), ([], ["coral-runtime-session"]))
         self.assertEqual(stages.here(TREES, "main", [], None), ([], []))
 

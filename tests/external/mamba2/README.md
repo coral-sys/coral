@@ -26,7 +26,7 @@ The weights and what the kernels are declared to be are made up, so these are te
 | `run/tests/pieces_own.rs` | in pieces, a request that goes on from another one's state is heard: from that of one that left in the middle of its prompt, whose unit the next one gets, and from that of one beside it, among three. A plan in which a piece finds the next request's state, by its name or by its place, is refused, also where the plan starts from the same wrong state |
 | `run/tests/refused.rs` | the same three faults in the plan: the plan verifier refuses each, and takes the plan as it is. For pieces it refuses a kernel that leaves the state in front of the last row, and one that takes the store's state at every row |
 
-`tools/external_build.sh --test` builds and runs them, and `--verus mamba2` proves `ops` and `library`; the other crates are plain Rust. Both also run on main (`../README.md`).
+`tools/external_build.sh --test` builds and runs them, and `--verus mamba2` proves `ops` and `library`; the other crates are plain Rust. Both also run in CI (`../README.md`).
 
 ## What they do not show
 
