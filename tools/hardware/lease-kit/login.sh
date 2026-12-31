@@ -3,6 +3,7 @@
 # That login node has GPUs of its own, and nothing of ours may open one outside a lease, so the remote shell starts
 # with the devices hidden:
 #   - HIP_VISIBLE_DEVICES, ROCR_VISIBLE_DEVICES and CUDA_VISIBLE_DEVICES set and empty (no GPU for HIP or ROCr);
+#   - CORAL_REQUIRE_GPU_LEASE=1 (Coral opens no GPU without a lease);
 #   - `apptainer exec|run|shell|test` (a function, exported to child bash shells) adds --contain, so the container
 #     gets a minimal /dev without /dev/kfd, plus the same empty variables inside, and refuses --rocm and --nv.
 # Inside a Slurm job (SLURM_JOB_ID set) the apptainer function passes every call through unchanged. Slurm copies the
@@ -32,7 +33,7 @@ CFG=${CORAL_LOGIN_ENV:-${XDG_CONFIG_HOME:-$HOME/.config}/coral-lease/login.env}
 
 # What the remote bash runs before the command, on one line: printf %q of a newline gives bash-only $'...' quoting,
 # and the remote login shell need not be bash.
-PRELUDE='export HIP_VISIBLE_DEVICES= ROCR_VISIBLE_DEVICES= CUDA_VISIBLE_DEVICES=; apptainer() {
+PRELUDE='export HIP_VISIBLE_DEVICES= ROCR_VISIBLE_DEVICES= CUDA_VISIBLE_DEVICES= CORAL_REQUIRE_GPU_LEASE=1; apptainer() {
  if [ -n "${SLURM_JOB_ID:-}" ]; then command apptainer "$@"; return; fi;
  case ${1:-} in exec | run | shell | test) local verb=$1 a; shift;
  for a in "$@"; do case $a in --rocm | --nv) echo "login.sh: apptainer $a on the login node would open its GPUs; run it in a job" >&2; return 2 ;; esac; done;

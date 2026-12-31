@@ -17,6 +17,7 @@ COMMIT, OTHER = "c" * 40, "d" * 40
 STAND_IN = """#!/usr/bin/env python3
 import os, sys
 print(os.getpid(), *sys.argv[1:], flush=True)
+print("a lease is required:", os.environ.get("CORAL_REQUIRE_GPU_LEASE"), file=sys.stderr, flush=True)
 import http.server, signal, threading, time
 class Answer(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
@@ -70,7 +71,9 @@ class WithServer(unittest.TestCase):
     def test_a_command_runs_against_the_server_which_is_then_stopped(self):
         rc, said = self.run_it("--pages", "5", command='curl -sf "http://$LIVE_AT/x" && kill -0 "$LIVE_PID" && echo reached')
         self.assertEqual((rc, "reached" in said), (0, True), said)
-        words = self.log.read_text().split()[1:]
+        first, lease = self.log.read_text().splitlines()[:2]
+        self.assertEqual(lease, "a lease is required: 1")
+        words = first.split()[1:]
         self.assertEqual((words[:3], words[4:]), (["serve", "mi210", "/c"], ["--gpus", "0,1", "--pages", "5"]))
         self.gone()
 

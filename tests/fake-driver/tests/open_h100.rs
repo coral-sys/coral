@@ -697,7 +697,7 @@ mod card {
 mod rehearsal {
     use super::parts::{child, environment, refused, vendor, verdict, Files, Kernel, INJECTED, NO_LINE};
     use coral_driver_cuda::{CudaClosure, DriverBuild};
-    use coral_backend_gpu::device::{JOB_ENV, LEASE_ENV};
+    use coral_backend_gpu::device::{JOB_ENV, LEASE_ENV, REQUIRE_LEASE_ENV};
     use coral_fake_driver::stand_in::code_object;
     use coral_ffi_fakes::stand_ins::{fake_cuda_libraries, DRIVER_OTHER};
     use coral_ffi_fakes::stub_library::bound_symbols;
@@ -810,10 +810,10 @@ mod rehearsal {
         let green = ["vendor", "driver"].iter().all(|p| child(p, &at, &lease))
             && child("environment", &at, &with(&[(INJECTED, "/nowhere.so")]));
         // Controls: without the variable the part says that it tests nothing; a part that ends
-        // without a verdict, and one with no lease, are red.
+        // without a verdict, and one with no lease where one is required, are red.
         let red = !child("environment", &at, &lease)
             && !child("silent", &at, &lease)
-            && !child("vendor", &at, &[]);
+            && !child("vendor", &at, &[(REQUIRE_LEASE_ENV, "1")]);
         std::fs::remove_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         println!("rehearsal: the three parts green: {green}; the three controls red: {red}");
         println!(

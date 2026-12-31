@@ -26,6 +26,7 @@ pub mod marks;
 #[cfg(coral_graph_probe)]
 mod probe;
 mod refusal;
+mod refused_words;
 pub mod vendor;
 
 pub use marks::code_marks;

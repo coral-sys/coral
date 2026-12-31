@@ -11,7 +11,7 @@ READY_SECONDS=900
 export MOE_BLOCKS=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/deepseek-v2-lite-moe-blocks
 
 # Coral as it is served, with its defaults: draft tokens from the request's own text and from the answers to all requests, no trained draft model.
-CORAL_ENV=(CUDA_DEVICE_ORDER=PCI_BUS_ID "CORAL_GPU_LEASE={CORAL_GPU_LEASE}" "SLURM_JOB_ID={SLURM_JOB_ID}")
+CORAL_ENV=(CUDA_DEVICE_ORDER=PCI_BUS_ID)
 CORAL_COMMAND=("{CORAL}" serve h100-deepseek-v2 "{CORAL_CHECKPOINT}" "127.0.0.1:{PORT}" --gpus "{GPUS}" --kernels "{CORAL_KERNELS}"
   --objects "{CORAL_OBJECTS}" --cuda "{CUDA}" --lt-root "{CUBLASLT}" --prefix-cache on --enable-prompt-tokens-details on)
 CORAL_SAYS=("^h100-deepseek-v2: [0-9]+ plans for 1 GPUs" "^h100-deepseek-v2: up to 7 draft tokens a request from its own text, as many")

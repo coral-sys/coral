@@ -7,6 +7,7 @@ Run: python3 -m unittest coral/tests/hardware/bench/repro/lib/test_launcher.py
 # bar-reads: coral/coral
 # bar-reads: coral/tests/hardware/bench/repro
 # bar-reads: coral/tools/served_build_guard.sh
+# bar-reads: coral/std/backends/gpu/src/device/lease_cases.txt
 # bar-reads: coral/std/drivers/ffi/src/pinned_tree.rs
 import glob
 import json
@@ -17,6 +18,7 @@ import signal
 import subprocess
 import tempfile
 import unittest
+import urllib.parse
 
 REPRO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CORAL = os.path.abspath(REPRO + "/../../../..")
@@ -40,7 +42,8 @@ if verb == "pin":
     sys.exit()
 env = os.environ
 print("SERVER " + json.dumps({"pid": os.getpid(), "words": sys.argv[1:], "env": dict(env)}), flush=True)
-if not env.get("CORAL_GPU_LEASE") or env["CORAL_GPU_LEASE"] != env.get("SLURM_JOB_ID"):
+lease, job = env.get("CORAL_GPU_LEASE"), env.get("SLURM_JOB_ID")
+if lease != job or lease == "" or (job is None and env.get("CORAL_REQUIRE_GPU_LEASE", "0") != "0"):
     print("refused: the lease")
     sys.exit(2)
 if json.load(open(pins)) != now:
@@ -162,32 +165,59 @@ class Launcher(unittest.TestCase):
         self.assertEqual(os.stat(self.model + "/coral.pins").st_mtime_ns, pins)
         self.assertTrue(given)
 
-    def test_no_lease(self):
-        played = self.start("127.0.0.1:81", "--pages", "a b", SLURM_JOB_ID=None)
-        self.refused(played, "REFUSED: this is no Slurm job")
-        line = played[1].splitlines()[-1]  # the exact line to type, typed
-        r = subprocess.run(["bash", "-c", line], env=self.env({}), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60)
-        self.assertEqual(r.returncode, 0, r.stdout)
-        given = json.loads(re.search(r"^SERVER (.*)$", r.stdout, re.M)[1])
+    LEASE = ("CORAL_GPU_LEASE", "SLURM_JOB_ID")
+
+    def lease(self, given):
+        """The two names as the server got them, and only those that it got."""
+        return given and {k: given["env"][k] for k in self.LEASE if k in given["env"]}
+
+    def test_no_slurm(self):
+        """On hardware of one's own the server starts by the plain line, and no job and no lease is made up for it."""
+        code, said, given = self.start("127.0.0.1:81", "--pages", "a b", SLURM_JOB_ID=None)
+        self.assertEqual((code, self.lease(given)), (0, {}), said)
         self.assertEqual((given["words"][3], given["words"][-2:]), ("127.0.0.1:81", ["--pages", "a b"]))
+        self.assertNotIn(MINE, said)
 
     def test_the_lease_of_a_slurm_job(self):
-        env = self.start()[2]["env"]
-        self.assertEqual((env["CORAL_GPU_LEASE"], env["SLURM_JOB_ID"]), ("17", "17"))
+        for env in ({}, {"CORAL_GPU_LEASE": "17"}, {"CORAL_REQUIRE_GPU_LEASE": "1"}, {"CORAL_REQUIRE_GPU_LEASE": "0"}):
+            code, said, given = self.start(**env)
+            self.assertEqual((code, self.lease(given)), (0, dict.fromkeys(self.LEASE, "17")), said)
+        code, said, given = self.start(SLURM_JOB_ID="local", CORAL_GPU_LEASE="local")  # set by hand to one word
+        self.assertEqual((code, self.lease(given)), (0, dict.fromkeys(self.LEASE, "local")), said)
 
     def test_a_slurm_job_and_own_gpus(self):
-        self.refused(self.start(MINE), "REFUSED: this is the Slurm job 17")
+        for env in ({}, {"CORAL_GPU_LEASE": "17"}):
+            self.refused(self.start(MINE, **env), "REFUSED: this is the Slurm job 17")
 
-    def test_a_lease_of_another_job_stays_and_the_server_refuses_it(self):
-        for more, env in (((), {}), ((MINE,), {"SLURM_JOB_ID": None})):
-            code, said, given = self.start(*more, CORAL_GPU_LEASE="16", **env)
-            self.assertEqual((code, given["env"]["CORAL_GPU_LEASE"]), (2, "16"), said)
-            self.assertIn("refused: the lease", said)
+    def test_a_lease_of_another_job(self):
+        self.refused(self.start(CORAL_GPU_LEASE="16"), "REFUSED: CORAL_GPU_LEASE is 16 and SLURM_JOB_ID is 17: .*set CORAL_GPU_LEASE=17")
+
+    def test_a_lease_without_a_job(self):
+        for more in ((), (MINE,)):
+            self.refused(self.start(*more, CORAL_GPU_LEASE="16", SLURM_JOB_ID=None), "REFUSED: CORAL_GPU_LEASE is 16 and SLURM_JOB_ID is not set: .*unset CORAL_GPU_LEASE")
+
+    def test_a_malformed_lease_is_refused(self):
+        for value in ("", " ", "17 ", "1\t7", "17\n", "17\udcff"):
+            self.refused(self.start(CORAL_GPU_LEASE=value), "REFUSED: CORAL_GPU_LEASE is set to '.*, which is no job's id")
+            self.refused(self.start(CORAL_GPU_LEASE=value, SLURM_JOB_ID=None), "REFUSED: CORAL_GPU_LEASE is set to '.*, which is no job's id")
+            for more in ((), (MINE,)):
+                self.refused(self.start(*more, SLURM_JOB_ID=value), "REFUSED: SLURM_JOB_ID is set to '.*, which is no job's id")
+
+    def test_a_lease_that_is_required(self):
+        for more in ((), (MINE,)):
+            self.refused(self.start(*more, SLURM_JOB_ID=None, CORAL_REQUIRE_GPU_LEASE="1"), "REFUSED: CORAL_REQUIRE_GPU_LEASE=1 requires a GPU lease, and this is no Slurm job: .*set CORAL_GPU_LEASE and SLURM_JOB_ID both to one word")
+        for value in ("", "yes", "01", "1 "):
+            for job in ("17", None):
+                self.refused(self.start(SLURM_JOB_ID=job, CORAL_REQUIRE_GPU_LEASE=value), "REFUSED: CORAL_REQUIRE_GPU_LEASE is '%s'" % value)
+        code, said, given = self.start(SLURM_JOB_ID=None, CORAL_REQUIRE_GPU_LEASE="0")
+        self.assertEqual((code, self.lease(given)), (0, {}), said)
 
     def test_own_gpus(self):
+        """The old flag changes nothing but a line, and the server does not get it."""
         code, said, given = self.start(MINE, SLURM_JOB_ID=None)
-        self.assertEqual((code, given["env"]["CORAL_GPU_LEASE"], given["env"]["SLURM_JOB_ID"]), (0, "local", "local"), said)
+        self.assertEqual((code, self.lease(given)), (0, {}), said)
         self.assertNotIn(MINE, given["words"])
+        self.assertEqual(said.count("--these-gpus-are-mine is no longer needed"), 1)
 
     def test_the_loaders_names_reach_the_build_alone(self):
         """A server that is given one of them does not open its device."""
@@ -353,6 +383,38 @@ class Launcher(unittest.TestCase):
         self.assertNotIn("set -", said)
 
 
+class Lease(unittest.TestCase):
+    SAYS = {"not-given": "the GPU lease has to be given", "another-jobs": "the GPU lease is another job's", "no-job": "the GPU lease is of a job that this shell is not in", "required": "requires a GPU lease, and this is no Slurm job"}
+
+    def wrong(self, refusal):
+        """The lines of the server's own cases on which `refusal` says something else, and how many there are."""
+        with open(CORAL + "/std/backends/gpu/src/device/lease_cases.txt") as f:
+            cases = [line.split() for line in f if not line.startswith("#")]
+        wrong = []
+        for *words, want in cases:
+            names = (b"CORAL_GPU_LEASE", b"SLURM_JOB_ID", b"CORAL_REQUIRE_GPU_LEASE")
+            said = refusal({n: urllib.parse.unquote_to_bytes(w[1:]) for n, w in zip(names, words, strict=True) if w != "-"})
+            name = want.partition(":")[2]
+            right = said is None if want == "opens" else said is not None and (re.match(name + " is (set to )?'", said.replace('"', "'")) if name else self.SAYS[want] in said)
+            if not right:
+                wrong.append((words, want, said))
+        return wrong, len(cases)
+
+    def test_the_launcher_has_the_servers_rule(self):
+        with open(REPRO + "/lib/lease.py") as f:
+            text = f.read()
+        def rule(old="", new=""):
+            self.assertIn(old, text)
+            scope = {"__name__": "lease"}
+            exec(text.replace(old, new) if old else text, scope)
+            return self.wrong(scope["refusal"])
+        wrong, asked = rule()
+        self.assertEqual(wrong, [])
+        self.assertGreater(asked, 100)
+        for old, new in (("elif lease != job:", "elif False:"), ('or unicodedata.category(c) == "Cc"', ""), ("elif job is None:", "elif False:"), ('(None, b"0", b"1")', '(None, b"0", b"1", b"")'), ("return None\n    return text", 'return raw.decode("latin-1")\n    return text')):
+            self.assertNotEqual(rule(old, new)[0], [], old)
+
+
 # A fault in the launcher, the test that has to see it, and a word of what that test then says.
 FAULTS = {
     "the server gets a loader's name": ('  unset "$name"\n', "", "test_the_loaders_names_reach_the_build_alone", "what the pin saw"),
@@ -361,9 +423,14 @@ FAULTS = {
     "it takes a name away and says nothing": ('[ -z "${!name:-}" ] || say', "true || say", "test_the_loaders_names_reach_the_build_alone", "what was said"),
     "it speaks of names that are not set": ('[ -z "${!name:-}" ] || say', "say", "test_the_loaders_names_reach_the_build_alone", "what was said"),
     "it forgets a name of the server's": ("LD_PRELOAD LD_AUDIT; do", "LD_PRELOAD; do", "test_the_loaders_names_are_those_that_the_server_refuses", "the launcher's names and the server's"),
-    "it takes a lease that nobody gave": ("else\n  refuse \"this is no Slurm job", "else\n  export SLURM_JOB_ID=local CORAL_GPU_LEASE=local; false && refuse \"this is no Slurm job", "test_no_lease", "this is no Slurm job"),
-    "it writes over the lease": ("CORAL_GPU_LEASE=${CORAL_GPU_LEASE:-", "CORAL_GPU_LEASE=${NOTHING:-", "test_a_lease_of_another_job_stays_and_the_server_refuses_it", "'17'"),
-    "own GPUs in a job of Slurm": ("[ $mine = no ] ||", "true ||", "test_a_slurm_job_and_own_gpus", "this is the Slurm job"),
+    "it makes up a job": ("why=$(python3", "[ -v SLURM_JOB_ID ] || export SLURM_JOB_ID=local CORAL_GPU_LEASE=local; why=$(python3", "test_no_slurm", "'local'"),
+    "it gives no lease in a job": ("export CORAL_GPU_LEASE=$SLURM_JOB_ID;", "true;", "test_the_lease_of_a_slurm_job", "CORAL_GPU_LEASE is not set"),
+    "it writes over the lease": ("&& [ ! -v CORAL_GPU_LEASE ]", "&& true", "test_a_lease_of_another_job", "REFUSED"),
+    "it leaves the refusal of the lease to the server": ('|| refuse "${why:-', '|| true "${why:-', "test_a_lease_of_another_job", "REFUSED"),
+    "it takes a job that is set to nothing for none": ("why=$(python3", '[ -n "${SLURM_JOB_ID:-}" ] || unset SLURM_JOB_ID; why=$(python3', "test_a_malformed_lease_is_refused", "SLURM_JOB_ID is set to"),
+    "the old flag lifts what a cluster requires": ("why=$(python3", "[ $mine = no ] || unset CORAL_REQUIRE_GPU_LEASE; why=$(python3", "test_a_lease_that_is_required", "requires a GPU lease"),
+    "the old flag goes to the server": ("then mine=yes; else options", "then mine=yes; options+=(\"$word\"); else options", "test_own_gpus", "unexpectedly found"),
+    "own GPUs in a job of Slurm": ("[ ! -v SLURM_JOB_ID ] ||", "true ||", "test_a_slurm_job_and_own_gpus", "this is the Slurm job"),
     "it pins at every start": ('if [ ! -e "$model/coral.pins" ]; then', "if true; then", "test_changed_weights", "0 != 2"),
     "it goes on after a failed pin": ('"$CORAL" pin "$target" "$model" 9>&- || {', '"$CORAL" pin "$target" "$model" 9>&- || true || {', "test_a_failed_pin", "coral.pins"),
     "it says nothing of the first use": ("This is trust at first use.", "", "test_the_first_start", "is not true"),

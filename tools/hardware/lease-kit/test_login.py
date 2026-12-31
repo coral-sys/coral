@@ -4,7 +4,7 @@ prints the arguments it got, and a stand-in rocm-smi names four GPUs.
 
 Run: python3 -m unittest coral/tools/hardware/lease-kit/test_login.py
 """
-# bar-reads: coral/tools/hardware/lease-kit/login.sh coral/tools/hardware/lease-kit/job-devices.sh
+# bar-reads: coral/tools/hardware/lease-kit/login.sh coral/tools/hardware/lease-kit/job-devices.sh coral/tests/hardware/bench/repro/lib/run_sweep.sh
 import os
 import subprocess
 import tempfile
@@ -66,9 +66,9 @@ class Base(unittest.TestCase):
 class LoginTest(Base):
     def test_remote_shell_starts_with_every_device_hidden(self):
         r = self.login('echo "HIP=[${HIP_VISIBLE_DEVICES-unset}] ROCR=[${ROCR_VISIBLE_DEVICES-unset}] '
-                       'CUDA=[${CUDA_VISIBLE_DEVICES-unset}]"')
+                       'CUDA=[${CUDA_VISIBLE_DEVICES-unset}] REQUIRED=[${CORAL_REQUIRE_GPU_LEASE-unset}]"')
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(r.stdout.strip(), "HIP=[] ROCR=[] CUDA=[]")
+        self.assertEqual(r.stdout.strip(), "HIP=[] ROCR=[] CUDA=[] REQUIRED=[1]")
         with open(self.env["SSH_ARGS"]) as f:
             args = f.read().splitlines()
         self.assertIn("worker@login.example", args)
@@ -122,12 +122,12 @@ class JobDevicesTest(Base):
 
     REPORT = ('; echo "rc=$? ROCR=[${ROCR_VISIBLE_DEVICES-unset}] HIP=[${HIP_VISIBLE_DEVICES-unset}] '
               'CUDA=[${CUDA_VISIBLE_DEVICES-unset}] GPUS=[${JOB_GPUS-unset}] '
-              'LD=[${LD_LIBRARY_PATH-unset}${LD_PRELOAD-unset}${LD_AUDIT-unset}]"')
+              'LD=[${LD_LIBRARY_PATH-unset}${LD_PRELOAD-unset}${LD_AUDIT-unset}] REQUIRED=[${CORAL_REQUIRE_GPU_LEASE-unset}]"')
 
     def test_the_leased_job_gets_its_gpus_by_unique_id(self):
         r = self.job(f". {DEVICES} 2,3" + self.REPORT, lease="42")
         self.assertIn("rc=0 ROCR=[GPU-a0a0a0a0a0a0a0a2,GPU-a0a0a0a0a0a0a0a3] HIP=[unset] CUDA=[unset] GPUS=[2,3] "
-                      "LD=[unsetunsetunset]", r.stdout, r.stderr)
+                      "LD=[unsetunsetunset] REQUIRED=[1]", r.stdout, r.stderr)
 
     def test_without_the_lease_devices_stay_hidden(self):
         for lease in (None, "41"):
@@ -149,7 +149,7 @@ class JobDevicesTest(Base):
         """Each MI210 wrapper that turns rocm-smi's unique id into a ROCR_VISIBLE_DEVICES name pads it to 16 digits
         (the parse follows its `--showuniqueid` call within a few lines)."""
         root = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
-        for rel in ("tools/hardware/lease-kit/job-devices.sh", "tools/hardware/lease-kit/mi210-join.sh"):
+        for rel in ("tools/hardware/lease-kit/job-devices.sh", "tools/hardware/lease-kit/mi210-join.sh", "tests/hardware/bench/repro/lib/run_sweep.sh"):
             with open(os.path.join(root, rel)) as f:
                 parts = f.read().split("--showuniqueid")[1:]
             self.assertTrue(parts, f"{rel}: no unique-id parse")

@@ -61,6 +61,9 @@ else
   done
   [ -z "$missing" ] || refuse "MISSING: the environment does not name$missing (README.md says what each is)"
   export DATA_DIR
+  # The GPU lease is Coral's alone. In a Slurm job it is the job's own number, unless one is set; outside a job nothing is made up.
+  if [ -v SLURM_JOB_ID ] && [ ! -v CORAL_GPU_LEASE ]; then export CORAL_GPU_LEASE=$SLURM_JOB_ID; fi
+  WHY=$(python3 -I "$LIB/lease.py") || refuse "GPU LEASE: ${WHY:-it could not be read}"
   # A served build has the record that its own build wrote, with the commit that it was built from.
   CORAL_COMMIT=$(sed -n 's/^commit //p' "$CORAL.served" 2> /dev/null)
   bash "$CORAL_ROOT/tools/served_build_guard.sh" binary "$CORAL" "$CORAL_COMMIT" || refuse "CORAL is no served build of this checkout: lib/build_coral.sh makes one"
@@ -128,10 +131,26 @@ used_bytes() {
   esac
 }
 
-# How a server is told its GPUs: CUDA's by number, ROCm's by unique id, for rocm-smi's numbers are not the runtime's.
+# How a server is told its GPUs: CUDA's by number, ROCm's by unique id, for rocm-smi's numbers are not the runtime's. rocm-smi leaves out an id's leading zeros.
 visible() {
+  local g id ids=""
   if [ "$DRY_RUN" = 1 ] || [ "$PLATFORM" = cuda ]; then echo "$1"; return; fi
-  (. "$CORAL_ROOT/tools/hardware/lease-kit/job-devices.sh" "$1" && echo "$ROCR_VISIBLE_DEVICES")
+  for g in ${1//,/ }; do
+    id=$(rocm-smi -d "$g" --showuniqueid 2> /dev/null |
+      awk -v k="GPU[$g]" 'index($0, k) == 1 && /Unique ID/ {s = $NF; sub(/^0x/, "", s); while (length(s) < 16) s = "0" s; print "GPU-" s; exit}')
+    [ -n "$id" ] || return 1
+    ids=${ids:+$ids,}$id
+  done
+  echo "$ids"
+}
+
+# What this environment says of the GPU lease, for a server that starts with none of it: only what is set, since a name that is set to nothing is refused.
+lease_words() {
+  local name
+  LEASE_WORDS=()
+  for name in CORAL_GPU_LEASE SLURM_JOB_ID CORAL_REQUIRE_GPU_LEASE; do
+    [ ! -v "$name" ] || LEASE_WORDS+=("$name=${!name}")
+  done
 }
 
 running() { kill -0 -- "-$1" 2> /dev/null; }
@@ -236,6 +255,7 @@ start_and_play() {
   local -A PLACE=([PORT]=$port [GPUS]=$gpu_names [RANKS]=$(count_from 0) [LOGS]=$d [HOME]=$home [REPRO]=$REPRO)
   fill "${env_words[@]}" || return 1
   env_filled=("${FILLED[@]}")
+  if [ "$side" = coral ]; then lease_words; env_filled+=("${LEASE_WORDS[@]}"); fi
   fill "${command[@]}" || return 1
   line=("${FILLED[@]}")
 

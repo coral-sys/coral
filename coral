@@ -5,7 +5,7 @@
 #
 # MODEL is the folder with the model's files; nothing is downloaded into it. ADDRESS is 127.0.0.1:8000 unless you name another. Every OPTION goes to the
 # server as it is, in place of the launcher's own of that name.
-#   --these-gpus-are-mine    where there is no Slurm: you say that no one else uses these GPUs
+#   --these-gpus-are-mine    no longer needed, and changes nothing: outside Slurm the server takes the GPUs of this machine
 #   CORAL_BUILD=FOLDER       where the server is built and kept; else ~/.cache/coral
 #
 # It builds what lacks (build_coral.sh), records the checksums of the weights at their first use (`coral pin`), and becomes `coral serve`. Each of these does
@@ -46,15 +46,13 @@ for word in "$@"; do
   if [ "$word" = --these-gpus-are-mine ]; then mine=yes; else options+=("$word"); fi
 done
 
-# The lease. The server compares the two names and opens a GPU only if they are equal; here they get no value that you did not give.
-if [ -n "${SLURM_JOB_ID:-}" ]; then
-  [ $mine = no ] || refuse "this is the Slurm job $SLURM_JOB_ID, whose GPUs are the ones to use: leave --these-gpus-are-mine out"
-  export CORAL_GPU_LEASE=${CORAL_GPU_LEASE:-$SLURM_JOB_ID}
-elif [ $mine = yes ]; then
-  export SLURM_JOB_ID=local CORAL_GPU_LEASE=${CORAL_GPU_LEASE:-local}
-else
-  refuse "this is no Slurm job, so nothing says that the GPUs are free for you. If they are yours and no one else uses them, type:
-  $(line "$0" serve "$target" "$model" "$address" "${options[@]}" --these-gpus-are-mine)"
+# The lease. The server opens a GPU where no job and no lease is named, and in a job whose number the lease is. In a job it gets the job's own number here, unless a lease
+# is set; outside a job nothing is made up. What the server would refuse is refused now, before the build.
+if [ -v SLURM_JOB_ID ] && [ ! -v CORAL_GPU_LEASE ]; then export CORAL_GPU_LEASE=$SLURM_JOB_ID; fi
+why=$(python3 -I "$REPRO/lib/lease.py") || refuse "${why:-the GPU lease could not be read}"
+if [ $mine = yes ]; then
+  [ ! -v SLURM_JOB_ID ] || refuse "this is the Slurm job $SLURM_JOB_ID, whose GPUs are the ones to use: leave --these-gpus-are-mine out"
+  say "--these-gpus-are-mine is no longer needed: outside Slurm the server takes the GPUs of this machine without it"
 fi
 
 # The start line, from the script that plays this target. Your options take the place of its own.

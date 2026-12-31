@@ -11,7 +11,7 @@ use coral_backend_gpu::device::{DeviceOpenRefusal, MatrixLibraryFiles};
 use coral_runtime_plugin::plugin::pinned::PinnedFile;
 use vstd::prelude::*;
 
-/// **HIP GPU `ordinal`, opened** inside this job's GPU lease (`Gpu::open_leased`) from the files
+/// **HIP GPU `ordinal`, opened** where the GPU lease allows it (`Gpu::open_leased`) from the files
 /// `closure` of the pinned ROCm closure: each file is checked against its pin and loaded from its
 /// sealed copy, and then the runtime opens from them. At most `most_copies` copies go to the driver
 /// by one call.

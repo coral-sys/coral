@@ -58,7 +58,8 @@ else
   bash "$guard" binary "$bin" "$commit" || refused "the guard's words are above"
   : > "$log"
 fi
-"$bin" serve "$target" "$ckpt" "$at" --gpus "$gpus" "${more[@]}" >> "$log" 2>&1 &
+# These starts are on machines that others use too: none opens a GPU without a lease.
+CORAL_REQUIRE_GPU_LEASE=1 "$bin" serve "$target" "$ckpt" "$at" --gpus "$gpus" "${more[@]}" >> "$log" 2>&1 &
 pid=$!
 alive() { kill -0 "$pid" 2> /dev/null; }
 # The threads and what each waits in, then the end: a hang is told, not hidden.

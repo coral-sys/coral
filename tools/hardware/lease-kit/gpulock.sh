@@ -5,7 +5,7 @@
 # Refuses (exit 75) when any is held, printing the holder, and refuses a GPU that already runs a compute process not
 # started through it (GPULOCK_IGNORE_APPS=1 overrides).
 # Refuses (exit 2) when the locks dir is missing or a lock cannot be taken: it never runs a command unlocked.
-# Sets CUDA_VISIBLE_DEVICES to the list and runs the command, exiting with its code; the lock fds are inherited, so
+# Sets CUDA_VISIBLE_DEVICES to the list, and CORAL_REQUIRE_GPU_LEASE=1, and runs the command, exiting with its code; the lock fds are inherited, so
 # the lock is held until the command and every child it leaves exit. On exit, and on TERM or INT (passed on to the
 # command first), each GPU's .who becomes "released by <WHO> <time>", so a free lock never names a holder (gpuwatch.py
 # reads the flock as the truth either way).
@@ -58,7 +58,7 @@ stop() { # $1 = the signal: passed on to the command, which then ends the wait b
 trap release EXIT
 trap 'stop TERM 15' TERM
 trap 'stop INT 2' INT
-export CUDA_VISIBLE_DEVICES=$G GPULOCK_WHO=$WHO
+export CUDA_VISIBLE_DEVICES=$G GPULOCK_WHO=$WHO CORAL_REQUIRE_GPU_LEASE=1 # Coral opens no GPU of this node without a lease
 # In the background so a signal reaches the trap at once; stdin stays the caller's (not /dev/null).
 "$@" 0<&0 &
 CMD_PID=$!

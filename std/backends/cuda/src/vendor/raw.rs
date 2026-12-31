@@ -12,9 +12,9 @@ use coral_backend_gpu::device::{DeviceOpenRefusal, MatrixLibraryFiles};
 use coral_runtime_plugin::plugin::pinned::PinnedFile;
 use vstd::prelude::*;
 
-/// **Opens CUDA GPU `ordinal`** inside this job's GPU lease (`Gpu::open_leased`). It opens the CUDA
-/// runtime's pinned files `runtime`, each checked against its pin, and a driver whose build and
-/// libraries are a line of `drivers`; then it opens the GPU's runtime from them. At most
+/// **Opens CUDA GPU `ordinal`** where the GPU lease allows it (`Gpu::open_leased`). It opens the
+/// CUDA runtime's pinned files `runtime`, each checked against its pin, and a driver whose build
+/// and libraries are a line of `drivers`; then it opens the GPU's runtime from them. At most
 /// `most_copies` copies stand before one event.
 pub fn open_device(
     ordinal: i32,

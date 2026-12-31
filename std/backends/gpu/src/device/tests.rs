@@ -1,28 +1,134 @@
 //! Tests of the device that need no GPU.
 use super::*;
+use std::ffi::{OsStr, OsString};
+use std::os::unix::ffi::OsStrExt;
 
-/// **A GPU opens only inside its lease job**: the lease equal to the job id passes. Negative
-/// controls: no lease, an empty lease, a lease of another job, and a lease with no job id are each
-/// refused, naming why.
+/// What the lease's look says, in one word a row of its table, and what it tells the caller.
+fn looked(lease: Option<&OsStr>, job: Option<&OsStr>, require: Option<&OsStr>) -> (String, String) {
+    let Some(why) = lease_refusal(lease, job, require) else {
+        return ("opens".into(), String::new());
+    };
+    let row = match &why {
+        DeviceOpenRefusal::NoLease { .. } => "not given".into(),
+        DeviceOpenRefusal::OtherJob { job: Some(_), .. } => "another job's".into(),
+        DeviceOpenRefusal::OtherJob { job: None, .. } => "no job".into(),
+        DeviceOpenRefusal::LeaseRequired => "required".into(),
+        DeviceOpenRefusal::LeaseMalformed { name, .. } => format!("malformed {name}"),
+        DeviceOpenRefusal::Ffi(e) => format!("the driver's: {e}"),
+    };
+    (row, why.to_string())
+}
+
+/// **When a GPU may be opened, the whole table**: on hardware of one's own, where neither a lease
+/// nor a job is named, unless a lease is required; and in a job whose id the lease is. Every other
+/// row is refused by its own name, and the words say which variables are set.
 #[test]
-fn the_lease_must_name_this_job() {
-    assert!(lease_refusal(Some("625803"), Some("625803")).is_none());
-    assert!(matches!(
-        lease_refusal(None, Some("625803")),
-        Some(DeviceOpenRefusal::NoLease)
-    ));
-    assert!(matches!(
-        lease_refusal(Some(""), Some("625803")),
-        Some(DeviceOpenRefusal::NoLease)
-    ));
-    assert!(matches!(
-        lease_refusal(Some("625803"), Some("625804")),
-        Some(DeviceOpenRefusal::OtherJob { ref lease, job: Some(ref j) }) if lease == "625803" && j == "625804"
-    ));
-    assert!(matches!(
-        lease_refusal(Some("625803"), None),
-        Some(DeviceOpenRefusal::OtherJob { job: None, .. })
-    ));
+fn the_lease_table() {
+    let word = |s: &'static str| Some(OsStr::new(s));
+    for (lease, job, off, on) in [
+        (None, None, "opens", "required"),
+        (None, word("17"), "not given", "not given"),
+        (word("17"), word("17"), "opens", "opens"),
+        (word("local"), word("local"), "opens", "opens"),
+        (word("16"), word("17"), "another job's", "another job's"),
+        (word("170"), word("17"), "another job's", "another job's"),
+        (word("16"), None, "no job", "no job"),
+    ] {
+        for (require, want) in [(None, off), (word("0"), off), (word("1"), on)] {
+            let (row, said) = looked(lease, job, require);
+            assert_eq!(row, want, "{lease:?} {job:?} {require:?}: {said}");
+            if row != "opens" {
+                assert!(said.contains(LEASE_ENV) && said.contains(JOB_ENV), "{said}");
+                assert_eq!(
+                    said.ends_with("set both to one word"),
+                    row == "required",
+                    "{said}"
+                );
+                for set in [lease, job].into_iter().flatten().filter_map(OsStr::to_str) {
+                    assert!(said.contains(&format!(" is {set}")), "{set}: {said}");
+                }
+            }
+        }
+    }
+}
+
+/// **A variable that is set to no word is refused, and never read as unset**: as unset, it would
+/// open a GPU. Each such value, in the lease, in the job and in both, whether a lease is required
+/// or not; and every value of the third variable but `0` and `1`.
+#[test]
+fn a_malformed_variable_of_the_lease_is_refused() {
+    let good = OsStr::new("17");
+    let (blank, high) = ("1\u{a0}7", OsStr::from_bytes(b"17\xff"));
+    let bad = ["", " ", "17 ", " 17", "1 7", "17\n", "\t", "1\u{0}7", blank].map(OsStr::new);
+    for value in bad.into_iter().chain([high]) {
+        for require in [None, Some(OsStr::new("0")), Some(OsStr::new("1"))] {
+            for (lease, job, name) in [
+                (Some(value), None, LEASE_ENV),
+                (Some(value), Some(good), LEASE_ENV),
+                (None, Some(value), JOB_ENV),
+                (Some(good), Some(value), JOB_ENV),
+                (Some(value), Some(value), JOB_ENV),
+            ] {
+                let (row, said) = looked(lease, job, require);
+                assert_eq!(row, format!("malformed {name}"), "{lease:?} {job:?}");
+                assert!(
+                    said.starts_with(&format!("{name} is set to {value:?}")),
+                    "{said}"
+                );
+            }
+        }
+    }
+    let ways = ["", " ", "yes", "true", "01", "2", "1 ", "0\n"].map(OsStr::new);
+    for value in ways.into_iter().chain([high]) {
+        for (lease, job) in [(None, None), (Some(good), Some(good))] {
+            let (row, said) = looked(lease, job, Some(value));
+            assert_eq!(row, format!("malformed {REQUIRE_LEASE_ENV}"), "{value:?}");
+            assert!(
+                said.starts_with(&format!("{REQUIRE_LEASE_ENV} is {value:?}")),
+                "{said}"
+            );
+        }
+    }
+}
+
+/// **The rule on the lines that the launcher is tested on too** (`lease_cases.txt`), since it holds
+/// the same rule in a language of its own.
+#[test]
+fn the_lease_cases_that_the_launcher_shares() {
+    let value = |word: &str| -> Option<OsString> {
+        let mut pieces = word.strip_prefix('=')?.split('%');
+        let mut bytes = pieces.next().unwrap_or_default().as_bytes().to_vec();
+        for piece in pieces {
+            bytes.push(u8::from_str_radix(&piece[..2], 16).unwrap());
+            bytes.extend_from_slice(&piece.as_bytes()[2..]);
+        }
+        Some(OsStr::from_bytes(&bytes).to_owned())
+    };
+    let lines = include_str!("lease_cases.txt").lines();
+    let mut asked = 0;
+    for line in lines.filter(|l| !l.starts_with('#')) {
+        let words: Vec<&str> = line.split(' ').collect();
+        let [lease, job, require, want] = words[..] else {
+            panic!("no case: {line}")
+        };
+        let (lease, job, require) = (value(lease), value(job), value(require));
+        let row = looked(lease.as_deref(), job.as_deref(), require.as_deref()).0;
+        let row = row.replace("malformed ", "malformed:").replace("'s", "s");
+        assert_eq!(row.replace(' ', "-"), want, "{line}");
+        asked += 1;
+    }
+    assert!(asked > 100, "{asked} cases");
+}
+
+/// **A build that tries things on a card needs a lease whatever the variable says**; any other
+/// build takes what is set.
+#[test]
+fn a_build_for_trials_on_a_card_needs_a_lease() {
+    for set in [None, Some("0"), Some("1"), Some("yes")] {
+        let set = set.map(OsString::from);
+        assert_eq!(lease::required(true, set.clone()), Some("1".into()));
+        assert_eq!(lease::required(false, set.clone()), set);
+    }
 }
 
 /// **A kernel is its digest, entry, block, shared memory and cluster together**: by its digest

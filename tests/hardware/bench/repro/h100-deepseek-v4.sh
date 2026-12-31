@@ -10,7 +10,7 @@ CORAL_HOST_GB=185 VLLM_HOST_GB=260    # free host memory that a start needs; Cor
 READY_SECONDS=1500
 
 # Coral as it is served, with its defaults: the model's own drafter, and draft tokens from the request's own text behind it.
-CORAL_ENV=(CUDA_DEVICE_ORDER=PCI_BUS_ID "CORAL_GPU_LEASE={CORAL_GPU_LEASE}" "SLURM_JOB_ID={SLURM_JOB_ID}")
+CORAL_ENV=(CUDA_DEVICE_ORDER=PCI_BUS_ID)
 CORAL_COMMAND=("{CORAL}" serve h100-deepseek4-drafts "{CORAL_CHECKPOINT}" "127.0.0.1:{PORT}" --gpus "{GPUS}" --kernels "{CORAL_KERNELS}"
   --objects "{CORAL_OBJECTS}" --cuda "{CUDA}" --lt-root "{CUBLASLT}" --nccl "{NCCL}" --tuner "{CORAL_NCCL_TUNER}" --prefix-cache on
   --enable-prompt-tokens-details on)
