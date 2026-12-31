@@ -9,7 +9,7 @@
 #   CORAL_BUILD=FOLDER       where the server is built and kept; else ~/.cache/coral
 #
 # It builds what lacks (build_coral.sh), records the checksums of the weights at their first use (`coral pin`), and becomes `coral serve`. Each of these does
-# its own checks. The start line of a target is the one of its script in tests/hardware/bench/repro, and docs/getting-started.md says more.
+# its own checks. The start line of a target is the one of its script in tests/hardware/bench/repro, and docs/serving-reference.md says more.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
 REPRO=$ROOT/tests/hardware/bench/repro

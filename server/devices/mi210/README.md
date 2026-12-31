@@ -15,7 +15,7 @@ What every application on the MI210 takes of the card, as the one value `CARD` t
   takes them.
 
 It names no model and holds no list of applications. What the MI210 fixes comes from `coral_shared_mi210::constants`. It
-opens a GPU only through the root, and only inside a Slurm job whose number (`SLURM_JOB_ID`) `CORAL_GPU_LEASE` holds. A
+opens a GPU only through the root, after the GPU lease check (`CORAL_GPU_LEASE` must equal `SLURM_JOB_ID` inside a Slurm job or when `CORAL_REQUIRE_GPU_LEASE=1`; with neither lease variable set and strict mode off, it opens directly). A
 machine with ROCm installed by its packages may need one step before the server starts: `ROCM-INSTALLED.md`.
 
 `release/replays/mi210/` is the evidence that this card runs a long captured graph as its launches one at a time, with a

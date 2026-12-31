@@ -295,10 +295,14 @@ same process or in another one, until the first has closed or its process has
 ended (if closing it failed, until its process has ended). The check sees only
 Coral processes in one network namespace. It does not see a Coral server in a
 container with a network of its own, or any other program, whether it was there
-first or starts later; two partitions of one GPU count as one GPU. The backend
-also opens a GPU only when two environment variables name the same scheduler
-job (`lease_refusal`). Keeping every other program off the GPUs is up to
-whoever runs the server. The GPU driver is meant to keep the memory of two
+first or starts later; two partitions of one GPU count as one GPU. When neither `CORAL_GPU_LEASE` nor `SLURM_JOB_ID` is set and
+`CORAL_REQUIRE_GPU_LEASE` is not `1`, the backend opens the GPU directly;
+inside a Slurm job (`SLURM_JOB_ID` set), `CORAL_GPU_LEASE` must equal
+`SLURM_JOB_ID`, and a managed cluster can set `CORAL_REQUIRE_GPU_LEASE=1` to
+refuse starts without a matching lease (`lease_refusal`, which reads only the
+process environment and is not a security boundary). Coral does not prove or
+enforce that nobody else uses the GPU; keeping every other program off the
+GPUs is up to whoever runs the server. The GPU driver is meant to keep the memory of two
 processes apart; no test here shows that it does. Another process could also make
 a kernel that keeps notes by the number of the processor that it runs on (assumption
 `h100-processor-slots`) store a wrong number, or store outside its buffers. If another process did write

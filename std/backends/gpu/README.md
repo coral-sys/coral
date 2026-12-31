@@ -17,8 +17,10 @@ Trusted: `src/backend/vendor/raw.rs` and `src/backend/vendor/raw/`, whose `raw_*
 `src/pack.rs`, `src/key.rs` and `src/table.rs` (assumption `std/backends/gpu`). Verified: the `impl Backend` (`src/backend.rs`), the record of each vendor call (`src/backend/vendor.rs`), the file checks (`src/files.rs`)
 and the BLASLt reader (`src/lt/`). No file has `unsafe` (`#![forbid(unsafe_code)]`). The vendor bindings below are assumptions `std/drivers/ffi`,
 `std/drivers/cuda`, `std/drivers/hip` and `graph-edges`.
-A GPU opens only inside its lease job: `CORAL_GPU_LEASE` must equal `SLURM_JOB_ID`, checked before any vendor library
-loads. A HIP GPU opens only from the pinned ROCm closure (assumption `std/drivers/hip`), a CUDA GPU only from the CUDA runtime's
+Before any vendor library loads, `lease_refusal` checks `CORAL_GPU_LEASE`, `SLURM_JOB_ID`, and `CORAL_REQUIRE_GPU_LEASE`:
+with neither lease variable set and `CORAL_REQUIRE_GPU_LEASE` unset or `0`, a GPU opens directly; inside a Slurm job
+(`SLURM_JOB_ID` set) or under `CORAL_REQUIRE_GPU_LEASE=1`, `CORAL_GPU_LEASE` must equal `SLURM_JOB_ID`, and any
+mismatched, stray, or malformed value is refused. A HIP GPU opens only from the pinned ROCm closure (assumption `std/drivers/hip`), a CUDA GPU only from the CUDA runtime's
 pinned files and a driver of a listed build (assumption `std/drivers/cuda`), neither by soname. A wrong argument list fails closed: the packer refuses
 a slot count, size or scalar value that does not match the manifest, and the launch refuses a slot whose size is not
 the kernel's parameter size (`Registry::may_launch` of `std/drivers/ffi`, checked code).
@@ -26,7 +28,7 @@ the kernel's parameter size (`Registry::may_launch` of `std/drivers/ffi`, checke
 ## Entry points
 `src/pack.rs`: `kernel_args` (resolved slots to the bindings' slots), `Slot`, `ArgumentPackingRefusal`. `src/layout/fields.rs` (verified): `field_values` and `struct_bytes`, from a launch's arguments
 to the bytes of a struct passed by value. `src/device.rs`: `Gpu<V>`, one GPU over its vendor's driver `V`, which answers
-the traits of `std/drivers/ffi/src/gpu.rs` (so the file names no vendor: `open_leased` looks at the GPU lease and then runs what the vendor's crate opens, `std/backends/hip` or `std/backends/cuda`; `src/device/capturing.rs`: a capture and its read-back; `libraries_digest`, `target` (the device's own backend id), `alloc`, `alloc_host`, `write_host`, `read_host`, `load`, `launch`, `copy`,
+the traits of `std/drivers/ffi/src/gpu.rs` (so the file names no vendor: `open_leased` runs `lease_refusal` over `CORAL_GPU_LEASE`, `SLURM_JOB_ID`, and `CORAL_REQUIRE_GPU_LEASE` and then runs what the vendor's crate opens, `std/backends/hip` or `std/backends/cuda`; `src/device/capturing.rs`: a capture and its read-back; `libraries_digest`, `target` (the device's own backend id), `alloc`, `alloc_host`, `write_host`, `read_host`, `load`, `launch`, `copy`,
 `wait_device`, `wait`, `query`, `recycle`, `drain`; a drop closes the runtime first, which waits for both streams, and its allocations are freed after a wait that succeeded and leaked after one that failed), `open_blaslt`, `admit_blaslt`, `launch_blaslt` in
 `src/device/blaslt.rs` (the pinned BLASLt library and its admitted picks), `HostSlot`, `Ticket` (one
 device's event slot; a handle, not proof evidence), `KernelHandle` and `GraphHandle` (one device's kernel and graph; another

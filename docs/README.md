@@ -2,7 +2,7 @@
 
 Pick the path that fits what you want to do:
 
-- **Run a server:** [getting-started.md](getting-started.md) to build and start `./coral serve`.
+- **Run a server:** [getting-started.md](getting-started.md) to build and start `./coral serve`, and [serving-reference.md](serving-reference.md) for its targets, options, managed clusters and troubleshooting.
 - **Understand how it works:** [architecture.md](architecture.md) for a walkthrough of the system, and [principles.md](principles.md) for the design principles behind it.
 - **Check the proofs and what is claimed:** [understanding-serving.md](understanding-serving.md) for what counts as a right answer, [verification.md](verification.md) to run Verus yourself, [the guarantee ("What is claimed")](guarantee/README.md#what-is-claimed) for the formal claim and its limits, and [trust/README.md](../trust/README.md) for every trust assumption.
 - **Build on it:** [development.md](development.md) for the dev container and plugin guide, and [architecture.d/README.md](architecture.d/README.md) for the subsystem design rules and review checklist.

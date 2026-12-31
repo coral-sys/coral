@@ -2,7 +2,7 @@
 
 The narrow serving specification defines which observed client response streams are permitted for a request under a fixed semantic interpretation. It is a pure mathematical interface in `coral_spec::serving::response_semantics` (using only `vstd`), independent of Coral's reference model graph, optimized graph, execution plan, scheduler, codecs, and hardware drivers.
 
-For a plain-language walkthrough with a concrete example, see [understanding-serving.md](understanding-serving.md).
+For a plain-language walkthrough of the specification and its engineering implications, see [understanding-serving.md](understanding-serving.md).
 
 ## Interface
 

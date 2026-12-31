@@ -69,4 +69,4 @@ Coral's core is model- and hardware-agnostic so most extensions plug in with ver
 
 - **Design rules, vocabulary, and review guidance:** [architecture.d/README.md](architecture.d/README.md), [architecture.d/00-terms.md](architecture.d/00-terms.md), and [principles.md](principles.md).
 - **Formal claim and trust assumptions:** [understanding-serving.md](understanding-serving.md) (why comparing outputs is not enough, and what the specification allows), [the guarantee ("What is claimed")](guarantee/README.md#what-is-claimed), [serving-specification.md](serving-specification.md), and [trust/README.md](../trust/README.md).
-- **Running, verifying, and building on Coral:** [getting-started.md](getting-started.md), [verification.md](verification.md), and [development.md](development.md).
+- **Running, verifying, and building on Coral:** [getting-started.md](getting-started.md), [serving-reference.md](serving-reference.md), [verification.md](verification.md), and [development.md](development.md).
