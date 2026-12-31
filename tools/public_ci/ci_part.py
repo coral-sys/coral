@@ -84,7 +84,7 @@ def of_proofs(stage: str, asked: list[str]) -> tuple[dict[str, int], list[str], 
         return {}, [], on
     at = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "verus-answer.json"
     at.unlink(missing_ok=True)
-    code, _ = run([sys.executable, str(HERE / "verify_prove.py"), "--crates", *crates, "--answer", str(at)])
+    code, _ = run([sys.executable, str(HERE / "verify_prove.py"), *(["--apart"] if built else []), "--crates", *crates, "--answer", str(at)])
     got = json.loads(at.read_text()) if at.exists() else {"proved": {}, "wrong": ["verify_prove.py gave no answer"]}
     return {f"verus {c}": got["proved"].get(c, 0) for c in crates}, [*got["wrong"], *([f"verify_prove.py ended with {code}"] if code else [])], on
 

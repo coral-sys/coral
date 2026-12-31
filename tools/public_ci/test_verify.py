@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -175,7 +176,9 @@ class Small(unittest.TestCase):
         self.assertEqual(price(["top"], plans.stale(self.tree, ["std/top/src/lib.rs"])), plans.FETCH + 70)  # nothing below has changed
         self.assertEqual(price(["top"], plans.stale(self.tree, ["core/mid/src/lib.rs"])), plans.FETCH + 20 + 70)  # that one is built again
         self.assertEqual(price(["top"], plans.stale(self.tree, ["core/low/src/lib.rs"])), plans.FETCH + 10 + 20 + 70)  # all of it: a change at the base gives back little
-        self.assertEqual(price(["low", "top"], set()), plans.FETCH + 50 + 20 + 70)  # mid came built, and stands on low, which is wiped and proved
+        self.assertEqual(price(["low", "top"], set()), plans.FETCH + 70)  # each by itself: that low is proved too makes nothing above it stale
+        self.assertEqual(price(["low", "mid", "top"], set()), plans.FETCH + 180 / 2)  # all of them over the processors
+        self.assertEqual(price(["low", "top"], plans.stale(self.tree, ["core/low/src/lib.rs"])), plans.FETCH + 10 + 20 + 70)  # low is built for those above it, and proved
         self.assertEqual(price(["low", "side"], set()), plans.FETCH + 50)
         self.assertEqual(price([], set(), ["user"]), price([], None, ["user"]))
         self.assertEqual(plans.stale(self.tree, ["core/mid/src/lib.rs"]), {"mid", "top", "coral-sdk"})
@@ -261,6 +264,82 @@ class Judged(unittest.TestCase):
                             "one of two": {"a__a__1": said(), "a__main__2": ""}, "cut": {"a__a__1": said()[:-3]}, "a build script's": {"a__build_script_build__1": said()}, "a success with an error beside it": {"a__a__1": said(**{"encountered-vir-error": True})}}.items():
             with self.subTest(name):
                 self.assertEqual(self.ask(**files), {"a": 0})
+
+
+class Apart(unittest.TestCase):
+    """Each asked crate by itself: a stand-in for cargo-verus writes what verify_rustc.sh would, and says in which folder it was asked."""
+
+    META = json.dumps({"packages": [{"name": n, "dependencies": [{"name": d, "path": "x", "kind": None} for d in on], "metadata": {"coral": {"check-api-safety": n == "top"}}} for n, on in (("low", []), ("mid", ["low"]), ("top", ["mid"]))]})
+
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.home = Path(d.name).resolve()
+        (self.home / "target/verus-partial").mkdir(parents=True)
+        for n in ("deps/liblow-1.vir", "deps/libmid-1.vir", "deps/liblow_er-1.vir", ".cargo-lock"):
+            (p := self.home / "target/verus-partial/debug" / n).parent.mkdir(parents=True, exist_ok=True)
+            p.write_text("kept")
+        self.calls, self.seen, self.fails = [], [], {}
+
+    def run_(self, cmd, **more):
+        env, code, out = more.get("env") or {}, 0, ""
+        what = "impls" if cmd[0] == "/impls" else "api" if "api_safety.py" in str(cmd) else cmd[0]
+        asked = [cmd[k + 1] for k, x in enumerate(cmd) if x == "-p"]
+        if what == "cp":
+            shutil.copytree(cmd[2], cmd[3], copy_function=os.link)
+        elif what == "bash":
+            out = "VERUS_LINT_IMPLS=/impls\n"
+        elif what == "cargo-verus":
+            at, below = Path(env["VERIFY_AT"]), "VERIFY_BELOW" in env
+            what = "below" if below else "focus"
+            code = 1 if below else self.fails.get(asked[0], 0)
+            with (at / "units").open("a") as f:
+                f.write(f"low low 0 1 {self.fails.get('below', 0)}\n" if below else f"{asked[0]} {asked[0]} 0 1 {code}\n")
+            if not below:
+                (at / f"results/{asked[0]}.{asked[0]}.1").write_text(said(errors=code))
+                at_work = Path(env["CARGO_TARGET_DIR"]) / "verus-partial/debug"
+                for n in (f"deps/lib{asked[0]}-1.vir", ".cargo-lock"):  # Verus and cargo write in place
+                    (at_work / n).write_text("proved")
+                self.seen.append((asked[0], sorted(p.name for p in at_work.rglob("*.vir") if p.read_text() == "proved")))
+                for c in filter(None, env["VERIFY_STRICT"].split()):
+                    (at / "api-safety" / c).write_text("0")
+        self.calls.append((what, asked, env.get("CARGO_TARGET_DIR", "").removeprefix(str(self.home) + "/")))
+        code = self.fails.get(f"{what} {cmd[-1]}", code)
+        return subprocess.CompletedProcess(cmd, code, out, "words")
+
+    def ask(self, *crates: str):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(proves.subprocess, "run", self.run_), mock.patch.object(proves, "metadata", return_value=self.META), contextlib.redirect_stderr(io.StringIO()):
+            got = proves.prove(list(crates), 0, Path(d), {"CARGO_TARGET_DIR": str(self.home / "target")}, True)
+            self.units = (Path(d) / "units").read_text() if (Path(d) / "units").is_file() else ""
+            return got
+
+    def test_first_what_stands_below_then_each_in_a_copy_of_its_own(self):
+        self.assertEqual(self.ask("low", "mid", "top"), ({"low": 3, "mid": 3, "top": 3}, []))
+        self.assertEqual([c for c in self.calls if c[0] == "below"], [("below", ["top"], "target")])  # the crate on which none stands, by its name; all else as its dependency
+        self.assertEqual(sorted(c for c in self.calls if c[0] == "focus"), [("focus", [n], f"verify-apart/{n}") for n in ("low", "mid", "top")])
+        self.assertEqual(sorted(c for c in self.calls if c[0] == "cargo"), [("cargo", [n], f"verify-apart/{n}/verus-partial") for n in ("low", "mid", "top")])
+        self.assertEqual([c[0] for c in self.calls][:2] + [self.calls[-1][0]], ["bash", "below", "api"])
+        self.assertEqual({p.read_text() for p in (self.home / "target/verus-partial").rglob("*") if p.is_file()}, {"kept"})  # nobody wrote where the others read
+        self.assertEqual(sorted(self.seen), [("low", ["liblow-1.vir"]), ("mid", ["libmid-1.vir"]), ("top", ["libtop-1.vir"])])  # and none saw what another wrote
+        self.assertEqual(list((self.home / "verify-apart").iterdir()), [])
+        self.assertEqual(len(self.units.splitlines()), 4)
+
+    def test_one_that_falls_takes_none_with_it(self):
+        self.fails = {"low": 1}
+        got, wrong = self.ask("low", "mid", "top")
+        self.assertEqual((got, wrong), ({"low": 0, "mid": 3, "top": 3}, ["low: cargo verus focus ended with 1"]))
+        self.assertNotIn("api", [c[0] for c in self.calls])
+
+    def test_what_stands_below_does_not_build(self):
+        self.fails = {"below": 1}
+        self.assertEqual(self.ask("mid", "top"), ({"mid": 0, "top": 0}, ["low, which stands below the asked crates, does not build"]))
+        self.assertNotIn("focus", [c[0] for c in self.calls])
+
+    def test_a_skipped_impl_and_what_plain_rust_may_call_are_red_as_before(self):
+        self.fails = {"impls mid": 1}
+        self.assertEqual(self.ask("mid", "low")[1], ["mid: verus-lint-impls: an impl that Verus skipped, or no verdict (named above)"])
+        self.fails = {"api top": 1}
+        self.assertEqual(self.ask("mid", "top")[1], ["tools/api_safety.py refuses a crate that plain Rust calls (named above)"])
 
 
 class Built(unittest.TestCase):
@@ -354,10 +433,10 @@ class Built(unittest.TestCase):
 
         def run(cmd, **more):
             calls.append((cmd, more.get("env") or {}))
-            return subprocess.CompletedProcess(cmd, 1, "", "")
+            return subprocess.CompletedProcess(cmd, 1, "VERUS_LINT_IMPLS=/x\n", "")
         with tempfile.TemporaryDirectory() as d, mock.patch.object(proves.subprocess, "run", run), mock.patch.object(proves, "metadata", return_value='{"packages": []}'):
             got, wrong = proves.prove(["a"], 0, Path(d), {"CARGO_TARGET_DIR": "/t"})
-        self.assertEqual([(c[:2], e["CARGO_TARGET_DIR"]) for c, e in calls], [(["cargo", "clean"], "/t/verus-partial"), (["cargo-verus", "verus"], "/t")])
+        self.assertEqual([(c[:2], e["CARGO_TARGET_DIR"]) for c, e in calls if c[0] != "bash"], [(["cargo", "clean"], "/t/verus-partial"), (["cargo-verus", "verus"], "/t")])
         self.assertEqual((got, bool(wrong)), ({"a": 0}, True))
 
     def test_a_new_folder_only_when_a_crate_of_it_has_changed(self):

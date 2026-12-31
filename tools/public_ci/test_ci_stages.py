@@ -424,6 +424,7 @@ class Part(unittest.TestCase):
 
         def prove(cmd, *_):
             names = cmd[cmd.index("--crates") + 1:cmd.index("--answer")]
+            self.assertEqual("--apart" in cmd, built == "true" and changed is not None)
             Path(cmd[-1]).write_text(json.dumps({"proved": dict.fromkeys(names, 7), "wrong": []}))
             return 0, ""
         for built, changed, on in (("true", [], None), ("true", None, asked[1:]), ("false", [], asked[1:]), ("", [], asked[1:]), ("true", ["outside.lock"], asked[1:])):

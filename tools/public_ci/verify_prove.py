@@ -2,7 +2,11 @@
 """Proves the crates of one shard, each whole and in this run, and writes what Verus said of each. (Python 3 standard library; needs Verus.)
 
   verify_prove.py --plan plan.json --shard NAME --answer FILE [--seed N]
-  verify_prove.py --crates CRATE.. --answer FILE [--seed N]                      by hand
+  verify_prove.py --crates CRATE.. --answer FILE [--seed N] [--apart]            by hand
+
+--apart, for a job that has the folder that main keeps (verify_built.py): each crate by itself. Asked together, a crate that is wiped and proved makes cargo build all that stands on it again. Apart, what stands below and
+has changed is built once from this commit's sources, without a proof, and then nothing is built twice. A proof stands on the same as before: on the crate's own sources, and on what its dependencies promise, which this
+job has built and not proved. An asked crate that others stand on is proved by itself all the same.
 
 What stands below the crates is built without a proof; the crates themselves are wiped first, so nothing that was built before can stand for a proof.
 A crate counts as proved by its own result alone: every compiler run of it is a success of the whole crate, with 0 errors and at least one function. cargo's exit code says less: it is 0 for a crate that Verus never saw.
@@ -22,13 +26,18 @@ import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 WS = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(HERE))
 import verus_results  # noqa: E402
+import verify_built  # noqa: E402
+import verify_plan  # noqa: E402
 
+AT_ONCE = 4  # crates that are proved side by side, one for each processor of GitHub's machine
 OUTSIDE_PROVED = re.compile(r"^external: (\S+) is proved, in \d+ s$", re.M)
 
 
@@ -51,34 +60,106 @@ def metadata() -> str:
                           capture_output=True, text=True, check=True).stdout
 
 
-def prove(crates: list[str], seed: int, at: Path, env: dict[str, str]) -> tuple[dict[str, int], list[str]]:
+def ready(at: Path, env: dict[str, str], strict: list[str]) -> dict[str, str]:
+    """The folders of a run at AT, and its environment: verify_rustc.sh stands between cargo and Verus."""
+    for d in ("bin", "results", "api-safety", "impls"):
+        (at / d).mkdir(parents=True)
+    for name in ("cargo", "rustc"):
+        (at / "bin" / name).symlink_to(HERE / "verify_rustc.sh")
+    return env | {"VERIFY_AT": str(at), "VERIFY_CARGO": shutil.which("cargo") or "cargo", "VERIFY_STRICT": " ".join(strict), "CARGO": str(at / "bin/cargo")}
+
+
+def by_name(crates: list[str]) -> list[str]:
+    return [x for c in crates for x in ("-p", c)]
+
+
+def wipe(crates: list[str], built: Path, env: dict[str, str]) -> None:
+    """cargo-verus builds in a folder of its own below cargo's. Wiped there, a crate that a kept folder holds unproved is asked anew."""
+    subprocess.run(["cargo", "clean", *by_name(crates)], cwd=WS, env=env | {"CARGO_TARGET_DIR": str(built / "verus-partial")}, check=True)
+
+
+def focus(crates: list[str], seed: int, run: dict[str, str]) -> list[str]:
+    code = subprocess.run(["cargo-verus", "verus", "focus", *by_name(crates), "--keep-going", "--", "--output-json", "--smt-option", f"smt.random_seed={seed}"], cwd=WS, env=run).returncode
+    return [f"cargo verus focus ended with {code}"] if code else []
+
+
+def skipped(crates: list[str], at: Path, impls: str, said: Path, env: dict[str, str]) -> list[str]:
+    code = subprocess.run([impls, "--out", str(at / "impls"), "--artifacts", str(at / "artifacts.jsonl"), "--program", "coral-server-command", "--metadata", str(said), *crates], cwd=WS, env=env).returncode
+    return ["verus-lint-impls: an impl that Verus skipped, or no verdict (named above)"] if code else []
+
+
+def below(crates: list[str], said: str, at: Path, env: dict[str, str]) -> list[str]:
+    """Builds, without a proof, what stands below CRATES and is not in the build folder as it is now; what is wrong. The crates on which no other of them stands are asked by name, and verify_rustc.sh ends their own
+    compiler run at once: so all below is built as it will be used, for another crate, and they themselves are not built."""
+    run = ready(at, env, []) | {"VERIFY_BELOW": "1"}
+    words = subprocess.run(["cargo-verus", "verus", "focus", *by_name(verify_built.tops(json.loads(said), set(crates))), "--keep-going", "--", "--no-verify"], cwd=WS, env=run,
+                          stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors="replace").stderr
+    units = [ln.split() for ln in (at / "units").read_text().splitlines()] if (at / "units").is_file() else []
+    wrong = [f"{u[0]}, which stands below the asked crates, does not build" for u in units if u[4] != "0"]
+    if wrong:  # else its last words are only that the asked crates were not built, which is so
+        print(words, file=sys.stderr)
+    return wrong
+
+
+def own(c: str, copy: Path) -> None:
+    """Takes out of the copy, which is made of links, what a run on C writes in place: else it would write where the others read. That is Verus's .vir of C, which cargo does not know as a file of C, and cargo's lock,
+    by which all copies would wait for each other."""
+    lib = c.replace("-", "_")
+    for p in [p for name in (f"lib{lib}-*", f"{lib}-*", ".cargo-*lock") for p in copy.rglob(name) if p.is_file()]:
+        p.unlink()
+
+
+def apart(crates: list[str], seed: int, at: Path, env: dict[str, str], said: str, strict: list[str], impls: str) -> tuple[dict[str, int], list[str]]:
+    """Each crate by itself, several at a time, the longest first, each in a copy of the build folder that is made of links: cargo wipes the asked crate there and writes it anew, so what the others stand on stays."""
+    if wrong := below(crates, said, at / "below", env):
+        return dict.fromkeys(crates, 0), wrong
+    cost = verify_plan.costs(verify_plan.COSTS)
+
+    def one(c: str) -> tuple[int, list[str]]:
+        mine, copy = at / "apart" / c, target(env).parent / "verify-apart" / c
+        run = ready(mine, env, [c] if c in strict else []) | {"CARGO_TARGET_DIR": str(copy)}
+        shutil.rmtree(copy, ignore_errors=True)
+        copy.mkdir(parents=True)
+        subprocess.run(["cp", "-al", str(target(env) / "verus-partial"), str(copy / "verus-partial")], check=True)
+        own(c, copy)
+        wipe([c], copy, env)
+        red = focus([c], seed, run)
+        n = judged(mine, [c])[c]
+        if n and not red:
+            red = skipped([c], mine, impls, at / "metadata.json", env)
+        for p in (mine / "api-safety").iterdir():
+            p.rename(at / "api-safety" / p.name)
+        shutil.rmtree(copy)
+        return n, [f"{c}: {w}" for w in red]
+    order = sorted(crates, key=lambda c: (-cost.get(c, verify_plan.UNKNOWN)[1], c))
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        ended = dict(zip(order, pool.map(one, order)))
+    with (at / "units").open("a") as f:
+        for u in (at / "below/units", *(at / "apart" / c / "units" for c in crates)):
+            f.write(u.read_text() if u.is_file() else "")
+    return {c: ended[c][0] for c in crates}, [w for c in crates for w in ended[c][1]]
+
+
+def prove(crates: list[str], seed: int, at: Path, env: dict[str, str], by_itself: bool = False) -> tuple[dict[str, int], list[str]]:
     """The functions proved of each crate, and what is wrong."""
     said = metadata()
     (at / "metadata.json").write_text(said)
     asks = {p["name"] for p in json.loads(said)["packages"] if ((p.get("metadata") or {}).get("coral") or {}).get("check-api-safety") is True}
     strict = [c for c in crates if c in asks]
-    for d in ("bin", "results", "api-safety", "impls"):
-        (at / d).mkdir()
-    for name in ("cargo", "rustc"):
-        (at / "bin" / name).symlink_to(HERE / "verify_rustc.sh")
-    named = [x for c in crates for x in ("-p", c)]
-    # cargo-verus builds in a folder of its own below cargo's. Wiped there, a crate that a kept folder holds unproved is asked anew.
-    subprocess.run(["cargo", "clean", *named], cwd=WS, env=env | {"CARGO_TARGET_DIR": str(target(env) / "verus-partial")}, check=True)
-    run = env | {"VERIFY_AT": str(at), "VERIFY_CARGO": shutil.which("cargo") or "cargo", "VERIFY_STRICT": " ".join(strict), "CARGO": str(at / "bin/cargo")}
-    r = subprocess.run(["cargo-verus", "verus", "focus", *named, "--keep-going", "--", "--output-json", "--smt-option", f"smt.random_seed={seed}"], cwd=WS, env=run)
-    wrong = [] if r.returncode == 0 else [f"cargo verus focus ended with {r.returncode}"]
-    got = judged(at, crates)
-    if wrong or not all(got.values()):
-        return got, wrong
-    if strict and subprocess.run([sys.executable, str(HERE.parent / "api_safety.py"), "check", "--workspace", str(WS), "--shim", str(at), *strict], cwd=WS, env=env).returncode:
-        wrong.append("tools/api_safety.py refuses a crate that plain Rust calls (named above)")
+    run = ready(at, env, strict)
     tool = subprocess.run(["bash", str(HERE.parent / "lint.sh"), "tools", "verus-lint-impls"], cwd=WS, env=env, capture_output=True, text=True)
-    impls = re.search(r"^VERUS_LINT_IMPLS=(.+)$", tool.stdout, re.M)
-    if not impls:
-        return got, [*wrong, f"no program verus-lint-impls: {tool.stderr.strip()[-500:]}"]
-    r = subprocess.run([impls[1], "--out", str(at / "impls"), "--artifacts", str(at / "artifacts.jsonl"), "--program", "coral-server-command", "--metadata", str(at / "metadata.json"), *crates], cwd=WS, env=env)
-    if r.returncode:
-        wrong.append("verus-lint-impls: an impl that Verus skipped, or no verdict (named above)")
+    if not (impls := re.search(r"^VERUS_LINT_IMPLS=(.+)$", tool.stdout, re.M)):
+        return dict.fromkeys(crates, 0), [f"no program verus-lint-impls: {tool.stderr.strip()[-500:]}"]
+    if by_itself:
+        got, wrong = apart(crates, seed, at, env, said, strict, impls[1])
+    else:
+        wipe(crates, target(env), env)
+        wrong = focus(crates, seed, run)
+        got = judged(at, crates)
+        if not wrong and all(got.values()):
+            wrong = skipped(crates, at, impls[1], at / "metadata.json", env)
+    if not wrong and all(got.values()) and strict and subprocess.run([sys.executable, str(HERE.parent / "api_safety.py"), "check", "--workspace", str(WS), "--shim", str(at), *strict], cwd=WS, env=env).returncode:
+        wrong.append("tools/api_safety.py refuses a crate that plain Rust calls (named above)")
     return got, wrong
 
 
@@ -105,6 +186,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--crates", nargs="+", default=[])
     ap.add_argument("--answer", type=Path, required=True)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--apart", action="store_true")
     a = ap.parse_args(argv)
     if bool(a.plan) == bool(a.crates) or bool(a.plan) != bool(a.shard):
         ap.error("--plan with --shard, or --crates")
@@ -119,7 +201,7 @@ def main(argv: list[str]) -> int:
         try:
             if crates:
                 print(f"seed {a.seed}: {len(crates)} crates", flush=True)
-                got, wrong = prove(crates, a.seed, Path(d), env)
+                got, wrong = prove(crates, a.seed, Path(d), env, a.apart)
             elif parts:
                 got, wrong = outside(parts, env)
         except (OSError, ValueError, subprocess.CalledProcessError) as e:
