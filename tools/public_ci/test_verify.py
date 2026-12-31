@@ -78,7 +78,7 @@ class Small(unittest.TestCase):
 
     def test_every_crate_where_nothing_is_known(self):
         for p in ("Cargo.toml", "outside.lock", "rust-toolchain.toml", "strata.toml", "tools/lint.sh", "tools/test_x.py", ".github/workflows/verify.yml", ".github/actions/setup/action.yml",
-                  "config/layers/x.toml", "core/gone/src/lib.rs", "core/file.rs", "newfile", "docs/x.py", "a.md/x.rs"):
+                  "config/layers/x.toml", "core/gone/src/lib.rs", "core/file.rs", "newfile", "a.md/x.rs"):
             with self.subTest(p):
                 self.every("is in no crate", "README.md", "std/side/src/lib.rs", p)
         self.every("is a manifest", "std/side/Cargo.toml")
@@ -129,6 +129,27 @@ class Small(unittest.TestCase):
         self.takes("tests/external/user/src/lib.rs", [], ["user", "alone"])
         self.write("tests/external/user/Cargo.toml", "[package]\nname = 'user'\n[package.metadata.verus]\nverify = true\n[dependencies]\nx = { path = 'CORAL_ROOT/gone' }\n")
         self.takes("std/top/src/lib.rs", ["top"], ["user"])  # it names a folder of no crate, so it is asked always
+
+    def test_a_folder_that_no_proof_reads_asks_for_none(self):
+        self.takes(["config/planted-faults/PF-a.toml", "tests/hardware/bench/x.py", "docs/x.py"], [])
+        self.assertIn("3 of them in folders that no proof reads", self.asks("config/planted-faults/PF-a.toml", "tests/hardware/bench/x.py", "docs/x.py")["why"])
+        self.takes(["tools/hardware/x.py", "std/top/src/lib.rs"], ["top"])
+
+    def test_a_file_there_that_a_crate_holds_or_reads_asks_for_it(self):
+        self.crate("kept", "tests/hardware/kept")
+        self.crate("told", "std/told", reads=["../../release/replays"])
+        self.takes("tests/hardware/kept/src/lib.rs", ["kept"])
+        self.takes("release/replays/a.toml", ["told"])
+        self.every("is a manifest", "tests/hardware/kept/Cargo.toml")
+
+    def test_every_other_file_of_no_crate_still_asks_for_all(self):
+        for p in ("config/lint-rules/x.toml", "config/layers/x.toml", "strata.toml", "verus-lint.toml", ".verus-mutants.toml", "tools/api_safety.py", "tools/lint.sh", "tools/public_ci/x.py", "tools/hardware.py", "releases/x", ".devcontainer/Dockerfile", "trust/x.toml"):
+            with self.subTest(p):
+                self.every("is in no crate", "docs/x.py", p)
+
+    def test_who_asks_for_tests_gives_no_such_folder(self):
+        self.asks()
+        self.assertIn("is in no crate", plans.reached(self.tree, ["tests/hardware/bench/x.py"], unread=())["every"])
 
     def test_no_crate_with_a_proof_is_reached(self):
         self.takes("server/plain/src/main.rs", [])
@@ -425,6 +446,17 @@ class Here(unittest.TestCase):
         self.assertLessEqual({"coral-theorems", *self.tree.strict} - {"coral-runtime-executor"}, got["crates"])
         self.assertEqual(got["outside"], set(self.tree.outside))
         self.assertGreater(len(self.tree.strict), 3)
+
+    def test_each_folder_that_no_proof_reads_is_there_and_ends_as_a_folder(self):
+        for f in plans.NO_PROOF_READS:
+            self.assertTrue(f.endswith("/") and (plans.WS / f).is_dir(), f)
+
+    def test_no_checked_crate_reads_one_of_these_folders_but_where_it_says_so(self):
+        """What a checked crate, or one below it, compiles in or says it reads there is asked by `readers`, before the folder is looked at."""
+        for n in plans.closure(self.tree.proved, self.tree.on):
+            for r in self.tree.reads[n]:
+                if (r + "/").startswith(plans.NO_PROOF_READS):
+                    self.assertIn(n, self.tree.readers(r + "/x"))
 
     def test_a_leaf_does_not(self):
         got = plans.reached(self.tree, ["tests/witness/picture/src/lib.rs"])
