@@ -7,7 +7,7 @@
    erases it: each call checks its own state and refuses by name. A premise that
    is assumed, not proved, is not a `requires` either: it is a named premise of the release claim. The release build
    serves only a server sealed with its release claim and compiles in no development shortcut.
-3. **As fast as vLLM.** The bar is 1.00x live vLLM on the same hardware ([performance-curves.md](../performance-curves.md#the-bar)).
+3. **As fast as vLLM.** The bar is 1.00x live vLLM on the same hardware ([development.md](../development.md#the-performance-bar)).
    **Verification moves host work to proof time and to the start.** What holds of every step is proved, or checked once as the server opens: the three graphs
    above do not change while it serves. So the host's cost per plan invocation is to approach the least that has to happen at run time: choose the batch tokens, write the values
    that only this plan invocation knows, submit, wait, read the outputs, hand them out. A check that stays in a plan invocation needs a fact that nobody has before it, and
