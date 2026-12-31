@@ -64,8 +64,13 @@ class Tree(unittest.TestCase):
             at.symlink_to(os.readlink(link))
         # The llm-eq CI image's Verus pin beside coral/, which must name coral's Verus release.
         (tree / "ci/verus-oracle").mkdir(parents=True)
-        shutil.copy(WS.parent / "ci/verus-oracle/Dockerfile", tree / "ci/verus-oracle/Dockerfile")
         cls.plant_crates(tree / "coral")
+        if hygiene.alone(WS):  # the public repository: the pins make up the image's file, and the readmes get their markers back, as llm-eq has them
+            pin, dev = publish.pins(WS)[0], (WS / ".devcontainer/Dockerfile").read_text()
+            (tree / "ci/verus-oracle/Dockerfile").write_text(f"ENV VERUS_RELEASE={pin['verus_release']}\nENV VERUS_X86_LINUX_SHA256={publish.VERUS_SHA256.search(dev)[1]}\n")
+            publish.write_pins(publish.metadata(tree / "coral"))
+        else:
+            shutil.copy(WS.parent / "ci/verus-oracle/Dockerfile", tree / "ci/verus-oracle/Dockerfile")
         git(tree, "init", "-q")
         git(tree, "add", "-A", "-f", ".")  # -f: a file coral's .gitignore names (an untracked Cargo.lock) is put back too
         git(tree, "commit", "-q", "--no-verify", "-m", "pristine")
@@ -385,6 +390,20 @@ class Publish(Tree):
         meta = publish.metadata(self.root)  # --pins puts the marker back
         self.assertEqual(publish.write_pins(meta), 1)
         self.assertEqual(self.findings(), [])
+
+    def test_who_packages_is_told_what_the_gpus_compared(self):
+        import replay_sources  # noqa: PLC0415
+        ws = self.root if hygiene.alone(WS) else WS  # the record is read of git with coral/ in it: the test's own tree has that everywhere
+        with mock.patch.object(hygiene, "alone", lambda ws: True), mock.patch.object(replay_sources, "coverage", side_effect=AssertionError):
+            self.assertEqual(publish.gpu_coverage(ws), (0, ["publish: GPU comparison, no check: not read in a tree of coral/ alone; release/replays holds its lists"]))
+        rc, lines = publish.gpu_coverage(ws)  # as it is
+        self.assertEqual((rc, len(lines)), (0, len(list((ws / "release/replays").glob("*/vendor.toml")))))
+        for line in lines:
+            self.assertRegex(line, r"^publish: GPU comparison, no check: \w+: ")
+            self.assertRegex(line, r"not compared on this GPU$|no other part of this version was tried on this GPU by it$")
+        with mock.patch.object(replay_sources, "coverage", side_effect=replay_sources.Unreadable("one-gpu.txt: a line of another form")):
+            self.assertEqual(publish.gpu_coverage(ws), (1, ["publish: what the GPUs compared cannot be read:\none-gpu.txt: a line of another form"]))
+        self.assertEqual(publish.gpu_coverage(ws / "tools"), (0, []))  # a workspace that is not Coral's
 
     def test_a_tree_of_coral_alone_holds_its_generated_tables(self):
         """Filled they pass and filling again changes nothing; one that another pin makes untrue is refused, and filling cures it."""
@@ -818,18 +837,6 @@ class Publish(Tree):
 
 
 class Owed(unittest.TestCase):
-    def test_who_packages_is_told_what_the_gpus_compared(self):
-        import replay_sources  # noqa: PLC0415
-        ws = Path(publish.__file__).resolve().parent.parent
-        rc, lines = publish.gpu_coverage(ws)  # as it is
-        self.assertEqual((rc, len(lines)), (0, len(list((ws / "release/replays").glob("*/vendor.toml")))))
-        for line in lines:
-            self.assertRegex(line, r"^publish: GPU comparison, no check: \w+: ")
-            self.assertRegex(line, r"not compared on this GPU$|no other part of this version was tried on this GPU by it$")
-        with mock.patch.object(replay_sources, "coverage", side_effect=replay_sources.Unreadable("one-gpu.txt: a line of another form")):
-            self.assertEqual(publish.gpu_coverage(ws), (1, ["publish: what the GPUs compared cannot be read:\none-gpu.txt: a line of another form"]))
-        self.assertEqual(publish.gpu_coverage(ws / "tools"), (0, []))  # a workspace that is not Coral's
-
     def test_main_ends_with_it_and_only_an_unreadable_record_changes_its_exit_status(self):
         for rc, unread, want in ((0, 0, 0), (1, 0, 1), (0, 1, 1), (1, 1, 1)):
             out = io.StringIO()

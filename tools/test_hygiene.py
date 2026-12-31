@@ -23,6 +23,25 @@ import claim_ledger
 import wall_clock
 
 WS = Path(__file__).resolve().parents[1]
+# llm-eq's list of private words, or for a tree of coral/ alone a made-up one: the tests plant their own words.
+WORDS = WS / "tools/made_up_words.py" if hygiene.alone(WS) else WS.parent / "ci/public_text_check.py"
+RULE = "its subject is a rule that is asked in llm-eq alone and reads paths by ci/named_paths.py"
+LEFT_OUT = {"test_private_path_is_refused_in_any_file": "its subject is which paths llm-eq's own list, ci/public_text_check.py, names",
+            "test_a_path_that_is_gone_is_refused_in_every_kind_of_text": RULE,
+            "test_a_folder_of_rules_and_a_link": RULE,
+            "test_a_path_joined_from_pieces": RULE,
+            "test_what_is_right_passes": RULE,
+            "test_the_kinds_that_are_not_asked_and_their_neighbours_that_are": RULE,
+            "test_before_a_merge_what_the_base_says_too_is_mains": RULE,
+            } if hygiene.alone(WS) else {}
+
+
+def setUpModule():
+    if hygiene.alone(WS):
+        spec = hygiene.importlib.util.spec_from_file_location("public_text_check", WORDS)
+        hygiene.public_text_check = hygiene.importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(hygiene.public_text_check)
+        print(f"LEFT OUT in a tree of coral/ alone: {len(LEFT_OUT)} test(s)" + "".join(f"\n  {t}: {why}" for t, why in LEFT_OUT.items()))
 
 
 
@@ -1551,7 +1570,7 @@ pub open spec fn sixth(t: T) -> bool {
         coral.mkdir(parents=True)
         if ci:
             (coral.parent / "ci").mkdir()
-            shutil.copy(WS.parent / "ci" / "public_text_check.py", coral.parent / "ci")
+            shutil.copy(WORDS, coral.parent / "ci/public_text_check.py")
         if git_at:
             subprocess.run(["git", "init", "-q", str(coral.parent if git_at == "llm-eq" else coral)], check=True)
         return coral
@@ -2732,6 +2751,15 @@ class NamedPaths(unittest.TestCase):
 
     def test_the_real_tree(self):
         self.assertEqual(hygiene.check_named_paths(WS, None), [])
+
+
+def leave_out() -> None:
+    for test, why in LEFT_OUT.items():  # by name: one that is gone is an error here
+        (cls,) = [c for c in (HygieneControls, NamedPaths) if test in vars(c)]
+        setattr(cls, test, unittest.skip(why)(vars(cls)[test]))
+
+
+leave_out()
 
 
 if __name__ == "__main__":

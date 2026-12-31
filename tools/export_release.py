@@ -83,6 +83,8 @@ def search(tree: Path, ptext, hashes=None, only: list[str] | None = None) -> dic
     files = (tree.rglob("*") if only is None else (tree / r for r in only))
     for f in sorted(p for p in files if p.is_file() and not p.is_symlink()):
         rel = f.relative_to(tree).as_posix()
+        if rel.startswith(".git/"):  # a clone's own, where the tree is the top of its repository
+            continue
         data, packed = f.read_bytes(), False
         if data[:2] == b"\x1f\x8b":
             try:

@@ -10,6 +10,7 @@ Run: python3 coral/tools/test_export_release.py   (no network, no build)
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,14 +20,18 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import export_release  # noqa: E402
+import hygiene  # noqa: E402
 
 # A planted home path, built from pieces so this file itself names no private path.
 PLANTED_HOME = "/".join(["", "home", "alice", "x"])
-HAVE_REPO = (HERE.parents[1] / "ci" / "public_text_check.py").is_file()
+_made = tempfile.TemporaryDirectory()
+REPO = HERE.parents[1]  # where the list is: llm-eq, or, for a tree of coral/ alone, a folder with a made-up one
+if hygiene.alone(HERE.parent):
+    REPO = Path(_made.name)
+    (REPO / "ci").mkdir()
+    shutil.copy(HERE / "made_up_words.py", REPO / "ci/public_text_check.py")
 
 
-@unittest.skipUnless((HERE.parents[1] / "ci" / "public_text_check.py").is_file(),
-                     "exporting needs the llm-eq repository (its ci/public_text_check.py)")
 class ScanFiles(unittest.TestCase):
     """`export_release.py --scan-files` (lint.sh's scan step): the release scan of the named files only. Every address
     here is built from parts, so this file holds none (the step scans it too)."""
@@ -39,7 +44,7 @@ class ScanFiles(unittest.TestCase):
                 (Path(d) / rel).parent.mkdir(parents=True, exist_ok=True)
                 (Path(d) / rel).write_text(text)
             r = subprocess.run([sys.executable, str(HERE / "export_release.py"), "--scan-files", "--root", d,
-                                "--repo", str(HERE.parents[1])], input="\n".join(named) + "\n",
+                                "--repo", str(REPO)], input="\n".join(named) + "\n",
                                capture_output=True, text=True, timeout=120)
             return r.returncode, r.stdout + r.stderr
 
@@ -64,13 +69,12 @@ class ScanFiles(unittest.TestCase):
         self.assertEqual(rc, 0, out)
 
 
-@unittest.skipUnless(HAVE_REPO, "the scan needs the llm-eq repository (its ci/public_text_check.py)")
 class ScanReasons(unittest.TestCase):
     """export_release.scan over a planted tree: each reason refuses for itself; the planted-test allowance covers the
     path rule only."""
 
     def setUp(self):
-        self.ptext = export_release.public_text(HERE.parents[1])
+        self.ptext = export_release.public_text(REPO)
         self.hashes = set(self.ptext.HOST_HASHES) | {self.ptext.word_hash("buildbox7")}
 
     def findings(self, rel: str, text: str, hashes=None) -> list[str]:
