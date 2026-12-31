@@ -50,6 +50,9 @@ jobs:
     needs: [plan]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read  # a run by hand looks for the last green one
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,6 +66,8 @@ jobs:
           name: plan
           path: ${{ runner.temp }}
       - name: No new warning of the lint since the commit that the plan starts from, and no looser rule
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: python3 tools/public_ci/ci_strict.py main --plan "$RUNNER_TEMP/plan.json"
       - name: The form of every Rust file, and every gate of the lint
         env:
