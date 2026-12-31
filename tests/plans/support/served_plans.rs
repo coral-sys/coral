@@ -74,7 +74,19 @@ pub struct ServedPlans {
     pub deployment: DeploymentData,
 }
 
+/// The plans of one target, or why it has none.
+pub type ServedOrWhy = Result<Arc<ServedPlans>, String>;
+
 impl ServedPlans {
+    fn of(target: &'static Application, built: Arc<Plans>) -> Self {
+        ServedPlans {
+            target,
+            gpus: target.config.world.gpus,
+            deployment: deployment_of(built.deployment.clone()),
+            built,
+        }
+    }
+
     /// The target and the number of GPUs, to name it by.
     pub fn name(&self) -> String {
         format!("{} on {} GPUs", self.target.name, self.gpus)
@@ -85,6 +97,49 @@ impl ServedPlans {
 /// program ([`built`]), with a configuration that a bar can build ([`on_card`]). Refused: a listed
 /// one whose model's configuration [`TARGETS`] does not name.
 pub fn served(of: impl Fn(&Application) -> bool) -> Result<Vec<Arc<ServedPlans>>, String> {
+    built(&listed(of)?)
+}
+
+/// What [`served`] gives, one target after the other. A program that runs one test alone
+/// ([`alone`]) builds [`AT_ONCE`] of them at a time and keeps none: nobody asks it again, and all
+/// of them together hold over 14 GB. Any other keeps them for its next test.
+#[allow(
+    dead_code,
+    reason = "one of the tests that share this file asks a few targets alone"
+)]
+pub fn each_served(
+    of: impl Fn(&Application) -> bool,
+) -> Result<Box<dyn Iterator<Item = ServedOrWhy>>, String> {
+    let targets = listed(of)?;
+    if !alone(std::env::args().skip(1)) {
+        return Ok(Box::new(built(&targets)?.into_iter().map(Ok)));
+    }
+    let few: Vec<_> = targets.chunks(AT_ONCE).map(<[_]>::to_vec).collect();
+    Ok(Box::new(few.into_iter().flat_map(|few| {
+        side_by_side(&few, |target, config| {
+            let plans = Arc::new(started(target, config)?.plans);
+            Ok(Arc::new(ServedPlans::of(target, plans)))
+        })
+    })))
+}
+
+/// How many targets a program with one test builds side by side.
+const AT_ONCE: usize = 3;
+
+/// Whether these arguments of a test program name one test alone: `--exact NAME`, and nothing
+/// that takes a word of its own.
+pub fn alone(args: impl Iterator<Item = String>) -> bool {
+    let (flags, names): (Vec<_>, Vec<_>) = args.partition(|a| a.starts_with("--"));
+    names.len() == 1
+        && flags.iter().any(|f| f == "--exact")
+        && flags.iter().all(|f| !f.starts_with("--skip"))
+}
+
+/// The listed and withdrawn targets that `of` takes, each with the configuration that a bar can
+/// build.
+fn listed(
+    of: impl Fn(&Application) -> bool,
+) -> Result<Vec<(&'static Application, String)>, String> {
     let mut listed: Vec<(&'static Application, &str)> = vec![];
     let all = coral_cli::SERVED.iter().chain(coral_cli::WITHDRAWN);
     for name in all.map(|t| t.name()) {
@@ -96,12 +151,10 @@ pub fn served(of: impl Fn(&Application) -> bool) -> Result<Vec<Arc<ServedPlans>>
         }
     }
     listed.retain(|(t, _)| of(t));
-    built(
-        &listed
-            .into_iter()
-            .map(|(t, config)| Ok((t, quick(config)?)))
-            .collect::<Result<Vec<_>, String>>()?,
-    )
+    listed
+        .into_iter()
+        .map(|(t, config)| Ok((t, quick(config)?)))
+        .collect()
 }
 
 /// The same for each target on an H100 whose name begins with `name`, listed or not, with the
@@ -124,34 +177,37 @@ pub fn known(name: &str) -> Result<Vec<Arc<ServedPlans>>, String> {
 /// built once a program**: a test that asks for it later has what the first one built, and one that
 /// asks meanwhile waits for it.
 fn built(targets: &[(&'static Application, String)]) -> Result<Vec<Arc<ServedPlans>>, String> {
-    type One = Arc<OnceLock<Result<Arc<ServedPlans>, String>>>;
+    type One = Arc<OnceLock<ServedOrWhy>>;
     static ALL: Mutex<BTreeMap<(&'static str, usize, String), One>> = Mutex::new(BTreeMap::new());
-    std::thread::scope(|s| {
-        let one = |target: &'static Application, config: &str| -> Result<ServedPlans, String> {
-            let built = started_once(the(target)?, config)?.plans.clone();
-            let deployment = deployment_of(built.deployment.clone());
-            Ok(ServedPlans {
-                target,
-                gpus: target.config.world.gpus,
-                built,
-                deployment,
+    side_by_side(targets, |target, config| {
+        let of = (target.name, target.config.world.gpus, config.to_string());
+        let place = ALL
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .entry(of)
+            .or_default()
+            .clone();
+        place
+            .get_or_init(|| {
+                let plans = started_once(the(target)?, config)?.plans.clone();
+                Ok(Arc::new(ServedPlans::of(target, plans)))
             })
-        };
-        let once = move |target: &'static Application, config: &str| {
-            let of = (target.name, target.config.world.gpus, config.to_string());
-            let place = ALL
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .entry(of)
-                .or_default()
-                .clone();
-            place
-                .get_or_init(|| one(target, config).map(Arc::new))
-                .clone()
-        };
+            .clone()
+    })
+    .into_iter()
+    .collect()
+}
+
+/// `one` of each of `targets`, all at the same time, in their order.
+fn side_by_side(
+    targets: &[(&'static Application, String)],
+    one: impl Fn(&'static Application, &str) -> ServedOrWhy + Sync,
+) -> Vec<ServedOrWhy> {
+    let one = &one;
+    std::thread::scope(|s| {
         let all: Vec<_> = targets
             .iter()
-            .map(|(t, config)| s.spawn(move || once(t, config)))
+            .map(|(t, config)| s.spawn(move || one(t, config)))
             .collect();
         all.into_iter()
             .map(|t| t.join().map_err(|_| "a target's plans panicked")?)

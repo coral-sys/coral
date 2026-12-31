@@ -36,7 +36,7 @@ mod h100;
 #[path = "vendor_grids/mi210.rs"]
 mod mi210;
 use mi210::{items_of, Size};
-use crate::served_plans::{known, served, ServedPlans};
+use crate::served_plans::{each_served, known, served, ServedPlans};
 
 /// The rows and the numbers of a head that one block of the join takes
 /// (`flash_fwd_combine_kernel.h`, the build's tile).
@@ -165,7 +165,8 @@ fn planted_on(launch: &LaunchData) -> Launched<'_> {
 fn each_launch_of_the_attention_has_the_vendors_blocks() -> Result<(), String> {
     let mut sizes = std::collections::BTreeSet::new();
     let (mut join, mut prepared): (Option<LaunchData>, Option<LaunchData>) = (None, None);
-    for s in served(|_| true)? {
+    for s in each_served(|_| true)? {
+        let s = s?;
         let d = &s.deployment;
         for (p, plan) in d.plans.iter().enumerate() {
             let contracts = plan

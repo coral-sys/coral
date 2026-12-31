@@ -62,7 +62,7 @@ class Here(unittest.TestCase):
         listed = [ln for more in ([], ["--in-folder"]) for ln in subprocess.run([sys.executable, str(HERE / "ci_python.py"), *more, "--list"], capture_output=True, text=True, check=True).stdout.splitlines() if not ln.startswith("ci_python: ")]
         for n in self.nights:
             self.assertEqual(sorted(i for i in self.asked(n, "whole") if not i.startswith("tests/external/")), sorted(self.tree.proved))
-            self.assertEqual(sorted(self.asked(n, "tests")), sorted([*ci_plan.pieces(set(self.tree.at), ci_plan.costs(ci_plan.COSTS)), *(f"{p} {t}" for p, ts in ci_plan.large(ci_plan.LARGE).items() for t in ts)]))
+            self.assertEqual(sorted(self.asked(n, "tests")), ci_plan.pieces(set(self.tree.at), ci_plan.costs(ci_plan.COSTS)))
             self.assertLessEqual(set(self.tree.at), {p.split("/")[0] for p in self.asked(n, "tests") if " " not in p})
             self.assertEqual(self.asked(n, "gpu"), [f"tests/fake-driver {p}" for p in ci_plan.GPU_PARTS])
             self.assertEqual(self.asked(n, "python"), list(night.PYTHON))

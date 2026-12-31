@@ -50,7 +50,7 @@ class Trees:
         self.tests = ci_plan.for_tests(verify_plan.Tree(ws, metadata), metadata)
         self.verus_cost = verify_plan.costs(verify_plan.COSTS)
         self.test_cost = ci_plan.costs(ci_plan.COSTS)
-        self.large = {*ci_plan.large(ci_plan.LARGE), *ci_plan.at_once(ci_plan.COSTS)}  # what holds many GB: main's machine has no swap
+        self.large = set(ci_plan.at_once(ci_plan.COSTS))  # what holds many GB: main's machine has no swap
 
     def verus_s(self, names, built_but: set[str] | None = None) -> float:
         """A job that proves NAMES: with the folder that main keeps, but for the crates BUILT_BUT; None: without it."""
@@ -220,7 +220,7 @@ def trees() -> Trees:
     meta = json.loads(subprocess.run(["cargo", "metadata", "--no-deps", "--format-version", "1"], cwd=WS, capture_output=True, text=True, check=True).stdout)
     t, programs = Trees(WS, meta), {f"{p['name']}/{x['name']}" for p in meta["packages"] for x in p["targets"] if x["kind"] == ["test"]}
     if gone := sorted((set(t.test_cost) | t.large) - set(t.tests.at) - programs - {"(outside)"}):
-        raise SystemExit(f"ci_stages: lines of {ci_plan.COSTS.name} or {ci_plan.LARGE.name} that fit no crate and no test program: {' '.join(gone)}")
+        raise SystemExit(f"ci_stages: lines of {ci_plan.COSTS.name} that fit no crate and no test program: {' '.join(gone)}")
     return t
 
 

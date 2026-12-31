@@ -24,22 +24,32 @@ use coral_planner_lm::plan::PlanRole;
 use coral_llama31_h100::H100;
 use coral_runtime_serving::RootPicks;
 use std::collections::BTreeMap;
-use std::sync::{Arc, LazyLock};
 
-use crate::served_plans::{served, ServedPlans};
+use crate::served_plans::{alone, each_served, ServedOrWhy};
 
-/// The plans of every listed target, on each number of its GPUs.
-static ALL: LazyLock<Result<Vec<Arc<ServedPlans>>, String>> = LazyLock::new(|| served(|_| true));
+/// The plans of every listed target, on each number of its GPUs. `served_plans` refuses a listed
+/// one of which it has none.
+fn all() -> Result<impl Iterator<Item = ServedOrWhy>, String> {
+    each_served(|_| true)
+}
 
-fn all() -> Result<&'static [Arc<ServedPlans>], String> {
-    let all = ALL.as_ref().map_err(Clone::clone)?;
-    let lacks = coral_cli::SERVED
-        .iter()
-        .map(|t| t.name())
-        .find(|name| all.iter().all(|s| s.target.name != *name));
-    lacks.map_or(Ok(all), |name| {
-        Err(format!("{name}: listed, and no plan of it is asked"))
-    })
+/// **A program that lets the plans go is one that runs a single test**: any other call of a test
+/// program, with no name, with two or with one left out, keeps them for the next test.
+#[test]
+fn one_named_test_is_alone_and_nothing_else_is() {
+    let says = |args: &[&str]| alone(args.iter().map(|a| (*a).to_string()));
+    assert!(says(&["--exact", "a::b"]) && says(&["a::b", "--exact", "--nocapture"]));
+    for more in [
+        &[][..],
+        &["--exact"],
+        &["a::b"],
+        &["--exact", "a::b", "a::c"],
+        &["--exact", "--skip", "a::b"],
+        &["--exact", "--skip=a::c", "a::b"],
+        &["--exact", "a::b", "--test-threads", "4"],
+    ] {
+        assert!(!says(more), "{more:?}");
+    }
 }
 
 /// The targets with steps that take no prompt, and how many rows a request has in them. They go on
@@ -56,6 +66,7 @@ const WITHOUT_PROMPTS: [(&str, u64); 2] = [("h100-qwen36-fp8", 1), ("h100-qwen36
 #[test]
 fn every_served_step_plan_takes_prompts() -> Result<(), String> {
     for s in all()? {
+        let s = s?;
         let says: Vec<_> = s
             .built
             .plans
@@ -134,6 +145,7 @@ fn the_statement_names_the_steps_of_each_token_rule() -> Result<(), String> {
     let page = std::fs::read_to_string(STATEMENT).map_err(|e| format!("{STATEMENT}: {e}"))?;
     let mut have = BTreeMap::new();
     for s in all()? {
+        let s = s?;
         let rules = &s.built.deployment.policy.decode;
         for rule in rules.iter().filter(|r| r.id == SAMPLE_ONE) {
             let steps = steps_of(&rule.attributes)
@@ -208,6 +220,7 @@ const INSIDE: [(&str, usize); 9] = [
 fn the_named_targets_only_split_copy_and_join() -> Result<(), String> {
     let (mut added, mut seen) = (0, vec![]);
     for s in all()? {
+        let s = s?;
         let d = &s.deployment;
         let by = |asked: &AskedForm<'_>| {
             let all: Vec<_> = LISTS
@@ -260,10 +273,11 @@ fn the_named_targets_only_split_copy_and_join() -> Result<(), String> {
 #[test]
 fn an_h100s_sums_of_fp8_numbers_are_rules_of_its_own_targets_alone() -> Result<(), String> {
     let mut asked = 0;
-    for s in all()?
-        .iter()
-        .filter(|s| s.target.card.kernels.object_suffix != H100.card.kernels.object_suffix)
-    {
+    for s in all()? {
+        let s = s?;
+        if s.target.card.kernels.object_suffix == H100.card.kernels.object_suffix {
+            continue;
+        }
         let d = &s.deployment;
         asked += d.contracts.len();
         assert!(
@@ -294,6 +308,7 @@ fn the_room_for_squares_goes_to_the_delta_rule_over_runs() {
 #[test]
 fn no_port_of_a_served_contract_is_always_empty() -> Result<(), String> {
     for s in all()? {
+        let s = s?;
         let d = &s.deployment;
         let (mut ports, mut empty) = (0, 0);
         for (n, (plan, built)) in d.plans.iter().zip(&s.built.plans).enumerate() {
