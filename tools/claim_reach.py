@@ -40,9 +40,11 @@ Not read: an exec fn's body or contract (but a root's, which is read too where `
 from __future__ import annotations
 
 import bisect
+import contextlib
 import posixpath
 import re
 import subprocess
+import tempfile
 import tomllib
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator
@@ -1675,3 +1677,50 @@ def turned(t0: Tree, k0: str, t1: Tree, k1: str) -> list[str]:
         if not all(any(one(a, b) for b in new) for a in old) or not all(any(one(a, b) for a in old) for b in new):
             pairs.append(("call_ensures", set(old), set(new)))
     return sorted(f"{name}: {say(old)} -> {say(new)}" for name, old, new in pairs)
+
+
+# A repository whose top is the workspace, as the public one is, seen as one that has it in the folder coral/. What compares two commits by the claim names each file from the top of a repository,
+# `coral/core/spec/..`; there no file has such a name, so nothing seemed to change, whatever did.
+MARKS = ("Cargo.toml", "tools/claim_roots.toml")  # what a workspace of Coral's has
+
+
+def _said(at: Path, *args: str, data: str = "") -> str:
+    p = subprocess.run(["git", "-C", str(at), *args], input=data, capture_output=True, text=True)
+    if p.returncode:
+        raise RuntimeError(f"git {' '.join(args)} failed: {p.stderr.strip()}")
+    return p.stdout.strip()
+
+
+def at_top(git_dir: Path, rev: str) -> bool:
+    """Whether the workspace of REV is the top of its tree, and not the folder coral/. A workspace is known by its MARKS, looked for in both places, and by no name: a folder coral/ may hold anything.
+    RuntimeError where REV has none, or one in each place."""
+    paths = [f"{at}{m}" for at in ("", "coral/") for m in MARKS]
+    rows = [r.split("\t", 1) for r in _said(git_dir, "ls-tree", "--full-tree", rev, "--", *paths).splitlines()]
+    files = {path for about, path in rows if about.split()[1] == "blob"}
+    top, below = (all(f"{at}{m}" in files for m in MARKS) for at in ("", "coral/"))
+    if top and below:
+        raise RuntimeError(f"{rev} holds two workspaces of Coral's, at its top and in the folder coral/: which of them is asked about is not clear, and nothing was compared")
+    if not top and not below:
+        raise RuntimeError(f"{rev} holds no workspace of Coral's, neither at its top nor in a folder coral/ ({', '.join(MARKS)}): nothing was compared")
+    return top
+
+
+@contextlib.contextmanager
+def view(git_dir: Path, *revs: str) -> Iterator[tuple[Path, list[str]]]:
+    """(a git folder, REVS there), each with the workspace in the folder coral/. Where they have it so already, they are given as they are. The folder is a repository of its own, which borrows the objects
+    of the first one and is deleted afterwards; nothing is written there."""
+    top = [at_top(git_dir, rev) for rev in revs]
+    if not any(top):
+        yield git_dir, list(revs)
+        return
+    with tempfile.TemporaryDirectory() as d:
+        _said(Path(d), "init", "--quiet", "--bare")
+        objects = _said(git_dir, "rev-parse", "--path-format=absolute", "--git-path", "objects")
+        (Path(d) / "objects/info/alternates").write_text(objects + "\n")
+        who = ("-c", "user.name=view", "-c", "user.email=view@example.com")
+        out = []
+        for rev, alone in zip(revs, top):
+            tree = _said(git_dir, "rev-parse", f"{rev}^{{tree}}")
+            tree = _said(Path(d), "mktree", data=f"040000 tree {tree}\tcoral\n") if alone else tree
+            out.append(_said(Path(d), *who, "commit-tree", tree, *(["-p", out[-1]] if out else []), "-m", rev))
+        yield Path(d), out

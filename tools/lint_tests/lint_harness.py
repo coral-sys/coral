@@ -28,6 +28,10 @@ from typing import NamedTuple
 HERE = Path(__file__).resolve().parent.parent  # coral/tools
 WS = HERE.parent
 TOOLS: dict[str, str] = {}
+# A file of this folder holds tests and runs none of them. Started by itself it would end green having asked nothing.
+_started = Path(getattr(sys.modules["__main__"], "__file__", None) or "-").resolve()
+if _started.parent == Path(__file__).resolve().parent and "__main__" not in (_text := _started.read_text(encoding="utf-8")):
+    sys.exit(f"{_started.name} runs no test by itself, and none was run. Run: python3 tools/test_lint.py {' '.join(re.findall(r'(?m)^class (?!_)([A-Z][A-Za-z0-9]*)', _text))}")
 
 
 def tools() -> dict[str, str]:
