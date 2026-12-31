@@ -1,0 +1,28 @@
+# The tests marked `#[ignore]` that a machine without a GPU and without a model's files can run: too long for the check of a pull request, so nightly.yml runs them (nightly_run.py), each alone, in a release build.
+# A line: package, file, the test's name for libtest, test target, seconds, GB at its peak, and what it prints once a case (a regular expression): a pass that printed none is red.
+# Seconds are of six processors of a faster machine; they cut the shards. The other ignored tests are named by the night's run with the reason that stands in their source.
+coral-deepseek4-h100	engines/deepseek4/h100/tests/whole.rs	the_whole_model_has_plans_for_four_gpus	whole	89	4.0	^V4 LACKS, all layers on four GPUs
+coral-deepseek4-h100	engines/deepseek4/h100/tests/whole.rs	the_whole_model_launches_what_five_layers_do	whole	118	4.0	^V4 WHOLE: [1-9]
+coral-deepseek4-h100	engines/deepseek4/h100/tests/whole.rs	the_whole_model_with_its_drafter_has_plans_for_four_gpus	whole	146	4.0	^V4 LACKS, all layers and the drafter on four GPUs
+coral-test-plans	tests/plans/tests/copied_lists.rs	all_of_deepseek_v4s_layers_keep_the_range	copied_lists	158	5.1	GPUs, checked in .*", 0, 255\): [1-9][0-9]*
+coral-test-plans	tests/plans/tests/facts_can_be_met.rs	what_a_kernel_of_an_h100_promises_can_all_be_true	facts_can_be_met	75	4.0	^FACTS h100[a-z0-9-]*: [1-9][0-9]* of [1-9]
+coral-test-plans	tests/plans/tests/facts_can_be_met.rs	what_a_kernel_of_an_mi210_promises_can_all_be_true	facts_can_be_met	75	4.0	^FACTS mi210[a-z0-9-]*: [1-9][0-9]* of [1-9]
+coral-test-plans	tests/plans/tests/served/declared_kernels.rs	declared_kernels::a_launch_of_deepseek_v4_whole_that_is_wrong_in_one_thing_is_not_declared	served	138	4.6	[0-9]+ wrong launches of [0-9]+ builds
+coral-test-plans	tests/plans/tests/served/declared_kernels.rs	declared_kernels::every_plan_of_deepseek_v4_whole_runs_declared_kernels	served	220	4.6	[0-9]+ contracts, each asked alone
+coral-test-plans	tests/plans/tests/served/declared_kernels.rs	declared_kernels::every_plan_of_deepseek_v4_whole_with_drafts_runs_declared_kernels	served	220	4.6	[0-9]+ contracts, each asked alone
+coral-test-plans	tests/plans/tests/served/declared_kernels.rs	declared_kernels::no_kernel_of_deepseek_v4_whole_takes_two_read_buffers_at_one_place	served	150	4.6	[0-9]+ times two read buffers at one place
+coral-test-plans	tests/plans/tests/served/declared_kernels.rs	declared_kernels::the_plans_of_gemma_3_with_pictures_open	served	75	1.8	^mi210-gemma3-pictures on 2 GPUs: opens: true
+coral-test-plans	tests/plans/tests/kernel_meanings.rs	a_unit_of_deepseek_v4_whole_that_means_something_else_is_not_declared	kernel_meanings	160	4.6	[0-9]+ kernels and rows
+coral-test-plans	tests/plans/tests/pointers_waited_for.rs	each_buffer_of_a_deepseek_v4_launch_is_waited_for	pointers_waited_for	60	5.3	^POINTERS h100-deepseek4 on 4 GPUs: [1-9][0-9]* pairs
+coral-test-plans	tests/plans/tests/pointers_waited_for.rs	each_buffer_of_a_deepseek_v4_launch_with_the_drafter_is_waited_for	pointers_waited_for	90	5.3	^POINTERS h100-deepseek4-drafts on 4 GPUs: [1-9][0-9]* pairs
+coral-test-plans	tests/plans/tests/pointers_waited_for.rs	each_buffer_of_an_h100_launch_is_waited_for	pointers_waited_for	20	5.1	^POINTERS h100-qwen36-fp8-mtp on 1 GPUs: [1-9][0-9]* pairs
+coral-test-plans	tests/plans/tests/pointers_waited_for.rs	each_buffer_of_an_mi210_launch_is_waited_for	pointers_waited_for	40	4.6	^POINTERS mi210-gemma3-pictures on [1-9] GPUs: [1-9][0-9]* pairs
+coral-test-plans	tests/plans/tests/v4_own_choice.rs	every_plan_of_both_servers_is_asked	v4_own_choice	60	4.6	^SIZE h100-deepseek4
+coral-test-plans	tests/plans/tests/v4_own_choice.rs	every_size_of_a_step_opens	v4_own_choice	60	4.6	^h100-deepseek4 Serving
+coral-test-plans	tests/plans/tests/v4_own_choice.rs	every_size_of_a_step_opens_with_the_drafter	v4_own_choice	60	4.6	^h100-deepseek4-drafts Serving
+coral-test-plans	tests/plans/tests/v4_own_choice.rs	the_whole_model_compares_eight_lists_at_once	v4_own_choice	220	4.6	^WHOLE Serving
+coral-test-plans	tests/plans/tests/v4_own_choice.rs	the_whole_model_opens	v4_own_choice	220	4.6	^OPENED WHOLE h100-deepseek4: [0-9]+ contracts, refused: None
+coral-test-plans	tests/plans/tests/v4_own_choice.rs	the_whole_model_opens_with_the_drafter	v4_own_choice	220	4.6	^OPENED WHOLE h100-deepseek4-drafts: [0-9]+ contracts, refused: None
+coral-test-plans	tests/plans/tests/written_gemma3.rs	mi210_gemma3_pictures_whole_on_2	written_gemma3	125	13.0	^mi210-gemma3-pictures on 2, plan [0-9]+
+coral-test-plans	tests/plans/tests/written_gemma3.rs	mi210_gemma3_whole_on_2	written_gemma3	112	5.5	^mi210-gemma3 on 2, plan [0-9]+
+coral-test-plans	tests/plans/tests/written_gemma3.rs	the_plans_with_pictures_are_verified_all_at_once	written_gemma3	185	1.8	^all at once: [1-9]
