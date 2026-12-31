@@ -13,6 +13,9 @@ inputs:
   free-disk:
     description: "'true': delete the programs of GitHub's machine that nothing here uses, some 25 GB"
     default: 'false'
+  swap:
+    description: "'true': 12 GB of swap, for a program that holds nearly all of the machine's memory. It takes them of the disk: with free-disk"
+    default: 'false'
 runs:
   using: composite
   steps:
@@ -23,6 +26,7 @@ runs:
         CACHE: ${{ inputs.cache }}
         LINT_TOOLS: ${{ inputs.lint-tools }}
         FREE_DISK: ${{ inputs.free-disk }}
+        SWAP: ${{ inputs.swap }}
       run: bash tools/public_ci/ci_setup.sh names
     # GitHub gives what a pull request saves to that pull request alone. Here it has no step that saves at all.
     - name: Downloads and lint tools (a push to main)

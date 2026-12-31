@@ -48,7 +48,7 @@ jobs:
           tools/public_ci/ci_actionlint.sh
       - name: Not asked here
         run: |
-          echo "doc, external: no job asks them yet, nor the tests of the workspace"
+          echo "doc, external: the jobs docs-and-tools and outside-users have them"
           echo "mutate, manual: planted faults, which take over an hour here"
           echo "skills, scan: they read files that this repository does not have"
           echo "what lint.sh compares with a base. Every limit is absolute here, so a change that makes a count worse and stays below its limit is not seen,"
@@ -71,9 +71,148 @@ jobs:
       - name: cargo clippy
         run: cargo clippy --locked --workspace --all-targets --features coral-std/full -- -D warnings
 
+  # What the jobs below have to ask: a pull request asks what it can change, main asks everything. A job that has nothing to ask says so and is green.
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      tests: ${{ steps.plan.outputs.tests }}
+      gpu: ${{ steps.plan.outputs.gpu }}
+      code: ${{ steps.plan.outputs.code }}
+      outside: ${{ steps.plan.outputs.outside }}
+    steps:
+      # Two commits: a pull request is checked as GitHub merges it into its base, and that merge says what it changes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: ./.github/actions/setup
+      - name: The tests of the plan
+        run: python3 tools/public_ci/test_ci_plan.py
+      - name: What has to be asked
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 tools/public_ci/ci_plan.py --event "$EVENT" --head "$HEAD_SHA" --out "$RUNNER_TEMP/ci-plan.json" --github-output "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-plan
+          path: ${{ runner.temp }}/ci-plan.json
+          if-no-files-found: error
+          overwrite: 'true'
+
+  tests:
+    needs: [plan]
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.tests) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          free-disk: 'true'
+          swap: 'true'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ci-plan
+          path: ${{ runner.temp }}
+      - name: These crates' tests, on the processor
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: python3 tools/public_ci/ci_tests.py --plan "$RUNNER_TEMP/ci-plan.json" --shard "$SHARD"
+
+  # The programs that start whole servers on a pretend GPU. A few take more memory than this machine has: run.sh names them.
+  simulated-gpu:
+    needs: [plan]
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.gpu) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          free-disk: 'true'
+          swap: 'true'
+      - name: Servers on a pretend GPU
+        env:
+          PART: ${{ matrix.part }}
+          FAKE_DRIVER_ROOM_GB: 13
+          FAKE_DRIVER_GB: 11
+          FAKE_DRIVER_BY_HAND: 0
+          FAKE_DRIVER_LANES: 3
+          FAKE_DRIVER_BUILD_S: 2400
+          FAKE_DRIVER_TEST_S: 1500
+        run: |
+          if [ "$PART" = nothing ]; then echo "not asked: the plan has the reason"; exit 0; fi
+          if [ "$PART" = by-hand ]; then tests/fake-driver/run.sh --by-hand; exit; fi
+          tests/fake-driver/run.sh --part "$PART/4" | tee "$RUNNER_TEMP/said"
+          grep -h '^fake-driver: NOT RUN HERE' "$RUNNER_TEMP/said" >> "$GITHUB_STEP_SUMMARY"
+
+  # What somebody else builds on coral-sdk and coral-std, against this tree. verify.yml has its proofs.
+  outside-users:
+    needs: [plan]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: They build, and their tests
+        env:
+          ASKED: ${{ needs.plan.outputs.outside }}
+        run: |
+          if [ "$ASKED" = false ]; then echo "not asked: the plan has the reason"; exit 0; fi
+          tools/external_build.sh
+          tools/external_build.sh --test
+
+  docs-and-tools:
+    needs: [plan]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          lint-tools: cargo-strata verus-lint-ast cargo-verus-mutants
+      - name: The generated tables are as committed, and the same when made twice
+        run: |
+          python3 tools/publish.py --fill
+          git diff --exit-code
+          python3 tools/publish.py --fill
+          git diff --exit-code
+      - name: cargo doc without warnings
+        env:
+          ASKED: ${{ needs.plan.outputs.code }}
+        run: |
+          if [ "$ASKED" = false ]; then echo "not asked: the plan has the reason"; exit 0; fi
+          tools/lint.sh --no-base --only doc
+      - name: The Python suites
+        env:
+          ASKED: ${{ needs.plan.outputs.code }}
+        run: |
+          if [ "$ASKED" = false ]; then echo "not asked: the plan has the reason"; exit 0; fi
+          python3 tools/public_ci/ci_python.py
+          tools/public_ci/ci_in_folder.sh python3 tools/public_ci/ci_python.py --in-folder
+
   ci:
     name: CI
-    needs: [format, lint, clippy]
+    needs: [format, lint, clippy, plan, tests, simulated-gpu, outside-users, docs-and-tools]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
