@@ -6,7 +6,7 @@ Coral beside vLLM 0.34.0, run by turns on MI210s on 29 December 2026: Llama 3.1 
 
 ## The bar
 
-On the same hardware, model, and workload, Coral is to serve at or above **1.00x live tuned vLLM 0.34.0** on four metrics: output tokens per second, time to first token (p50), and time per output token (p50 and p90). It is met across 1 to 32 concurrent users, short and long prompts, closed loop (each user waits for the answer before asking again), and open loop (requests arrive at their own times).
+On the same hardware, model, and workload, Coral is to serve at or above **1.00x live tuned vLLM 0.34.0** on four metrics: output tokens per second, time to first token (p50), and time per output token (p50 and p90). The bar counts as met only over the whole range of loads: 1 to 32 concurrent users, short and long prompts, closed loop (each user waits for the answer before asking again), and open loop (requests arrive at their own times).
 
 "Tuned" means vLLM 0.34.0 with the settings and kernels that make it fastest on that card and load, its prefix cache on, the faster of its attention modes (as deployed, and with its Triton kernels), run live in the same job as Coral. Most numbers for `main` compare against saved runs of vLLM (on H100s, one start per level from another day and machine); a ratio over saved runs is not a verdict under the bar, even when over 1.00.
 
