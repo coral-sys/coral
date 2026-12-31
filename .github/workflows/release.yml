@@ -1,0 +1,169 @@
+# A release of the crates, in two starts by hand. docs/releasing.md says how. Nothing else starts this workflow: no push, no tag, no hour.
+#
+#   dry (the default)  stages a release of main's head by tools/release_prepare.py, prints the steps of its upload, and keeps the staged folder as an artifact. No secret is in reach.
+#   publish            uploads what a dry run staged, by tools/release_run.py. It packs and prepares nothing. It wants the number of that dry run, the digest of its manifest and the go,
+#                      each typed; main; and the environment `crates-io`, whose reviewers let it through and which alone has the token.
+#
+# A job here ends after 6 hours. The upload ends itself before that; the same start with the same inputs goes on, for what is on crates.io is passed over. A first release of 60 new names takes
+# about 9 hours, so three starts or so; with every name known, 65 crates take about 35 minutes.
+name: Release
+run-name: ${{ inputs.action == 'publish' && format('Release, publish dry run {0}', inputs.dry_run) || 'Release, dry' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: dry stages and uploads nothing. publish uploads what a dry run staged
+        type: choice
+        options: [dry, publish]
+        default: dry
+      owner:
+        description: The crates.io login that owns the crates
+        required: true
+      dry_run:
+        description: "publish: the number of the dry run (in its address, behind /runs/)"
+      digest:
+        description: "publish: the digest of its manifest, 64 digits"
+      go:
+        description: "publish: the go, typed: release <version>"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  asked:
+    name: What was asked
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read # of which workflow the dry run is
+    steps:
+      - name: Main's head, and for publish the three typed words
+        env:
+          ACTION: ${{ inputs.action }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          DIGEST: ${{ inputs.digest }}
+          GO: ${{ inputs.go }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          stop() { echo "::error::$1"; exit 1; }
+          [ "$GITHUB_REF" = refs/heads/main ] || stop "a release is started on main, not on $GITHUB_REF"
+          head=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)
+          [ "$GITHUB_SHA" = "$head" ] || stop "main moved on from $GITHUB_SHA to ${head:-nothing}: start again"
+          [ "$ACTION" = publish ] || exit 0
+          [[ "$GO" =~ ^release\ [0-9]+\.[0-9]+\.[0-9]+[0-9A-Za-z.+-]*$ ]] || stop "the go was not given: type release and the version"
+          [[ "$DIGEST" =~ ^[0-9a-f]{64}$ ]] || stop "the digest is not the manifest's 64 digits"
+          [[ "$DRY_RUN" =~ ^[0-9]+$ ]] || stop "dry_run is no number of a run"
+          of=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$DRY_RUN" --jq '[.path, .event, .head_branch, .conclusion] | join(" ")') || stop "there is no run $DRY_RUN"
+          [ "$of" = ".github/workflows/release.yml workflow_dispatch main success" ] || stop "run $DRY_RUN is no green dry run of this workflow on main: $of"
+
+  stage:
+    name: Stage and show the steps
+    needs: asked
+    if: inputs.action == 'dry'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180 # 29 minutes on 4 processors of ours, with 3.4 GB of disk and 5.2 GB of memory at most
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache: '' # nothing that another run built reaches an archive
+          verus: 'true'
+          lint-tools: cargo-verus-mutants
+      - name: Stage
+        env:
+          OWNER: ${{ inputs.owner }}
+        run: python3 -B -u tools/release_prepare.py --commit "$GITHUB_SHA" --owner "$OWNER" --out "$RUNNER_TEMP/staged" 2>&1 | tee "$RUNNER_TEMP/said"
+      - name: The steps of the upload, none done
+        run: |
+          digest=$(sha256sum "$RUNNER_TEMP/staged/manifest.json" | cut -d' ' -f1)
+          python3 -B -u tools/release_run.py "$RUNNER_TEMP/staged/manifest.json" --digest "$digest" | tee "$RUNNER_TEMP/steps"
+          { echo "To publish, start this workflow again with \`publish\`, \`dry_run\` $GITHUB_RUN_ID and \`digest\` $digest. Read the manifest and the steps first."; echo '```'; cat "$RUNNER_TEMP/steps"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          tar czf "$RUNNER_TEMP/staged.tar.gz" -C "$RUNNER_TEMP" staged
+      - name: What stopped it
+        if: failure()
+        run: |
+          said=$RUNNER_TEMP/said
+          {
+            if grep -qE 'the registry has it with|is on crates\.io (with other bytes|and was yanked)' "$said" 2>/dev/null; then
+              echo "**This version is on crates.io already, in whole or in part. A version cannot be uploaded twice: raise it in Cargo.toml, then start again.**"
+            else
+              echo "**Nothing was staged. The reason is the line that begins with \`prepare: STOPPED\`, or else the last lines of the step that is red.**"
+            fi
+            echo '```'; grep -A 20 '^prepare: STOPPED' "$said" 2>/dev/null | cut -c 1-600 || true; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          tail -n 60 "$RUNNER_TEMP"/staged/checks/*.log 2>/dev/null || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: staged-release
+          path: ${{ runner.temp }}/staged.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: manifest
+          path: ${{ runner.temp }}/staged/manifest.json
+          if-no-files-found: error
+
+  upload:
+    name: Upload to crates.io
+    needs: asked
+    if: inputs.action == 'publish' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    environment: crates-io
+    permissions:
+      contents: read
+      actions: read # the dry run's artifact
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: staged-release
+          path: ${{ runner.temp }}
+          run-id: ${{ inputs.dry_run }}
+          github-token: ${{ github.token }}
+      - name: What was staged is what was typed
+        env:
+          DIGEST: ${{ inputs.digest }}
+          GO: ${{ inputs.go }}
+        run: |
+          tar xzf "$RUNNER_TEMP/staged.tar.gz" -C "$RUNNER_TEMP"
+          manifest=$RUNNER_TEMP/staged/manifest.json
+          echo "$DIGEST  $manifest" | sha256sum --check --strict
+          # The tools that upload are those of the staged commit. release_run.py asks that it is in main's history.
+          git checkout --quiet --detach "$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["source"]["commit"])' "$manifest")"
+          python3 -B -u tools/release_run.py "$manifest" --digest "$DIGEST"
+          printf '%s %s\n' "$GO" "$DIGEST" > "$RUNNER_TEMP/go"
+      - name: Upload
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          RELEASE_BY: ${{ inputs.owner }}
+          DIGEST: ${{ inputs.digest }}
+          MINUTES: 330
+        run: |
+          rc=0
+          timeout --signal=INT --kill-after=2m "${MINUTES}m" python3 -B -u tools/release_run.py "$RUNNER_TEMP/staged/manifest.json" --digest "$DIGEST" --upload --live --go "$RUNNER_TEMP/go" --alone 20 || rc=$?
+          [ "$rc" != 124 ] || echo "::error::ended before GitHub's limit of 6 hours, and not done. Start the same publish again in 20 minutes: it goes on where this one ended"
+          exit "$rc"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: upload-log-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/staged/release.log
+          if-no-files-found: ignore
