@@ -1,218 +1,142 @@
-# The check of every pull request and of main, on GitHub's own machines: no GPU, no secret.
-# The last job, `CI`, is the one that a pull request needs. verify.yml has the proofs.
+# What a pull request needs, within some 5 minutes: three jobs side by side and the one required check, `CI`. No secret, no rights but to read; nothing is saved.
+# tools/public_ci/ci_stages.py says what the change reaches, what of it runs here, and by name what goes on to main (main.yml) or to the nightly. Each job starts and answers for every change, one of pages alone too.
 name: Checks
 
 on:
   pull_request:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
 
-# A new push to a pull request ends its older run. Each run of main has a group of its own and goes to its end.
+# A new push to a pull request ends its older run.
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 defaults:
   run:
     shell: bash
 
 jobs:
-  format:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      # Not `cargo fmt`: a file with a `verus!` block has verusfmt's form, which rustfmt alone would change. This asks each file with the one that it goes by.
-      - name: Both forms, rustfmt's and verusfmt's for the text inside verus!, on every Rust file
-        run: tools/fmt_check.sh --all
-
-  lint:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          lint-tools: cargo-strata verus-lint-ast cargo-verus-mutants
-      - name: The workflows, and the tests of their scripts
-        run: |
-          python3 tools/public_ci/test_ci_workflows.py
-          tools/public_ci/ci_actionlint.sh
-      - name: Not asked here
-        run: |
-          echo "doc, external: the jobs docs-and-tools and outside-users have them"
-          echo "mutate, manual: planted faults, which take over an hour here"
-          echo "skills, scan: they read files that this repository does not have"
-          echo "what lint.sh compares with a base. Every limit is absolute here, so a change that makes a count worse and stays below its limit is not seen,"
-          echo "nor new trusted code or a changed trust assumption without its reader's sign, a new crate to publish, a planted fault taken away, or the size of a request"
-      - name: Crate layers, source rules, hygiene and the crates' metadata
-        run: tools/lint.sh --no-base --skip doc,external,mutate,manual,skills,scan,kbuild,claimhome,complete
-      - name: The claim's words, the list of checked crates and the kernels' builders, which read git's paths
-        run: tools/public_ci/ci_in_folder.sh tools/lint.sh --no-base --only kbuild,claimhome,complete
-
-  clippy:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          cache: clippy
-      - name: cargo clippy
-        run: cargo clippy --locked --workspace --all-targets --features coral-std/full -- -D warnings
-
-  # What the jobs below have to ask: a pull request asks what it can change, main asks everything. A job that has nothing to ask says so and is green.
-  plan:
+  # Each job looks first, without Rust and in a second, whether the change is of pages alone. Then it leaves out its heavy steps, and still answers.
+  quick:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    outputs:
-      tests: ${{ steps.plan.outputs.tests }}
-      gpu: ${{ steps.plan.outputs.gpu }}
-      code: ${{ steps.plan.outputs.code }}
-      outside: ${{ steps.plan.outputs.outside }}
     steps:
       # Two commits: a pull request is checked as GitHub merges it into its base, and that merge says what it changes.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 2
-      - uses: ./.github/actions/setup
-      - name: The tests of the plan
-        run: python3 tools/public_ci/test_ci_plan.py
-      - name: What has to be asked
+      - name: Pages alone, or code
         id: plan
-        env:
-          EVENT: ${{ github.event_name }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: python3 tools/public_ci/ci_plan.py --event "$EVENT" --head "$HEAD_SHA" --out "$RUNNER_TEMP/ci-plan.json" --github-output "$GITHUB_OUTPUT"
+        run: python3 tools/public_ci/ci_stages.py kind
+      - uses: ./.github/actions/setup
+        if: steps.plan.outputs.docs != 'true'
+        with:
+          lint-tools: cargo-strata verus-lint-ast cargo-verus-mutants
+      - name: What the change reaches, and where each part of it is asked
+        run: python3 tools/public_ci/ci_stages.py plan --out "$RUNNER_TEMP/plan.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ci-plan
-          path: ${{ runner.temp }}/ci-plan.json
+          name: plan
+          path: ${{ runner.temp }}/plan.json
+          if-no-files-found: error
+          overwrite: 'true'
+      - name: Links and form of the pages
+        if: steps.plan.outputs.docs == 'true'
+        run: python3 tools/public_ci/ci_docs.py check --answer "$RUNNER_TEMP/answers/docs.json"
+      - if: always() && steps.plan.outputs.docs == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: answer-docs
+          path: ${{ runner.temp }}/answers
+          if-no-files-found: error
+          overwrite: 'true'
+      - name: The generated tables are as committed, and the same when made twice
+        if: steps.plan.outputs.docs != 'true'
+        run: |
+          python3 tools/publish.py --fill
+          git diff --exit-code
+          python3 tools/publish.py --fill
+          git diff --exit-code
+      - name: The lint's quick gates
+        if: steps.plan.outputs.docs != 'true'
+        run: |
+          echo "main has the gates sites, kbuild, claimhome and complete"
+          tools/lint.sh --no-base --skip doc,external,mutate,manual,skills,scan,kbuild,claimhome,complete,sites
+      - name: The form of the changed Rust files
+        if: steps.plan.outputs.docs != 'true'
+        run: tools/fmt_check.sh --base HEAD^1
+      - name: The workflows, and the tests of the plan
+        if: steps.plan.outputs.docs != 'true'
+        run: |
+          python3 tools/public_ci/test_ci_workflows.py
+          python3 tools/public_ci/test_ci_stages.py
+          python3 tools/public_ci/test_ci_docs.py
+          tools/public_ci/ci_actionlint.sh
+
+  # The compiler's and clippy's word on the edited crates alone, on what main has built and kept.
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Pages alone, or code
+        id: plan
+        run: python3 tools/public_ci/ci_stages.py kind
+      - uses: ./.github/actions/setup
+        if: steps.plan.outputs.docs != 'true'
+        with:
+          cache: clippy
+      - name: The edited crates
+        run: |
+          python3 tools/public_ci/ci_stages.py plan --out "$RUNNER_TEMP/plan.json"
+          python3 tools/public_ci/ci_part.py check --plan "$RUNNER_TEMP/plan.json" --answer "$RUNNER_TEMP/answers/check.json"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: answer-check
+          path: ${{ runner.temp }}/answers
           if-no-files-found: error
           overwrite: 'true'
 
-  tests:
-    needs: [plan]
-    strategy:
-      fail-fast: false
-      max-parallel: 4
-      matrix:
-        shard: ${{ fromJSON(needs.plan.outputs.tests) }}
+  # Verus proves the edited crates that fit, each whole and from nothing.
+  proofs:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - name: Pages alone, or code
+        id: plan
+        run: python3 tools/public_ci/ci_stages.py kind
       - uses: ./.github/actions/setup
+        if: steps.plan.outputs.docs != 'true'
         with:
-          free-disk: 'true'
-          swap: 'true'
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+          verus: 'true'
+          lint-tools: cargo-strata verus-lint-ast verus-lint-impls cargo-verus-mutants
+      - name: The edited crates that Verus proves
+        run: |
+          python3 tools/public_ci/ci_stages.py plan --out "$RUNNER_TEMP/plan.json"
+          python3 tools/public_ci/ci_part.py proofs --plan "$RUNNER_TEMP/plan.json" --answer "$RUNNER_TEMP/answers/proofs.json"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ci-plan
-          path: ${{ runner.temp }}
-      - name: These crates' tests, on the processor
-        env:
-          SHARD: ${{ matrix.shard }}
-        run: python3 tools/public_ci/ci_tests.py --plan "$RUNNER_TEMP/ci-plan.json" --shard "$SHARD"
+          name: answer-proofs
+          path: ${{ runner.temp }}/answers
+          if-no-files-found: error
+          overwrite: 'true'
 
-  # The programs that start whole servers on a pretend GPU. A few take more memory than this machine has: run.sh names them.
-  simulated-gpu:
-    needs: [plan]
-    strategy:
-      fail-fast: false
-      max-parallel: 3
-      matrix:
-        part: ${{ fromJSON(needs.plan.outputs.gpu) }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          free-disk: 'true'
-          swap: 'true'
-      - name: Servers on a pretend GPU
-        env:
-          PART: ${{ matrix.part }}
-          FAKE_DRIVER_ROOM_GB: 13
-          FAKE_DRIVER_GB: 11
-          FAKE_DRIVER_BY_HAND: 0
-          FAKE_DRIVER_LANES: 3
-          FAKE_DRIVER_BUILD_S: 2400
-          FAKE_DRIVER_TEST_S: 1500
-        run: |
-          if [ "$PART" = nothing ]; then echo "not asked: the plan has the reason"; exit 0; fi
-          if [ "$PART" = by-hand ]; then tests/fake-driver/run.sh --by-hand; exit; fi
-          tests/fake-driver/run.sh --part "$PART/4" | tee "$RUNNER_TEMP/said"
-          grep -h '^fake-driver: NOT RUN HERE' "$RUNNER_TEMP/said" >> "$GITHUB_STEP_SUMMARY"
-
-  # What somebody else builds on coral-sdk and coral-std, against this tree. verify.yml has its proofs.
-  outside-users:
-    needs: [plan]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: They build, and their tests
-        env:
-          ASKED: ${{ needs.plan.outputs.outside }}
-        run: |
-          if [ "$ASKED" = false ]; then echo "not asked: the plan has the reason"; exit 0; fi
-          tools/external_build.sh
-          tools/external_build.sh --test
-
-  docs-and-tools:
-    needs: [plan]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          lint-tools: cargo-strata verus-lint-ast cargo-verus-mutants
-      - name: The generated tables are as committed, and the same when made twice
-        run: |
-          python3 tools/publish.py --fill
-          git diff --exit-code
-          python3 tools/publish.py --fill
-          git diff --exit-code
-      - name: cargo doc without warnings
-        env:
-          ASKED: ${{ needs.plan.outputs.code }}
-        run: |
-          if [ "$ASKED" = false ]; then echo "not asked: the plan has the reason"; exit 0; fi
-          tools/lint.sh --no-base --only doc
-      - name: The Python suites
-        env:
-          ASKED: ${{ needs.plan.outputs.code }}
-        run: |
-          if [ "$ASKED" = false ]; then echo "not asked: the plan has the reason"; exit 0; fi
-          python3 tools/public_ci/ci_python.py
-          tools/public_ci/ci_in_folder.sh python3 tools/public_ci/ci_python.py --in-folder
-
+  # It asks nothing anew, so it needs no Rust: the plan is the first job's, and each answer is held against it.
   ci:
     name: CI
-    needs: [format, lint, clippy, plan, tests, simulated-gpu, outside-users, docs-and-tools]
+    needs: [quick, check, proofs]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -220,6 +144,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          sparse-checkout: tools/public_ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plan
+          path: ${{ runner.temp }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: answer-*
+          path: ${{ runner.temp }}/answers
+          merge-multiple: 'true'
+      - name: What ran and what goes on is all that the change reaches
+        run: python3 tools/public_ci/ci_stages.py verdict --plan "$RUNNER_TEMP/plan.json" --answers "$RUNNER_TEMP/answers"
       - name: Every job succeeded
         env:
           NEEDS: ${{ toJSON(needs) }}

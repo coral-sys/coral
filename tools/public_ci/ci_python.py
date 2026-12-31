@@ -35,7 +35,7 @@ LEFT = {
     "tools/kbuild/test_rebuild_sm90.py": "it needs Triton 3.8.0, which the setup does not install",
 }
 # They read git's paths as coral/..: `ci_in_folder.sh ci_python.py --in-folder` asks these and no other.
-IN_FOLDER = ["tools/kbuild/test_stage_sources.py", "tools/test_assumed_changes.py", "tools/test_outside_lock.py", "tools/test_replay_sources.py"]
+IN_FOLDER = ["tools/hardware/compared-replays/test_compared_replays.py", "tools/kbuild/test_stage_sources.py", "tools/test_assumed_changes.py", "tools/test_outside_lock.py", "tools/test_replay_sources.py"]
 
 
 def left(path: str) -> str | None:

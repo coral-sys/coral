@@ -1,4 +1,4 @@
-# Once a night, or by hand: the whole proof from nothing at another seed of the solver, a seventh of the planted faults, whether each `requires` can be met, the slow tests,
+# Once a night, or by hand: the whole proof from nothing at another seed of the solver, a seventh of the planted faults, whether each `requires` can be met, every test, the slow ones too,
 # the outside crates and the archives of the crates to publish. tools/public_ci/nightly_run.py says what each shard asks. No pull request waits for it.
 name: Nightly
 
@@ -45,7 +45,7 @@ jobs:
     needs: [plan]
     strategy:
       fail-fast: false
-      max-parallel: 4  # GitHub ran 8 of our jobs at once on 2026-12-31: the rest is for pull requests
+      max-parallel: 3  # GitHub ran 8 of our jobs at once on 2026-12-31: main.yml has up to 4, and one stays for a pull request
       matrix:
         shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     runs-on: ubuntu-24.04
@@ -59,6 +59,7 @@ jobs:
           verus: 'true'
           lint-tools: cargo-strata verus-lint-ast verus-lint-impls cargo-verus-mutants
           free-disk: 'true'
+          swap: ${{ startsWith(matrix.shard, 'tests-') || matrix.shard == 'large-tests' || startsWith(matrix.shard, 'gpu-') }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: plan

@@ -30,9 +30,8 @@ merge, force-push, or push to a remote unless the user asks.
    - Format commit messages and the PR title with Conventional Commits
      ([`commit`](../commit/SKILL.md)). Commit before running checks that inspect
      `HEAD` (you can amend on your local branch before pushing).
-5. **Run local checks** matching the required GitHub checks (`CI`, `Verify`,
-   and `Pull request title`, described below) for the crates and files you
-   touched.
+5. **Run local checks** matching the required GitHub checks (`CI` and
+   `Pull request title`, described below) for the crates and files you touched.
 6. **Push and open the PR** (only when asked to publish):
    - Push the branch (`git push -u origin <branch>`).
    - Open a PR targeting `main` (for example with `gh pr create --base main`).
@@ -40,12 +39,17 @@ merge, force-push, or push to a remote unless the user asks.
 
 ## Required checks and running them locally
 
-Pull requests to `main` are checked by three GitHub Actions workflows:
+Pull requests to `main` are gated by two required checks (see
+[`optimize-integration-velocity`](../optimize-integration-velocity/SKILL.md#public-ci-layout-in-coral)
+for the three-stage table):
 
-- **`CI`** (`.github/workflows/ci.yml`): runs `format`, `lint`, and `clippy`.
-- **`Verify`** (`.github/workflows/verify.yml`): runs `tools/public_ci/verify_plan.py`
-  to select changed crates and all crates that depend on them, then proves each
-  shard from a clean build via `tools/public_ci/verify_prove.py`.
+- **`CI`** (`.github/workflows/ci.yml`): runs quick lint, changed-file format,
+  `clippy` on edited crates, and Verus proofs on edited crates that fit
+  (docs-only PRs skip Rust and Verus). Workspace tests and deferred proofs run
+  after merge on `main` and nightly; run `cargo test -p <crate>` and, for any
+  proof listed under `GOES TO MAIN` or `GOES TO NIGHTLY` in the summary,
+  `cargo verus focus -p <crate>` locally (preview with
+  `python3 tools/public_ci/ci_stages.py plan --changed --stage request --out plan.json < PATHS`).
 - **`Pull request title`** (`.github/workflows/pr-title.yml`): checks that the
   title has the form of [`commit`](../commit/SKILL.md).
 

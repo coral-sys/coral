@@ -5,7 +5,7 @@ here. Stand-ins are the compile, the kernels and libraries, and the server itsel
 Run: python3 -m unittest coral/tests/hardware/bench/repro/lib/test_launcher.py
 """
 # bar-reads: coral/coral
-# bar-reads: coral/tests/hardware/bench/repro
+# bar-reads: coral/tests/hardware/bench/repro coral/tests/hardware/bench/repro/README.md
 # bar-reads: coral/tools/served_build_guard.sh
 # bar-reads: coral/std/backends/gpu/src/device/lease_cases.txt
 # bar-reads: coral/std/drivers/ffi/src/pinned_tree.rs

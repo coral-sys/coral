@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """ci_workflows.py: the rules that every file of .github/workflows and .github/actions keeps. Exit 1 names each breach.
 
-  - The required checks are `CI` (ci.yml) and `Verify` (verify.yml): each the name of one job in all files, the same on a pull request and on main, needing every other job of its file and always run.
-  - ci.yml and verify.yml run for every pull request and every push to main: no filter, no job with an `if`, no failure that is let through.
+  - ci.yml runs for every pull request and nothing else, main.yml for every push to main and by hand: no filter, no job with an `if`, no failure that is let through. No other file but the title's runs for a pull request.
+  - Each ends in one job, `CI` and `Main`: that name is one job's in all files, it needs every other job of its file, it always runs, and it holds the plan against the answers. `CI` is what a pull request needs.
+  - A run of main is never cancelled and never waits for another, and at most MAIN_PLACES of its jobs run at once, so that pull requests find a machine.
   - Rights: `contents: read`; a job may add rights to read. No pull_request_target or workflow_run. Machines of GitHub's alone.
   - Actions of github.com/actions alone, each by its full commit with the version behind it; a checkout leaves no credentials.
   - A secret is CARGO_REGISTRY_TOKEN, in the `env` of one step, in a job of release.yml with the environment crates-io; that file is started by hand alone.
@@ -16,12 +17,15 @@ import re
 import sys
 from pathlib import Path
 
-REQUIRED = {"ci.yml": "CI", "verify.yml": "Verify"}
+REQUIRED = {"ci.yml": "CI", "main.yml": "Main"}
+FOR_REQUESTS = ("ci.yml", "pr-title.yml")
+MAIN_PLACES = 4  # GitHub gave us 8 on 2026-12-31; the nightly takes 3
 SECRET, SECRET_FILE, SECRET_ENVIRONMENT = "CARGO_REGISTRY_TOKEN", "release.yml", "crates-io"
 MACHINE = "ubuntu-24.04"
 ON_MAIN = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
-CANCEL = "${{ github.event_name == 'pull_request' }}"
-GROUP = "${{ github.event_name == 'pull_request' && github.ref || github.run_id }}"
+# By file: what starts it, the end of its group's name, and whether a new run ends an older one.
+STARTS = {"ci.yml": ({"pull_request": ""}, "${{ github.ref }}", "true"), "main.yml": ({"push": {"branches": ["main"]}, "workflow_dispatch": ""}, "${{ github.run_id }}", "false")}
+VERDICT = "python3 tools/public_ci/ci_stages.py verdict --plan \"$RUNNER_TEMP/plan.json\" --answers \"$RUNNER_TEMP/answers\""
 NOT_PUBLIC = ("self-hosted",)
 
 
@@ -178,12 +182,15 @@ def of_text(text: str) -> list[str]:
 
 def of_required(file: str, flow: dict, on: dict) -> list[str]:
     bad, name = [], REQUIRED[file]
-    if set(on) != {"pull_request", "push"} or on["pull_request"] or on["push"] != {"branches": ["main"]}:
-        bad.append("it runs for every pull_request and every push to main, without any filter, and for nothing else")
+    starts, group, cancel = STARTS[file]
+    if on != starts:
+        bad.append(f"it is started by {' and '.join(starts)}, without any filter, and by nothing else")
     c = table(flow.get("concurrency"))
-    if c.get("cancel-in-progress") != CANCEL or not str(c.get("group", "")).endswith(GROUP) or "${{" in str(c.get("group")).replace(GROUP, ""):
-        bad.append(f"concurrency: group `<word>-{GROUP}` and cancel-in-progress `{CANCEL}`, so that no run of main is cancelled")
+    if c.get("cancel-in-progress") != cancel or not str(c.get("group", "")).endswith(group) or "${{" in str(c.get("group")).replace(group, ""):
+        bad.append(f"concurrency: group `<word>-{group}` and cancel-in-progress `{cancel}`, so that a request's older run ends and no run of main is cancelled or dropped")
     jobs = table(flow.get("jobs"))
+    if file == "main.yml" and (places := sum(int(table(table(x).get("strategy")).get("max-parallel", 1 if "strategy" not in table(x) else 99)) for k, x in jobs.items() if table(x).get("needs") == ["plan"])) > MAIN_PLACES:
+        bad.append(f"{places} of its jobs run at once, more than the {MAIN_PLACES} that leave places for pull requests")
     last = [k for k, j in jobs.items() if table(j).get("name", k) == name]
     if len(last) != 1:
         return [*bad, f"it has {len(last)} jobs with the name {name}"]
@@ -194,6 +201,8 @@ def of_required(file: str, flow: dict, on: dict) -> list[str]:
     if j.get("if") != "always()":
         bad.append(f"{name} is not `if: always()`")
     steps = steps_of(j)
+    if not any(str(s.get("run", "")).endswith(VERDICT) for s in steps):
+        bad.append(f"{name} does not hold the plan against the answers")
     if any("if" in s for s in steps) or not steps or steps[-1].get("run") != "python3 tools/public_ci/ci_verdict.py" or table(steps[-1].get("env")) != {"NEEDS": "${{ toJSON(needs) }}"}:
         bad.append(f"{name} does not end by ci_verdict.py on every job's result")
     if "strategy" in j:
@@ -234,6 +243,8 @@ def faults(workflows: dict[str, str], actions: dict[str, str]) -> list[str]:
         on = {on: ""} if isinstance(on, str) else dict.fromkeys(on, "") if isinstance(on, list) else table(on)
         if gone := {"pull_request_target", "workflow_run"} & set(on):
             say(f"{sorted(gone)[0]} runs with main's rights on what a stranger sends")
+        if "pull_request" in on and file not in FOR_REQUESTS:
+            say("it runs for a pull request, and only ci.yml and the title's check do")
         if file == SECRET_FILE and set(on) != {"workflow_dispatch"}:
             say("it is started by hand alone")
         if flow.get("permissions") != {"contents": "read"}:
