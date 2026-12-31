@@ -45,7 +45,7 @@ jobs:
     needs: [plan]
     strategy:
       fail-fast: false
-      max-parallel: 3  # of the 20 that GitHub runs at once for us (ci_workflows.py, MAIN_PLACES)
+      max-parallel: 6  # of the 20 that GitHub runs at once for us: two pushes to main take 10, folder.yml 1 and a pull request 3
       matrix:
         shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     runs-on: ubuntu-24.04
