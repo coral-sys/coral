@@ -39,14 +39,14 @@ Later starts keep the build folder and rebuild only what changed at `HEAD`. Beca
 ## Checking Readiness, Sending a Request, and Stopping
 
 - **Readiness:** The server is ready when it prints a line beginning with `coral-server: ready, listening on`. On MI210s, startup took 48 to 224 seconds (first starts, which include `coral pin`, took longer: 82 s for `mi210`, 224 s for `mi210-gemma3`, and 128 s for `mi210-gemma3-pictures`; second starts took 48 s, 165 s, and 79 s).
-- **Requests:** Query `/v1/models` to see the served model name (the target's name, such as `mi210` or `h100-deepseek-v2`), and send chat requests to `/v1/chat/completions` with `"model"` set to that target name:
+- **Requests:** Query `/v1/models` to see the served model ID (by default the name of the model's folder, or the value passed to `--name`), and send chat requests to `/v1/chat/completions` with `"model"` set to that ID (for example, `model` if you passed `/path/to/model`, or `deepseek-v2-lite` if you passed `/path/to/deepseek-v2-lite`):
   ```bash
   curl http://127.0.0.1:8000/v1/models
   curl http://127.0.0.1:8000/v1/chat/completions \
     -H "Content-Type: application/json" \
-    -d '{"model":"h100-deepseek-v2","messages":[{"role":"user","content":"Hello"}],"max_tokens":32}'
+    -d '{"model":"deepseek-v2-lite","messages":[{"role":"user","content":"Hello"}],"max_tokens":32}'
   ```
-- **Stopping:** Press `Ctrl-C` (`SIGINT`). With no request running, it ended with exit code `0` (stopping with a request in flight was not tested). Wait for it to finish: `mi210-gemma3` (text) took 40 seconds to stop, while `mi210` and `mi210-gemma3-pictures` took 2 seconds.
+- **Stopping:** Press Ctrl-C (`SIGINT`). With no request running, it ended with exit code `0` (stopping with a request in flight was not tested). Wait for it to finish: `mi210-gemma3` (text) took 40 seconds to stop, while `mi210` and `mi210-gemma3-pictures` took 2 seconds.
 
 ## Building on One Machine and Serving on Another
 
