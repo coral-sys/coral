@@ -6,7 +6,7 @@ TITLE="Gemma 3 27B Instruct, two MI210s, a drawn picture and a passage of SQuAD 
 GPUS_PER_SERVER=2
 SIDE_BY_SIDE=yes                       # one host holds both servers at once, each on GPUs of its own
 POOL=pictures CONTEXT_TOKENS=131068 END_TOKENS=1,106
-CORAL_HOST_GB=80 VLLM_HOST_GB=60       # free host memory that a start needs
+CORAL_HOST_GB=117 VLLM_HOST_GB=60      # free host memory that a start needs; Coral's asks for 116.42 GB before it loads
 READY_SECONDS=900
 
 # Coral as it is served, with its defaults: up to 5 draft tokens a request from the request's own text, none in a step that reads a picture.

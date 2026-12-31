@@ -8,7 +8,7 @@ By the end of this tutorial, you have a running OpenAI-compatible Coral server a
 
 - Linux with 1 dedicated NVIDIA H100 GPU (no other user or program on it while the server runs) and driver 580.196.07 (other drivers are refused unless `--allow-untested-driver` is passed, and such a run is outside Coral's guarantee; see [UNTESTED-DRIVER.md](../server/devices/h100/UNTESTED-DRIVER.md))
 - `git`, `rustup`, a C++ compiler, Python 3.12 (with `venv`), and network access for the first build
-- At least 62.8 GB of free host memory and up to 20 GB of free disk space for the build (plus the model weights)
+- At least 63 GB of free host memory and up to 20 GB of free disk space for the build (plus the model weights)
 
 ## 1. Clone Coral
 
