@@ -627,11 +627,11 @@ class Day0PresenceGate(Repo):
         self.write("std/planted/s/src/lib.rs", "pub fn s() {}\n")
         self.base = self.commit("base: one raw id parameter and one nested Seq in r")
 
-    def test_a_rule_files_are_presence_ratchets_at_warn(self) -> None:
+    def test_a_rule_files_are_presence_ratchets(self) -> None:
         for r in self.DAY0:
             with self.subTest(r):
                 inst = tomllib.loads((WS / "config/lint-rules" / f"{r}.toml").read_text())["ast"]["rules"][r]
-                self.assertEqual(inst["level"], "warn")
+                self.assertEqual(inst["level"], "deny" if r == "no-nested-ghost-seq" else "warn")  # main has none of that one
                 self.assertIn(r, cap_delta.PRESENCE_RATCHET)
         self.assertLessEqual(set(self.DAY0[:3]), cap_delta.PRESENCE_BY_FILE)
 

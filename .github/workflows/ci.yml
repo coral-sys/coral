@@ -60,6 +60,16 @@ jobs:
           git diff --exit-code
           python3 tools/publish.py --fill
           git diff --exit-code
+      # The program that judges and the rules are those of HEAD^1, so a request cannot change them for itself. The one request that brings the program finds none there.
+      # Before the lint's gates: it begins with nothing kept, and they go on with what it has read.
+      - name: No new warning of the lint, and no looser rule
+        if: steps.plan.outputs.docs != 'true'
+        run: |
+          judge=$RUNNER_TEMP/judge
+          mkdir "$judge"
+          git archive HEAD^1 tools | tar x -C "$judge"
+          [ -e "$judge/tools/public_ci/ci_strict.py" ] || judge=$PWD
+          python3 "$judge/tools/public_ci/ci_strict.py" request --workspace "$PWD"
       - name: The lint's quick gates
         if: steps.plan.outputs.docs != 'true'
         run: |
@@ -74,6 +84,7 @@ jobs:
           python3 tools/public_ci/test_ci_workflows.py
           python3 tools/public_ci/test_ci_stages.py
           python3 tools/public_ci/test_ci_docs.py
+          git diff --quiet HEAD^1 HEAD -- tools/public_ci/ci_strict.py tools/public_ci/test_ci_strict.py config/lint-rules verus-lint.toml || python3 tools/public_ci/test_ci_strict.py
           tools/public_ci/ci_actionlint.sh
 
   # The compiler's and clippy's word on the edited crates alone, on what main has built and kept.

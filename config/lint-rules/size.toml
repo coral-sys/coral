@@ -5,7 +5,7 @@
 # The hard file ceiling, 2,000 lines a file at level deny (which this warn level does not
 # cover), is its own instance: size-hard.toml.
 [ast.rules.size]
-level = "warn"  # style/hygiene, not soundness: reported, never blocks a merge
+level = "warn"  # reported. In public a file over the limit may only shrink, a crate over it may grow, and none may cross it (tools/public_ci/ci_strict.py)
 kind = "crate_hygiene"
 tests = false
 max_file_lines = 1500

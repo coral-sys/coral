@@ -1,8 +1,12 @@
 # Lock `missing_docs` (enabled at workspace level in coral/Cargo.toml) across all production crates so none
 # can bypass it with `#[allow(missing_docs)]`.
 [ast.rules.workspace-docs]
-level = "warn"  # style/hygiene, not soundness: reported, never blocks a merge
+level = "deny"
 kind = "lint_policy"
 include = ["std/kernels/**", "plan/kernel-declarations/**", "std/drafters/**", "std/models/**", "std/planners/**", "server/**", "engines/**", "cli/**", "tools/cli/**", "tools/offline/**"]
 locked_lints = ["missing_docs"]
 exempt_modules = ["enums"]
+# Files that may hold exactly so many: one more is refused, and one fewer until its number is lowered. No other is added (tools/public_ci/ci_strict.py).
+# std/kernels/host/src/either.rs: the module of `EitherUnit`, for which Verus generates undocumented accessors, since its variants carry data
+# std/kernels/host/src/slice.rs: the module of `SliceErr`, for the same reason
+counts = { "std/kernels/host/src/either.rs" = 1, "std/kernels/host/src/slice.rs" = 1 }

@@ -93,6 +93,7 @@ ABSOLUTE_COUNT_CAPS: frozenset[tuple[str, str]] = frozenset({
 # Presence ratchets: rule instances (level warn) whose findings are keyed per item, with no count: a pull request fails
 # when it adds a finding whose key is not among the base's (the finding is raised to deny), and an existing one prints
 # in one summary NOTE; without a base (main) they print only as that NOTE. So the count only drops while a cleanup runs.
+# One whose level is deny has no finding left on main: there each is an error without a base too.
 # The key is the message up to `: `. Each instance's max_* keys are listed here for test_cap_delta.py's closed list.
 PRESENCE_RATCHET: dict[str, tuple[str, ...]] = {
     "closed-by-default": ("max_lines", "max_conjuncts", "max_inv_conjuncts"),
@@ -655,7 +656,9 @@ def ratchet_presence(head: list[dict], base: list[dict] | None, ren: "Renames | 
             kept += mine
             continue
         if base is None:
-            if mine:
+            # A rule at level deny is an error on the whole tree, with a base or without.
+            kept += [d for d in mine if d.get("level") == "deny"]
+            if mine := [d for d in mine if d.get("level") != "deny"]:
                 notes.append(f"NOTE[{rule}]: {len(mine)} finding(s) on this tree (a presence ratchet: pull requests "
                              "may not add one; the count only drops)")
             continue

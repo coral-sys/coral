@@ -4,7 +4,7 @@
 # `assert forall|..| .. by { .. }`; a one-line `by (nonlinear_arith);` passes), and more than 2 `reveal` or
 # `reveal_with_fuel` calls in the one function. The fix is the same for each: move the proof into a lemma in a sibling
 # proof file and call it from a short `proof { }` block. Test code is not judged.
-# Advisory (level warn): it reports and never fails a run. New code only: `allow` is the baseline of the functions that
+# Level warn: on the whole tree it only reports. In public a request that adds a finding, or makes a block longer, is refused (tools/public_ci/ci_strict.py). New code only: `allow` is the baseline of the functions that
 # held findings when the rule came in, one entry per function holding exactly `count` findings.
 # A function above its count reports every site; an entry above what its function holds, or naming a file the rule no
 # longer judges, is a finding, so the list only shrinks: lower or delete an entry when you clean its function, never

@@ -18,8 +18,8 @@ from pathlib import Path
 
 from lint_harness import HERE, WS
 
-RULE = "no-nested-ghost-seq"
-LIB = "std/planted/r/src/lib.rs"
+RULE = "no-nested-ghost-seq-theorems"
+LIB = "core/theorems/src/lib.rs"
 OLD = "pub fn old(t: Seq<Seq<int>>) {}\n"
 NEW = "pub fn planted(t: Seq<Seq<u8>>) {}\n"
 GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
@@ -44,14 +44,14 @@ class LintDefaultBase(unittest.TestCase):
         shutil.copy(WS.parent / "ci" / "generated_refresh.py", self.repo / "ci" / "generated_refresh.py")
         shutil.copy(WS.parent / "ci" / "freshness.py", self.repo / "ci" / "freshness.py")  # its import
         (ws / "config/lint-rules").mkdir(parents=True)
-        shutil.copy(WS / "config/lint-rules" / "no-nested-ghost-seq.toml", ws / "config/lint-rules")
+        shutil.copy(WS / "config/lint-rules" / "no-nested-ghost-seq-theorems.toml", ws / "config/lint-rules")
         # cap_delta measures the trusted code through a tcb-inventory instance (as tools/test_cap_delta.py's CONFIG).
         self.write("verus-lint.toml", 'include = ["config/lint-rules"]\n\n[ast.rules.tcb-inventory]\nkind = "tcb_boundary"\n'
                    'include = ["tcb/**"]\ntests = true\nloc = { count = "code" }\n')
-        self.write("Cargo.toml", '[workspace]\nmembers = ["std/planted/r", "tcb/t"]\n')
+        self.write("Cargo.toml", '[workspace]\nmembers = ["core/theorems", "tcb/t"]\n')
         self.write("tcb/t/Cargo.toml", '[package]\nname = "t"\n')
         self.write("tcb/t/src/lib.rs", "pub fn t() {}\n")
-        self.write("std/planted/r/Cargo.toml", '[package]\nname = "r"\n')
+        self.write("core/theorems/Cargo.toml", '[package]\nname = "r"\n')
         self.write(LIB, OLD)
         self.git("init", "-q")
         self.base = self.commit("main: one nested Seq")

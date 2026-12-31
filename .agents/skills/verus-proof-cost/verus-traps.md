@@ -12,7 +12,7 @@ Concrete Verus and Z3 traps to watch for when measuring or cutting rlimit. Numer
 
 ## Choosing `hide` and `#[verifier::spinoff_prover]`
 
-Lint `spinoff-prover-cap` (`config/lint-rules/spinoff-prover-cap.toml`) flags any new `#[verifier::spinoff_prover]` without a justification comment in the exact form `// verus-lint: allow(spinoff-prover-cap): rlimit <before> -> <after>; <why>` on the line above it.
+PR CI (`tools/public_ci/ci_strict.py`) refuses any new `#[verifier::spinoff_prover]` even with an `allow` comment; split the proof, make definitions opaque, or add a lemma interface instead (likewise, no new `pub open spec fn` is allowed: write `pub closed` with an exported lemma, or `#[verifier::opaque]` with `reveal` in callers).
 
 - **Start with no `hide` and no `spinoff_prover`.** Most proofs stay cheap without either.
 - **Try one `hide` at a time.** Adding a second or third `hide` often makes cost much worse (a proof can jump from ~0.15M with one `hide` to ~1M with two, or from ~40k with none to >4M with three), because Z3 pays heavily when a hidden definition is forced open anyway.
