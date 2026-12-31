@@ -2,7 +2,7 @@
 
 ## Role
 
-A third party's view of Coral: crates that stand outside this repository's workspace and use only items that Coral's crates export (`pub`). Each folder here is one example, and says in its own README what it shows. If your model reads what an earlier step made, start at the table on the page [Platform and ecosystem](../../docs/architecture.d/21-platform-and-ecosystem.md).
+A third party's view of Coral: crates that stand outside this repository's workspace and use only items that Coral's crates export (`pub`). Each folder here is one example, and says in its own README what it shows. If your model reads what an earlier step made, start at the table on the page [Platform and ecosystem](../../docs/architecture.d/21-platform-and-ecosystem.md). Coral exposes open plugin interfaces for models, operators, algebraic rewrites, kernels, hardware backends, and scheduling policies. Without modifying Coral's core, use [`coral-sdk`](../../sdk/README.md) to build a model, kernel, device, or session of your own, and [`coral-std`](../../std/README.md) for the reference models, operators, rewrite laws, and GPU drivers.
 
 What each needs (none asks for a package of Coral's from a registry: the tests take them from a copy of the workspace; the page "Platform and ecosystem" of `docs/architecture.d/` lists what the packages made ready for one are for):
 

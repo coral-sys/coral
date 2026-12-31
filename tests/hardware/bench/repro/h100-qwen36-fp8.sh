@@ -6,7 +6,7 @@ TITLE="Qwen3.6 35B A3B FP8, one H100, recorded coding sessions"
 GPUS_PER_SERVER=1
 SIDE_BY_SIDE=yes                       # one host holds both servers at once, each on GPUs of its own
 POOL=qwen36 CONTEXT_TOKENS=40960 END_TOKENS=248046,248044
-CORAL_HOST_GB=195 VLLM_HOST_GB=190    # free host memory that a start needs
+CORAL_HOST_GB=198 VLLM_HOST_GB=190    # free host memory that a start needs; Coral's asks for 197.2 GB before it loads
 READY_SECONDS=900
 
 # Coral with three draft tokens of the checkpoint's own drafter, up to 5 more from the request's own text behind them, and pages and recurrent states of earlier turns kept on the host.

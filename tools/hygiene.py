@@ -229,7 +229,7 @@ Rust and Verus source rules are verus-lint rule instances (config/lint-rules/), 
      In a Python program a path joined from pieces is read too, from the piece that begins at the top (`_joined`).
      Not seen: a relative path (`../submit`), a path that a call joins (`os.path.join`) or another language, one behind a colon (`REV:coral/x`) or two variables, a folder's bare name (`strata`), and one whose first folder is
      itself gone, unless `coral/` stands before it.
- 40. verify-command: what README.md tells a reader to run under "Verify with Verus" checks what the page claims. The crates that its `cargo verus build` and
+ 40. verify-command: what the verification guide (GUIDE, which README.md links) tells a reader to run under "Verify with Verus" checks what the page claims. The crates that its `cargo verus build` and
      `cargo verus verify` commands name reach, through their dependencies (a dev-dependency is none), the crate of the one theorem to read first and every
      serving root (engines/shared, engines/*/*-session). The theorem and its file are those that the guarantee's page says (THEOREM). Not seen: whether that file still holds the theorem,
      how long the command takes, and whether Verus passes.
@@ -2754,6 +2754,10 @@ def empty_places(ws: Path) -> list[str]:
 THEOREM = "docs/guarantee/05-what-is-claimed.md", re.compile(r"\*\*The one theorem to read first is `(\w+)`\*\* \(`([^`]+)`\)")  # the page that names it and its file, and in which words
 
 
+# The page that tells a reader how to check the proofs.
+GUIDE = "docs/verification.md"
+
+
 def check_verify_command(ws: Path) -> list[str]:
     page, words = THEOREM
     places = {crate: at for crate, (at, _) in _crate_places(ws).items()}
@@ -2761,12 +2765,15 @@ def check_verify_command(ws: Path) -> list[str]:
     home = next((at for at in places.values() if said and said[2].startswith(f"{at}/")), None)
     if said is None or home is None:
         return [f"verify-command: {page} does not name the one theorem to read first and its file in a crate, in the words of THEOREM (tools/hygiene.py); correct the page or the words"]
-    part = re.search(r"^### Verify with Verus$(.*?)(?=^#{1,3} |\Z)", (ws / "README.md").read_text(encoding="utf-8"), re.M | re.S)
+    if f"]({GUIDE})" not in (ws / "README.md").read_text(encoding="utf-8"):
+        return [f"verify-command: README.md does not link {GUIDE}, which tells a reader how to check the proofs"]
+    guide = (ws / GUIDE).read_text(encoding="utf-8") if (ws / GUIDE).is_file() else ""
+    part = re.search(r"^## Verify with Verus$(.*?)(?=^#{1,2} |\Z)", guide, re.M | re.S)
     text = "\n".join(re.findall(r"^```\w*\n(.*?)^```", part[1], re.M | re.S)).replace("\\\n", " ") if part else ""
     named = [n for line in re.findall(r"^\s*cargo verus (?:build|verify)\b([^#\n]*)", text, re.M) for n in re.findall(r"(?:^|\s)(?:-p|--package)[ =]([\w-]+)", line)]
     if not named:
-        return ["verify-command: README.md has no `cargo verus build -p <crate>` in a code block under `### Verify with Verus`"]
-    errs = [f"verify-command: README.md tells the reader to verify `{n}`, which is no crate of the workspace" for n in named if n not in places]
+        return [f"verify-command: {GUIDE} has no `cargo verus build -p <crate>` in a code block under `## Verify with Verus`"]
+    errs = [f"verify-command: {GUIDE} tells the reader to verify `{n}`, which is no crate of the workspace" for n in named if n not in places]
     reached, todo = set(), [n for n in named if n in places]
     while todo:
         if (crate := todo.pop()) in reached:
@@ -2777,7 +2784,7 @@ def check_verify_command(ws: Path) -> list[str]:
                  for key, dep in table.get(kind, {}).items() if (n := dep.get("package", key) if isinstance(dep, dict) else key) in places]
     held = {places[n] for n in reached}
     wanted = {home: f"which holds `{said[1]}`"} | {f.parent.relative_to(ws).as_posix(): "a serving root" for f in roots(ws) if f.is_relative_to(ws / "engines")}
-    return errs + [f"verify-command: the commands of README.md under `### Verify with Verus` do not reach {at}, {why}: name it there, or a crate that depends on it"
+    return errs + [f"verify-command: the commands of {GUIDE} under `## Verify with Verus` do not reach {at}, {why}: name it there, or a crate that depends on it"
                    for at, why in wanted.items() if at not in held]
 
 

@@ -20,6 +20,12 @@ sums() { python3 -I "$LIB/sums.py" "$@"; }
 [ -v CORAL_FOLDERS ] || CORAL_FOLDERS=()
 [ -v VLLM_FOLDERS ] || VLLM_FOLDERS=()
 
+# The launcher (`coral`, at the root of the checkout) asks for Coral's line alone, {NAME} and all: a zero byte behind each word.
+if [ "${CORAL_LINE:-0}" = 1 ]; then
+  printf '%s\0' "$NOT_READY" "$GPUS_PER_SERVER" "${#CORAL_ENV[@]}" "${CORAL_ENV[@]}" "${CORAL_COMMAND[@]}"
+  exit
+fi
+
 # ---- before the first start
 
 # vLLM's start line is the best that was found, and stays: the sum of the script's words, {NAME} and all, is held.

@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# One line starts a server out of this checkout:
+#
+#   ./coral serve TARGET MODEL [ADDRESS] [OPTION ..]      such as: ./coral serve h100-deepseek-v2 /path/to/model
+#
+# MODEL is the folder with the model's files; nothing is downloaded into it. ADDRESS is 127.0.0.1:8000 unless you name another. Every OPTION goes to the
+# server as it is, in place of the launcher's own of that name.
+#   --these-gpus-are-mine    where there is no Slurm: you say that no one else uses these GPUs
+#   CORAL_BUILD=FOLDER       where the server is built and kept; else ~/.cache/coral
+#
+# It builds what lacks (build_coral.sh), records the checksums of the weights at their first use (`coral pin`), and becomes `coral serve`. Each of these does
+# its own checks. The start line of a target is the one of its script in tests/hardware/bench/repro, and docs/getting-started.md says more.
+set -euo pipefail
+ROOT=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
+REPRO=$ROOT/tests/hardware/bench/repro
+say() { printf 'coral: %s\n' "$*" >&2; }
+refuse() { say "REFUSED: $*"; exit 2; } # 2 is the server's own code for: nothing was served
+line() { printf '%q ' "$@" | sed 's/ $//'; }
+
+case ${1:-} in
+  serve) ;;
+  -h | --help | help) sed -n '2,/^set /{/^set /!s/^# \{0,1\}//p}' "${BASH_SOURCE[0]}"; exit ;;
+  *) refuse "the launcher knows \`serve\` alone: ./coral serve TARGET MODEL [ADDRESS] [OPTION ..]; ./coral --help says more" ;;
+esac
+[ $# -ge 2 ] || refuse "which target? ./coral serve TARGET MODEL"
+target=$2 deployment="" known=""
+for file in "$REPRO"/deployments/*.json; do
+  served=$(python3 -I "$REPRO/lib/sums.py" get "$file" served_target)
+  known="$known ${served%% on *}"
+  [ "${served%% on *}" != "$target" ] || deployment=$(basename "$file" .json)
+done
+[ -n "$deployment" ] || refuse "no script of tests/hardware/bench/repro starts a target \`$target\`, so there is neither a build of it nor a start line that was tried; there are:$known"
+of_model() { python3 -I "$REPRO/lib/sums.py" get "$REPRO/deployments/$deployment.json" "model.$1"; }
+
+[ $# -ge 3 ] || refuse "which model? ./coral serve $target MODEL, a folder with $(of_model repository)"
+model=$3
+[ -d "$model" ] && [ -n "$(find -L "$model/" -maxdepth 1 -name '*.safetensors' -print -quit)" ] ||
+  refuse "no .safetensors file in the folder $model; the launcher downloads none: hf download $(of_model repository) --revision $(of_model revision) --local-dir FOLDER"
+[ -e "$model/coral.pins" ] || [ -w "$model" ] || refuse "$model has no coral.pins, which the first use has to write there, and you cannot write into that folder"
+shift 3
+address=127.0.0.1:8000
+case ${1:---} in --*) ;; *) address=$1; shift ;; esac
+mine=no options=()
+for word in "$@"; do
+  if [ "$word" = --these-gpus-are-mine ]; then mine=yes; else options+=("$word"); fi
+done
+
+# The lease. The server compares the two names and opens a GPU only if they are equal; here they get no value that you did not give.
+if [ -n "${SLURM_JOB_ID:-}" ]; then
+  [ $mine = no ] || refuse "this is the Slurm job $SLURM_JOB_ID, whose GPUs are the ones to use: leave --these-gpus-are-mine out"
+  export CORAL_GPU_LEASE=${CORAL_GPU_LEASE:-$SLURM_JOB_ID}
+elif [ $mine = yes ]; then
+  export SLURM_JOB_ID=local CORAL_GPU_LEASE=${CORAL_GPU_LEASE:-local}
+else
+  refuse "this is no Slurm job, so nothing says that the GPUs are free for you. If they are yours and no one else uses them, type:
+  $(line "$0" serve "$target" "$model" "$address" "${options[@]}" --these-gpus-are-mine)"
+fi
+
+# The start line, from the script that plays this target. Your options take the place of its own.
+mapfile -d '' -t script < <(CORAL_LINE=1 bash "$REPRO/$deployment.sh")
+[ ${#script[@]} -gt 3 ] || refuse "$deployment.sh gave no start line"
+not_ready=${script[0]} gpus=${script[1]} count=${script[2]}
+environment=("${script[@]:3:count}") command=("${script[@]:3+count}")
+[ -z "$not_ready" ] || refuse "NOT READY: $not_ready"
+[ "${command[*]:0:5}" = "{CORAL} serve $target {CORAL_CHECKPOINT} 127.0.0.1:{PORT}" ] || refuse "$deployment.sh starts another line than the launcher reads: ${command[*]:0:5}"
+kept=()
+for ((i = 5; i < ${#command[@]}; i += 2)); do
+  [[ ${command[i]} == --* && -n ${command[i + 1]:-} && ${command[i + 1]} != --* ]] || refuse "$deployment.sh gives no value to ${command[i]}; the launcher reads options in pairs"
+  [[ " ${options[*]} " == *" ${command[i]} "* ]] || kept+=("${command[@]:i:2}")
+done
+GPUS=$(seq -s, 0 $((gpus - 1)))
+RANKS=$GPUS
+# What the build does not give has to be here already: ROCm's files, for an MI210. All that lacks is told at once, and before the build.
+lacks=""
+for name in $(printf '%s\n' "${kept[@]}" | sed -n 's/^{\([A-Z][A-Z0-9_]*\)}$/\1/p'); do
+  case $name in GPUS | RANKS | CORAL_* | CUDA | CUBLASLT | NCCL) ;; *) [ -n "${!name:-}" ] || lacks="$lacks $name" ;; esac
+done
+[ -z "$lacks" ] || refuse "the environment does not name$lacks; $REPRO/README.md says what each is"
+
+BUILD=${CORAL_BUILD:-${XDG_CACHE_HOME:-${HOME:?}/.cache}/coral}
+[[ $BUILD =~ ^/[A-Za-z0-9_./@%+=:,-]*$ ]] || refuse "the build folder has to be a whole path without spaces, and is '$BUILD': set CORAL_BUILD to another"
+mkdir -p "$BUILD"
+exec 9> "$BUILD/launcher.lock"
+flock -n 9 || { say "another start uses $BUILD; waiting for it"; flock 9; }
+if [ -e "$BUILD/coral.env" ]; then
+  say "building into $BUILD what it lacks of this checkout's HEAD"
+else
+  say "FIRST BUILD, into $BUILD: the server, its kernels and libraries. It takes long: 15 minutes with 10 processors and 29 with 8 were measured for DeepSeek-V2-Lite. Later starts keep it."
+fi
+bash "$REPRO/lib/build_coral.sh" "$deployment" "$BUILD" 9>&- || { code=$?; say "the build failed, by its words above; nothing was started"; exit $code; }
+. "$BUILD/coral.env"
+
+if [ ! -e "$model/coral.pins" ]; then
+  say "FIRST USE of $model: \`coral pin\` now writes into it a table that the model needs, and coral.pins, a checksum of each file as it is now. Every later start refuses files that have changed since."
+  say "This is trust at first use. It does not show that the files are the publisher's: compare them with the checksums that the publisher gives."
+  "$CORAL" pin "$target" "$model" 9>&- || { code=$?; say "\`coral pin\` failed, by its words above; nothing was started"; exit $code; }
+fi
+exec 9>&-
+
+start=()
+for word in "${kept[@]}"; do
+  if [[ $word =~ ^\{([A-Z][A-Z0-9_]*)\}$ ]]; then
+    name=${BASH_REMATCH[1]}
+    word=${!name:-}
+    [ -n "$word" ] || refuse "neither the build nor the environment names $name"
+  fi
+  start+=("$word")
+done
+for word in "${environment[@]}"; do # which GPUs are seen, and the lease, are not the script's to say
+  [[ $word == *'{'* || -v ${word%%=*} ]] || export "${word?}"
+done
+say "starting $target on http://$address:"
+say "$(line "$CORAL" serve "$target" "$model" "$address" "${start[@]}" "${options[@]}")"
+exec "$CORAL" serve "$target" "$model" "$address" "${start[@]}" "${options[@]}"

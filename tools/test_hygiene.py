@@ -395,7 +395,7 @@ class HygieneControls(unittest.TestCase):
 
     def test_the_pages_verify_command_reaches_the_theorem_and_every_root(self):
         crates = {"core/spec": (), "runtime/execution": ("core/spec",), "runtime/serving": ("runtime/execution",), "engines/shared/card": ("runtime/serving",), "engines/one/card-session": ("runtime/serving",)}
-        block = "# x\n\n### Verify with Verus\n\n```bash\n{}\n```\n\n### Next\n\n```bash\ncargo verus build -p engines-shared-card\n```\n"
+        block = "# x\n\n## Verify with Verus\n\n```bash\n{}\n```\n\n## Next\n\n```bash\ncargo verus build -p engines-shared-card\n```\n"
         both = "cargo verus build -p engines-shared-card \\\n  -p engines-one-card-session"
         with tempfile.TemporaryDirectory() as d:
             ws = Path(d).resolve()
@@ -408,8 +408,9 @@ class HygieneControls(unittest.TestCase):
             claim.write_text("**The one theorem to read first is `theorem_served`** (`runtime/serving/src/claim.rs`). It speaks\n", encoding="utf-8")
 
             def says(commands: str) -> list[str]:
-                (ws / "README.md").write_text(block.format(commands), encoding="utf-8")
+                (ws / hygiene.GUIDE).write_text(block.format(commands), encoding="utf-8")
                 return hygiene.check_verify_command(ws)
+            (ws / "README.md").write_text(f"The [guide]({hygiene.GUIDE}).\n", encoding="utf-8")
             self.assertEqual(says(both), [])  # pass control: two crates over two lines
             self.assertEqual(says("cargo verus verify --package=engines-shared-card\ncargo verus build -p engines-one-card-session"), [])
             theorem, first, other = (f"do not reach {x}" for x in ("runtime/serving, which holds `theorem_served`", "engines/shared/card, a serving root", "engines/one/card-session, a serving root"))
@@ -422,6 +423,11 @@ class HygieneControls(unittest.TestCase):
                     self.assertEqual(len(errs), len(want), errs)
                     for e, w in zip(errs, want):
                         self.assertIn(w, e)
+            (ws / "README.md").write_text(block.format(both), encoding="utf-8")  # the commands on the front page and no way to the guide: nobody would hold the two equal
+            self.assertEqual(says(both), [f"verify-command: README.md does not link {hygiene.GUIDE}, which tells a reader how to check the proofs"])
+            (ws / "README.md").write_text(f"The [guide]({hygiene.GUIDE}).\n", encoding="utf-8")
+            (ws / hygiene.GUIDE).unlink()
+            self.assertIn("has no `cargo verus build", hygiene.check_verify_command(ws)[0])
             root = ws / "engines/shared/card/Cargo.toml"
             good = root.read_text(encoding="utf-8")
             root.write_text(good.replace("[dependencies]", "[dev-dependencies]"), encoding="utf-8")  # a build of the root does not verify what only its tests use

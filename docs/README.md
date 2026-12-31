@@ -11,6 +11,8 @@ description of the system.
 | [designs/zero-ceiling-interfaces.md](designs/zero-ceiling-interfaces.md) | Rules every serving-path interface follows so verification puts no ceiling on speed, the Rust API naming standard, and why the IR is shaped as it is. |
 | [trust/README.md](../trust/README.md) | Every trust premise of the code, one file each in [`trust/assumptions/`](../trust/assumptions/): the trusted code, wherever it stands. `tools/lint.sh` checks it against the source. |
 | [../README.md](../README.md) | The code layout: what each directory of the workspace holds. |
+| [getting-started.md](getting-started.md) | Build and start a server with `./coral serve`: requirements, host memory, targets, options, weight pinning, and troubleshooting. |
+| [verification.md](verification.md) | Check Coral's Verus proofs on your own machine: the two commands, runtimes, excluded crates, pinned toolchain, and dev container. |
 | [development-container.md](development-container.md) | Linux amd64 Docker / VS Code dev container with pinned Rust, Verus, and lint tools for CPU-only builds and proofs. |
 | [serving-specification.md](serving-specification.md) | Which streams of answers a client may see for a request, as one definition that knows no model and no engine. |
 | [releasing.md](releasing.md) | How a version of Coral is released: the two commands, what each checks, what is done by hand, how to go on after a stop, and what cannot be undone. |

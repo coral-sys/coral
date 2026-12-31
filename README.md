@@ -1,4 +1,7 @@
-# Coral
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/coral-logo-dark.svg">
+  <img alt="Coral" src="docs/assets/coral-logo-light.svg" width="440">
+</picture>
 
 **The first end-to-end verified framework for LLM serving.**
 
@@ -24,48 +27,22 @@ Coral bridges a model’s reference graph and a running GPU server in four stage
 
 See [docs/README.md](docs/README.md) for the full reading guide.
 
-## Quickstart
+## Getting Started
 
-### Serve
-
-Run this from the folder of this README, in a git checkout on Linux with `rustup`, a C++ compiler, and Python 3.12. The example is DeepSeek-V2-Lite-Chat on one H100:
+From a Linux git checkout, build and start an OpenAI-compatible server for DeepSeek-V2-Lite-Chat on one H100 (see [docs/getting-started.md](docs/getting-started.md) for requirements, other targets, and options):
 
 ```bash
-# Build the server, its kernels, and the libraries it opens (no GPU needed)
-tests/hardware/bench/repro/lib/build_coral.sh h100-deepseek-v2-lite ~/coral-build
-. ~/coral-build/coral.env
-# Coral opens a GPU only in its Slurm job; without Slurm, on GPUs that are yours, set both names to `local`
-export CORAL_GPU_LEASE=$SLURM_JOB_ID
-# Start an OpenAI-compatible server
-"$CORAL" pin h100-deepseek-v2 <model-dir>
-"$CORAL" serve h100-deepseek-v2 <model-dir> 127.0.0.1:8000 \
-  --kernels "$CORAL_KERNELS" --objects "$CORAL_OBJECTS" --cuda "$CUDA" --lt-root "$CUBLASLT"
+./coral serve h100-deepseek-v2 /path/to/model
 ```
 
-Available targets include `mi210`, `mi210-gemma3`, `mi210-gemma3-pictures`, `h100`, `h100-qwen36-fp8-mtp`, `h100-deepseek-v2`, and `h100-deepseek4-drafts`. The [comparison scripts](tests/hardware/bench/repro/README.md#what-a-real-run-needs) list the build name, options, and requirements of each but `h100`.
-
-### Verify with Verus
-
-Verification runs on CPU-only machines (no GPU required) with the pinned toolchain below ("Toolchain"). The first command proves the top theorem, `theorem_served`, and the verified code of every server that `coral serve` starts. The second checks the crates that plain Rust calls under strict flags: no public function may ask anything of its caller, and nothing in them may be assumed:
+Build a model, kernel, device, or session of your own with [`coral-sdk`](sdk/README.md), and take reference models, operators, rewrite laws, and GPU drivers from [`coral-std`](std/README.md):
 
 ```bash
-cargo verus build \
-  -p coral-shared-mi210 -p coral-gemma3-mi210-session \
-  -p coral-shared-h100 -p coral-qwen36-h100-fp8-session -p coral-deepseek4-h100-session
-cargo verus focus -p coral-shared-mi210 -p coral-gemma3-mi210-session -p coral-shared-h100 \
-  -p coral-qwen36-h100-fp8-session -p coral-deepseek4-h100-session -p coral-runtime-executor \
-  -p coral-runtime-root-session -- --no-external-by-default -V check-api-safety --no-cheating
+cargo add coral-sdk
+cargo add coral-std --features model-llama31
 ```
 
-After the downloads, the first takes about 26 minutes with 6 processors and the second about 8 with 8; each crate that they check prints `0 errors`. Besides the crates under `tests/`, they leave out three verified crates that no server links: `coral-executor-compiled`, `coral-memory-chunk-arena`, and `coral-tester-facts`.
-
-### Extend Coral
-
-Coral exposes open plugin interfaces for models, operators, algebraic rewrites, kernels, hardware backends, and scheduling policies. Without modifying Coral’s core, use [`coral-sdk`](sdk/README.md) to build a model, kernel, device, or session of your own, and [`coral-std`](std/README.md) for the reference models, operators, rewrite laws, and GPU drivers.
-
-### Toolchain
-
-Rust is pinned in [rust-toolchain.toml](rust-toolchain.toml), Verus in [Cargo.toml](Cargo.toml); [docs/development-container.md](docs/development-container.md) is a preconfigured Linux amd64 Docker or VS Code setup with both and the lint tools.
+To check the Verus proofs yourself on a CPU-only machine, see [docs/verification.md](docs/verification.md).
 
 ## Verified Targets & Performance
 

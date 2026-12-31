@@ -11,16 +11,28 @@ DRY_RUN=1 ./mi210-llama31-8b.sh      # on any CPU, under a minute, nothing to in
 Coral is built from this checkout, as it stands at HEAD ("Building Coral"), and nothing here names a commit: a run says itself, by git, which one it was.
 The dry run plays stand-in servers and a small made-up load. It shows that the harness works, and nothing of a model or a speed.
 
-| Script | Model | GPUs of one server |
-|---|---|---|
-| `mi210-llama31-8b.sh` | Llama 3.1 8B Instruct | 2 MI210 |
-| `mi210-gemma3-27b-text.sh` | Gemma 3 27B Instruct, text | 2 MI210 |
-| `mi210-gemma3-27b-images.sh` | Gemma 3 27B Instruct, a picture in each request | 2 MI210 |
-| `h100-qwen36-fp8.sh` | Qwen3.6 35B A3B FP8 | 1 H100 |
-| `h100-deepseek-v4.sh` | DeepSeek V4 Flash | 4 H100 |
-| `h100-deepseek-v2-lite.sh` | DeepSeek V2 Lite Chat | 1 H100 |
+| Script | Target of `coral serve` | Model | GPUs of one server |
+|---|---|---|---|
+| `mi210-llama31-8b.sh` | `mi210` | Llama 3.1 8B Instruct | 2 MI210 |
+| `mi210-gemma3-27b-text.sh` | `mi210-gemma3` | Gemma 3 27B Instruct, text | 2 MI210 |
+| `mi210-gemma3-27b-images.sh` | `mi210-gemma3-pictures` | Gemma 3 27B Instruct, a picture in each request | 2 MI210 |
+| `h100-qwen36-fp8.sh` | `h100-qwen36-fp8-mtp` | Qwen3.6 35B A3B FP8 | 1 H100 |
+| `h100-deepseek-v4.sh` | `h100-deepseek4-drafts` | DeepSeek V4 Flash | 4 H100 |
+| `h100-deepseek-v2-lite.sh` | `h100-deepseek-v2` | DeepSeek V2 Lite Chat | 1 H100 |
 
 A script whose `NOT_READY` is not empty refuses a real run and says why; its dry run goes.
+
+## One line starts a server
+
+`./coral` (in the folder that holds Coral's `Cargo.toml`) builds and starts a standalone server for any target in the table above, without vLLM and without running a benchmark load:
+
+```bash
+./coral serve h100-deepseek-v2 /path/to/model
+```
+
+The launcher has been tested with stand-ins on a CPU only, not on a real H100; no GPU has run a server that it started.
+
+`./coral` reads the target's start line from its script here, runs `lib/build_coral.sh`, pins the weights on first use, and runs `coral serve` on `127.0.0.1:8000` (or the address you pass). Targets without a script here, such as `h100` (Llama 3.1 8B on an H100), are refused by name because they have no build script or tested start line. For requirements, host memory, GPU leases, weight pinning (`coral.pins`), options, manual commands, and troubleshooting, see [docs/getting-started.md](../../../../docs/getting-started.md).
 
 ## The method
 
