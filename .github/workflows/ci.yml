@@ -1,0 +1,87 @@
+# The check of every pull request and of main, on GitHub's own machines: no GPU, no secret.
+# The last job, `CI`, is the one that a pull request needs. verify.yml has the proofs.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a pull request ends its older run. Each run of main has a group of its own and goes to its end.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # Not `cargo fmt`: a file with a `verus!` block has verusfmt's form, which rustfmt alone would change. This asks each file with the one that it goes by.
+      - name: Both forms, rustfmt's and verusfmt's for the text inside verus!, on every Rust file
+        run: tools/fmt_check.sh --all
+
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          lint-tools: cargo-strata verus-lint-ast cargo-verus-mutants
+      - name: The workflows, and the tests of their scripts
+        run: |
+          python3 tools/public_ci/test_ci_workflows.py
+          tools/public_ci/ci_actionlint.sh
+      - name: Not asked here
+        run: |
+          echo "doc, external: no job asks them yet, nor the tests of the workspace"
+          echo "mutate, manual: planted faults, which take over an hour here"
+          echo "skills, scan: they read files that this repository does not have"
+          echo "what lint.sh compares with a base. Every limit is absolute here, so a change that makes a count worse and stays below its limit is not seen,"
+          echo "nor new trusted code or a changed trust assumption without its reader's sign, a new crate to publish, a planted fault taken away, or the size of a request"
+      - name: Crate layers, source rules, hygiene and the crates' metadata
+        run: tools/lint.sh --no-base --skip doc,external,mutate,manual,skills,scan,kbuild,claimhome,complete
+      - name: The claim's words, the list of checked crates and the kernels' builders, which read git's paths
+        run: tools/public_ci/ci_in_folder.sh tools/lint.sh --no-base --only kbuild,claimhome,complete
+
+  clippy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache: clippy
+      - name: cargo clippy
+        run: cargo clippy --locked --workspace --all-targets --features coral-std/full -- -D warnings
+
+  ci:
+    name: CI
+    needs: [format, lint, clippy]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Every job succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: python3 tools/public_ci/ci_verdict.py

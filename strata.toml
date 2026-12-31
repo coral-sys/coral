@@ -38,6 +38,7 @@ path_deps = []
 places = [
   ".",
   ".devcontainer",
+  ".github/**",
   "LICENSES",
   "config/consumers",
   "config/layers",
@@ -68,6 +69,7 @@ places = [
   "tools/kernel-onboarding",
   "tools/lint_tests",
   "tools/offline/kernel-verifiers/**",
+  "tools/public_ci",
   "tools/trace/**",
   "trust",
   "trust/assumptions/**",

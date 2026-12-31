@@ -1,0 +1,59 @@
+name: Set up Coral
+description: The pinned Rust, Verus and lint tools, the crates that Coral builds with, and the build folder that main kept
+inputs:
+  cache:
+    description: "The name of this job's build folder, which a push to main keeps for the next runs (a-z, 0-9, -). Empty: none is kept or read"
+    default: ''
+  verus:
+    description: "'true': cargo-verus, verus and its z3 too"
+    default: 'false'
+  lint-tools:
+    description: The lint tools to install, by the names that `tools/lint.sh tools` takes, a space between them
+    default: ''
+  free-disk:
+    description: "'true': delete the programs of GitHub's machine that nothing here uses, some 25 GB"
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: The names of what is kept
+      id: kept
+      shell: bash
+      env:
+        CACHE: ${{ inputs.cache }}
+        LINT_TOOLS: ${{ inputs.lint-tools }}
+        FREE_DISK: ${{ inputs.free-disk }}
+      run: bash tools/public_ci/ci_setup.sh names
+    # GitHub gives what a pull request saves to that pull request alone. Here it has no step that saves at all.
+    - name: Downloads and lint tools (a push to main)
+      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.kept.outputs.downloads }}
+        key: ${{ steps.kept.outputs.downloads-key }}
+    - name: Downloads and lint tools (read alone)
+      if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.kept.outputs.downloads }}
+        key: ${{ steps.kept.outputs.downloads-key }}
+    - name: The build folder (a push to main)
+      if: inputs.cache != '' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.kept.outputs.target }}
+        key: ${{ steps.kept.outputs.target-key }}
+        restore-keys: ${{ steps.kept.outputs.target-older }}
+    - name: The build folder (read alone)
+      if: inputs.cache != '' && (github.event_name != 'push' || github.ref != 'refs/heads/main')
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.kept.outputs.target }}
+        key: ${{ steps.kept.outputs.target-key }}
+        restore-keys: ${{ steps.kept.outputs.target-older }}
+    - name: Rust, Verus, the lint tools and the crates from outside
+      shell: bash
+      env:
+        VERUS: ${{ inputs.verus }}
+        LINT_TOOLS: ${{ inputs.lint-tools }}
+      run: bash tools/public_ci/ci_setup.sh install
