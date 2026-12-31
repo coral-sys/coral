@@ -52,6 +52,7 @@ jobs:
     needs: [plan]
     strategy:
       fail-fast: false
+      max-parallel: 5  # GitHub ran 8 of our jobs at once on 2026-12-31: the rest is for the jobs of ci.yml
       matrix:
         shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     runs-on: ubuntu-24.04
