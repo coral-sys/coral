@@ -439,7 +439,7 @@ def prepare(ws: Path, commit: str, out: Path, owners: list[str], author: str | N
         "changes": by_folder(changes), "files": files, "lists": {n: rm.sha256(out / n) for n in rm.LISTS},
         "links": links, "archives": [{"name": n, "version": version, "file": archives[n].name, "sha256": rm.sha256(archives[n]), "size": archives[n].stat().st_size, "group": g, "published_before": n in took, "needs": sorted(needs[n]), **rows[n]} for n, g in order],
         "outside": from_outside, "registry": registry or rm.CRATES_IO, "pace": pace or rm.PACE, "tools": tools(ws), "checks": checks.done,
-        "gpu_evidence": {"is_a_check": False, "where": ["docs/release-r4.md", "release/replays"], "compared": t.gpus},
+        "gpu_evidence": {"is_a_check": False, "where": ["docs/release-evidence.md", "release/replays"], "compared": t.gpus},
     }
     for p in out.rglob("*"):
         if p.is_file() and not p.is_symlink():

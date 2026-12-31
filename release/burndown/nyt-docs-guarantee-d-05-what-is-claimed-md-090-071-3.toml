@@ -1,3 +1,0 @@
-key = "nyt:docs/guarantee.d/05-what-is-claimed.md#090-071-3"
-owner = "v5-vs1"
-target = "Thu 2026-12-24 18:00 PT: the MI210 prefix prefill's one-rank key is sealed in the MI210 batch and serve picks pfx_fwd again (attention_picks::OFF Prefill row deleted, lemma_one_run covering its PromptRows lanes) (VS1-W23)"

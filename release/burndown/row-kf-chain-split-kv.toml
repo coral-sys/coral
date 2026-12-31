@@ -1,3 +1,0 @@
-key = "row:KF-chain-split-kv"
-owner = "v5-hw"
-target = "Thu 2026-12-24 18:00 PT: the MI210 keyed seal records the split-KV chain's run (the row's 'Recorded run: pending'); then the Core lead allowlists the row (core/tcb/RELEASE_ALLOWLIST.toml, chain class with the chain test and the four receipts as witnesses)"

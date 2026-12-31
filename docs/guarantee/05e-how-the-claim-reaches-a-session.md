@@ -168,8 +168,8 @@ is proved and what is not:
   client's answer is" in [What is delivered to a client](05j-what-is-delivered-to-a-client.md)). That
   no two streams share a request holds by construction and is not stated.
   Owner: `coral-runtime-execution`. Trusted,
-  audited code, not proved: the server (`coral/server/command`), the serving loop
-  (`coral/server/worker`) and the OpenAI frontend (`coral-frontend-openai`) give each connection the stream of its
+  audited code, not proved: the server (`server/command`), the serving loop
+  (`server/worker`) and the OpenAI frontend (`coral-frontend-openai`) give each connection the stream of its
   own request, and write each item once, in the order read, then stop after
   the end.
 - `request_dependencies_and_leaves_valid` is proved under its own premise set (`e2e_request_dependencies`: a well-formed

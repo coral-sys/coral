@@ -24,7 +24,7 @@ precision is never proved: no start asks for a test of a kernel
 engine state. It is small and precise, has an owner, and is tested on a
 recorded run unless no run can show it (H, the toolchain's soundness), but for the kernels' declarations, of which no run is asked (5.2). Adding
 one needs the Core lead's sign before it lands; adding or widening one is disclosed
-in the hourly guarantee review.
+in the review of the change.
 
 ### 5.1 Trusted clauses
 
@@ -117,7 +117,7 @@ card by a copy from the host's pinned, mapped memory, and the copy has to read t
 before the call. We found no sentence of AMD or NVIDIA that promises it (trust assumption `std/drivers/ffi`,
 mapped-coherence, names the pages that were read). If it is wrong, a step can read an older word than the one the host
 wrote, and that can be a word of another request; the claim says nothing about such a run. Its litmus is `word_probe`
-(`coral/tests/hardware/simt-capture`): it sends words by such a copy as the server does, reads them by the served
+(`tests/hardware/simt-capture`): it sends words by such a copy as the server does, reads them by the served
 lookup, and compares every item that comes back. One H100 was asked 10,764,544 times and two MI210s together 11,838,208
 times, one driver each, and no word was wrong; each of three planted faults was seen every time (records
 `h100-word-probe` and `mi210-word-probe`). A run with a wrong word withdraws the premise for that card and driver. The

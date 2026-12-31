@@ -1,4 +1,4 @@
-// VS Code's description of the development container: the image of the Dockerfile beside it. See docs/development-container.md.
+// VS Code's description of the development container: the image of the Dockerfile beside it. See docs/development.md.
 {
   "name": "Coral",
   "build": { "dockerfile": "Dockerfile", "context": ".." },

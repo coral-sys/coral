@@ -1,4 +1,0 @@
-key = "fn:premise_store_span_unit"
-owner = "lead4-engine-state"
-target = "Fri 2027-01-08 12:00 PT: paused by user directive 2026-12-22 18:32 PT until the proto-v11 GO decision; Wed 2026-12-23 18:00 PT: the store integration proves that the slot word a span reader reads names the unit its writer lane stored, so layout-codec's declared::flow::span drops premise_store_span_unit"
-names = ["premise_store_span_unit"]

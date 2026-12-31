@@ -210,4 +210,4 @@ two-layer model, and no server.
 
 **How this section changes.** A change to the theorem, its premises or its
 trust base rewrites this section. That is a claim change: it lands through
-normal review and is disclosed in the hourly guarantee review.
+normal review and is disclosed in the review of the change.

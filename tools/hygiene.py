@@ -1790,7 +1790,7 @@ def check_dangling_deletions(ws: Path, base: str | None, head: str | None = None
 # --- 39. named-paths ----------------------------------------------------------------------------------------------
 # A path that a tracked text writes from the top of the repository or of coral/ exists. It says what is right, so it needs no list of what is gone.
 # What a past run read or wrote, and what one said: it names the places of that day.
-RUN_RECORDS = re.compile(r"coral/release/(?:witness-runs|recorded-runs|burndown|replays/[^/]+/(?:judged|compared))/|coral/release/hardware-witnesses\.toml\Z|.*\.log\Z")
+RUN_RECORDS = re.compile(r"coral/release/(?:witness-runs|recorded-runs|replays/[^/]+/(?:judged|compared))/|coral/release/hardware-witnesses\.toml\Z|.*\.log\Z")
 NAMED_RECORDS = re.compile(RUN_RECORDS.pattern + r"|coral/std/kernels/[^/]+/(?:kernels|images)/.*\.(?:hip|cu|cuh)\Z")  # a kernel's source: the manifests pin its bytes, so its comments say what was built
 # The tests of the tools: the paths in them build scratch trees. A path there that reads the real tree fails when the test runs, and ci/named_paths.py selects it.
 NAMED_SCRATCH = re.compile(r"(?:coral/tools|ci|tools)/(?:.*/)?(?:tests?_[^/]*|[^/]*_(?:tests?|harness)\.[a-z]+|tests\.[a-z]+|(?:tests|[a-z_]+_tests)/.*)\Z|(?:.*/)?(?:fixtures|testdata)/")

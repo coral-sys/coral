@@ -58,7 +58,7 @@ class Report(unittest.TestCase):
     def test_the_examples_pass(self):
         """The two files a reader copies: the log, and the repair that answers its trigger."""
         examples = [p for p in (HERE / "gated_act.example.toml", HERE / "fix-cache-flag.example.toml",
-                                HERE.parent / "docs/kernel-onboarding/README.md") if p.is_file()]
+                                HERE / "kernel-onboarding/README.md") if p.is_file()]
         if examples[-1].name == "README.md":  # on main they stand in the directory's README
             log, fix = [x.split("```")[0] for x in examples[-1].read_text(encoding="utf-8").split("```toml\n")[1:3]]
         else:

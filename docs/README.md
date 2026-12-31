@@ -1,34 +1,31 @@
-# Coral docs: what to read
+# Coral documentation
 
-Read these, in this order. Nothing else under `docs` is a current
-description of the system.
+Start with the path that matches what you want to do.
+
+- **Run a server on GPUs:** [getting-started.md](getting-started.md)
+- **Run the Verus proofs yourself:** [verification.md](verification.md)
+- **Check what is proved, assumed, and not claimed:** [the guarantee ("What is claimed")](guarantee/README.md#what-is-claimed) and [trust/README.md](../trust/README.md)
+- **Understand or change the design:** [principles.md](principles.md), [architecture.md](architecture.md) (with [architecture.d/](architecture.d/)), and [development.md](development.md)
+- **Inspect benchmarks and release evidence:** [performance.md](performance.md), [performance-curves.md](performance-curves.md), and [release-evidence.md](release-evidence.md)
+
+## All pages
 
 | Doc | What it is for |
 | --- | --- |
-| [the guarantee, "What is claimed"](guarantee/README.md#what-is-claimed) | The claim, and its status today (proved, assumed, not yet true). The one statement of it; other docs link here. The rest of it is the design-independent specification it rests on. |
-| [principles.md](principles.md) | The design principles, most important first. |
-| [architecture.md](architecture.md), with a page for each subsystem in [architecture.d/](architecture.d/) | The architecture and design rules: the three graphs from the model to the GPU, the platform and its plugin ecosystem, what is verified and what is trusted, the zones and their owners, the Core and Engine purity rules, how concerns compose, and the review guidance. Every design review checks against it. |
-| [designs/zero-ceiling-interfaces.md](designs/zero-ceiling-interfaces.md) | Rules every serving-path interface follows so verification puts no ceiling on speed, the Rust API naming standard, and why the IR is shaped as it is. |
-| [trust/README.md](../trust/README.md) | Every trust premise of the code, one file each in [`trust/assumptions/`](../trust/assumptions/): the trusted code, wherever it stands. `tools/lint.sh` checks it against the source. |
-| [../README.md](../README.md) | The code layout: what each directory of the workspace holds. |
-| [getting-started.md](getting-started.md) | Build and start a server with `./coral serve`: requirements, host memory, targets, options, weight pinning, and troubleshooting. |
+| [getting-started.md](getting-started.md) | Build and run `./coral serve` on supported AMD MI210 and NVIDIA H100 targets: requirements, host memory, targets, options, weight pinning, and troubleshooting. |
 | [verification.md](verification.md) | Check Coral's Verus proofs on your own machine: the two commands, runtimes, excluded crates, pinned toolchain, and dev container. |
-| [development-container.md](development-container.md) | Linux amd64 Docker / VS Code dev container with pinned Rust, Verus, and lint tools for CPU-only builds and proofs. |
-| [serving-specification.md](serving-specification.md) | Which streams of answers a client may see for a request, as one definition that knows no model and no engine. |
-| [releasing.md](releasing.md) | How a version of Coral is released: the two commands, what each checks, what is done by hand, how to go on after a stop, and what cannot be undone. |
-| [release-r4.md](release-r4.md) | Release R4 of the MI210 servers, main of 30 December 2026 with every kernel contract in proved words: each piece of evidence, the commit it was read at, how it reaches the release, what speaks against it, and what is open. |
-| [release-r3.md](release-r3.md) | Release R3 of the MI210 servers, main of 30 December 2026: each piece of evidence, the commit it was read at, how it reaches the release, what speaks against it, and what is open. |
-| [release-r2.md](release-r2.md) | Release R2 of the MI210 servers: each piece of evidence, the commit it was read at, how it reaches the release, and what is open. |
-| [performance.md](performance.md) | The performance bar (1.00x tuned vLLM over the whole range of loads) and how a change is judged against it. |
-| [performance-curves.md](performance-curves.md) | Speed for one user against work per GPU at 1 to 32 active users, Coral beside vLLM on recorded coding sessions. |
-| [plugin-scenarios.md](plugin-scenarios.md) | Review checklist: future plugins every design is checked against, so no plugin type is shaped around one instance. |
-
-Superseded docs are deleted; git history keeps them.
+| [the guarantee ("What is claimed")](guarantee/README.md#what-is-claimed) | The top-level serving claim, its status today (proved, assumed, not claimed), per-target pages, and the formal specification it rests on. |
+| [serving-specification.md](serving-specification.md) | Which client response streams are permitted for a request, as a model- and engine-independent mathematical definition. |
+| [principles.md](principles.md) | The nine design principles, most important first. |
+| [architecture.md](architecture.md), with [architecture.d/](architecture.d/) | Architecture and design rules: the three graphs from model to GPU, plugin ecosystem, verified vs trusted boundary, layers and owners, purity rules, naming, serving-path interfaces, and review guidance. |
+| [development.md](development.md) | Contributor guide: CPU-only Docker / VS Code development container, plugin extension points, kernel onboarding logs, and the plugin-scenarios openness checklist. |
+| [performance.md](performance.md) | The performance bar (1.00x live tuned vLLM 0.34.0), MI210 release R4 verdicts, and how performance changes are judged. |
+| [performance-curves.md](performance-curves.md) | Full 1-to-32-user benchmark tables (29 December MI210 live sweep and 30 December `main` / H100 runs) and measurement methodology. |
+| [release-evidence.md](release-evidence.md) | MI210 release R4 proof, negative-control, kernel-contract, replay, speed, and accuracy evidence, plus the H100-R5 candidate (not a release) and earlier MI210 releases R3 and R2. |
+| [releasing.md](releasing.md) | How a Coral release is staged, copied to the public repository, and uploaded to crates.io. |
+| [trust/README.md](../trust/README.md) | Index of every trust premise in [`trust/assumptions/`](../trust/assumptions/), checked against source by `tools/lint.sh`. |
+| [../README.md](../README.md) | Top-level overview and workspace layout. |
 
 ## Current rules
 
-Any doc, comment or note that says otherwise is out of date:
-
-- **The architecture is [architecture.md](architecture.md).**
-  Code under `coral/` follows it; where another doc under `coral/`
-  disagrees, architecture.md wins.
+Where another doc disagrees with [architecture.md](architecture.md) and its pages in [architecture.d/](architecture.d/), `architecture.md` wins. Superseded docs are deleted; git history keeps them.

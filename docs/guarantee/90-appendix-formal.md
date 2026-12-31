@@ -26,5 +26,5 @@ A part with no definition says so.
 | hypothesis K (5.2) | `device_safe`, `device_ok` and `contracts_declared` (`core/spec/src/execution/run/device_assumptions.rs`), of the contracts that the target's declarations give and of the checked copies (`declared_by`, `plan/devices/src/declared.rs`). That the items a token was computed from did not miss (`run_misses`, `core/spec/src/execution/run.rs`) is no part of it: the claim asks it of each token |
 
 The conditions of `release_claim`, and what no condition states, are listed in
-`coral/core/spec/premises/` (one file per row), and the trust assumptions in `coral/trust/assumptions/` (one file
-per row), with `coral/trust/README.md`.
+`core/spec/premises/` (one file per row), and the trust assumptions in `trust/assumptions/` (one file
+per row), with `trust/README.md`.

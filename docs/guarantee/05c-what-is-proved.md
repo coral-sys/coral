@@ -177,7 +177,7 @@ stand under conditions, ten in all: the nine facts about what the devices and th
 host did (`execution_assumptions`, in the session's own proof `ran_physical`), and that each declared kernel kept to its bytes, left its integer facts and
 copied exactly (`device_ok`); "The engine's own runs" below names them. That a kernel's result is right is none of the
 ten. The claim about a token asks it only of the results that the token was computed from ("What a wrong
-number costs"). Each has one row in `coral/core/spec/premises/`. All ten are `Trusted`,
+number costs"). Each has one row in `core/spec/premises/`. All ten are `Trusted`,
 which means assumed, with no plan to prove it, and disclosed in the trust assumption that it names; none is
 proved. No condition stands over what the claim says of the reference, the checkpoint,
 the request table, what each GPU was sent (`calls_ok`) and the one

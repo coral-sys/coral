@@ -295,7 +295,7 @@ not calculated with these weights.
 most products, and where a number lies near the middle between two codes, a change in its last place gives the other
 code, 1/15 to 1/8 of the number away. What the rule says of it stands in [wrong numbers](05i-wrong-numbers.md).
 
-**No prompt overflows it.** A test (`coral/tests/plans/tests/qwen36/worst_case_sizes.rs`) finds that no prompt can
+**No prompt overflows it.** A test (`tests/plans/tests/qwen36/worst_case_sizes.rs`) finds that no prompt can
 make a norm, an attention score, a product of the experts, the state of a recurrent layer or the logits overflow: the
 largest sum is below `2^82`, and between the layers below `2^63`. It goes by that checkpoint's own table, assumes the
 same as that for the 16-bit weights, and counts in that a row is rounded to 8 bits before most products: the root of

@@ -1,3 +1,0 @@
-key = "nyt:docs/guarantee.d/05-what-is-claimed.md#090-326"
-owner = "scaleout"
-target = "Fri 2027-01-08 12:00 PT: paused by user directive 2026-12-22 18:32 PT until the proto-v11 GO decision; Fri 2026-12-25 18:00 PT: the Qwen family work declares the FA3 paged attention K/V pool read layouts (slots 17 and 25, region 3) and the GDN state users' region 4 and 34 layouts, each read tied to its writer, with the control that dropping the K/V pool read layout makes the state tie refuse"

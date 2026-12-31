@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reads the cost logs in docs/kernel-onboarding, prints one line a kernel, and says which trigger of the onboard-kernel skill holds.
+"""Reads the cost logs in tools/kernel-onboarding, prints one line a kernel, and says which trigger of the onboard-kernel skill holds.
 
 A kernel's log is one file, `<entry>.toml`. A repair a trigger asked for is a file of its own, `fix-<what>.toml`, with `date`, `change` (its
 pull request) and `fixes = ["<entry>:<trigger>", ..]`. So a kernel's log cannot clear its own trigger: a log with `fixes` is refused.
@@ -89,7 +89,7 @@ def unanswered(met: dict[str, tuple[str, str]], repairs: list[dict]) -> dict[str
     return {k: why for k, (_, why) in met.items() if k not in done}
 
 
-LOGS = pathlib.Path(__file__).resolve().parents[1] / "docs/kernel-onboarding"
+LOGS = pathlib.Path(__file__).resolve().parent / "kernel-onboarding"
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -23,4 +23,4 @@ Rust is pinned in [rust-toolchain.toml](../rust-toolchain.toml), and Verus is pi
 
 ## Development Container
 
-[docs/development-container.md](development-container.md) describes a preconfigured Linux amd64 Docker or VS Code setup with pinned Rust, Verus, and the lint tools for CPU-only builds and proofs. It has no GPU, CUDA, or ROCm.
+[docs/development.md](development.md#development-container) describes a preconfigured Linux amd64 Docker or VS Code setup with pinned Rust, Verus, and the lint tools for CPU-only builds and proofs. It has no GPU, CUDA, or ROCm.

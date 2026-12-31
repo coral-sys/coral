@@ -230,7 +230,7 @@
   behind it is expected, for ordinary numbers" and "An overflow hidden in a
   kernel", [What is claimed](05i-wrong-numbers.md)). How large an attention score may be:
   No prompt gives Llama 3.1 8B a scaled attention score above 14,876 in size
-  (`coral/tests/plans/tests/llama/attention_scores.rs` calculates it from the pinned
+  (`tests/plans/tests/llama/attention_scores.rs` calculates it from the pinned
   weights; it assumes that the norm, the projections and the rotation keep to what the
   tests allow, and ROPE-T). In a trial on one MI210 (job 629287) each
   attention kernel that Llama's plans launch was within one unit in the last place and `2^-8` of its row's largest
@@ -238,7 +238,7 @@
   input for each kernel and size: a measurement, no proof. The rule of the tests, which goes with the
   terms that attention sums, was not measured there.
   For Gemma 3 27B's text the largest score is 1,872, by the same calculation with its own weights
-  (`coral/tests/plans/tests/gemma3/attention_scores.rs`); its queries and keys are normalized
+  (`tests/plans/tests/gemma3/attention_scores.rs`); its queries and keys are normalized
   first. How large a score its attention kernels bear was not measured. For the picture part, whose queries and keys are not normalized, neither was calculated. For another model none of
   these numbers says anything.
   *On an H100* FlashAttention-3 computes Llama's attention, DeepSeek-V2-Lite's and, for prompts, Qwen3.6's. It rounds a

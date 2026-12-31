@@ -45,7 +45,7 @@ blocks (`reaches`, `plan/units/src/key_forms.rs`); it asks there that the read h
 
 - *What it is.* The model as its authors define it. Its nodes are operators on whole tensors. Each has an exact meaning over the real numbers
   (`OperatorSemantics::exact`), but for those that leave a choice open, such as the choice of experts and a sampler that is not greedy: for these the model says which
-  results are allowed (`OpSpec::decides`, in the core `OperatorSemantics::rel`). Its leaves are the weights and what the client sends; the request's decode node is one of its nodes (section 4.3).
+  results are allowed (`OpSpec::decides`, in the core `OperatorSemantics::rel`). Its leaves are the weights and what the client sends; the request's decode node is one of its nodes ([section 4.3](50-purity.md#43-invariant-o-the-output-is-a-node)).
 - *Who produces it.* `ModelSpec::reference` of a model plugin (`std/models/<family>`), written by hand from the authors' code. It reads the checkpoint's `config.json`.
 - *What is checked.* That it is well formed (`operator_graph_wf`), that the graph and the operator meanings of a plan are the model's own, and that the plan reads and
   writes the weights, what the client sends and the outputs in the model's number formats (`check_model`, which gives `model_matches`). So a plan builder cannot put another model in its place.
@@ -107,3 +107,17 @@ acts as those launches, and that the capture and the log recorded what was captu
   of one request is independent of another request's in the same call.
 - The link from G2 to G1 is proved for exact arithmetic. It says that G2 computes the same function as G1, not that a served number is the number that G1 gives.
 - That a captured replay does what its launches do was compared on a card and is not proved.
+
+## Why the IR is shaped this way
+
+### 1. Why a static acyclic DAG instead of a general control-flow IR?
+
+The forward pass of a language or diffusion model has a layer structure that is known when the server opens. The loop over steps is the engine's; each step is a straight-line DAG, and which step follows which is a DAG of its own, the step graph above. On a static DAG, proofs by induction over the graph, about data flow, the order of collectives, and memory, are cheap in Verus: no loop invariant has to be found for arbitrary control flow.
+
+### 2. Why ops on whole tensors instead of MLIR or StableHLO?
+
+Coral verifies that the server runs the right operations on the right weights and each request's own state. Each kernel's numeric accuracy is expected, and no part of that. So an op stands for a whole tensor operation (`Matmul`, `Attend`, `RmsNorm`, `GatedSilu`, `Rotate`, `Lookup`, `Sample`; `std/ops/dense`), not for the loops inside it. A production kernel often computes several ops at once, such as an add and a norm. Its contract then lists those ops as its body, bound to the nodes of the optimized graph that they compute, and an all-reduce is a contract whose body is a sum. This keeps proofs small, and no proof goes into a kernel's loops.
+
+### 3. Why is the set of ops closed when a deployment is built?
+
+A closed set gives exhaustive matching in Verus, one binary encoding, and a verifier that refuses what it does not know. Who closes it is the purity rule of [section 4.1](50-purity.md#41-what-core-and-the-serving-engine-never-contain): Core holds the interface of an op (`OpSpec`) and statements generic over it. The list (`OpList`) is built in a plugin, so a new op family is a plugin with its own lemmas.

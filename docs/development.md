@@ -1,21 +1,69 @@
-# Plugin scenarios
+# Development and contributor guide
 
-This is the list of concrete future plugins every design and review checks
-its types against: naming real models, kernels and backends keeps a plugin
-type from being shaped around the one instance in the tree. A design passes the openness
-check when each scenario below needs no framework edit, or the design
-records the scenario as a limit with the reason it is load-bearing. A
-framework edit counts as nonzero marginal cost however small ("adding a case
-only edits three functions" is a framework edit). The list is not a roadmap:
-a scenario stays here whether or not anyone plans to build it, and new
-scenarios are added when a design discussion names one.
+Build, verify, and test Coral on any Linux amd64 CPU machine with Docker, or natively with the pinned Rust (`rust-toolchain.toml`) and Verus (`Cargo.toml`) toolchains. No GPU is required to build host crates, run unit tests, or verify Verus proofs.
 
-Terms. A *plugin* is code in a plugin crate that registers data, proves its
-own lemmas, and edits no framework crate. A *closed set* is an enum, a
-fixed-arity identity, a fixed partition or a constant in a framework type that
-a plugin would have to edit to extend. A *level* is one of these, and each names
-where a change belongs (the first three are the
-[three graphs](architecture.d/10-three-graphs.md#from-the-model-to-the-gpu-three-graphs)):
+For serving on GPUs, see [getting-started.md](getting-started.md). For how to run the Verus verification checks across the served roots, see [verification.md](verification.md).
+
+## Development container
+
+`.devcontainer/` defines a Linux amd64 image containing everything needed to build, lint, and verify Coral without a GPU: pinned Rust, pinned Verus with its solver, lint tools, and a C compiler. You need Docker 23 or newer, a checkout of this repository, and an internet connection for the first run.
+
+Run this command in the checkout to build the image, install the lint tools, and verify `coral-collections`:
+
+```sh
+docker run --rm --user "$(id -u):$(id -g)" --env-file .devcontainer/caches.env \
+  -v "$PWD:/workspaces/coral" -w /workspaces/coral \
+  -v tools-of-coral:/cache/tools -v "target-of-coral-$(pwd | cksum | cut -d' ' -f1):/cache/target" \
+  "$(docker build -q -f .devcontainer/Dockerfile .)" \
+  .devcontainer/setup.sh cargo verus verify -p coral-collections
+```
+
+`docker build -q` prints nothing while it works. A fresh run ends with two lines `verification results:: N verified, 0 errors` (N above zero): the first is Verus's own library `vstd`, the second the crate. Asked again with nothing changed, Cargo proves nothing anew and prints no such line.
+
+The first time took 6 and 10 minutes on two servers, the first with 16 processors. The image alone, with nothing cached, took 1 minute on one and 10 on the other. Programs took up to 2.0 GB of memory with 16 processors and 4.2 GB with 224, since more run at once. On disk are 1.5 GB of image, 0.5 GB of caches, and 0.2 GB of checkout; verifying more crates takes more of the caches. Fewer processors were not tried.
+
+Replace the last line to run other checks:
+
+- `cargo test -p coral-collections`
+- `cargo clippy -p coral-collections --all-targets -- -D warnings`
+- `tools/fmt_check.sh --all` (to format edited `.rs` files including code inside `verus!`, run `python3 tools/rust_form.py --write FILE...`)
+- `tools/lint.sh --no-base --only strata,ast` (crate-layer and source-level lint rules)
+- `bash` (with `docker run -it`) for a shell
+
+In VS Code, install the **Dev Containers** extension, open the checkout, and choose **Dev Containers: Reopen in Container**. It builds the same image, installs the lint tools, and starts `rust-analyzer`.
+
+- `.devcontainer/setup.sh` runs first each time. It writes `Cargo.lock` from `outside.lock` where there is none (git-ignored) and installs each lint tool once. It prints where they are: they are not on `PATH`, since `tools/lint.sh` and `tools/fmt_check.sh` find them directly.
+- Files the container writes in the checkout belong to you. Caches live in two named volumes: `tools-of-coral` for every checkout, and one `target-of-coral-..` per checkout (`docker volume rm` deletes them). If you replace a checkout with files that have older timestamps, delete its `target-of-coral-..` volume too, since Cargo goes by file times.
+- After a change to `rust-toolchain.toml`, the Verus release, or the Dockerfile, run the command again or choose **Rebuild Container**.
+- The image is for amd64 alone. On an ARM computer (such as a Mac with Apple Silicon), Docker emulates amd64: that is slower, and nobody has tested it.
+- After the first time, the container needs no network for a crate whose dependencies are downloaded (`docker run --network none`).
+- It has no GPU, no CUDA, and no ROCm: it checks proofs, types, and CPU tests. No kernel runs in it, so it says nothing of a kernel's numbers or speed.
+- Rust, Verus, the lint tools, and the base image are pinned. Ubuntu's own packages (the C compiler, git, Python) are those of the build date.
+- The image has the Docker CLI for Coral's build machines. It gets no Docker socket, and nothing here needs one.
+
+## Extending Coral with plugins
+
+Coral separates its small verified core (`core/`, `graph/`, `plan/`, `runtime/`) from reusable plugins (`std/<kind>/`) and per-target applications (`engines/<model>/<device>/`). Models, operator families, algebraic rewrites, kernel catalogs, hardware backends, decode rules, weight formats, cache policies, and frontends plug in without editing Core or the Serving Engine (see [known defects](architecture.d/21-platform-and-ecosystem.md#11-platform-and-ecosystem) for the six current exceptions on `main`):
+
+- Use [`coral-sdk`](../sdk/README.md) to build models, operators, plans, devices, or sessions outside this workspace.
+- Use [`coral-std`](../std/README.md) for ready-made reference models, operators, split laws, number formats, and GPU drivers.
+- See [`tests/external/README.md`](../tests/external/README.md) for standalone third-party plugin examples.
+
+Before designing a new interface or plugin, check:
+
+1. [Architecture and design rules](architecture.md), including [6.1 Naming](architecture.d/62-naming.md) and [7. Review guidance](architecture.d/70-review.md).
+2. [6.2 Serving-path interfaces](architecture.d/63-serving-interfaces.md) (five zero-ceiling interface principles).
+3. The [Plugin scenarios](#plugin-scenarios) checklist below.
+
+## Kernel onboarding logs
+
+A kernel's onboarding may leave a per-kernel cost log (`<entry>.toml`) under `tools/kernel-onboarding/` (format in [`tools/kernel-onboarding/README.md`](../tools/kernel-onboarding/README.md)), recording time, hand-written lines, faults, and tooling friction. Run `python3 tools/onboarding_report.py` to summarize all logs; it exits 1 while any logged issue still needs a repair before the next kernel.
+
+## Plugin scenarios
+
+This is the list of concrete future plugins every design and review checks its types against: naming real models, kernels, and backends keeps a plugin type from being shaped around the one instance in the tree. A design passes the openness check when each scenario below needs no framework edit, or the design records the scenario as a limit with the reason it is load-bearing. A framework edit counts as nonzero marginal cost however small ("adding a case only edits three functions" is a framework edit). The list is not a roadmap: a scenario stays here whether or not anyone plans to build it, and new scenarios are added when a design discussion names one.
+
+Terms. A *plugin* is code in a plugin crate that registers data, proves its own lemmas, and edits no framework crate. A *closed set* is an enum, a fixed-arity identity, a fixed partition, or a constant in a framework type that a plugin would have to edit to extend. A *level* is one of these, and each names where a change belongs (the first three are the [three graphs](architecture.d/10-three-graphs.md#from-the-model-to-the-gpu-three-graphs)):
 
 | Level | What it is |
 | --- | --- |
@@ -31,10 +79,9 @@ where a change belongs (the first three are the
 
 Each row: what the plugin needs, by level. Levels not named need nothing new.
 
-## Served today
+### Served today
 
-These scenarios have an instance that `coral serve` runs, so a design is checked
-against running code there. The rest of the row still holds for the next instance.
+These scenarios have an instance that `coral serve` runs, so a design is checked against running code there. The rest of the row still holds for the next instance.
 
 | Scenario | What serves it | What it does not do |
 | --- | --- | --- |
@@ -52,7 +99,7 @@ against running code there. The rest of the row still holds for the next instanc
 | Epilogue and form-chain fusion | a kernel's contract lists the operators that it computes as its body (`KernelContract::body`) | |
 | CUDA backend | the two H100 targets, on `std/backends/gpu` as the MI210's | |
 
-## Attention and masks
+### Attention and masks
 
 | Scenario | Needs |
 | --- | --- |
@@ -65,7 +112,7 @@ against running code there. The rest of the row still holds for the next instanc
 | Cross-attention | Model graph: a node reading rows of another sequence (an encoder output). Stores: cells of that sequence. Decode rule: the encoder's input as a request input that is not a history of tokens. |
 | MLA (latent KV) | Model graph: a compressed KV node and its up-projection. Optimized graph: a law that absorbs the projection into a weight. Stores: a cell for each position whose width is the latent width, not heads times head dim. |
 
-## Positions, outputs and per-request state
+### Positions, outputs and per-request state
 
 | Scenario | Needs |
 | --- | --- |
@@ -79,7 +126,7 @@ against running code there. The rest of the row still holds for the next instanc
 | Diffusion and multi-position output commits | Decode rule: an output of several positions at once and an end that is judged over all of them (masked diffusion language models). Model graph: a bidirectional selector within the block. An answer of several blocks, each filled behind the ones before it, is one output of a fixed number of places that two operators open block by block (`tests/external/block-diffusion`). A model that keeps its prompt in pages has several requests in one plan invocation. **Limit today:** no prefix cache ([what the serving loop serves](architecture.d/21-platform-and-ecosystem.md)). Each round computes the places of the later blocks too. |
 | Position-independent caching | Stores: sharing by equal inputs of what a cell was computed from, not by equal beginnings (CacheBlend, document reuse at a new offset). |
 
-## Encoders and number formats
+### Encoders and number formats
 
 | Scenario | Needs |
 | --- | --- |
@@ -91,7 +138,7 @@ against running code there. The rest of the row still holds for the next instanc
 | Weight-only and FP8 GEMMs | Model graph: the quantized checkpoint's own weights (codes with scales), and a rounding operator wherever the model rounds an input. Optimized graph: a law that splits a rounded product over GPUs (`std/rewrites/quant`). Kernel: a contract for each format (FP8 block-scaled, INT4 group-scaled, MXFP4). |
 | FP8 and INT4 KV | Model graph: a rounding operator on the cached keys and values, since a cache in a narrower format is another reference, not a rewrite. Stores: page sizes from the format's bytes, with scale cells per head or per group. Kernel: cache writes and attention that write and read the format. |
 
-## Parallelism and placement
+### Parallelism and placement
 
 | Scenario | Needs |
 | --- | --- |
@@ -108,7 +155,7 @@ against running code there. The rest of the row still holds for the next instanc
 | Multi-node TP and EP | Session: sets of ranks that span processes on several hosts, one executor process for each host, and one log of what all of them were sent. Backend: collectives chosen for the topology (peer kernel within a host, network library across hosts), fixed for each communicator at the start; a remote rank's fault ends the step everywhere. |
 | Compressed collectives | Model graph: the rounding of what is sent as an operator, since a rounded sum is another reference. Backend: the compressed collective, with its tests. |
 
-## Memory tiers and deployments
+### Memory tiers and deployments
 
 | Scenario | Needs |
 | --- | --- |
@@ -117,7 +164,7 @@ against running code there. The rest of the row still holds for the next instanc
 | Disaggregated prefill | Stores: KV produced by one deployment installed in another, with what each cell holds and what it was computed from. Decode rule: a request whose prefill happened elsewhere. |
 | Per-group page sizes and layouts | Stores: page size and layout kind per store (HND, NHD, per-request layouts), not one per deployment. **Limit today: all stores of pages of a plan have pages of one size**, counted in cached positions (a store of states has none); plans with two sizes are refused when they are opened (`PlanPlacesFault::CellsDiffer`). No model here needs another: Gemma 3's layers with a window and those without have pages of 16 cached positions alike. Six places take the one size, and they are the work: `cells_alike` (engine-facts); `lemma_fact_rows` and `rows_alike` (engine); `page_sizes` (serving); the prefix cache's tree, where a kept page is one unit in each store and which is the most work; the batcher's `Knobs::page` and `Window::of`; `rows_per_page` of the plan builder and the boot. The engine's own memory has a size for each store already. |
 
-## Submission, capture and overlap
+### Submission, capture and overlap
 
 | Scenario | Needs |
 | --- | --- |
@@ -132,7 +179,7 @@ against running code there. The rest of the row still holds for the next instanc
 | Persistent kernels and megakernels | Kernel: one contract over a whole block, whose body lists every operator in it. Backend: kernels that stay on the device at the same time. An engine whose kernel takes its own tasks from a queue on the device is another execution design, beside the serving blocks. |
 | Direct launch without a container | A kernel is launched from its code object by its manifest, a matrix product of the vendor's library (BLASLt) by the manifest of its pick, and a collective by the vendor's library (NCCL, RCCL) or by kernels of our own. A new package form costs the kernel's plugin a reader, and the engine nothing. |
 
-## Kernels and fusion
+### Kernels and fusion
 
 | Scenario | Needs |
 | --- | --- |
@@ -143,7 +190,7 @@ against running code there. The rest of the row still holds for the next instanc
 | Fused projection and cache write | Kernel: a contract that computes keys and values and stores them into the pool's pages, so that no unit of its own writes the cache. |
 | Fused prefill and decode attention in one kernel | Kernel: an attention contract over batch tokens of prompts and of answers in one call. |
 
-## Batching and scheduling
+### Batching and scheduling
 
 | Scenario | Needs |
 | --- | --- |
@@ -155,7 +202,7 @@ against running code there. The rest of the row still holds for the next instanc
 | Fairness | Policy: any order that lets everybody go on. It is tested, not claimed. |
 | Request cancellation and streaming | Session: a request that ends at any plan invocation, its units given back once no sent plan invocation uses them; tokens handed out one by one. |
 
-## Caching and attention variants
+### Caching and attention variants
 
 | Scenario | Needs |
 | --- | --- |
@@ -166,7 +213,7 @@ against running code there. The rest of the row still holds for the next instanc
 | KV eviction and compression | Model graph: a selection by score is not the authors' model, so the selecting operator makes another reference. Stores: cells of a running request that go back early, with a proof that no later step reads them. |
 | Cross-layer KV sharing | Model graph: a layer that reads another layer's keys and values. Execution plan: one stored value read by several units. |
 
-## Speculative decoding
+### Speculative decoding
 
 | Scenario | Needs |
 | --- | --- |
@@ -175,14 +222,14 @@ against running code there. The rest of the row still holds for the next instanc
 | MTP heads (DeepSeek-V3, Qwen3.5) | Execution plan: a plan that only proposes, for the checkpoint's MTP layer. Decode rule: draft tokens beside the token (a word of the token rule's row). Stores: cached positions that go back when a draft token is refused, and a recurrent state after each draft token. Kernel: contracts for several batch tokens of one request. |
 | Draft and target in one graph with device acceptance | Model graph: an operator that accepts or refuses on the device. Backend: a unit that runs on a condition, whose meaning is the case split. |
 
-## Backends
+### Backends
 
 | Scenario | Needs |
 | --- | --- |
 | CUDA backend | Backend: a driver binding for the vendor, its startup, and tests for each call that is trusted. Kernel: the declarations of the device's kernels. |
 | Metal backend | Backend: unified memory, so host and device ranges may be the same bytes; command buffers in place of streams and graphs. Kernel: code objects of another form. |
 
-## Serving topology
+### Serving topology
 
 | Scenario | Needs |
 | --- | --- |

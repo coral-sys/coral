@@ -56,7 +56,7 @@ The targets that `./coral` supports correspond to the deployment scripts in `tes
 | `h100-deepseek-v2` | `h100-deepseek-v2-lite` | DeepSeek-V2-Lite-Chat | 1x H100 | 62.8 GB |
 | `h100-deepseek4-drafts` | `h100-deepseek-v4` | DeepSeek-V4-Flash | 4x H100 | 171.1 GB |
 
-For the three H100 targets, the table shows what each server checks at startup before loading weights (the comparison scripts ask for slightly more: 198 GB, 92 GB, and 185 GB). For the MI210 targets, only the comparison scripts' numbers are known.
+For the three H100 targets, the table shows what each server checks at startup before loading weights (the comparison scripts ask for more: 198 GB, 92 GB, and 185 GB). For the MI210 targets, only the comparison scripts' numbers are known.
 
 For `h100-qwen36-fp8-mtp` on a machine with less host memory, pass `--host-cache-pages 16000 --host-cache-states 200` after the model folder:
 

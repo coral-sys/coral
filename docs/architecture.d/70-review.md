@@ -1,7 +1,7 @@
 ## 7. Review guidance
 
 The questions below are examples, not a closed checklist: passing all of them does not make a design right. Every
-design review and every hourly Clean Architecture review also reasons from first principles, using:
+design review also reasons from first principles, using:
 
 - **Software architecture in any language:** deep modules (a small interface over a lot of function), narrow waists
   (one small interface that many producers and consumers share), low coupling and high cohesion, a single source of
@@ -16,28 +16,28 @@ Each finding cites evidence (a file, a lint rule, a measured number), the questi
 file's owner.
 
 1. **Zone and layer.** Which zone (Core, serving block, plugin, application, program) and which crate owns each new piece?
-   Does every new dependency point down (section 3)? Does a block gain a plugin, a policy choice or an instance
+   Does every new dependency point down ([3. Layers and owners](40-layers-and-owners.md))? Does a block gain a plugin, a policy choice or an instance
    module, or a plugin a dependency it does not need? Does a serving root hold logic, or the program anything but wiring?
    Does a shared crate hold a choice made for one model, or an application something that another could use?
 2. **Owner.** Does each new piece of state have one owner, and each effect (memory, stream, launch) a capability?
 3. **Verified or trusted.** Does the change leave logic that answers the scientific question (serving, scheduling,
    memory correctness, weight placement) unverified, or drag plumbing (transport, JSON, command-line parsing,
-   logging, raw FFI) into Verus (section 2)? Either is a defect.
+   logging, raw FFI) into Verus ([2. Verified and trusted](30-verified-and-trusted.md))? Either is a defect.
 4. **Purity.** Does Core or the Serving Engine gain a model name, an op or kernel list, a vendor name or offset, or a
-   per-family reader or proof arm (4.1)? Could a third-party crate plug into each new interface without a closed-enum
-   variant, a central `match` edit or a private item (1.1)?
+   per-family reader or proof arm ([4.1](50-purity.md#41-what-core-and-the-serving-engine-never-contain))? Could a third-party crate plug into each new interface without a closed-enum
+   variant, a central `match` edit or a private item ([1.1](21-platform-and-ecosystem.md#11-platform-and-ecosystem))?
 5. **Extension cost.** After the change, what do the next model, op family, rewrite, kernel and device cost, in
-   proofs and in Core or Engine edits (4.2)? Does each scenario in [plugin-scenarios.md](../plugin-scenarios.md) need
+   proofs and in Core or Engine edits ([4.2](50-purity.md#42-how-each-extension-plugs-in))? Does each scenario in [Plugin scenarios](../development.md#plugin-scenarios) need
    no framework edit, or is it recorded as a limit with its reason?
-6. **Orthogonality.** Which concern of section 5 does it belong to? Does it use the others only through their
+6. **Orthogonality.** Which concern of [section 5](60-composition.md) does it belong to? Does it use the others only through their
    seams, and does any statement name an instance of another concern?
 7. **Bespoke output channels.** Does an output reach the host through its own launch kind, metadata kind, boot
    check, item form or proof, instead of as an op node, a declared kernel and the generic read-back
-   (4.3)? Is each output produced on one rank?
+   ([4.3](50-purity.md#43-invariant-o-the-output-is-a-node))? Is each output produced on one rank?
 8. **One form.** Does it add a second form of anything? If it starts a migration, does its plan delete the old form
    and add the lint that keeps it out?
 9. **Interfaces.** Does each serving-path interface meet
-   [designs/zero-ceiling-interfaces.md](../designs/zero-ceiling-interfaces.md) (submission apart from completion,
+   [6.2 Serving-path interfaces](63-serving-interfaces.md) (submission apart from completion,
    validate once and per step only what is new, no hidden allocation or copy, explicit hardware boundaries)?
 10. **Trust.** Does trusted code or a trust assumption grow? Is it the thinnest byte-level plumbing, with its assumption and a
     signed growth line? Does anything weaken the claim, a tolerance or a check?

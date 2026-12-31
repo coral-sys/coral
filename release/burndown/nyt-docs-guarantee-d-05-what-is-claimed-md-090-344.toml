@@ -1,3 +1,0 @@
-key = "nyt:docs/guarantee.d/05-what-is-claimed.md#090-344"
-owner = "scaleout"
-target = "Fri 2027-01-08 12:00 PT: paused by user directive 2026-12-22 18:32 PT until the proto-v11 GO decision; Thu 2026-12-24 18:00 PT: rank table done (route_root, root-copy nodes, lemma_experts_one_router); the run side before any MoE catalog on more than one GPU registers: the route launch group broadcasting ids and weights from the axis slot-0 rank, the group record judging rank r's route over that rank's router (090-071), the EpExperts spec-op entry, and the route gate tracing both EP2 deployments"

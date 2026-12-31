@@ -1,4 +1,0 @@
-key = "nyt:docs/guarantee.d/05-what-is-claimed.md#090-084"
-owner = "v5-vs1"
-target = "Fri 2027-01-08 12:00 PT: paused by user directive 2026-12-22 18:32 PT until the proto-v11 GO decision; Thu 2026-12-24 18:00 PT: view_of deleted (boot already refuses every kernel whose declared layout states no view); the C5 site shape restated over the layout views"
-names = ["view_of"]

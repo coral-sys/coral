@@ -40,8 +40,7 @@ never relies on plumbing for a fact about the question.
 2. Plumbing dragged into Verus proofs, such as HTTP or JSON parsing, which spends proof effort and solver budget on a
    question the claim does not ask.
 
-Moving code across this line changes the trust base, so the move lands through the normal review with its trust assumption,
-and the hourly guarantee review discloses it.
+Moving code across this line changes the trust base, so the move lands through normal review with its updated trust assumption and is disclosed in the guarantee documentation.
 
 **A premise serves every conclusion.** What is proved of a running session (`release_claim`) has no premise: each of its conclusions stands
 under its own conditions (`fact ==> conclusion`). So it is in every theorem under it: a fact that only one conclusion

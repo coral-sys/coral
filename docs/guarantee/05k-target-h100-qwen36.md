@@ -38,7 +38,7 @@ they came out clean too, and the words of its answers, by the program that users
 - **Accuracy test of the whole model:** passed with up to 32 texts at once, against its own scores calculated in 64
   bits, on a test build (below).
 - **Attention** is taken to be right only up to a scaled score of 16,256, for its heads of 256 numbers. The largest
-  that a prompt can give is 131, by the calculation that `coral/tests/plans/tests/qwen36/worst_case_sizes.rs` repeats
+  that a prompt can give is 131, by the calculation that `tests/plans/tests/qwen36/worst_case_sizes.rs` repeats
   ([what K says](50b-what-k-says.md)). No test holds that number to the one in the kernel's crate.
 - **Runs of its kernels on a card:** each contract that its plans of 27 December 2026 run was asked on an H100 at the sizes of these plans, up to that day, and passed by the rules of its day, some with a question left open (133 contracts). No start asks for such a run, and a kernel, a size or a plan that came later may have none ([how a kernel can be tested](50c-how-k-is-tested.md)).
 - **How long the texts were in those runs,** counted on 29 December 2026 from the answers that were found: the server takes 262,144 tokens; with how long a text its attention over the whole text was asked is not known, since no answer of it was found that says so. An error that grows with the length of the text shows in no run with a short one.
@@ -261,7 +261,7 @@ No result was outside the allowance. With every rounding at its worst, the 32-bi
 was calculated at the two longer lengths, with a request's keys in 16, 32 and 128 parts: 0.89 at most. With 2, 4 or 8
 parts it was not. No compiled kernel ran for these numbers. Other texts were not calculated, and this is no proof for
 them. A program outside the repository calculated this. A test
-(`coral/tests/plans/tests/qwen36/worst_case_sizes.rs`) finds that no prompt can make a norm, an attention score, a
+(`tests/plans/tests/qwen36/worst_case_sizes.rs`) finds that no prompt can make a norm, an attention score, a
 product of the experts, the state of a recurrent layer or the logits overflow: the largest sum that it follows is
 below `2^82`, the squares of what a head reads from its state. It does not follow the exponential inside a gate or a
 convolution, which may overflow as [wrong numbers](05i-wrong-numbers.md) says. It assumes the three things that the
@@ -293,13 +293,13 @@ pass it.
 Inside a step kernels of ours also copy 32-bit numbers: those of a recurrent state, judged with the new state by that
 state's rule, and the weights of a batch token's eight chosen experts (`moe_pick9`), judged with the experts' sum. No contract
 shows either copy. No prompt makes its shared expert's gate number larger than 27 in size (by the calculation of
-[section 05i](05i-wrong-numbers.md) and with what that assumes, `coral/tests/plans/tests/qwen36/worst_case_sizes.rs`),
+[section 05i](05i-wrong-numbers.md) and with what that assumes, `tests/plans/tests/qwen36/worst_case_sizes.rs`),
 so the gates below -88, where an exponential in 32 bits ends, are never reached.
 
 **Numbers that are not finite.** Its router gives an expert whose score is a NaN or an infinity the weight 0
 (`topk_softmax_kernels.cu`), and leaves no trace of it. The scores and the experts read the same normed row, so a NaN
 in that row reaches the experts' products as well. A finite row makes no such score: by the calculation of section 05i
-no prompt gives one above 121 in size (`coral/tests/plans/tests/qwen36/worst_case_sizes.rs`). In its recurrent layers
+no prompt gives one above 121 in size (`tests/plans/tests/qwen36/worst_case_sizes.rs`). In its recurrent layers
 a NaN in a key or a value goes into its head's state. Every later state of the request is made from that one, and so
 are those of a later request that goes on from it where it was kept; the cache lets it go when an output shows the
 fault ([50d](50d-non-finite-values.md)). The kernels' norms do as Llama's: when a row's squares overflow they store

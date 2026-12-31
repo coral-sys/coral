@@ -1,5 +1,5 @@
 # The development environment of Coral, for Linux on amd64 and without a GPU: Rust, Verus and what they build with.
-# docs/development-container.md says how to use it. The build context is coral/, of which .dockerignore lets two files through.
+# docs/development.md says how to use it. The build context is coral/, of which .dockerignore lets two files through.
 #
 # Versions: the Rust channel is read from rust-toolchain.toml and the Verus release from Cargo.toml. The checksum of the Verus archive, the
 # base image and rustup are named here alone; where ci/verus-oracle/Dockerfile of the llm-eq repository is present, tools/publish.py holds the two

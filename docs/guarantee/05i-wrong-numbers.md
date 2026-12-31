@@ -357,13 +357,13 @@ at most `2e-37` of the value beside it. The rule of the tests accepts that 0: fo
 result may be off by `2^-121` of that value besides its two units. vLLM's short convolution
 ends in the same activation, and a result of `conv-step` may be off by `2^-121` itself besides the rest of its allowance. The test below says nothing of a gate or of a convolution.
 For Llama 3.1 8B a test
-(`coral/tests/plans/tests/llama/worst_case_sizes.rs`) finds, from a stored table
+(`tests/plans/tests/llama/worst_case_sizes.rs`) finds, from a stored table
 of the least and greatest value of each weight, that no prompt can make a norm,
 an attention score or the logits overflow: a number that enters a norm is at most
 `2^41`, and a norm needs more than `2^57`. It assumes that every kernel keeps to
 the rule of the tests, and that the table is of the checkpoint that is served: no check
 compares the two. For Gemma 3 27B a test of the same form
-(`coral/tests/plans/tests/gemma3/worst_case_sizes.rs`) finds that no prompt can make a
+(`tests/plans/tests/gemma3/worst_case_sizes.rs`) finds that no prompt can make a
 norm, an attention score, the product of the activation or the logits overflow: the
 largest sum of squares that a norm adds is below `2^86`, after the feed-forward block. It
 assumes the same two things, and that both tables of angles hold a rotation's cosines and sines (ROPE-T).

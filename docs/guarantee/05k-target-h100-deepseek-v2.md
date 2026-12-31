@@ -571,7 +571,7 @@ program that asked Llama's kernel ([what K says](50b-what-k-says.md)) did not as
 bear. No prompt gives one above 7,068 with the base model's weights, or above 7,012 with the chat model's, if every
 kernel in front of it keeps to its allowance and a sum that no output shows is off by at most a 64th of each number
 (from the published weights of all 27 layers of each;
-`coral/tests/plans/tests/deepseek/attention_scores.rs` repeats it). No check at the start holds a prompt to it.
+`tests/plans/tests/deepseek/attention_scores.rs` repeats it). No check at the start holds a prompt to it.
 
 **The turn of its queries and keys.** The rope angles of other models are a stored table. Here the table holds the 32
 frequencies, and our kernel multiplies them by the position and takes the cosine and the sine, all in 32 bits. An
@@ -601,7 +601,7 @@ and the values nearly cancel. In the step of 128 batch tokens two batch tokens l
 the tests had until that evening. In the step of 2,048 batch tokens, whose attention over latents the server has, seven batch tokens did, up to 1.056 times. The share is now 1.25 times that, as measured with room
 ([wrong numbers](05i-wrong-numbers.md)): what the tests say of this attention is weaker than before by that much.
 
-For DeepSeek-V2-Lite a test (`coral/tests/plans/tests/deepseek/worst_case_sizes.rs`) finds that no prompt can make a norm,
+For DeepSeek-V2-Lite a test (`tests/plans/tests/deepseek/worst_case_sizes.rs`) finds that no prompt can make a norm,
 a product of the experts or the logits overflow: the largest sum that it follows is below `2^70`, the squares of the
 hidden row after the last layer. It assumes that each stored result is off by at most a 64th of itself and a 128th of
 the largest of its row, a norm by a 32nd of itself more, and a result of attention by a 128th of itself and five 256ths of
@@ -652,7 +652,7 @@ H100's kernels; one of them, its turn by position, shows it in its source. Its r
 NaN or an infinity the weight 0 (`topk_softmax_kernels.cu`, and `chosen_order.cu` in steps of 2 to 96 batch tokens), and leaves no trace of it. The scores and the experts
 read the same normed batch token, so a NaN in that row reaches the experts' products as well. A finite row makes no such
 score: by the calculation of section 05i no prompt gives one above 2^8 in size
-(`coral/tests/plans/tests/deepseek/worst_case_sizes.rs`). When a row's squares overflow its three norms
+(`tests/plans/tests/deepseek/worst_case_sizes.rs`). When a row's squares overflow its three norms
 (that of `ds_latent_in` and `ds_latent_in_apart`, `ind_7f95a79b_sm90` and `ind_d10fad7b_sm90`) store zeros, as Llama's do, and the third, which
 adds its two inputs first, their sum as always. This was read in their source, not run. By the calculation of [section
 05i](05i-wrong-numbers.md) no prompt gives one of them such a row. They compute `h * s * w` with `1e-6` in the place
