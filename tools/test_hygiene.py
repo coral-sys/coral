@@ -336,6 +336,36 @@ class HygieneControls(unittest.TestCase):
             for where in ("tests/simulated-backend/build.rs:1", "std/backends/gpu/build.rs:1", ".cargo/config.toml:2", "tools/release.sh:1"):
                 self.assertTrue(any(f"fake-driver-cfg: {where}" in e for e in errs), (where, errs))
 
+    def test_agent_folder_negative_controls(self):  # git holds the link to the skills and nothing else of .claude; what it does not track is not asked
+        def found(link: str | None = "../.agents/skills", skills: bool = True, untracked: tuple[str, ...] = (), below: str = "", **files: str) -> list[str]:
+            with tempfile.TemporaryDirectory() as d:
+                top = Path(d)
+                ws = top / below
+                for rel, text in {"README.md": "x", **({".agents/skills/one/SKILL.md": "one"} if skills else {}), **files, **{u: "{}" for u in untracked}}.items():
+                    (ws / rel).parent.mkdir(parents=True, exist_ok=True)
+                    (ws / rel).write_text(text)
+                if link:
+                    (ws / ".claude").mkdir(exist_ok=True)
+                    (ws / ".claude/skills").symlink_to(link)
+                self.assertEqual(hygiene.check_agent_folder(ws), [], "out of git nothing is tracked")
+                for cmd in (["init", "-q"], ["add", "-A", "-f"], *(["rm", "-q", "--cached", str(ws / u)] for u in untracked)):
+                    subprocess.run(["git", "-C", d, *cmd], check=True)
+                return [e.split(": ")[1] for e in hygiene.check_agent_folder(ws)]
+        self.assertEqual(found(), [])  # pass control
+        self.assertEqual(found(link=None), [])  # no .claude at all
+        self.assertEqual(found(untracked=(".claude/settings.json", ".claude/settings.local.json")), [])  # a contributor's own, ignored or not
+        self.assertEqual(found(**{".claude/settings.json": "{}"}), [".claude/settings.json"])
+        self.assertEqual(found(link=None, **{".claude/settings.local.json": "{}", ".claude/agents/a.md": "a"}), [".claude/agents/a.md", ".claude/settings.local.json"])
+        self.assertEqual(found(link=None, **{".claude/skills": "a file"}), [".claude/skills"])
+        self.assertEqual(found(link=None, **{".claude/skills/one/SKILL.md": "a folder with files of its own"}), [".claude/skills/one/SKILL.md"])
+        self.assertEqual(found(link=None, **{".claude": "a file"}), [".claude"])
+        for other in ("../docs", "../.agents", "/etc", "../.agents/skills/"):
+            self.assertEqual(found(link=other), [".claude/skills"], other)
+        self.assertEqual(found(skills=False), [".claude/skills"])
+        # Where the workspace is the folder coral/ of a larger repository, its own .claude is held to the rule, the one above it is not asked.
+        self.assertEqual(found(below="coral", link=None, **{"../.claude/settings.json": "{}"}), [])
+        self.assertEqual(found(below="coral", **{"../.claude/settings.json": "{}", ".claude/settings.json": "{}"}), [".claude/settings.json"])
+
     def test_cfg_built_negative_controls(self):  # every declared cfg has a job that compiles with it, or says why none does
         with tempfile.TemporaryDirectory() as d:
             root = Path(d) / "coral"
