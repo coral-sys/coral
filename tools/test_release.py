@@ -360,6 +360,40 @@ class Prepare(Base):
         self.prepare()
         self.assertIn("b'' clean", (self.out / "checks/hygiene.log").read_text())
 
+    def test_the_link_to_the_skills_and_nothing_else_of_its_folder(self):
+        """`.claude/skills` as a link to `../.agents/skills` is staged. Everything else of that name is refused, and the link itself where it leads elsewhere, nowhere, or stands lower down."""
+        never = "a release never holds such a file"
+
+        def errors(link: str | None, skills: bool = True, at: str = ".claude/skills", **files: str) -> list[str]:
+            tree = Path(tempfile.mkdtemp(dir=self.top))
+            for rel, text in {"LICENSE": "MIT", "docs/a.md": "a", **({".agents/skills/one/SKILL.md": "one"} if skills else {}), **files}.items():
+                (tree / rel).parent.mkdir(parents=True, exist_ok=True)
+                (tree / rel).write_text(text)
+            if link:
+                (tree / at).parent.mkdir(parents=True, exist_ok=True)
+                (tree / at).symlink_to(link)
+            return rp.tree_errors(tree)
+        good = "../.agents/skills"
+        self.assertEqual(errors(good), [])
+        for name in ("settings.json", "settings.local.json"):
+            self.assertEqual(errors(good, **{f".claude/{name}": "{}"}), [f".claude/{name}: {never}"])
+        self.assertEqual(errors(None, **{".claude/skills": "a file"}), [f".claude/skills: {never}"])
+        self.assertEqual(errors(None, **{".claude/skills/one/SKILL.md": "a folder with files of its own"}), [f".claude/skills/one/SKILL.md: {never}"])
+        for other in ("../docs", "../.agents/../.agents/skills", "../.agents/skills/one"):
+            self.assertEqual(errors(other), [f".claude/skills: {never}"], other)
+        self.assertEqual(errors(good, skills=False), [f".claude/skills: {never}", ".claude/skills: a link that leads nowhere in the tree"])
+        self.assertEqual(errors("../../../elsewhere"), [f".claude/skills: {never}", ".claude/skills: a link that leads nowhere in the tree"])
+        self.assertEqual(errors(good, at="docs/.claude/skills", **{"docs/.agents/skills/one/SKILL.md": "one"}), [f"docs/.claude/skills: {never}"])
+        archive(self.top, "coral-ops", [], {".claude/skills/one/SKILL.md": "one"})
+        self.assertIn(f"coral-ops-{V}.crate: holds coral-ops-{V}/.claude/skills/one/SKILL.md, and a release never holds such a file", rp.archive_errors(self.top / f"coral-ops-{V}.crate", V))
+        (self.ws / ".agents/skills/one").mkdir(parents=True)
+        (self.ws / ".agents/skills/one/SKILL.md").write_text("one\n")
+        (self.ws / ".claude").mkdir()
+        (self.ws / ".claude/skills").symlink_to(good)
+        self.commit()
+        self.prepare()
+        self.assertEqual(git(self.out / "public.git", "ls-tree", "release", ".claude/skills").split()[0], "120000")
+
     def test_control_a_table_that_comes_out_otherwise_the_second_time_and_a_file_that_nobody_named(self):
         n = iter(range(9))
         with mock.patch.object(rp.publish, "fill", lambda tree: (tree / "README.md").write_text(str(next(n))) and ["README.md"]):
