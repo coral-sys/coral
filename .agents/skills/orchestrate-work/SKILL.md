@@ -51,7 +51,7 @@ buckets or prose tables:
 
 1. **Walk backward from end goals:** periodically reconcile merged PRs,
    completed tasks, stale statuses, and newly surfaced work from the target
-   acceptance bar (such as [`docs/performance-curves.md`](../../../docs/performance-curves.md)
+   acceptance bar (such as [`docs/development.md`](../../../docs/development.md#the-performance-bar)
    and [`docs/guarantee/README.md`](../../../docs/guarantee/README.md)). Surface
    any unowned or unscheduled item. When pausing work, record a wake trigger
    and owner so paused items are not silently forgotten.

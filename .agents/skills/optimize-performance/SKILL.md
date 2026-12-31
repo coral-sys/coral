@@ -9,7 +9,7 @@ A performance change lands only with a measured gain, unchanged formal guarantee
 
 ## Reference docs
 
-- Performance bar and curves: [performance-curves.md](../../../docs/performance-curves.md#the-bar)
+- Performance bar: [development.md](../../../docs/development.md#the-performance-bar)
 - How a performance change is judged: [development.md](../../../docs/development.md#how-a-performance-change-is-judged)
 - Graph placement and purity: [10-three-graphs.md](../../../docs/architecture.d/10-three-graphs.md), [50-purity.md](../../../docs/architecture.d/50-purity.md)
 - Zero-ceiling serving interfaces: [63-serving-interfaces.md](../../../docs/architecture.d/63-serving-interfaces.md)

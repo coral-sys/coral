@@ -16,7 +16,7 @@ allow.
 1. **Anchor on the acceptance bar and live repository state.**
    Inspect `git fetch origin && git log origin/main`, open pull requests, and
    the target bar (for serving targets, see
-   [`docs/performance-curves.md`](../../../docs/performance-curves.md) and
+   [`docs/development.md`](../../../docs/development.md#the-performance-bar) and
    [`docs/guarantee/README.md`](../../../docs/guarantee/README.md)).
 2. **Wire the skeleton first, and try risky ideas cheaply before proving.**
    Follow [`docs/principles.md`](../../../docs/principles.md) principle 1:
