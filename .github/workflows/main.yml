@@ -69,7 +69,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 tools/public_ci/ci_strict.py main --plan "$RUNNER_TEMP/plan.json"
-      - name: The form of every Rust file, and every gate of the lint
+      - name: The form of the changed Rust files, and every gate of the lint
         env:
           JOB: style
         run: python3 tools/public_ci/ci_part.py "$JOB" --plan "$RUNNER_TEMP/plan.json" --answer "$RUNNER_TEMP/answers/$JOB.json"

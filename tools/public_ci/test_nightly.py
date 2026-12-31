@@ -67,6 +67,7 @@ class Here(unittest.TestCase):
             self.assertEqual(self.asked(n, "gpu"), [f"tests/fake-driver {p}" for p in ci_plan.GPU_PARTS])
             self.assertEqual(self.asked(n, "python"), list(night.PYTHON))
             self.assertEqual(self.asked(n, "links"), ["ci_docs.py outside"])
+            self.assertEqual(self.asked(n, "format"), ["fmt_check.sh --all"])
         self.assertEqual(sorted(suites), sorted([*listed, *(s for s in suites if ci_python.left(s))]))
         self.assertEqual(len(listed), len(set(listed)))
 
@@ -108,6 +109,12 @@ class Good(unittest.TestCase):
     def test_the_two_ways_in_which_a_test_says_that_it_passed(self):
         self.assertEqual(night.tests_passed("test result: ok. 3 passed; 0 failed; 1 ignored\nx\nci_tests: a::b: ok in 61 s\nci_tests: c: FAILED in 2 s, exit 101\n"), 4)
         self.assertEqual(night.tests_passed("test result: FAILED. 3 passed; 1 failed\nci_tests: a/b: 2 tests in the tree; here 0 of 2 passed\n"), 0)
+
+    def test_the_form_of_every_file_is_no_answer_without_files(self):
+        for rc, said, good in ((0, "rust_form: 5515 files: 1 by x\n", True), (0, "", False), (0, "rust_form: 0 files: \n", False), (1, "rust_form: 9 files: \n  a/b.rs\n", False)):
+            with self.subTest(said), mock.patch.object(night, "run", return_value=(rc, said)):
+                got, wrong, _ = night.ask({"kind": "format", "asked": ["fmt_check.sh --all"]}, 0)
+                self.assertEqual((bool(got), wrong), (good, ["a/b.rs"] if rc else []))
 
     def test_no_dead_link_counts_only_where_links_were_asked(self):
         for rc, said, n, good in ((0, "0 links to other sites did not answer\n", 7, True), (0, "0 links to other sites did not answer\n", 0, False), (0, "", 7, False),

@@ -2114,6 +2114,7 @@ coral/tools/test_lint.py	FmtChangedFiles.test_a_name_that_git_quotes_does_not_hi
 coral/tools/test_lint.py	FmtChangedFiles.test_all_and_a_changed_configuration_check_every_file	0.07
 coral/tools/test_lint.py	FmtChangedFiles.test_main_itself_is_checked_whole	0.15
 coral/tools/test_lint.py	FmtChangedFiles.test_the_bar_still_compares_commits	0.03
+coral/tools/test_lint.py	FmtEveryFile.test_another_formatter_asks_every_file_wherever_the_workspace_stands	0.60
 coral/tools/test_lint.py	FmtEveryFile.test_clean_crate_passes	0.05
 coral/tools/test_lint.py	FmtEveryFile.test_parse_error_is_a_tool_error	0.15
 coral/tools/test_lint.py	FmtEveryFile.test_unformatted_macro_declared_module	0.17

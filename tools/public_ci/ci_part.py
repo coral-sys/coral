@@ -21,6 +21,7 @@ import ci_times  # noqa: E402
 FOLDER = "tools/public_ci/ci_in_folder.sh"
 # A suite: its calls, and the words that carry its count, summed.
 SUITES: dict[str, tuple[list[list[str]], str]] = {
+    # Of the files that changed since the commit that the plan starts from (`of_suites`); of all of them where it names none. The nightly asks all.
     "format": ([["tools/fmt_check.sh", "--all"]], r"^rust_form: (\d+) files: "),
     # Not asked there: doc is a suite of its own, external the nightly's, mutate and manual its faults; skills and scan read files that this repository does not have; and what lint.sh compares with a base:
     # every limit is absolute here, so new trusted code or a changed trust assumption without its reader's sign, a new crate to publish and a planted fault taken away are not seen.
@@ -47,10 +48,13 @@ def total(pattern: str, said: str) -> int:
     return sum(int(n) if n else 1 for n in re.findall(pattern, said, re.M))
 
 
-def of_suites(names: list[str]) -> tuple[dict[str, int], list[str]]:
+def of_suites(names: list[str], asked: str) -> tuple[dict[str, int], list[str]]:
+    """ASKED: the range that the plan is of, in its words."""
     counts, wrong = {}, []
     for name in names:
         calls, pattern = SUITES[name]
+        if name == "format" and (since := re.match(r"([0-9a-f]{12})\.\.[0-9a-f]{12}: ", asked)):
+            calls = [["tools/fmt_check.sh", "--base", since[1]]]
         for cmd in calls:
             code, said = run(cmd, '{"reason"' if name == "clippy" else "")
             counts[f"suite {name}"] = counts.get(f"suite {name}", 0) + total(pattern, said)
@@ -115,7 +119,7 @@ def main() -> int:
             if a.job.startswith("proofs"):
                 counts, wrong, on = of_proofs(plan["stage"], names)
             else:
-                counts, wrong = of_suites(names) if items[0].startswith("suite ") else of_check(names) if a.job == "check" else of_tests(a.job, a.plan, names)
+                counts, wrong = of_suites(names, plan["range"]) if items[0].startswith("suite ") else of_check(names) if a.job == "check" else of_tests(a.job, a.plan, names)
         except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as e:
             wrong = [f"{type(e).__name__}: {e}"]
         wrong += [f"{i} gave no count" for i in items if not counts.get(i) and i.removeprefix("verus ") not in on]

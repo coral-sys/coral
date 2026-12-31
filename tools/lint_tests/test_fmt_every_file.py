@@ -61,6 +61,25 @@ class FmtEveryFile(unittest.TestCase):
             subprocess.run(["bash", str(HERE / "fmt_check.sh"), str(self.t.root)], env=env, check=True, capture_output=True)
             self.assertIn(f"--check -j {want} ", (tools / "asked").read_text(), given)
 
+    def test_another_formatter_asks_every_file_wherever_the_workspace_stands(self):
+        """The workspace is the whole public repository, and a folder of the private one."""
+        for top, ws in ((self.t.root, "."), (self.t.root.parent, self.t.root.name)):
+            with self.subTest(ws):
+                git = lambda *a, top=top: subprocess.run(["git", "-C", str(top), "-c", "user.name=t", "-c", "user.email=t@example.org", *a], check=True, capture_output=True)  # noqa: E731
+                pin, other = top / ws / "tools/lint-tools.env", top / ws / "tools/other.env"
+                pin.parent.mkdir(exist_ok=True)
+                for f in (pin, other):
+                    f.write_text("A=1\n")
+                git("init", "-q")
+                git("add", "-A")
+                git("commit", "-qm", "a")
+                for f, every in ((other, False), (pin, True)):
+                    f.write_text("A=2\n")
+                    git("commit", "-qam", "b")
+                    out = subprocess.run(["bash", str(HERE / "fmt_check.sh"), "--base", "HEAD~1", str(self.t.root)], capture_output=True, text=True)
+                    self.assertEqual((out.returncode, "checking every file" in out.stdout), (0, every), out.stdout + out.stderr)
+                shutil.rmtree(top / ".git")
+
     def test_parse_error_is_a_tool_error(self):
         self.t.append(self.FILE, "\nfn fmt_plant( {\n")
         self.assertEqual(self.fmt().returncode, 2)

@@ -112,6 +112,12 @@ class Main(unittest.TestCase):
     def test_pages_alone_get_the_lint(self):
         self.assertEqual(runs(ask("main", "docs/architecture.d/README.md")), {"suite lint"})
 
+    def test_the_form_is_asked_of_changed_rust_files_and_goes_on_for_all(self):
+        for paths, here in (([lib("coral-collections")], True), (["tools/x.py"], False), (["core/gone/src/lib.rs"], False), (["tools/rust_form.py"], True), (["config/rustfmt.toml"], True)):
+            p = ask("main", *paths)
+            self.assertEqual(("suite format" in runs(p), p["goes_on"].get("suite format-all")), (here, "nightly"), paths)
+        self.assertIn("suite format", runs(ask("main", every="planted")))
+
     def test_a_file_that_other_crates_tests_open_asks_them(self):
         self.assertTrue({"tests coral-test-plans", "tests coral-cli"} <= set(ask("main", "docs/guarantee/40-statement.md")["affected"]))
 
@@ -385,7 +391,7 @@ class Events(unittest.TestCase):
 class Part(unittest.TestCase):
     def part(self, job: str, items: list[str], got) -> tuple[int, dict]:
         with tempfile.TemporaryDirectory() as d:
-            Path(d, "p").write_text(json.dumps({"jobs": {job: items}, "why": ["planted"]}))
+            Path(d, "p").write_text(json.dumps({"jobs": {job: items}, "why": ["planted"], "range": "planted"}))
             with mock.patch.object(sys, "argv", ["ci_part.py", job, "--plan", f"{d}/p", "--answer", f"{d}/a/x.json"]), mock.patch.object(ci_part, "run", got), contextlib.redirect_stdout(io.StringIO()):
                 code = ci_part.main()
             return code, json.loads(Path(d, "a/x.json").read_text())
@@ -396,6 +402,14 @@ class Part(unittest.TestCase):
         for code, text, words in ((0, "", "gave no count"), (1, said, "ended with 1"), (-9, "", "ended with -9")):
             rc, a = self.part("style", ["suite lint"], lambda *_, code=code, text=text: (code, text))
             self.assertEqual((rc, any(words in w for w in a["wrong"])), (1, True), a)
+
+    def test_the_form_since_the_commit_that_the_plan_starts_from(self):
+        called = []
+        run = lambda cmd, *_: called.append(cmd[1:]) or (0, "rust_form: 3 files: 1 by x")  # noqa: E731
+        for asked, args in ((f"{'a' * 12}..{'b' * 12}: the push", ["--base", "a" * 12]), ("everything at bbbb", ["--all"])):
+            with mock.patch.object(ci_part, "run", run), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(ci_part.of_suites(["format"], asked), ({"suite format": 3}, []))
+            self.assertEqual(called.pop(), args)
 
     def test_tests_that_ran_none_are_red(self):
         rc, a = self.part("tests-1", ["tests coral-collections"], lambda *_: (0, "test result: ok. 0 passed; 0 failed"))
@@ -427,7 +441,7 @@ class Part(unittest.TestCase):
         def cut(*_):
             raise KeyboardInterrupt
         with tempfile.TemporaryDirectory() as d:
-            Path(d, "p").write_text(json.dumps({"jobs": {"clippy": ["suite clippy"]}, "why": ["planted"]}))
+            Path(d, "p").write_text(json.dumps({"jobs": {"clippy": ["suite clippy"]}, "why": ["planted"], "range": "planted"}))
             with mock.patch.object(sys, "argv", ["ci_part.py", "clippy", "--plan", f"{d}/p", "--answer", f"{d}/x"]), mock.patch.object(ci_part, "run", cut), self.assertRaises(KeyboardInterrupt):
                 ci_part.main()
             self.assertEqual(json.loads(Path(d, "x").read_text())["wrong"], ["it was cut before it ended"])
