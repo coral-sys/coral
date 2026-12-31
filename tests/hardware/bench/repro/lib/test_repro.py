@@ -212,7 +212,7 @@ class Planted(Case):
         with open(server, "w") as f:
             f.write("a server")
         # No load can be made below /proc, so a run whose server is taken ends there, before it fetches anything.
-        names = dict.fromkeys("MODEL_DIR CORAL_CHECKPOINT CORAL_KERNELS CORAL_OBJECTS ROCM HIPBLASLT RCCL CORAL_RCCL_TUNER VLLM_RCCL_TUNER VLLM_IMAGE CORAL_GPU_LEASE SLURM_JOB_ID".split(), "x")
+        names = dict.fromkeys("MODEL_DIR CORAL_CHECKPOINT CORAL_KERNELS CORAL_OBJECTS ROCM HIPBLASLT RCCL CORAL_RCCL_TUNER VLLM_RCCL_TUNER VLLM_IMAGE".split(), "x")
 
         def run():
             return self.play(repro=repro, DRY_RUN="0", args=["0,1"], DATA_DIR="/proc/none", CORAL=server, **names)
@@ -235,6 +235,40 @@ class Planted(Case):
         self.assertTrue(found, "the public files' own revisions")
         r = subprocess.run(["git", "-C", REPRO, "cat-file", "--batch-check"], input="".join("%s\n" % x for x in sorted(found)), stdout=subprocess.PIPE, text=True, check=True)
         self.assertEqual([line for line in r.stdout.splitlines() if not line.endswith(" missing")], [])
+
+    def test_the_gpu_lease_of_a_real_run(self):
+        """What the server would refuse is refused before the load is fetched, and what the server gets is what is set and no more. A run that is let through ends at a load below /proc."""
+        with open(REPRO + "/lib/run_sweep.sh") as f:
+            text = f.read()
+        words = re.search(r"^lease_words\(\) \{.*?^\}", text, re.M | re.S)[0]
+        in_a_job = "  if [ -v SLURM_JOB_ID ] && [ ! -v CORAL_GPU_LEASE ]; then export CORAL_GPU_LEASE=$SLURM_JOB_ID; fi\n"
+        self.assertEqual(text.count(in_a_job), 1)
+        names = set(re.findall(r"\{([A-Z][A-Z0-9_]*)\}", open("%s/%s.sh" % (REPRO, ONE)).read())) - {"PORT", "GPUS", "RANKS"}
+        needs = {**dict.fromkeys(names | {"MODEL_DIR"}, "x"), "DATA_DIR": "/proc/none"}
+        lease, job, need = "CORAL_GPU_LEASE", "SLURM_JOB_ID", "CORAL_REQUIRE_GPU_LEASE"
+        for env, says in (({}, None), ({job: "17"}, {lease: "17", job: "17"}), ({lease: "17", job: "17", need: "1"}, {lease: "17", job: "17", need: "1"}),
+                          ({lease: "16", job: "17"}, "is another job's"), ({lease: "16"}, "SLURM_JOB_ID is not set"), ({lease: ""}, "CORAL_GPU_LEASE is set to ''"),
+                          ({need: "1"}, "requires a GPU lease"), ({need: "yes"}, "CORAL_REQUIRE_GPU_LEASE is 'yes'")):
+            with self.subTest(env):
+                code, said = self.play(DRY_RUN="0", args=["0,1"], **needs, **env)
+                self.assertEqual(code, 1, said)
+                if isinstance(says, str):
+                    self.assertRegex(said, "REFUSED: GPU LEASE: .*" + says)
+                    continue
+                self.assertIn("CORAL is no served build of this checkout", said)
+                r = subprocess.run(["bash", "-c", "set -uo pipefail\n%s%s\nlease_words\nprintf '%%s\\n' \"${LEASE_WORDS[@]}\"" % (in_a_job, words)], env={"PATH": os.environ["PATH"], **env}, stdout=subprocess.PIPE, text=True, check=True)
+                self.assertEqual(dict(line.split("=", 1) for line in r.stdout.split()), says or {})
+
+    def test_an_mi210_is_named_by_its_id_with_or_without_a_job(self):
+        with open(REPRO + "/lib/run_sweep.sh") as f:
+            visible = re.search(r"^visible\(\) \{.*?^\}", f.read(), re.M | re.S)[0]
+        os.makedirs(self.tmp + "/bin")
+        with open(self.tmp + "/bin/rocm-smi", "w") as f:
+            f.write('#!/bin/sh\n[ "$2" = 7 ] || echo "GPU[$2]\t\t: Unique ID: 0x7c751202a10b5$2"\n')
+        os.chmod(self.tmp + "/bin/rocm-smi", 0o755)
+        for gpus, code, said in (("0,3", 0, "GPU-007c751202a10b50,GPU-007c751202a10b53\n"), ("0,7", 1, "")):
+            r = subprocess.run(["bash", "-c", "set -uo pipefail; DRY_RUN=0 PLATFORM=rocm\n%s\nvisible %s" % (visible, gpus)], env={"PATH": self.tmp + "/bin:" + os.environ["PATH"]}, stdout=subprocess.PIPE, text=True)
+            self.assertEqual((r.returncode, r.stdout), (code, said))
 
     def test_the_empty_mi210s_of_a_real_run(self):
         """Held against a made-up list of cards: the run's own, another one's, one without an id. No dry run asks this."""

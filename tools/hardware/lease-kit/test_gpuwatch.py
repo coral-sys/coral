@@ -228,9 +228,10 @@ class Gpulock(unittest.TestCase):
             return f.read()
 
     def test_exit_releases_the_label_and_keeps_the_code(self):
-        r = subprocess.run(["bash", GPULOCK, "0", "--", "sh", "-c", f"cat {self.locks}/gpu0.who; exit 3"],
+        r = subprocess.run(["bash", GPULOCK, "0", "--", "sh", "-c", f"cat {self.locks}/gpu0.who; echo REQUIRED=$CORAL_REQUIRE_GPU_LEASE; exit 3"],
                            env=self.env, capture_output=True, text=True)
         self.assertEqual(r.returncode, 3, r.stderr)
+        self.assertIn("REQUIRED=1\n", r.stdout)
         self.assertIn("WHO=selftest pid=", r.stdout)       # the label names the holder while it runs
         self.assertTrue(self.who().startswith("released by selftest "), self.who())
 

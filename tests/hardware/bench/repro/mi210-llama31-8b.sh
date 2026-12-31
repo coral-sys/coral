@@ -10,7 +10,7 @@ CORAL_HOST_GB=100 VLLM_HOST_GB=60      # free host memory that a start needs
 READY_SECONDS=900
 
 # Coral as it is served, with its defaults: up to 5 draft tokens a request from the request's own text.
-CORAL_ENV=("ROCR_VISIBLE_DEVICES={GPUS}" "CORAL_GPU_LEASE={CORAL_GPU_LEASE}" "SLURM_JOB_ID={SLURM_JOB_ID}")
+CORAL_ENV=("ROCR_VISIBLE_DEVICES={GPUS}")
 CORAL_COMMAND=("{CORAL}" serve mi210 "{CORAL_CHECKPOINT}" "127.0.0.1:{PORT}" --gpus "{RANKS}"
   --kernels "{CORAL_KERNELS}" --objects "{CORAL_OBJECTS}"
   --rocm "{ROCM}" --lt-root "{HIPBLASLT}" --rccl "{RCCL}" --tuner "{CORAL_RCCL_TUNER}"

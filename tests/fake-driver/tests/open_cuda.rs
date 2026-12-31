@@ -14,7 +14,7 @@ mod with_the_fakes {
         open_cublaslt, open_cuda, open_cuda_with_untested_driver, untested_driver,
     };
     use coral_backend_gpu::backend::vendor::target;
-    use coral_backend_gpu::device::{JOB_ENV, LEASE_ENV};
+    use coral_backend_gpu::device::{JOB_ENV, LEASE_ENV, REQUIRE_LEASE_ENV};
     use coral_fake_driver::stand_in::code_object;
     use coral_ffi_fakes::stand_ins::{
         fake_cuda_libraries, AT_BLASLT, AT_KERNEL, AT_SECOND_HANDLE, AT_START, DRIVER_OTHER,
@@ -139,8 +139,18 @@ mod with_the_fakes {
     }
 
     /// What a process says that opens `gpus` GPUs, one of whose libraries loads another as `loads`
-    /// says.
+    /// says, in a job's GPU lease.
     fn startup_output(dir: &Path, gpus: &str, loads: Option<(&str, &Path)>) -> String {
+        startup_with(dir, gpus, loads, &[(LEASE_ENV, "7"), (JOB_ENV, "7")])
+    }
+
+    /// The same with these variables of the lease, and no other.
+    fn startup_with(
+        dir: &Path,
+        gpus: &str,
+        loads: Option<(&str, &Path)>,
+        lease: &[(&str, &str)],
+    ) -> String {
         let mut child = Command::new(std::env::current_exe().expect("this test binary"));
         child
             .args(["--exact", NAME, "--nocapture"])
@@ -148,7 +158,7 @@ mod with_the_fakes {
             .env("TMPDIR", dir)
             .env(DIR, dir)
             .env(GPUS, gpus);
-        child.env(LEASE_ENV, "7").env(JOB_ENV, "7").envs(loads);
+        child.envs(lease.iter().copied()).envs(loads);
         let out = child.output().expect("the child runs");
         let (said, err) = (
             String::from_utf8_lossy(&out.stdout).into_owned(),
@@ -202,6 +212,27 @@ mod with_the_fakes {
         for gpus in ["1", "2"] {
             let said = startup_output(&dir, gpus, None);
             assert!(said.starts_with("all open\n"), "{gpus} GPUs: {said}");
+        }
+        // On hardware of one's own no variable of the lease is set, and all opens as in a job. When
+        // a lease is required, or is half given, the first GPU is refused.
+        let said = startup_with(&dir, "2", None, &[]);
+        assert!(
+            said.starts_with("all open\n"),
+            "no lease and no job: {said}"
+        );
+        for (lease, why) in [
+            ([(REQUIRE_LEASE_ENV, "1")], "a GPU: a GPU lease is required"),
+            (
+                [(JOB_ENV, "7")],
+                "a GPU: SLURM_JOB_ID is 7 and CORAL_GPU_LEASE is not set",
+            ),
+            (
+                [(LEASE_ENV, "7")],
+                "a GPU: CORAL_GPU_LEASE is 7 and SLURM_JOB_ID is not set",
+            ),
+        ] {
+            let said = startup_with(&dir, "1", None, &lease);
+            assert!(said.starts_with(why), "{lease:?}: {said}");
         }
         // The same libraries as another driver: each a link to a file with that version in its
         // name.

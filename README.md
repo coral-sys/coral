@@ -70,7 +70,7 @@ cargo add coral-sdk
 cargo add coral-std --features model-llama31
 ```
 
-**Run a built-in engine** (Linux checkout; see [docs/getting-started.md](docs/getting-started.md) for prerequisites and supported targets):
+**Run a built-in engine** on a dedicated H100 (Linux; see [docs/getting-started.md](docs/getting-started.md)):
 
 ```bash
 ./coral serve h100-deepseek-v2 /path/to/model

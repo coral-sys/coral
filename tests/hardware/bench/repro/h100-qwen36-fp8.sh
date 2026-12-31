@@ -10,7 +10,7 @@ CORAL_HOST_GB=198 VLLM_HOST_GB=190    # free host memory that a start needs; Cor
 READY_SECONDS=900
 
 # Coral with three draft tokens of the checkpoint's own drafter, up to 5 more from the request's own text behind them, and pages and recurrent states of earlier turns kept on the host.
-CORAL_ENV=(CUDA_DEVICE_ORDER=PCI_BUS_ID "CORAL_GPU_LEASE={CORAL_GPU_LEASE}" "SLURM_JOB_ID={SLURM_JOB_ID}")
+CORAL_ENV=(CUDA_DEVICE_ORDER=PCI_BUS_ID)
 CORAL_COMMAND=("{CORAL}" serve h100-qwen36-fp8-mtp "{CORAL_CHECKPOINT}" "127.0.0.1:{PORT}" --gpus "{GPUS}" --kernels "{CORAL_KERNELS}"
   --objects "{CORAL_OBJECTS}" --cuda "{CUDA}" --lt-root "{CUBLASLT}" --host-cache-pages 72000 --host-cache-states 1000 --max-copy-pages 256 --prefix-cache on
   --enable-prompt-tokens-details on)

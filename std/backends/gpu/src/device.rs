@@ -86,6 +86,7 @@ mod gathered;
 mod graphs;
 mod lanes;
 mod leaf;
+mod lease;
 pub mod libs;
 #[allow(
     dead_code,
@@ -102,19 +103,18 @@ mod tests;
 mod watch;
 
 pub use blaslt::{MatrixLibraryFiles, MatrixLibraryRefusal};
+pub(crate) use lease::lease_words;
+pub use lease::{lease_refusal, JOB_ENV, LEASE_ENV, REQUIRE_LEASE_ENV};
 pub use watch::{a_step_is_late, SessionAbort, WaitLimits};
-
-/// The variable that a GPU lease job sets to its own job id, which the scheduler gives in
-/// [`JOB_ENV`].
-pub const LEASE_ENV: &str = "CORAL_GPU_LEASE";
-/// The scheduler's job id variable.
-pub const JOB_ENV: &str = "SLURM_JOB_ID";
 
 /// Why a device did not open.
 #[derive(Debug)]
 pub enum DeviceOpenRefusal {
-    /// No GPU lease: [`LEASE_ENV`] is unset or empty.
-    NoLease,
+    /// A job without a GPU lease: [`LEASE_ENV`] is not set.
+    NoLease {
+        /// This process's job id ([`JOB_ENV`]).
+        job: String,
+    },
     /// The lease names another job than this process's ([`JOB_ENV`], `None` when unset).
     OtherJob {
         /// The lease's job id.
@@ -122,22 +122,18 @@ pub enum DeviceOpenRefusal {
         /// This process's job id.
         job: Option<String>,
     },
+    /// No lease and no job, where a lease is required ([`REQUIRE_LEASE_ENV`], or a build that tries
+    /// things on a card).
+    LeaseRequired,
+    /// One of the three variables of the lease is set to what it cannot hold.
+    LeaseMalformed {
+        /// The variable.
+        name: &'static str,
+        /// What it holds.
+        value: std::ffi::OsString,
+    },
     /// The vendor runtime, or the pinned libraries it opens from, did not open.
     Ffi(FfiErr),
-}
-
-/// **The GPU lease check, as a pure function**: a process may open a GPU only inside its lease job,
-/// where the job script sets [`LEASE_ENV`] to the scheduler's job id ([`JOB_ENV`]). Anything else
-/// (unset, empty, another id) is refused.
-pub fn lease_refusal(lease: Option<&str>, job: Option<&str>) -> Option<DeviceOpenRefusal> {
-    match lease.filter(|l| !l.is_empty()) {
-        None => Some(DeviceOpenRefusal::NoLease),
-        Some(l) if job != Some(l) => Some(DeviceOpenRefusal::OtherJob {
-            lease: l.into(),
-            job: job.map(Into::into),
-        }),
-        Some(_) => None,
-    }
 }
 
 /// The flags of every event that this backend records. On HIP a record of such an event sends the
@@ -417,31 +413,24 @@ pub(crate) fn queuing_failed(err: VendorError) -> LaunchFailed {
     }
 }
 
-/// Refuses outside this job's GPU lease ([`lease_refusal`] on the process environment), before any
-/// vendor library loads.
-fn check_lease() -> Result<(), DeviceOpenRefusal> {
-    let (lease, job) = (std::env::var(LEASE_ENV).ok(), std::env::var(JOB_ENV).ok());
-    lease_refusal(lease.as_deref(), job.as_deref()).map_or(Ok(()), Err)
-}
-
 /// The most copies in one call of a GPU on fake entry points, as the pins of both cards have it.
 #[cfg(coral_fake_driver)]
 const FAKE_MOST_COPIES: usize = 1_280;
 
 impl<V: VendorDriver> Gpu<V> {
-    /// **Opens GPU `ordinal` of `V`'s vendor by `open`, inside this job's GPU lease.** The lease is
-    /// checked first: outside it nothing of `open` runs, so no vendor library loads. `open` is the
-    /// vendor's own (`vendor.rs` of `std/backends/hip` and `std/backends/cuda`): it opens the
-    /// pinned files, each checked against its pin, and then the runtime of this GPU from them.
-    /// There is no open by library name. A second GPU of the process passes the same files and
-    /// shares the open set. At most `most_copies` copies between the host and this GPU go to the
-    /// driver by one call; the device's pins say how many.
+    /// **Opens GPU `ordinal` of `V`'s vendor by `open`, where the GPU lease allows it**
+    /// ([`lease_refusal`]). The lease is checked first: when it refuses, nothing of `open` runs, so
+    /// no vendor library loads. `open` is the vendor's own (`vendor.rs` of `std/backends/hip` and
+    /// `std/backends/cuda`): it opens the pinned files, each checked against its pin, and then the
+    /// runtime of this GPU from them. There is no open by library name. A second GPU of the process
+    /// passes the same files and shares the open set. At most `most_copies` copies between the host
+    /// and this GPU go to the driver by one call; the device's pins say how many.
     pub fn open_leased(
         ordinal: i32,
         most_copies: usize,
         open: impl FnOnce() -> Result<(V, V::Files), FfiErr>,
     ) -> Result<Self, DeviceOpenRefusal> {
-        check_lease()?;
+        lease::check_lease()?;
         let (rt, files) = open().map_err(DeviceOpenRefusal::Ffi)?;
         Ok(Gpu::of(ordinal, most_copies, rt, Some(files), None))
     }

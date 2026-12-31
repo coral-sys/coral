@@ -89,9 +89,10 @@ step plans and sizes, and what was seen for it on a card.
 One more target for Qwen3.6-35B-A3B on one H100 was served and is not since 29 December 2026: `h100-qwen36`, with its 16-bit weights. A test stopped the card in units of the model's recurrent layers; the driver's call for many copies did that, and no server makes it on CUDA any more ([what is trusted](50-trust.md)).
 Its units have been asked on an H100 since, on the code of that evening, and came out clean; the words of its answers are still to be scored. Its page says it in full.
 
-`coral serve` opens a GPU only where `CORAL_GPU_LEASE` holds the number of its Slurm job
-(`SLURM_JOB_ID`); on a machine without Slurm whoever starts it sets both to one word, which then
-says nothing of a lease. It starts the running session
+`coral serve` opens a GPU directly when neither `CORAL_GPU_LEASE` nor `SLURM_JOB_ID` is set
+(unless `CORAL_REQUIRE_GPU_LEASE=1` is set); inside a Slurm job (`SLURM_JOB_ID` set),
+`CORAL_GPU_LEASE` must equal `SLURM_JOB_ID`. Coral does not prove or enforce that nobody else
+uses the GPU. It starts the running session
 (`ExecutionState`, through `coral-runtime-serving`) and serves it over HTTP. What it gives out rests on what is proved of a running session (`release_claim`, below), and so on what
 that statement assumes ("What the claim rests on"): that the devices, the driver and the host
 did what was submitted, and that each kernel kept to its bytes, left its integer facts and

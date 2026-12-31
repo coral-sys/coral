@@ -156,7 +156,7 @@ class Mean(unittest.TestCase):
 SERVER = r'''#!/usr/bin/env python3
 import http.server, json, os, signal, sys, threading
 told = json.load(open(sys.argv[3] + "/told.json")); plant, main = told["plant"], "coral-server-" in sys.argv[0]
-others = set(os.environ) - {"PATH", "LANG", "USER", "HOME", "TMPDIR", "SLURM_JOB_ID", "CORAL_GPU_LEASE", "ROCR_VISIBLE_DEVICES", "PWD", "SHLVL", "_", "LC_CTYPE"}
+others = set(os.environ) - {"PATH", "LANG", "USER", "HOME", "TMPDIR", "SLURM_JOB_ID", "CORAL_GPU_LEASE", "CORAL_REQUIRE_GPU_LEASE", "ROCR_VISIBLE_DEVICES", "PWD", "SHLVL", "_", "LC_CTYPE"}
 if others:
     sys.exit(f"coral serve mi210: refused: the environment has {sorted(others)}")
 if plant == "hang":

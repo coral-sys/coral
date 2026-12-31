@@ -3,15 +3,53 @@
 //! so the variables that the first test sets race with no test of another file.
 use coral_backend_hip::vendor::open_device;
 use coral_backend_hip::rccl::{look_first, BandTable, CommRefused, PreparedGroup};
-use coral_backend_gpu::device::{DeviceOpenRefusal, JOB_ENV, LEASE_ENV};
+use coral_backend_gpu::device::{DeviceOpenRefusal, JOB_ENV, LEASE_ENV, REQUIRE_LEASE_ENV};
 use coral_runtime_plugin::plugin::pinned::PinnedFile;
 use coral_driver_ffi::FfiErr;
 
-/// Without a lease of this job, the open is refused as `NoLease` or `OtherJob`. With one, it goes
-/// on to the driver, which refuses as `Ffi` and does not panic: a HIP GPU opens only from the
-/// pinned ROCm closure.
+/// Where neither a job nor a lease is named, the driver refuses with the very words that it has
+/// inside a job's lease (`leased`). The lease's look refuses there when a lease is required, and a
+/// lease without a job or a variable that is set to nothing always.
+fn on_own_hardware(
+    open: &dyn Fn() -> Option<DeviceOpenRefusal>,
+    leased: &Option<DeviceOpenRefusal>,
+) {
+    std::env::remove_var(JOB_ENV);
+    let r = open();
+    assert!(
+        matches!(r, Some(DeviceOpenRefusal::OtherJob { job: None, .. })),
+        "a lease and no job: {r:?}"
+    );
+    std::env::remove_var(LEASE_ENV);
+    let r = open();
+    assert!(
+        matches!(r, Some(DeviceOpenRefusal::Ffi(_))) && format!("{r:?}") == format!("{leased:?}"),
+        "on own hardware the driver answers: {r:?}, and in a lease {leased:?}"
+    );
+    std::env::set_var(REQUIRE_LEASE_ENV, "1");
+    let r = open();
+    assert!(
+        matches!(r, Some(DeviceOpenRefusal::LeaseRequired)),
+        "a lease is required: {r:?}"
+    );
+    std::env::remove_var(REQUIRE_LEASE_ENV);
+    for name in [LEASE_ENV, JOB_ENV, REQUIRE_LEASE_ENV] {
+        std::env::set_var(name, "");
+        let r = open();
+        assert!(
+            matches!(r, Some(DeviceOpenRefusal::LeaseMalformed { name: n, .. }) if n == name),
+            "{name} set to nothing: {r:?}"
+        );
+        std::env::remove_var(name);
+    }
+}
+
+/// In a job without a lease of this job, the open is refused as `NoLease` or `OtherJob`. With one,
+/// and where neither a job nor a lease is named, it goes on to the driver, which refuses as `Ffi`
+/// and does not panic: a HIP GPU opens only from the pinned ROCm closure.
 #[test]
 fn the_open_checks_the_lease_then_the_libraries() {
+    std::env::remove_var(REQUIRE_LEASE_ENV);
     let planted: Vec<PinnedFile> = vec![(
         "rocm/lib/libamdhip64.so.7".into(),
         b"not a library".to_vec(),
@@ -22,7 +60,7 @@ fn the_open_checks_the_lease_then_the_libraries() {
     std::env::set_var(JOB_ENV, "625803");
     let r = open();
     assert!(
-        matches!(r, Some(DeviceOpenRefusal::NoLease)),
+        matches!(r, Some(DeviceOpenRefusal::NoLease { .. })),
         "no lease: {r:?}"
     );
     std::env::set_var(LEASE_ENV, "625804");
@@ -39,15 +77,16 @@ fn the_open_checks_the_lease_then_the_libraries() {
     let (end, wait) = std::sync::mpsc::channel::<()>();
     let second = std::thread::spawn(move || wait.recv().is_err());
     let r = open();
-    drop(end);
-    assert!(
-        second.join().unwrap(),
-        "the second thread stood until the open had answered"
-    );
     let threads = matches!(&r, Some(DeviceOpenRefusal::Ffi(FfiErr::EnvThreads(_))));
     assert!(
         threads,
         "a process with more than one thread opens no closure: {r:?}"
+    );
+    on_own_hardware(&open, &r);
+    drop(end);
+    assert!(
+        second.join().unwrap(),
+        "the second thread stood until the opens had answered"
     );
 }
 

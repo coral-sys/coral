@@ -8,7 +8,8 @@
 # (HIP_VISIBLE_DEVICES, ROCR_VISIBLE_DEVICES and CUDA_VISIBLE_DEVICES set and empty), so a job sees no GPU until this
 # runs. It first checks the lease: CORAL_GPU_LEASE must equal SLURM_JOB_ID, else it returns 1 and the devices stay
 # hidden. Then it sets ROCR_VISIBLE_DEVICES to the named GPUs' unique ids (rocm-smi's index, never HIP's order, which
-# can run opposite; padded to ROCr's 16 hex digits, since rocm-smi drops leading zeros), unsets HIP_VISIBLE_DEVICES and CUDA_VISIBLE_DEVICES, and exports JOB_GPUS (the indexes).
+# can run opposite; padded to ROCr's 16 hex digits, since rocm-smi drops leading zeros), unsets HIP_VISIBLE_DEVICES and CUDA_VISIBLE_DEVICES, and exports JOB_GPUS (the indexes)
+# and CORAL_REQUIRE_GPU_LEASE=1, by which a program of ours that loses the lease on its way opens no GPU.
 # It also unsets LD_LIBRARY_PATH, LD_PRELOAD and LD_AUDIT: the login shell's modules set LD_LIBRARY_PATH, Slurm copies
 # it in, and every pinned library open (the ROCm closure, hipBLASLt, RCCL) refuses a set loader variable.
 # Returns 2 on bad usage or a GPU with no unique id. JOB_DEVICES_SMI replaces rocm-smi (the CPU test uses a stand-in).
@@ -29,6 +30,6 @@ job_devices() {
     ids=${ids:+$ids,}$id
   done
   unset HIP_VISIBLE_DEVICES CUDA_VISIBLE_DEVICES LD_LIBRARY_PATH LD_PRELOAD LD_AUDIT
-  export ROCR_VISIBLE_DEVICES=$ids JOB_GPUS=$want
+  export ROCR_VISIBLE_DEVICES=$ids JOB_GPUS=$want CORAL_REQUIRE_GPU_LEASE=1
 }
 job_devices "$@"

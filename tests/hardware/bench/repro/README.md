@@ -60,7 +60,7 @@ On 30 December 2026, `./coral` started all three MI210 targets on two MI210s eac
 | `MODEL_DIR` | the model's weights, of the repository and revision in `deployments/<deployment>.json` (`hf download REPOSITORY --revision REVISION --exclude "original/*" --local-dir DIR`), and nothing else: vLLM loads every weight file that lies there |
 | `CORAL`, `CORAL_KERNELS`, `CORAL_OBJECTS` | the server that was built from this checkout, its kernels and their objects; "Building Coral" below makes them. A server of another commit is refused |
 | `CORAL_CHECKPOINT` | a folder with the same weight files, after `"$CORAL" pin <target> DIR` with the very server that you built (it makes the rotary table and lists a digest of each file; a server of another commit can refuse that list); the target is the word behind `serve` in the script: `"$CORAL" pin mi210 DIR` for Llama. Hard links to `MODEL_DIR`'s files save the space; `MODEL_DIR` itself has to stay without the new table |
-| `CORAL_GPU_LEASE`, `SLURM_JOB_ID` | the same word in both: Coral opens a GPU only inside a Slurm job that holds it. Where there is no Slurm, set both by hand, and only for GPUs that are yours |
+| `CORAL_GPU_LEASE`, `SLURM_JOB_ID`, `CORAL_REQUIRE_GPU_LEASE` | on a dedicated machine outside Slurm, leave all three unset. Inside a Slurm job, `CORAL_GPU_LEASE` must equal `SLURM_JOB_ID` (the scripts set it from `SLURM_JOB_ID` when unset). Set `CORAL_REQUIRE_GPU_LEASE=1` on a managed cluster to refuse starts without a matching lease |
 
 **On MI210s** also:
 

@@ -225,7 +225,7 @@ impl From<DeviceOpenRefusal> for GpuOpenRefusal {
             _ => None,
         };
         GpuOpenRefusal {
-            why: format!("{e:?}"),
+            why: e.to_string(),
             held,
         }
     }

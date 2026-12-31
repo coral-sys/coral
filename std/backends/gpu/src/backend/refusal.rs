@@ -295,6 +295,25 @@ mod tests {
         }
     }
 
+    /// **A device that is refused for its GPU lease says what is set**, and any other refusal has
+    /// its name.
+    #[test]
+    fn a_refused_device_says_what_is_wrong_with_the_lease() {
+        use crate::backend::vendor::GpuOpenRefusal;
+        use crate::device::DeviceOpenRefusal;
+        use coral_driver_ffi::FfiErr;
+        let said = GpuOpenRefusal::from(DeviceOpenRefusal::NoLease { job: "17".into() }).why;
+        assert!(
+            said.starts_with("SLURM_JOB_ID is 17 and CORAL_GPU_LEASE is not set: "),
+            "{said}"
+        );
+        let refused = DeviceOpenRefusal::Ffi(FfiErr::EnvRefused("LD_PRELOAD".into()));
+        assert_eq!(
+            GpuOpenRefusal::from(refused).why,
+            "Ffi(EnvRefused(\"LD_PRELOAD\"))"
+        );
+    }
+
     /// **A GPU that was still running when its opening was refused is held for the right cause**:
     /// the driver's code, or the limit of this backend. One that came to rest, or was never open,
     /// is not held.

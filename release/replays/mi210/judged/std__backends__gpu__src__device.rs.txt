@@ -1,0 +1,2 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+judged coral/std/backends/gpu/src/device.rs f9044d6b60e28822e3417d67664ee200d15eae9672ba3a88e27bb638a946e4c8 as fc3ea5abc6658a239db3cfa94a45b01f1e616c02414b02e0d2cb7b123777c291 by proof-lead: device.rs only moves the pre-open environment lease check to device/lease.rs, adds refusal variants, and calls lease::check_lease()? at the same point before open; no GPU open, capture, launch, or copy path changes. (#27624)

@@ -125,6 +125,7 @@ def boot_and_run(cmd, arm, slot, c, limit, bench_args, out, a):
     port = free_port()
     log = open(os.path.join(out, "slot%d-%s.c%d.server.log" % (slot, arm, c)), "w")
     proc = subprocess.Popen(cmd.replace("{port}", str(port)), shell=True, stdout=log, stderr=subprocess.STDOUT,
+                            env=dict(os.environ, CORAL_REQUIRE_GPU_LEASE="1"),  # Coral opens no GPU of a shared machine without a lease
                             start_new_session=True)
     try:
         wait_healthy("http://127.0.0.1:%d%s" % (port, a.health), proc, a.boot_timeout)
