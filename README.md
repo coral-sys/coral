@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://crates.io/crates/coral-spec"><img alt="coral-spec on crates.io" src="https://img.shields.io/crates/v/coral-spec.svg"></a>
+  <a href="https://crates.io/crates/coral-sdk"><img alt="coral-sdk on crates.io" src="https://img.shields.io/crates/v/coral-sdk.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
   <a href="https://syfi.cs.washington.edu/blog/2026-12-30-coral/"><img alt="Blog Post" src="https://img.shields.io/badge/blog-SyFI%20Lab-087755.svg"></a>
 </p>
