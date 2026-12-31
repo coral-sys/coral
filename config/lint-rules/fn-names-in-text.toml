@@ -20,6 +20,7 @@ known = [
   { names = ["Maj", "eager_threshold", "pointer_range", "weight_edge"], reason = "a word of Z3, of Triton, of the SHA-256 standard, and an example of a limit's name" },
   { names = ["Planner", "evicted_pages", "get_port", "has_guesses", "lemma_eviction_preserves_live_pages"], files = ["docs/architecture.d/*.md"], reason = "an example in the naming rules" },
   { names = ["Delete", "Improve", "Prove", "Retention", "row_satisfies_model_check"], files = ["../docs/*.md"], reason = "an example of a title, and its first word" },
+  { names = ["Anderson", "Baris", "Framework", "Kamahori", "Kasikci", "Katie", "Keisuke", "Peter", "Shihang", "Simon", "Stephanie", "Thomas", "Wang"], files = ["README.md"], reason = "the citation: its authors, and a word of its title" },
   { names = ["Core"], files = ["docs/architecture.d/*.md"], reason = "a tier, in a drawing" },
   { names = ["Adm", "Cancel"], files = ["docs/guarantee/*.md"], reason = "notation that the page defines: a set, and an ending of a request" },
 ]
