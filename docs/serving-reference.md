@@ -10,12 +10,12 @@ The targets that `./coral` supports correspond to the deployment scripts in `tes
 | --- | --- | --- | --- | --- |
 | `mi210` | `mi210-llama31-8b` | Llama 3.1 8B Instruct | 2x MI210 | 100 GB (33 GB used by the time it was ready) |
 | `mi210-gemma3` | `mi210-gemma3-27b-text` | Gemma 3 27B Instruct (text) | 2x MI210 | 320 GB (246 GB used by the time it was ready) |
-| `mi210-gemma3-pictures` | `mi210-gemma3-27b-images` | Gemma 3 27B Instruct (text + images) | 2x MI210 | 80 GB (72 GB used by the time it was ready) |
+| `mi210-gemma3-pictures` | `mi210-gemma3-27b-images` | Gemma 3 27B Instruct (text + images) | 2x MI210 | 117 GB (72 GB used by the time it was ready) |
 | `h100-qwen36-fp8-mtp` | `h100-qwen36-fp8` | Qwen3.6 35B A3B FP8 | 1x H100 | 198.12 GB |
-| `h100-deepseek-v2` | `h100-deepseek-v2-lite` | DeepSeek-V2-Lite-Chat | 1x H100 | 62.8 GB |
+| `h100-deepseek-v2` | `h100-deepseek-v2-lite` | DeepSeek-V2-Lite-Chat | 1x H100 | 63 GB |
 | `h100-deepseek4-drafts` | `h100-deepseek-v4` | DeepSeek-V4-Flash | 4x H100 | 343 GB |
 
-For the three H100 targets, the table shows what each server checks at startup before loading weights (in a container, the container's limit counts; these are startup checks, not peaks measured on a GPU; the comparison scripts ask for 199 GB, 92 GB, and 185 GB). For the three MI210 targets, the first number is what the comparison script asks for, and the number in parentheses is the host memory used by the time the server was ready (before requests under load).
+For the three H100 targets, the table shows what each server checks at startup before loading weights (in a container, the container's limit counts; these are startup checks, not peaks measured on a GPU; the comparison scripts ask for more: 199 GB, 92 GB, and 345 GB). For the three MI210 targets, the first number is what the comparison script asks for, and the number in parentheses is the host memory used by the time the server was ready (before requests under load).
 
 For `h100-qwen36-fp8-mtp` on a machine with less host memory, pass `--host-cache-pages 16000 --host-cache-states 200` after the model folder:
 
@@ -23,7 +23,7 @@ For `h100-qwen36-fp8-mtp` on a machine with less host memory, pass `--host-cache
 ./coral serve h100-qwen36-fp8-mtp /path/to/model --host-cache-pages 16000 --host-cache-states 200
 ```
 
-The server then asks for 73.2 GB of free host memory instead of 198.12 GB. A smaller store keeps fewer earlier prompts for reuse.
+The server then asks for 75 GB of free host memory instead of 198.12 GB. A smaller store keeps fewer earlier prompts for reuse.
 
 `coral serve` also has targets without a script in `tests/hardware/bench/repro/`, such as `h100` (Llama 3.1 8B on an H100). `./coral` refuses those by name because they have no build script and no tested start line.
 

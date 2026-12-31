@@ -6,7 +6,7 @@ TITLE="DeepSeek V4 Flash, four H100s, recorded coding sessions"
 GPUS_PER_SERVER=4
 SIDE_BY_SIDE=yes                       # one host holds both servers at once, each on GPUs of its own
 POOL=v4 CONTEXT_TOKENS=40960 END_TOKENS=1
-CORAL_HOST_GB=185 VLLM_HOST_GB=260    # free host memory that a start needs; Coral's held 179 GB at the most in three starts of 29 December 2026
+CORAL_HOST_GB=345 VLLM_HOST_GB=260    # free host memory that a start needs; Coral's asks for 342.93 GB before it loads
 READY_SECONDS=1500
 
 # Coral as it is served, with its defaults: the model's own drafter, and draft tokens from the request's own text behind it.
