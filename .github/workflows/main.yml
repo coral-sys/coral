@@ -150,7 +150,8 @@ jobs:
         with:
           name: plan
           path: ${{ runner.temp }}
-      - name: Verus proves the crates that fit, each whole and from nothing
+      - uses: ./.github/actions/verus-built
+      - name: Verus proves the crates that fit, each whole and in this run
         env:
           JOB: proofs-1
         run: python3 tools/public_ci/ci_part.py "$JOB" --plan "$RUNNER_TEMP/plan.json" --answer "$RUNNER_TEMP/answers/$JOB.json"
@@ -162,9 +163,37 @@ jobs:
           if-no-files-found: error
           overwrite: 'true'
 
+  # What the proofs of later runs and of pull requests find built: compiled dependencies, no proof. It is made from nothing, and only a push to main writes it.
+  folder:
+    needs: [plan]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          verus: 'true'
+          lint-tools: cargo-strata verus-lint-ast verus-lint-impls cargo-verus-mutants
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plan
+          path: ${{ runner.temp }}
+      - name: Every checked crate that another stands on, without a proof
+        id: make
+        run: |
+          python3 tools/public_ci/verify_built.py key --github-output "$GITHUB_OUTPUT"
+          python3 tools/public_ci/verify_built.py make --plan "$RUNNER_TEMP/plan.json" --github-output "$GITHUB_OUTPUT"
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.make.outputs.made == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.CARGO_TARGET_DIR }}
+          key: ${{ steps.make.outputs.key }}-${{ github.sha }}
+
   main:
     name: Main
-    needs: [plan, style, build, tests, proofs]
+    needs: [plan, style, build, tests, proofs, folder]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

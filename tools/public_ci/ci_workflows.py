@@ -19,7 +19,7 @@ from pathlib import Path
 
 REQUIRED = {"ci.yml": "CI", "main.yml": "Main"}
 FOR_REQUESTS = ("ci.yml", "pr-title.yml")
-MAIN_PLACES = 4  # GitHub gave us 8 on 2026-12-31; the nightly takes 3
+MAIN_PLACES = 5  # GitHub gives 20, and gave us 8 at times on 2026-12-31; the nightly takes 3
 SECRET, SECRET_FILE, SECRET_ENVIRONMENT = "CARGO_REGISTRY_TOKEN", "release.yml", "crates-io"
 MACHINE = "ubuntu-24.04"
 ON_MAIN = "github.event_name == 'push' && github.ref == 'refs/heads/main'"

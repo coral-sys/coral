@@ -32,6 +32,7 @@ OPENS = re.compile(r"\b(?:fs|File|env|option_env|process|include(?:_str|_bytes)?
 # A shard is filled up to this many seconds of verify_costs.tsv. Those are of a faster machine than GitHub's; twice as slow, a shard still ends within half an hour.
 BUDGET = 780
 SETUP = 90  # vstd and the crates of others
+FETCH = 20  # with the folder that main keeps (verify_built.py): to fetch it, unpack it and look at each file
 UNKNOWN = (10.0, 120.0)  # a crate with no line in verify_costs.tsv: its build, its proof
 PART = 40.0  # a part of tests/external with no line
 
@@ -174,11 +175,18 @@ def costs(file: Path) -> dict[str, tuple[float, float]]:
     return {r[0]: (float(r[1]), float(r[2])) for r in rows}
 
 
-def seconds(tree: Tree, names, parts, cost: dict[str, tuple[float, float]]) -> float:
-    """What one shard takes, from nothing: what stands below is built, the crates themselves are proved. The longest chain, or all of it over the processors, whichever is more; the outside parts one behind the other."""
+def stale(tree: Tree, paths: list[str]) -> set[str]:
+    """What the folder that main keeps has not as it is now: the crates that hold or read one of PATHS, and all that stand on them."""
+    return closure({n for p in paths for n in {*tree.readers(p), tree.owner(p)} if n} | tree.guess, upwards(tree.on))
+
+
+def seconds(tree: Tree, names, parts, cost: dict[str, tuple[float, float]], built_but: set[str] | None = None) -> float:
+    """What one shard takes, from nothing: what stands below is built, the crates themselves are proved. With the folder that main keeps, of what stands below only BUILT_BUT is built (`stale`); None: there is no such
+    folder. The outside parts never have it. The longest chain, or all of it over the processors, whichever is more; the outside parts one behind the other."""
     names = set(names)
     below = closure(names | {c for p in parts for c in tree.outside_on[p] if c in tree.on}, tree.on)
-    takes = {n: cost.get(n, UNKNOWN)[n in names] for n in below}
+    kept = built_but is not None and not parts
+    takes = {n: 0.0 if kept and n not in names and n not in built_but else cost.get(n, UNKNOWN)[n in names] for n in below}
     end: dict[str, float] = {}
 
     def ends(n: str) -> float:
@@ -186,7 +194,7 @@ def seconds(tree: Tree, names, parts, cost: dict[str, tuple[float, float]]) -> f
             end[n] = takes[n] + max((ends(d) for d in tree.on[n] if d in takes and d != n), default=0.0)
         return end[n]
     base = max((ends(n) for n in below), default=0.0)
-    return SETUP + max(base, sum(takes.values()) / cost.get("(together)", (2.0, 0))[0]) + sum(cost.get(f"{OUTSIDE}/{p}", (0.0, PART))[1] for p in parts)
+    return (FETCH if kept else SETUP) + max(base, sum(takes.values()) / cost.get("(together)", (2.0, 0))[0]) + sum(cost.get(f"{OUTSIDE}/{p}", (0.0, PART))[1] for p in parts)
 
 
 def split(tree: Tree, items: list[str], cost, of_parts: bool) -> list[list[str]]:

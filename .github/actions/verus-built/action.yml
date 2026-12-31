@@ -1,0 +1,25 @@
+name: The build folder that main keeps for the proofs
+description: Compiled dependencies alone, built without a proof (tools/public_ci/verify_built.py). It comes behind the setup with Verus. It only reads; the job `folder` of main.yml writes
+outputs:
+  built:
+    description: "'true': the folder is here, as it was kept and of what this job has. 'false': there is none, and all is built from nothing; the log says why"
+    value: ${{ steps.look.outputs.built }}
+runs:
+  using: composite
+  steps:
+    - name: The name that a folder of this compiler, Verus, lock, flags and machine has
+      id: key
+      shell: bash
+      run: python3 tools/public_ci/verify_built.py key --github-output "$GITHUB_OUTPUT"
+    # Behind the name stands the commit that it was built from. Another commit's folder may come: cargo compares each source with it, and builds what differs.
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ env.CARGO_TARGET_DIR }}
+        key: ${{ steps.key.outputs.key }}-${{ github.sha }}
+        restore-keys: ${{ steps.key.outputs.key }}-
+    - name: Whether it is as it was kept
+      id: look
+      shell: bash
+      run: |
+        python3 tools/public_ci/ci_times.py "$CARGO_TARGET_DIR"
+        python3 tools/public_ci/verify_built.py look --github-output "$GITHUB_OUTPUT"

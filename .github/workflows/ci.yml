@@ -132,6 +132,8 @@ jobs:
         with:
           verus: 'true'
           lint-tools: cargo-strata verus-lint-ast verus-lint-impls cargo-verus-mutants
+      - uses: ./.github/actions/verus-built
+        if: steps.plan.outputs.docs != 'true'
       - name: The edited crates that Verus proves
         run: |
           python3 tools/public_ci/ci_stages.py plan --out "$RUNNER_TEMP/plan.json"
