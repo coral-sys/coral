@@ -394,9 +394,12 @@ def prepare(ws: Path, commit: str, out: Path, owners: list[str], author: str | N
     errs += [f"{n}: a crate of the release needs it, or an outside crate stands on it, and its manifest does not say `publish = true`" for n in sorted(set(names) - set(pub))]
     checks("crates", f"{len(names)} crates, their metadata, licences and dependencies", errs + ([] if names else ["no crate says `publish = true`"]))
     work.mkdir()
-    shutil.copytree(tree, work / "copy", symlinks=True)  # what a visitor's checkout says of itself; hygiene writes nothing, and the copy makes sure of it
+    shutil.copytree(tree, work / "copy", symlinks=True)  # what a visitor's clone says of itself: a repository of its own, by which hygiene reads some paths. It writes nothing, and the copy makes sure of it
+    for cmd in (["init", "--quiet"], ["add", "--all", "--force"], ["-c", "user.name=check", "-c", "user.email=check@localhost", "commit", "--quiet", "--message", "staged"]):
+        git(work / "copy", *cmd)
     r = subprocess.run([sys.executable, "-B", str(work / "copy/tools/hygiene.py")], capture_output=True, text=True, env={**os.environ, "CORAL_HYGIENE_CACHE": "off"})
-    checks("hygiene", "the public tree's own tools/hygiene.py, in a copy", [ln[:300] for ln in r.stdout.splitlines() if ln.startswith("error")] or ([f"exit status {r.returncode}"] if r.returncode else []), r.stdout + r.stderr)
+    said = (r.stdout + r.stderr).splitlines()
+    checks("hygiene", "the public tree's own tools/hygiene.py, in a repository of its own", ([ln[:300] for ln in said if ln.startswith("error")] or [f"exit status {r.returncode}", *said[-5:]]) if r.returncode or not said else [], r.stdout + r.stderr)
     shutil.rmtree(work / "copy")
     rc, log = told(publish.stage, tree, names, work / "stage")
     checks("archives", f"{len(names)} archives by cargo {tools(ws)['cargo']}", [] if rc == 0 else ["the archives were not made, see the log"], log)

@@ -10,6 +10,7 @@ from __future__ import annotations
 import ast
 import contextlib
 import fcntl
+import gzip
 import hashlib
 import http.server
 import io
@@ -55,7 +56,7 @@ def git(at: Path, *args: str) -> str:
 def archive(at: Path, name: str, needs: list[str], more: dict[str, str] | None = None, version: str = V) -> None:
     deps = "".join(f'[dependencies.{d}]\nversion = "{"1.0" if d == "outer" else "=" + V}"\n' for d in needs)
     files = {"Cargo.toml": f'[package]\nname = "{name}"\nversion = "{version}"\ndescription = "d"\nlicense = "MIT"\nreadme = "README.md"\nkeywords = ["verus"]\n{deps}', "README.md": f"# {name}\n", "LICENSE": "MIT\n", "src/lib.rs": "", **(more or {})}
-    with tarfile.open(at / f"{name}-{version}.crate", "w:gz") as tar:
+    with (at / f"{name}-{version}.crate").open("wb") as f, gzip.GzipFile("", "wb", fileobj=f, mtime=0) as z, tarfile.open(fileobj=z, mode="w") as tar:  # the same bytes at any hour
         for rel, text in files.items():
             info = tarfile.TarInfo(f"{name}-{version}/{rel}")
             info.size = len(text.encode())
@@ -332,9 +333,32 @@ class Prepare(Base):
         self.refused("out: a link that leads nowhere in the tree", self.prepare)
         shutil.rmtree(self.out)
         (self.ws / "out").unlink()
-        (self.ws / "tools/hygiene.py").write_text("print('error[x]: no')\nraise SystemExit(1)\n")
+        for text, words in (("import sys\nprint('error[x]: no', file=sys.stderr)\nraise SystemExit(1)\n", "error[x]: no"), ("raise RuntimeError('it broke')\n", "it broke"), ("pass\n", "exit status 0")):
+            with self.subTest(words):
+                (self.ws / "tools/hygiene.py").write_text(text)
+                self.commit()
+                self.refused(words, self.prepare)
+                shutil.rmtree(self.out)
+
+    def test_git_starts_no_upkeep_behind_a_command(self):
+        """The upkeep of a repository with many new files goes on behind the commit, and its files come and go while the copy is deleted. The control: git's own way starts it."""
+        def started(call) -> bool:
+            trace = self.top / "trace"
+            trace.write_text("")
+            with mock.patch.dict(os.environ, {"GIT_TRACE": str(trace), "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "gc.auto", "GIT_CONFIG_VALUE_0": "1"}):
+                call()
+            return " maintenance run" in trace.read_text() or " gc --auto" in trace.read_text()
+        who = ("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "--quiet", "--allow-empty", "--message", "x")
+        self.assertTrue(started(lambda: git(self.repo, *who)))
+        self.assertFalse(started(lambda: rm.git(self.repo, *who)))
+
+    def test_hygiene_is_asked_in_a_repository_of_its_own(self):
+        """As a visitor has the tree: a clone. Some of its rules read a path otherwise there."""
+        (self.ws / "tools/hygiene.py").write_text("import subprocess\nprint(subprocess.run(['git', 'status', '--porcelain'], cwd=__file__.rsplit('/tools/', 1)[0], check=True, capture_output=True).stdout, 'clean')\n"
+                                                  "raise SystemExit(0 if __import__('os').path.isdir(__file__.rsplit('/tools/', 1)[0] + '/.git') else 'no repository')\n")
         self.commit()
-        self.refused("error[x]: no", self.prepare)
+        self.prepare()
+        self.assertIn("b'' clean", (self.out / "checks/hygiene.log").read_text())
 
     def test_control_a_table_that_comes_out_otherwise_the_second_time_and_a_file_that_nobody_named(self):
         n = iter(range(9))
@@ -456,10 +480,10 @@ class Release(Base):
             p.start()
             self.addCleanup(p.stop)
 
-    def release(self, copy=False, upload=False, live=True, go=True, digest=None, published=None) -> str:
+    def release(self, copy=False, upload=False, live=True, go=True, digest=None, published=None, alone=None) -> str:
         with contextlib.redirect_stdout(io.StringIO()) as out:
             try:
-                run.release(self.ws, self.out / "manifest.json", digest or self.digest, copy, upload, live, self.go if go else None, published)
+                run.release(self.ws, self.out / "manifest.json", digest or self.digest, copy, upload, live, self.go if go else None, published, alone)
             finally:
                 self.said = out.getvalue()
         return self.said
@@ -628,6 +652,39 @@ class Release(Base):
         given.write_text("")
         self.refused("does not name it", self.release, upload=True, published=given)
         self.assertEqual(self.io.sent, [])
+
+    def test_control_alone_an_upload_that_is_under_way_elsewhere(self):
+        """Seen at the start by the hour of the last upload, and in between by a crate that nobody here sent. An upload that rested long enough is taken up."""
+        self.release(copy=True)
+        self.published("coral-spec", [])
+        when = lambda minutes: run.time.strftime("%Y-%m-%dT%H:%M:%SZ", run.time.gmtime(run.time.time() - 60 * minutes))  # noqa: E731
+        self.io.when["coral-spec", V] = when(3)
+        self.refused("an upload may be under way elsewhere", self.release, upload=True, alone=20)
+        self.assertEqual(self.io.sent, [])
+        self.io.when["coral-spec", V] = when(21)
+        real = run.Run.send
+
+        def beside(me, a):
+            if a["name"] == "coral-ops":
+                self.published("coral-sdk", CRATES["coral-sdk"])
+            return real(me, a)
+        with mock.patch.object(run.Run, "send", beside):
+            self.refused("this run did not send it: another upload is under way", self.release, upload=True, alone=20)
+        self.assertEqual(self.io.sent, ["coral-ops"])
+        self.release(upload=True, alone=20)
+        self.assertEqual(self.there(), ORDER)
+
+    def test_an_interrupt_ends_a_run_as_a_hand_does(self):
+        """What the workflow sends before GitHub's own limit ends the job: exit status 130, and the same command goes on."""
+        self.release(copy=True)
+        code = ("import os, signal, sys, threading; sys.path.insert(0, sys.argv[1]); import release_run as r; from pathlib import Path\n"
+                "r.Run.hold = lambda me: threading.Timer(0.3, os.kill, (os.getpid(), signal.SIGINT)).start() or r.time.sleep(5)\n"
+                "r.HERE = Path(sys.argv[2]) / 'tools'; sys.exit(r.main(sys.argv[3:]))")
+        p = subprocess.run([sys.executable, "-B", "-c", code, str(HERE), str(self.ws), str(self.out / "manifest.json"), "--digest", self.digest, "--upload", "--live", "--go", str(self.go)], capture_output=True, text=True, timeout=60)
+        self.assertEqual(p.returncode, 130, p.stdout + p.stderr)
+        self.assertIn("goes on where this one ended", p.stdout)
+        self.release(upload=True)
+        self.assertEqual(self.there(), ORDER)
 
     def test_a_limit_is_waited_for_and_the_same_crate_goes_again(self):
         self.release(copy=True)

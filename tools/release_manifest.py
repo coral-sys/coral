@@ -49,8 +49,8 @@ def sha256(path: Path) -> str:
 
 
 def git(at: Path, *args: str, env: dict | None = None, data: bytes | None = None, ok: bool = True) -> str:
-    """The output of a git command that only reads, or that writes to a repository of the staged folder."""
-    r = subprocess.run(["git", "-c", "core.hooksPath=/dev/null", "-c", "core.autocrlf=false", "-C", str(at), *args], capture_output=True, input=data,
+    """The output of a git command that only reads, or that writes to a repository of the staged folder. It starts no upkeep: that goes on behind the command and writes where the next step deletes."""
+    r = subprocess.run(["git", "-c", "core.hooksPath=/dev/null", "-c", "core.autocrlf=false", "-c", "gc.auto=0", "-c", "maintenance.auto=false", "-C", str(at), *args], capture_output=True, input=data,
                        env={**os.environ, "GIT_TERMINAL_PROMPT": "0", **(env or {})})
     if r.returncode and ok:
         raise Stop(f"git {' '.join(args)[:200]} failed: {r.stderr.decode(errors='replace').strip()[-600:]}")

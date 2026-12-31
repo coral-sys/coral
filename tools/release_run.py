@@ -77,11 +77,12 @@ def kind(a: dict) -> str:
 
 
 class Run:
-    def __init__(self, ws: Path, path: Path, digest: str, live: bool, published: Path | None = None):
+    def __init__(self, ws: Path, path: Path, digest: str, live: bool, published: Path | None = None, alone: float | None = None):
         self.ws, self.path, self.out, self.digest, self.live = ws, path, path.absolute().parent, digest, live
         self.m = rm.load(path, digest)
         self.reg = rm.Registry(self.m["registry"])
         self.token, self.published, self.same = "", published, set()
+        self.alone, self.absent, self.sent = alone, set(), set()
         self.stood = ""  # the last head of the public main that was seen to hold the release
 
     def say(self, line: str) -> None:
@@ -150,6 +151,14 @@ class Run:
         if v and v.get("yanked"):
             raise Stop(f"{a['name']} {a['version']} was yanked: find out why, then raise the version and prepare anew")
         return "there" if v else "accepted" if has else "absent"
+
+    def somebody_else(self, states: dict[str, str]) -> None:
+        """--alone: ends the run where a crate of this release went up a short time ago. The index says when, not by whom: a run of one's own that ended has to rest that long too."""
+        self.absent = {n for n, s in states.items() if s == "absent"}
+        for a in self.m["archives"]:
+            v = self.reg.versions(a["name"]).get(a["version"]) if a["name"] not in self.absent else None
+            if v and v.get("pubtime") and (ago := time.time() - datetime.datetime.fromisoformat(v["pubtime"]).timestamp()) < self.alone * 60:
+                raise Stop(f"{a['name']} {a['version']} went up {max(0, int(ago // 60))} minutes ago, so an upload may be under way elsewhere. Look for it; if there is none, start the same command again when {self.alone:g} minutes have passed without an upload")
 
     def uploads(self) -> list[tuple[float, str]]:
         """When each version of our crates was uploaded, and whether its name was new then, by the index."""
@@ -227,6 +236,8 @@ class Run:
         for x in lacks:
             self.say(f"upload: NOT YET: {x}")
         states = {a["name"]: self.state(a) for a in all_}  # all, before anything is sent
+        if self.alone and self.live:
+            self.somebody_else(states)
         left = [a for a in all_ if states[a["name"]] == "absent"]
         begin = now = time.time()
         limit = Limit.after(self.m["pace"], self.uploads(), now)
@@ -252,17 +263,25 @@ class Run:
         if self.live:
             self.say(f"upload: done, all {len(all_)} are on the index")
 
+    def not_from_elsewhere(self, a: dict, state: str) -> None:
+        """--alone: ends the run where a crate is there that was absent at its start and that it did not send."""
+        if self.alone and state != "absent" and a["name"] in self.absent - self.sent:
+            raise Stop(f"{a['name']} {a['version']} went up while this run waited, and this run did not send it: another upload is under way. Let one of them end, then start the same command again")
+
     def one(self, a: dict, what: str, limit: Limit) -> None:
         """One crate, until the index has it. Each way out but that is a Stop."""
         state = self.state(a)
+        self.not_from_elsewhere(a, state)
         while state == "absent":
             time.sleep(max(0.0, limit.take(kind(a), now := time.time()) - now))
             self.hold()
             if off := self.off_main():
                 raise Stop(f"{off} any more: it was put back or written anew. Its owner decides what stands there; then start the same command again")
             if (state := self.state(a)) != "absent":
+                self.not_from_elsewhere(a, state)
                 break
             self.say(f"{what}: sending")
+            self.sent.add(a["name"])
             answer, words, seconds = self.send(a)
             if answer == "later":
                 self.say(f"{a['name']}: the registry's limit: {words}. Waiting {hm(seconds)}, then the same crate again")
@@ -304,8 +323,8 @@ def go_given(m: dict, digest: str, file: Path | None) -> bool:
         return False
 
 
-def release(ws: Path, path: Path, digest: str, copy: bool, upload: bool, live: bool, go: Path | None = None, published: Path | None = None) -> None:
-    run = Run(ws, path, digest, live, published)
+def release(ws: Path, path: Path, digest: str, copy: bool, upload: bool, live: bool, go: Path | None = None, published: Path | None = None, alone: float | None = None) -> None:
+    run = Run(ws, path, digest, live, published, alone)
     m = run.m
     if not live:
         for stage, on in ((run.copy, copy), (run.upload, upload)):
@@ -350,9 +369,10 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--live", action="store_true", help="do the steps; without it they are printed")
     ap.add_argument("--go", type=Path, metavar="FILE", help="the go for a live run without a terminal")
     ap.add_argument("--published", type=Path, metavar="FILE", help="a line `<sha256> <name>-<version>.crate` for each crate that somebody uploads beside this run; read anew at each crate")
+    ap.add_argument("--alone", type=float, metavar="MINUTES", help="end where another upload of this release may be under way: a crate went up less than so many minutes before the start, or one appears that this run did not send")
     a = ap.parse_args(argv)
     try:
-        release(HERE.parent, a.manifest, a.digest, a.copy, a.upload, a.live, a.go, a.published)
+        release(HERE.parent, a.manifest, a.digest, a.copy, a.upload, a.live, a.go, a.published, a.alone)
     except Stop as e:
         print(f"release: STOPPED: {e}")
         return 1
