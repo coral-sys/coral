@@ -189,12 +189,18 @@ def stale(tree: Tree, paths: list[str]) -> set[str]:
 
 
 def seconds(tree: Tree, names, parts, cost: dict[str, tuple[float, float]], built_but: set[str] | None = None) -> float:
-    """What one shard takes, from nothing: what stands below is built, the crates themselves are proved. With the folder that main keeps, of what stands below only BUILT_BUT is built (`stale`); None: there is no such
-    folder. The outside parts never have it. The longest chain, or all of it over the processors, whichever is more; the outside parts one behind the other."""
+    """What one shard takes, from nothing: what stands below is built, the crates themselves are proved. With the folder that main keeps, of what stands below only BUILT_BUT is built (`stale`), and what stands on one
+    of NAMES: each of these is wiped and proved, so cargo builds anew what uses it. None: there is no such folder. The outside parts never have it. The longest chain, or all of it over the processors, whichever is more; the outside parts one behind the other."""
     names = set(names)
     below = closure(names | {c for p in parts for c in tree.outside_on[p] if c in tree.on}, tree.on)
     kept = built_but is not None and not parts
-    takes = {n: 0.0 if kept and n not in names and n not in built_but else cost.get(n, UNKNOWN)[n in names] for n in below}
+    anew: dict[str, bool] = {}
+
+    def again(n: str) -> bool:
+        if n not in anew:
+            anew[n] = not kept or n in names or n in built_but or any(again(d) for d in tree.on[n] if d in below and d != n)
+        return anew[n]
+    takes = {n: cost.get(n, UNKNOWN)[n in names] if again(n) else 0.0 for n in below}
     end: dict[str, float] = {}
 
     def ends(n: str) -> float:

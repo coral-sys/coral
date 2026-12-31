@@ -175,6 +175,8 @@ class Small(unittest.TestCase):
         self.assertEqual(price(["top"], plans.stale(self.tree, ["std/top/src/lib.rs"])), plans.FETCH + 70)  # nothing below has changed
         self.assertEqual(price(["top"], plans.stale(self.tree, ["core/mid/src/lib.rs"])), plans.FETCH + 20 + 70)  # that one is built again
         self.assertEqual(price(["top"], plans.stale(self.tree, ["core/low/src/lib.rs"])), plans.FETCH + 10 + 20 + 70)  # all of it: a change at the base gives back little
+        self.assertEqual(price(["low", "top"], set()), plans.FETCH + 50 + 20 + 70)  # mid came built, and stands on low, which is wiped and proved
+        self.assertEqual(price(["low", "side"], set()), plans.FETCH + 50)
         self.assertEqual(price([], set(), ["user"]), price([], None, ["user"]))
         self.assertEqual(plans.stale(self.tree, ["core/mid/src/lib.rs"]), {"mid", "top", "coral-sdk"})
 
