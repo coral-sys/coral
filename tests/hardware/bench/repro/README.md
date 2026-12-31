@@ -30,7 +30,7 @@ A script whose `NOT_READY` is not empty refuses a real run and says why; its dry
 ./coral serve h100-deepseek-v2 /path/to/model
 ```
 
-The launcher has been tested with stand-ins on a CPU only, not on a real H100; no GPU has run a server that it started.
+On 30 December 2026, `./coral` started all three MI210 targets on two MI210s each (two starts each, inside Slurm) and they answered; no H100 has run a server that it started.
 
 `./coral` reads the target's start line from its script here, runs `lib/build_coral.sh`, pins the weights on first use, and runs `coral serve` on `127.0.0.1:8000` (or the address you pass). Targets without a script here, such as `h100` (Llama 3.1 8B on an H100), are refused by name because they have no build script or tested start line. For requirements, host memory, GPU leases, weight pinning (`coral.pins`), options, manual commands, and troubleshooting, see [docs/getting-started.md](../../../../docs/getting-started.md).
 
