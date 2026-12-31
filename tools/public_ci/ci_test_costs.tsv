@@ -1,6 +1,6 @@
 # Seconds of each crate's tests, for ci_plan.py: a crate; the processor seconds to build it for those that stand on it; to build its tests; the seconds that its tests ran, one program after another.
 # CRATE/PROGRAM is a test program that is asked by itself, its line's first number is 0: what it costs beside its crate. `(outside)`: all crates of others.
-# A fifth number: so many tests of it run at once, not one for each processor. With four these held 9 to 17 GB, and GitHub's machine has 16. One test of served_objects takes 15 alone.
+# A fifth number: so many tests of it run at once, not one for each processor. With four these held 9 to 17 GB, and GitHub's machine has 16. One test of served_objects takes 15 alone. 0: each of its tests runs in a process of its own, one after the other: a test of the served plans, alone in its process, lets each target's plans go. All 76 so on four processors: 1,065 s, 7.5 GB at most. Together they keep the plans, over 14 GB.
 # One run of the whole workspace on 4 processors, 2026-12-31. A crate without a line counts as an average one. A line that fits nothing is red.
 (outside)	500	0	0
 coral-test-plans/deepseek4	0	57	242
@@ -26,7 +26,7 @@ coral-test-plans/planners_are_the_targets	0	20	26
 coral-test-plans/qwen36_h100_fp8_plan	0	12	84
 coral-test-plans/unread_cells	0	3	36
 coral-test-plans/qwen36	0	57	11
-coral-test-plans/served	0	46	1000
+coral-test-plans/served	0	46	1065	0
 coral-test-plans/v4_four_checked	0	18	40
 coral-test-plans/written_deepseek	0	7	38
 coral-test-plans/written_llama	0	7	62	1

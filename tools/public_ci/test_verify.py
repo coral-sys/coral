@@ -452,8 +452,9 @@ class Here(unittest.TestCase):
         self.assertGreater(len(self.tree.strict), 3)
 
     def test_each_folder_that_no_proof_reads_is_there_and_ends_as_a_folder(self):
+        public = (plans.WS / ".git").exists()  # there the workspace is the whole repository, and .agents is in it
         for f in plans.NO_PROOF_READS:
-            self.assertTrue(f.endswith("/") and (plans.WS / f).is_dir(), f)
+            self.assertTrue(f.endswith("/") and ((plans.WS / f).is_dir() or f == ".agents/" and not public), f)
 
     def test_no_checked_crate_reads_one_of_these_folders_but_where_it_says_so(self):
         """What a checked crate, or one below it, compiles in or says it reads there is asked by `readers`, before the folder is looked at."""

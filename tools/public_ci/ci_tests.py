@@ -65,27 +65,25 @@ def told(line: str) -> None:
             f.write(line + "\n\n")
 
 
-def apart(piece: str, own: list[str], here: bool) -> int:
-    """The test program PIECE, whose tests run one after the other, each in a process of its own: what one keeps in a `static` is gone before the next. The tests OWN, its largest, have a shard of their own.
-    HERE: these; else all others. Every test of the program is in one of the two, by the program's own list. 0: all passed."""
+def apart(piece: str) -> int:
+    """The test program PIECE, each of its tests in a process of its own, one after the other: what one keeps in a `static` is gone before the next. 0: all passed."""
     if not (at := built(piece)):
         told(f"{piece}: FAILED: it did not build, or not as one program")
         return 1
     every, ignored = ask(*at, "--list", "--format", "terse"), ask(*at, "--list", "--format", "terse", "--ignored")
-    tests = of_list(every.stdout) - of_list(ignored.stdout)
-    if every.returncode or ignored.returncode or not tests or set(own) - tests:
-        told(f"{piece}: FAILED: no list of its tests, or without {' '.join(sorted(set(own) - tests)) or 'any'}")
+    tests = sorted(of_list(every.stdout) - of_list(ignored.stdout))
+    if every.returncode or ignored.returncode or not tests:
+        told(f"{piece}: FAILED: no list of its tests")
         return 1
-    want, passed, red = own if here else sorted(tests - set(own)), 0, []
-    for name in want:
+    passed, red = 0, []
+    for name in tests:
         t0 = time.monotonic()
         got = ask(*at, "--exact", name)
         good = got.returncode == 0 and "test result: ok. 1 passed;" in got.stdout
         passed += good
         print(f"ci_tests: {name}: {'ok' if good else 'FAILED'} in {time.monotonic() - t0:.0f} s" + ("" if good else f", {ended(got.returncode)}\n{got.stdout}"), flush=True)
         red += [] if good else [f"{name} ({ended(got.returncode)})"]
-    told(f"{piece}: {len(tests)} tests in the tree; here {passed} of {len(want)} passed, each by itself; the other {len(tests) - len(want)} are asked in {'its shard' if here else 'the shard large-tests'}"
-         + (f"; FAILED: {'; '.join(red)}" if red else ""))
+    told(f"{piece}: {passed} of {len(tests)} tests passed, each by itself" + (f"; FAILED: {'; '.join(red)}" if red else ""))
     return int(bool(red))
 
 
@@ -101,12 +99,7 @@ def main() -> int:
     a = ap.parse_args()
     plan = json.loads(a.plan.read_text())
     shard = next(s for s in plan["shards"] if s["name"] == a.shard)
-    mine, apart_of = shard["pieces"], ci_plan.large(ci_plan.LARGE)
-    if big := shard.get("large"):
-        if a.list:
-            print("\n".join(f"{p}: {t}" for p, ts in big.items() for t in ts))
-            return 0
-        return max(apart(p, ts, True) for p, ts in big.items())
+    mine, own = shard["pieces"], ci_plan.by_itself(ci_plan.COSTS)
     if not mine:
         print("\n".join(["ci_tests: no test is asked, for", *plan["why"]]))
         return 0
@@ -115,12 +108,12 @@ def main() -> int:
               for p in meta["packages"]}
     print(f"ci_tests: {a.shard}: {len(mine)} pieces: {' '.join(mine)}", flush=True)
     red, few = 0, ci_plan.at_once(ci_plan.COSTS)
-    for piece in (p for p in mine if p in apart_of):
+    for piece in (p for p in mine if p in own):
         if a.list:
-            print(f"each test of {piece} by itself, without {' '.join(apart_of[piece])}")
-        elif apart(piece, apart_of[piece], False):
+            print(f"each test of {piece} by itself")
+        elif apart(piece):
             red = 1
-    for args in commands([p for p in mine if p not in apart_of], crates, {p for p in ci_plan.costs(ci_plan.COSTS) if "/" in p}, few):
+    for args in commands([p for p in mine if p not in own], crates, {p for p in ci_plan.costs(ci_plan.COSTS) if "/" in p}, few):
         cmd = ["cargo", "test", "--locked", "--no-fail-fast", *args]
         if a.list:
             print(" ".join(cmd))

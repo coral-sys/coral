@@ -137,7 +137,7 @@ def plan(ws: Path, metadata: dict, day: int, commit: str, tests: dict | None = N
     shards += [{"name": f"slow-{k}", "kind": "slow", "asked": b} for k, b in enumerate(deal(slow, SLOW_SHARDS), 1) if b]
     shards += [{"name": f"outside-{w}", "kind": "outside", "asked": [f"external_build.sh --{w}"]} for w in ("test", "mutants", "packaged")]
     tests = tests or of_tests(ws, metadata)
-    shards += [{"name": s["name"], "kind": "tests", "asked": s["pieces"] or [f"{p} {t}" for p, ts in sorted(s["large"].items()) for t in ts], "shard": {"why": tests["why"], "shards": [s]}} for s in tests["shards"]]
+    shards += [{"name": s["name"], "kind": "tests", "asked": s["pieces"], "shard": {"why": tests["why"], "shards": [s]}} for s in tests["shards"]]
     shards += [{"name": f"gpu-{p}", "kind": "gpu", "asked": [f"tests/fake-driver {p}"]} for p in tests["gpu"]]
     shards.append({"name": "python", "kind": "python", "asked": list(PYTHON)})
     shards.append({"name": "strict", "kind": "strict", "asked": ["ci_strict.py whole"]})

@@ -20,7 +20,7 @@ use coral_plan_ir::data::{
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use crate::served_plans::{served, ServedPlans};
+use crate::served_plans::{each_served, served, ServedPlans};
 
 /// The trust assumption, and the page that says the same at length.
 const FILES: [&str; 2] = [
@@ -194,10 +194,10 @@ fn kernels(p: &ServedPlans) -> impl Iterator<Item = (Option<&str>, &ContractData
 /// and the page name it.
 #[test]
 fn limit_8_names_every_number_left_in_scratch() -> Result<(), String> {
-    let plans = served(|_| true)?;
     let [row, page] = texts()?;
-    let (mut found, mut asked) = (BTreeMap::<Named<'_>, usize>::new(), 0);
-    for p in &plans {
+    let (mut found, mut asked) = (BTreeMap::<(String, &str), usize>::new(), 0);
+    for p in each_served(|_| true)? {
+        let p = &p?;
         assert_eq!(
             p.built.origins.len(),
             p.deployment.contracts.len(),
@@ -210,12 +210,17 @@ fn limit_8_names_every_number_left_in_scratch() -> Result<(), String> {
                 let of = kernel.ok_or_else(|| {
                     format!("{}: contract {at}, of no declared kernel, leaves whole numbers without a range", p.name())
                 })?;
-                *found.entry((of, p.target.card.device_noun)).or_default() += 1;
+                *found
+                    .entry((of.to_string(), p.target.card.device_noun))
+                    .or_default() += 1;
             }
         }
     }
     println!("{asked} contracts asked, with such numbers: {found:?}");
-    let mut names: BTreeSet<Named<'_>> = found.into_keys().collect();
+    let mut names: BTreeSet<Named<'_>> = found
+        .keys()
+        .map(|(of, card)| (of.as_str(), *card))
+        .collect();
     assert!(names.contains(&FEW.0), "{names:?}");
     names.insert(FEW.1);
     assert_eq!(differ(&names, &row, &page)?, BTreeSet::new());
