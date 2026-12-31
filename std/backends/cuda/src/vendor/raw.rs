@@ -2,7 +2,7 @@
 //! `cuda-open`). Each private `raw_*` function makes exactly the call that its doc names, once,
 //! with the arguments that it is given, and states nothing. The lint rule `simt-device-makers`
 //! lists the files that may call the makers.
-use crate::nccl::{open_nccl, BandTable, NcclGroup, TunerFile};
+use crate::nccl::{open_nccl, BandTable, NcclGroup, NcclRefused, TunerFile};
 use crate::{CudaCollectives, CudaGpu};
 use coral_driver_cuda::{unlisted_version, CudaClosure, DriverBuild, LiveCudaFfi};
 use crate::vendor::DriverFiles;
@@ -133,9 +133,9 @@ pub(super) fn raw_open_cublaslt(devs: &mut [CudaGpu], file: &PinnedFile) -> (r: 
 >) {
     let Some((first, rest)) = devs.split_first_mut() else { return Ok(()) };
     first.open_blaslt(MatrixLibraryFiles::Bytes { code: &file.1, sha256: file.2 }).map_err(
-        |e| format!("{e:?}"),
+        |e| e.to_string(),
     )?;
-    rest.iter_mut().try_for_each(|dev| dev.open_blaslt_like(first)).map_err(|e| format!("{e:?}"))
+    rest.iter_mut().try_for_each(|dev| dev.open_blaslt_like(first)).map_err(|e| e.to_string())
 }
 
 /// `NcclGroup::for_world`: what the group of `world` ranks, one of `tuned`, needs before a GPU
@@ -149,7 +149,7 @@ pub(super) fn raw_prepare_group(
     bands: &str,
     tuner: &[u8],
 ) -> (r: Result<NcclGroup, String>) {
-    NcclGroup::for_world(world, tuned, reviewed, bands, tuner).map_err(|e| format!("{e:?}"))
+    NcclGroup::for_world(world, tuned, reviewed, bands, tuner).map_err(words)
 }
 
 /// `nccl::open_nccl` for the group that `prepared` is for, from the open device `dev`.
@@ -161,7 +161,14 @@ pub(super) fn raw_open_collectives(
     nccl: &[u8],
     nccl_sha256: &[u8; 32],
 ) -> (r: Result<CudaCollectives, String>) {
-    open_nccl(dev, prepared, nccl, nccl_sha256).map_err(|e| format!("{e:?}"))
+    open_nccl(dev, prepared, nccl, nccl_sha256).map_err(words)
 }
 
 } // verus!
+/// The driver's own words where it refused, else the refusal's name and numbers.
+fn words(e: NcclRefused) -> String {
+    match e {
+        NcclRefused::Ffi(why) => why.to_string(),
+        why => format!("{why:?}"),
+    }
+}

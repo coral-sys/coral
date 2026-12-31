@@ -50,7 +50,7 @@ fn a_group_needs_nccl_and_its_tuner_and_no_other_file() {
     // not the pin.
     for names in [[nccl, tuner], [tuner, nccl]] {
         assert!(
-            refused(2, &names).starts_with("Ffi(PinMismatch"),
+            refused(2, &names).starts_with("library bytes hash to "),
             "{names:?}: {}",
             refused(2, &names)
         );
@@ -89,7 +89,7 @@ fn a_list_with_a_stranger_is_refused_before_a_library_opens() {
         );
     }
     assert!(
-        refused(2, &LIBRARY_SET).starts_with("Ffi(PinMismatch"),
+        refused(2, &LIBRARY_SET).starts_with("library bytes hash to "),
         "control: without it the tuner's bytes are looked at"
     );
     assert_eq!(
@@ -112,7 +112,7 @@ fn a_group_of_a_size_that_was_not_measured_is_refused() {
     }
     for world in TUNED_WORLDS {
         assert!(
-            refused(world, &LIBRARY_SET).starts_with("Ffi(PinMismatch"),
+            refused(world, &LIBRARY_SET).starts_with("library bytes hash to "),
             "control: {world} GPUs come to the tuner"
         );
     }
@@ -148,7 +148,7 @@ fn a_group_under_the_table_of_another_number_or_under_none_is_refused() {
             "the pins name no band table for NCCL"
         );
         assert!(
-            refused_under(Some(own), world, &LIBRARY_SET).starts_with("Ffi(PinMismatch"),
+            refused_under(Some(own), world, &LIBRARY_SET).starts_with("library bytes hash to "),
             "control: {world}"
         );
     }

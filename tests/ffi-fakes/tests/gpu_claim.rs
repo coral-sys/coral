@@ -93,7 +93,7 @@ fn a_second_session_on_one_gpu_is_refused_by_its_index() {
     let said = e.to_string();
     assert!(
         said.contains("GPU 3")
-            && said.contains("holds the claim")
+            && said.contains("holds the claim on it: stop that one first, or use another GPU. ")
             && said.contains("this network namespace"),
         "{said}"
     );

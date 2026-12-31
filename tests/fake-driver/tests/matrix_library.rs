@@ -10,6 +10,7 @@
 #![allow(clippy::expect_used, reason = "a test: it fails loudly")]
 
 use coral_backend_hip::vendor::open_hipblaslt;
+use coral_driver_ffi::LOADER_ENV;
 use coral_fake_driver::{fake_device_with, without_loader_variables};
 use coral_ffi_fakes::stand_ins::BLASLT_ENTRIES;
 use coral_ffi_fakes::stub_library::stub_bytes;
@@ -38,7 +39,7 @@ fn every_gpu_gets_the_one_pinned_library() {
     let mut off = tree.clone();
     off[1].1 = b"two".to_vec();
     let refused = open_hipblaslt(&mut gpus, &off, LIBRARY).expect_err("a file off its pin");
-    assert!(refused.contains("PinMismatch"), "{refused}");
+    assert!(refused.contains(", not the pin "), "{refused}");
     let refused =
         open_hipblaslt(&mut gpus, &tree[1..], LIBRARY).expect_err("no library in the tree");
     assert!(refused.contains(LIBRARY), "{refused}");
@@ -62,4 +63,45 @@ fn every_gpu_gets_the_one_pinned_library() {
         Ok(()),
         "no GPU needs none"
     );
+}
+
+/// Set in a child process: the test that it runs prints the refusal, for the parent to read.
+const CHILD: &str = "CORAL_TEST_LOADER_REFUSED";
+
+/// **A start with a variable of the loader is refused in the driver's words**, with what to do.
+/// Each name is set in a process of its own, as a shell sets it, over a library that is the pinned
+/// one. Control: with none of them it opens.
+#[test]
+fn a_loader_variable_is_refused_with_what_to_do() {
+    let name = "a_loader_variable_is_refused_with_what_to_do";
+    if std::env::var_os(CHILD).is_some() {
+        let bytes = stub_bytes(&BLASLT_ENTRIES).expect("the stub");
+        let pin = coral_tcb::digest::sha256(&bytes);
+        let mut gpus = [fake_device_with(0, |_| {}).expect("a fake GPU")];
+        let opened = open_hipblaslt(&mut gpus, &[(LIBRARY.to_string(), bytes, pin)], LIBRARY);
+        println!("\nOPENING {opened:?}");
+        return;
+    }
+    let started = |set: Option<&str>| {
+        let mut child = std::process::Command::new(std::env::current_exe().expect("this program"));
+        child.args(["--exact", name, "--nocapture"]).env(CHILD, "1");
+        for v in LOADER_ENV {
+            child.env_remove(v);
+        }
+        if let Some(v) = set {
+            child.env(v, "/no/such/place");
+        }
+        let out = child.output().expect("the child runs");
+        let said = String::from_utf8_lossy(&out.stdout).into_owned();
+        let line = said.lines().find_map(|l| l.strip_prefix("OPENING "));
+        line.unwrap_or_else(|| panic!("the child opened nothing: {said}"))
+            .to_string()
+    };
+    for v in LOADER_ENV {
+        let words = format!(
+            "{v} is set: a pinned library reads no code, path or selection from the environment; unset it and start again"
+        );
+        assert_eq!(started(Some(v)), format!("{:?}", Err::<(), _>(words)));
+    }
+    assert_eq!(started(None), "Ok(())", "control");
 }

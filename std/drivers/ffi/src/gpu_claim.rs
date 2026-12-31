@@ -233,7 +233,7 @@ impl std::fmt::Display for GpuClaimRefusal {
             GpuClaimRefusal::Held => {
                 write!(
                     f,
-                    "another process, or another session of this one, holds the claim on it"
+                    "another process, or another session of this one, holds the claim on it: stop that one first, or use another GPU"
                 )
             }
             GpuClaimRefusal::HasTesters => write!(f, "kernel testers are on it"),

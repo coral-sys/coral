@@ -15,6 +15,7 @@ import unittest
 
 LIB = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, LIB)
+import build_h100_files  # noqa: E402
 import build_kernels  # noqa: E402
 import toolchains  # noqa: E402
 
@@ -73,6 +74,27 @@ class Builders(unittest.TestCase):
         r = subprocess.run(["bash", LIB + "/build_tuners.sh", LIB + "/../../../../..", self.tmp], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn("REFUSED: no hipcc of ROCm 7.1", r.stdout)
+
+    def test_the_plugin_for_nccl_is_made_once(self):
+        """The right one is kept, without its compiler; one that lacks or is another is made again."""
+        right, made = b"the plugin", self.tmp + "/made"
+        self.write("src" + build_h100_files.TAKES, "impl ReviewedTuner for CoralTuner {\n    const SHA256: [u8; 32] = [\n        %s\n    ];\n}\nunsafe impl ReviewedTuner for SumsTuner {\n    const SHA256: [u8; 32] = [\n        %s,\n    ];\n}\n"
+                   % (", ".join(["0x00"] * 32), ", ".join("0x%02x" % b for b in hashlib.sha256(right).digest())))
+        self.write("src" + build_h100_files.TUNER, 'echo made >> %s; printf "the plugin" > "$1/coral_tuner.so"\n' % made)
+        os.makedirs(self.tmp + "/lib")
+        for there, times in ((None, 1), (None, 1), ("another", 2)):
+            if there:
+                self.write("lib/coral_tuner.so", there)
+            build_h100_files.tuner(self.tmp + "/lib", self.tmp + "/src", self.tmp + "/no-compilers")
+            with open(made) as f:
+                self.assertEqual(len(f.readlines()), times, there)
+            with open(self.tmp + "/lib/coral_tuner.so", "rb") as f:
+                self.assertEqual(f.read(), right)
+
+    def test_the_sum_of_the_plugin_for_nccl_is_the_one_its_build_makes(self):
+        root = os.path.abspath(LIB + "/../../../../..")
+        with open(root + build_h100_files.TUNER) as f:
+            self.assertIn('echo "%s ' % build_h100_files.tuner_sum(root), f.read())
 
     def test_only_what_git_has_is_built(self):
         """A build has the name of a commit, so a changed file is refused and named, and a folder without git too."""

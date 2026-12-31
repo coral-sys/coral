@@ -1,0 +1,2 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+judged coral/std/backends/hip/src/vendor/raw.rs 2760381988dc065e15a1ce14bc7a72d3bd744755fc455907068c04efb77ac5dd as f3f6955cb4e4d0d8133b7b883c6827c2a55835fc7e0fb88711b59c62df5065a1 by proof-lead: Every edited line in run.rs and hip/src/vendor/raw.rs only changes refusal error-message formatting (Display/words instead of Debug) inside map_err or From<DeviceOpenRefusal> and touches no GPU open, capture, or launch path. (#27607)

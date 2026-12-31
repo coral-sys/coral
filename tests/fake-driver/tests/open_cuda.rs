@@ -87,7 +87,7 @@ mod with_the_fakes {
         off.1.push(0);
         let refused = open_cublaslt(&mut opened, &off).expect_err("a file off its pin");
         assert!(
-            refused.contains("PinMismatch") && opened[0].blaslt_digest().is_none(),
+            refused.contains(", not the pin ") && opened[0].blaslt_digest().is_none(),
             "{refused}"
         );
         assert_eq!(open_cublaslt(&mut [], &file), Ok(()), "no GPU needs none");
