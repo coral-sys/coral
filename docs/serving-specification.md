@@ -2,6 +2,8 @@
 
 The narrow serving specification defines which observed client response streams are permitted for a request under a fixed semantic interpretation. It is a pure mathematical interface in `coral_spec::serving::response_semantics` (using only `vstd`), independent of Coral's reference model graph, optimized graph, execution plan, scheduler, codecs, and hardware drivers.
 
+For a plain-language walkthrough with a concrete example, see [understanding-serving.md](understanding-serving.md).
+
 ## Interface
 
 A caller supplies three types: a request `Q`, a single model output `V`, and a client chunk `C`.
@@ -20,7 +22,7 @@ From these, five predicates define permitted streams:
 
 1. `prefix(events, r)`: every `Chunk(c)` at index `i` equals `r.chunks[i]` with `i < r.chunks.len()`; an `End { done }` appears only as the final event at index `r.chunks.len()` with `done == r.done`.
 2. `answered(events)`: `events` contains at least one `Chunk` or a completed `End { done: true }`.
-3. `ordered_tokens(s, r, y)`: there is a strictly increasing map from every token position `(chunk, offset)` in `r` to an in-bounds token position `(output, offset)` in `y` with the same token ID. Omission is controlled by `cut`, so invisible rounds (such as internal drafting rounds) are permitted.
+3. `ordered_tokens(s, r, y)`: there is a strictly increasing map from every token position `(chunk, offset)` in `r` to an in-bounds token position `(output, offset)` in `y` with the same token ID. Omission is controlled by `cut`, so invisible rounds (such as the rounds of a block model) are permitted.
 4. `allowed_by(s, q, events, y)`: `q` is admitted, every `y[i]` is valid, some full response `r` satisfies `prefix(events, r) && ordered_tokens(s, r, y) && cut(q, r, y)`, and some `seed` (equal to `z` when `s.seed(q) == Some(z)`) explains every output `i < y.len()`.
 5. `answer_allowed(s, q, events)`: `events` is a valid prefix of some response, and if `answered(events)` holds then some `y` satisfies `allowed_by(s, q, events, y)`.
 
