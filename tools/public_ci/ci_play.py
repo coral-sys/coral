@@ -103,7 +103,7 @@ def main() -> int:
             w = {k: filled(v, matrix) for k, v in ci_workflows.table(s.get("with")).items()}
             env |= {"VERUS": w.get("verus", ""), "LINT_TOOLS": w.get("lint-tools", ""), "CACHE": w.get("cache", "")}
             text = "bash tools/public_ci/ci_setup.sh names && bash tools/public_ci/ci_setup.sh install"
-        elif str(s.get("uses", "")).startswith("./"):  # its steps; in the cache's place DIR/kept stands: the build folder that the job `folder` of main.yml left
+        elif str(s.get("uses", "")).startswith("./"):  # its steps; in the cache's place DIR/kept stands: the build folder that folder.yml left
             kept = '[ ! -d "$CI_HOME/kept" ] || { rm -rf "$CARGO_TARGET_DIR"; cp -a "$CI_HOME/kept" "$CARGO_TARGET_DIR"; }'
             text = "\n".join(x.get("run", kept) for x in ci_workflows.steps_of(ci_workflows.read((ROOT / s["uses"] / "action.yml").read_text())["runs"]))
         elif "run" in s:

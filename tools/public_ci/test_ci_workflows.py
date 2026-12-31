@@ -103,6 +103,13 @@ class Planted(unittest.TestCase):
         self.refused("lets a failure through", "  check:\n", "  check:\n    continue-on-error: true\n")
         self.refused("lets a failure through", "      - name: The edited crates\n", "      - name: The edited crates\n        continue-on-error: true\n")
 
+    def test_what_a_push_starts_beside_main_runs_one_at_a_time(self):
+        text = rules.files(HERE.parents[1])[0]["folder.yml"]
+        for old, new in (("group: kept-folder", "group: kept-folder-${{ github.sha }}"), ("cancel-in-progress: false", "cancel-in-progress: true"), ("    branches: [main]\n", "    branches: [main, x]\n"), ("  group: kept-folder\n", "")):
+            with self.subTest(new):
+                self.assertIn(old, text)
+                self.refused("with one concurrency group for all its runs", more={"folder.yml": text.replace(old, new, 1)})
+
     def test_rights_and_machines(self):
         self.refused("permissions at the top", "  contents: read\n", "  contents: write\n")
         self.refused("permissions at the top", "permissions:\n  contents: read\n")

@@ -29,7 +29,7 @@ import verify_plan  # noqa: E402
 WORKFLOW = "main.yml"
 # Seconds of one job, by the tables of costs. GitHub's machines take some 0.85 of ci_test_costs.tsv's; verify_costs.tsv's hold there as they are.
 REQUEST_VERUS, REQUEST_CHECK = 240, 150  # behind some 25 s of setup, under the 5 minutes
-MAIN_VERUS, MAIN_VERUS_JOBS, MAIN_TESTS, MAIN_TESTS_JOBS = 430, 2, 590, 1  # on GitHub a job of proofs filled to 480 took 411 to 589 s with its setup, one of tests filled to 590 368 to 511 s
+MAIN_VERUS, MAIN_VERUS_JOBS, MAIN_TESTS, MAIN_TESTS_JOBS = 430, 2, 540, 1  # on GitHub a job of proofs filled to 430 took 391 to 496 s with its setup, one of tests filled to 590 368 to 546 s; the plan and the last job take a minute more
 STRICT = 120  # tools/api_safety.py builds below the crates that plain Rust calls once more, by plain rustc: 76 to 122 s in GitHub's logs
 STRICT_KEPT = 30  # the same when the folder that main keeps (verify_built.py) holds what is below them
 LATE = 60  # a job of proofs may be so much longer than its budget before it leaves crates out (`here`)

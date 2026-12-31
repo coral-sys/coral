@@ -329,10 +329,9 @@ class Built(unittest.TestCase):
                 self.assertEqual((built.clear(), len(list(self.at.iterdir()))), (rc, left))
         self.assertIn("api-safety verify-built.json verus-partial", said.getvalue())
         flows, actions = ci_workflows.files(HERE.parents[1])
-        [make] = [s["run"] for s in ci_workflows.read(flows["main.yml"])["jobs"]["folder"]["steps"] if "verify_built.py make" in str(s.get("run", ""))]
-        self.assertIn("verify_built.py clear", make.splitlines()[0])
         steps = ci_workflows.read(actions["actions/verus-built/action.yml"])["runs"]["steps"]
         self.assertIn("verify_built.py clear", steps[0]["run"])
+        self.assertNotIn("folder", ci_workflows.read(flows["main.yml"])["jobs"]["main"]["needs"])  # main's answer does not wait for it
 
     def test_no_folder_at_all(self):
         self.at = self.at.parent / "none"
@@ -359,20 +358,23 @@ class Built(unittest.TestCase):
         self.assertEqual([(c[:2], e["CARGO_TARGET_DIR"]) for c, e in calls], [(["cargo", "clean"], "/t/verus-partial"), (["cargo-verus", "verus"], "/t")])
         self.assertEqual((got, bool(wrong)), ({"a": 0}, True))
 
-    def test_a_change_that_reaches_no_proof_makes_none(self):
-        with tempfile.TemporaryDirectory() as d:
-            for items, made in ((["suite lint", "tests coral-cli"], False), (["suite lint", "verus coral-spec"], True)):
-                (p := Path(d, "plan.json")).write_text(json.dumps({"affected": items}))
-                self.assertEqual(built.reaches(p), made)
+    def test_a_new_folder_only_when_a_crate_of_it_has_changed(self):
+        meta = json.loads(subprocess.run(["cargo", "metadata", "--no-deps", "--format-version", "1"], cwd=built.WS, capture_output=True, text=True, check=True).stdout)
+        tree = plans.Tree(built.WS, meta)
+        lib = lambda n: f"{tree.at[n]}/src/lib.rs"
+        since = lambda *paths: built.changed_since(tree, {"coral-graph-ir"}, list(paths))
+        self.assertEqual(since(lib("coral-graph-ir"), lib("coral-spec")), ["coral-graph-ir", "coral-spec"])  # itself, and what it stands on
+        self.assertEqual(since(lib("coral-plan-verifier"), "README.md", "tools/lint.sh", "config/planted-faults/x.toml"), [])  # what stands on it, and what is in no crate
+        self.assertEqual(since(), [])
 
     def test_only_mains_job_writes_the_folder_and_only_proofs_read_it(self):
         flows, actions = ci_workflows.files(HERE.parents[1])
         steps = [(f, k, s) for f, text in flows.items() for k, j in ci_workflows.read(text)["jobs"].items() for s in j["steps"]]
-        self.assertEqual([(f, k) for f, k, s in steps if str(s.get("uses", "")).startswith("actions/cache")], [("main.yml", "folder")])
+        self.assertEqual([(f, k) for f, k, s in steps if str(s.get("uses", "")).startswith("actions/cache")], [("folder.yml", "folder")])
         [save] = [s for f, k, s in steps if str(s.get("uses", "")).startswith("actions/cache/save@")]
         self.assertTrue(save["if"].startswith(ci_workflows.ON_MAIN + " && "), save["if"])
-        self.assertEqual([(f, k) for f, k, s in steps if s.get("uses") == "./.github/actions/verus-built"], [("ci.yml", "proofs"), ("main.yml", "proofs")])
-        self.assertEqual([(f, k) for f, k, s in steps if "verify_built.py make" in str(s.get("run", ""))], [("main.yml", "folder")])
+        self.assertEqual([(f, k) for f, k, s in steps if s.get("uses") == "./.github/actions/verus-built"], [("ci.yml", "proofs"), ("folder.yml", "folder"), ("main.yml", "proofs")])
+        self.assertEqual([(f, k) for f, k, s in steps if "verify_built.py make" in str(s.get("run", ""))], [("folder.yml", "folder")])
         uses = [s["uses"] for s in ci_workflows.read(actions["actions/verus-built/action.yml"])["runs"]["steps"] if "uses" in s]
         self.assertEqual([u.split("@")[0] for u in uses], ["actions/cache/restore"])
 

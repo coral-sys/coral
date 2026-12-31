@@ -3,7 +3,7 @@
 
   - ci.yml runs for every pull request and nothing else, main.yml for every push to main and by hand: no filter, no job with an `if`, no failure that is let through. No other file but the title's runs for a pull request.
   - Each ends in one job, `CI` and `Main`: that name is one job's in all files, it needs every other job of its file, it always runs, and it holds the plan against the answers. `CI` is what a pull request needs.
-  - A run of main is never cancelled and never waits for another, and at most MAIN_PLACES of its jobs run at once, so that pull requests find a machine.
+  - A run of main is never cancelled and never waits for another, and at most MAIN_PLACES of its jobs run at once, so that pull requests find a machine. What else a push to main starts runs one at a time, all pushes together.
   - Rights: `contents: read`; a job may add rights to read. No pull_request_target or workflow_run. Machines of GitHub's alone.
   - Actions of github.com/actions alone, each by its full commit with the version behind it; a checkout leaves no credentials.
   - A secret is CARGO_REGISTRY_TOKEN, in the `env` of one step, in a job of release.yml with the environment crates-io; that file is started by hand alone.
@@ -19,7 +19,7 @@ from pathlib import Path
 
 REQUIRED = {"ci.yml": "CI", "main.yml": "Main"}
 FOR_REQUESTS = ("ci.yml", "pr-title.yml")
-MAIN_PLACES = 6  # of the 20 that GitHub runs at once for us: two pushes, the nightly's 3 and a request's 3 fit
+MAIN_PLACES = 5  # of the 20 that GitHub runs at once for us: two pushes, the nightly's 3, folder.yml's 1 and two requests' 6 fit
 SECRET, SECRET_FILE, SECRET_ENVIRONMENT = "CARGO_REGISTRY_TOKEN", "release.yml", "crates-io"
 MACHINE = "ubuntu-24.04"
 ON_MAIN = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
@@ -247,6 +247,9 @@ def faults(workflows: dict[str, str], actions: dict[str, str]) -> list[str]:
             say("it runs for a pull request, and only ci.yml and the title's check do")
         if file == SECRET_FILE and set(on) != {"workflow_dispatch"}:
             say("it is started by hand alone")
+        c = table(flow.get("concurrency"))
+        if "push" in on and file != "main.yml" and (on != {"push": {"branches": ["main"]}} or c.get("cancel-in-progress") != "false" or not c.get("group") or "${{" in str(c["group"])):
+            say("beside main.yml a push starts it: for main alone, with one concurrency group for all its runs, and none cut")
         if flow.get("permissions") != {"contents": "read"}:
             say("permissions at the top are not `contents: read` alone")
         jobs = table(flow.get("jobs"))

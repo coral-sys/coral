@@ -1,0 +1,46 @@
+# What the proofs of main and of pull requests find built: compiled dependencies, without any proof. It is made from nothing, and only a push to main writes it.
+# It is no part of main's answer, which would wait for it: a red run here is seen on its commit, and the proofs then build for themselves what they lack.
+# One run at a time. Of the pushes that wait, GitHub keeps the newest, which holds what the others brought, and shows the others as cancelled.
+name: Kept folder
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kept-folder
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  folder:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          verus: 'true'
+          lint-tools: cargo-strata verus-lint-ast verus-lint-impls cargo-verus-mutants
+      - uses: ./.github/actions/verus-built
+        id: kept
+      - name: Every checked crate that another stands on, without a proof, if one of them has changed since the last folder
+        id: make
+        env:
+          BUILT: ${{ steps.kept.outputs.built }}
+        run: |
+          python3 tools/public_ci/verify_built.py make --github-output "$GITHUB_OUTPUT"
+          python3 tools/public_ci/verify_built.py key --github-output "$GITHUB_OUTPUT"
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.make.outputs.made == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.CARGO_TARGET_DIR }}
+          key: ${{ steps.make.outputs.key }}-${{ github.sha }}
