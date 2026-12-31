@@ -103,6 +103,7 @@ class Launcher(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp)
         self.build, self.model = self.tmp + "/build", self.tmp + "/a model"
         self.write(self.model + "/model-1.safetensors", "weights")
+        self.write(self.model + "/config.json", "{}")
 
     def write(self, path, text):
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -232,6 +233,11 @@ class Launcher(unittest.TestCase):
         os.remove(self.model + "/model-1.safetensors")
         self.refused(self.start(), "REFUSED: no .safetensors file in the folder .*/a model;")
 
+    def test_a_model_without_its_config(self):
+        """`coral pin` refuses it too, but behind a build of many minutes."""
+        os.remove(self.model + "/config.json")
+        self.refused(self.start(), "REFUSED: no config.json in the folder .*/a model; .*hf download deepseek-ai/DeepSeek-V2-Lite-Chat --revision [0-9a-f]{40}")
+
     def test_a_model_folder_that_cannot_be_written(self):
         os.chmod(self.model, 0o555)
         self.addCleanup(os.chmod, self.model, 0o755)
@@ -334,6 +340,7 @@ FAULTS = {
     "it stays beside the server": ('exec "$CORAL" serve', '"$CORAL" serve', "test_the_exit_status_and_the_signals_are_the_servers", "own process"),
     "it takes a target for another": ('refuse "no script of', 'deployment=h100-qwen36-fp8 # refuse "no script of', "test_a_wrong_target", "no script"),
     "it does not look for the model": ('[ -d "$model" ] &&', "true ||", "test_a_missing_model", "no .safetensors"),
+    "it does not look for config.json": ('[ -f "$model/config.json" ] ||', "true ||", "test_a_model_without_its_config", "no config.json"),
     "it builds before it asks for ROCm's files": ('[ -z "$lacks" ] ||', "true ||", "test_the_files_that_an_mi210_needs_are_told_before_the_build", "does not name"),
     "it starts a script that is not ready": ('[ -z "$not_ready" ] ||', "true ||", "test_a_script_that_is_not_ready", "NOT READY"),
     "it takes a flag for a pair": ("[[ ${command[i]} == --* &&", "[[ 1 ]] || [[", "test_a_script_whose_option_has_no_value", "gives no value"),

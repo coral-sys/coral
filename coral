@@ -36,6 +36,7 @@ of_model() { python3 -I "$REPRO/lib/sums.py" get "$REPRO/deployments/$deployment
 model=$3
 [ -d "$model" ] && [ -n "$(find -L "$model/" -maxdepth 1 -name '*.safetensors' -print -quit)" ] ||
   refuse "no .safetensors file in the folder $model; the launcher downloads none: hf download $(of_model repository) --revision $(of_model revision) --local-dir FOLDER"
+[ -f "$model/config.json" ] || refuse "no config.json in the folder $model; it comes with the weights: hf download $(of_model repository) --revision $(of_model revision) --local-dir FOLDER"
 [ -e "$model/coral.pins" ] || [ -w "$model" ] || refuse "$model has no coral.pins, which the first use has to write there, and you cannot write into that folder"
 shift 3
 address=127.0.0.1:8000
