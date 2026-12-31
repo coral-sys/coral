@@ -27,6 +27,11 @@ COSTS = HERE / "verify_costs.tsv"
 OUTSIDE = "tests/external"
 FACADES = ("coral-sdk", "coral-std")
 PAGE = re.compile(r"\.(?:md|svg|png|jpg)\Z|\A(?:LICENSE|LICENSES/[^/]+|\.github/ISSUE_TEMPLATE/[^/]+)\Z")
+# Folders whose files no proof reads: neither a build of a checked crate, by rustc's own lists of what it opened, nor a program around a proof. With them deleted
+# (2026-12-31) all 78 crates were proved, 45,314 functions as with them; with config/planted-faults gone too, four crates, the theorems and a server's root among them.
+# A file here that is in a crate, or that a crate says it reads, is that crate's all the same. NOT here, for the check of the outside crates reads them: config/lint-rules, config/layers, strata.toml, verus-lint.toml.
+NO_PROOF_READS = ("config/planted-faults/", "tests/hardware/", "tools/lint_tests/", "tools/bar_tests/", "tools/hardware/", "tools/kbuild/", "tools/kernel-onboarding/", "tools/trace/", "tools/offline/", "tools/drafters/",
+                  "release/", "docs/", ".agents/")
 READS = re.compile(r'\binclude(?:_str|_bytes)?!\s*[(\[{]\s*(?:"([^"\\]*)")?|#!?\[\s*path\s*=\s*"([^"\\]*)"')
 OPENS = re.compile(r"\b(?:fs|File|env|option_env|process|include(?:_str|_bytes)?)\b(?=::|!)|\btracked_(?:path|env)\b")
 # A shard is filled up to this many seconds of verify_costs.tsv. Those are of a faster machine than GitHub's; twice as slow, a shard still ends within half an hour.
@@ -135,10 +140,10 @@ def outside(ws: Path, crate_at: dict[str, str]) -> tuple[dict[str, float], dict[
     return parts, {p: {c for q in closure([p], of_parts) for c in of_coral.get(q, ())} for p in parts}
 
 
-def reached(tree: Tree, paths: list[str]) -> dict:
-    """What the change of PATHS asks: `crates`, `outside`, or `every` with the reason; and `why`, a line for each decision."""
+def reached(tree: Tree, paths: list[str], unread: tuple[str, ...] = NO_PROOF_READS) -> dict:
+    """What the change of PATHS asks: `crates`, `outside`, or `every` with the reason; and `why`, a line for each decision. UNREAD: the folders that nobody who is asked reads; who asks for more than proofs gives his own."""
     touched: dict[str, str] = {}
-    parts, pages, code = set(), 0, 0
+    parts, pages, code, aside = set(), 0, 0, 0
     for p in paths:
         readers = tree.readers(p)
         for n in readers:
@@ -153,6 +158,9 @@ def reached(tree: Tree, paths: list[str]) -> dict:
             parts |= set(tree.outside)
             continue
         n = tree.owner(p)
+        if n is None and p.startswith(unread):
+            aside += 1
+            continue
         if n is None:
             return {"every": f"{p} is in no crate"}
         if p == f"{tree.at[n]}/Cargo.toml":
@@ -164,7 +172,7 @@ def reached(tree: Tree, paths: list[str]) -> dict:
         touched.setdefault(n, f"{n} has a build script, a macro or an include whose files cannot be listed")
     up = closure(touched, upwards(tree.on))
     parts |= {p for p in tree.outside if tree.outside_on[p] & (up | {"?"})}
-    why = [f"{code} changed files that are no pages, {pages} pages", *sorted(touched.values())]
+    why = [f"{code} changed files that are no pages, {pages} pages", *([f"{aside} of them in folders that no proof reads"] if aside else []), *sorted(touched.values())]
     if not up & tree.proved:
         why.append("no crate that Verus proves is changed or stands on a changed one")
     return {"crates": up & tree.proved, "outside": parts, "why": why}

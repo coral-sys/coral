@@ -73,7 +73,7 @@ def for_tests(tree: verify_plan.Tree, metadata: dict) -> verify_plan.Tree:
 
 def reached(tree: verify_plan.Tree, paths: list[str]) -> dict:
     """verify_plan.reached, and the crates whose own tests open a changed file."""
-    asks = verify_plan.reached(tree, paths)
+    asks = verify_plan.reached(tree, paths, unread=())  # what no proof reads a test may
     if "every" in asks:
         return asks
     code = bool(asks["crates"] or asks["outside"])

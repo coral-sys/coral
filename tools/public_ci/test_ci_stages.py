@@ -115,6 +115,17 @@ class Main(unittest.TestCase):
     def test_a_file_that_other_crates_tests_open_asks_them(self):
         self.assertTrue({"tests coral-test-plans", "tests coral-cli"} <= set(ask("main", "docs/guarantee/40-statement.md")["affected"]))
 
+    def test_a_file_that_no_proof_reads_asks_every_test_and_no_proof(self):
+        for path in ("config/planted-faults/PF-coral-op-dense.mut-x.toml", "tests/hardware/bench/abba.py", "tools/lint_tests/x.py"):
+            p = ask("main", path)
+            self.assertFalse([i for i in p["affected"] if i.startswith("verus ")], path)
+            self.assertLessEqual({f"tests {c}" for c in TREES.tests.at}, set(p["affected"]), path)
+            self.assertTrue(p["why"][0].startswith("every test: "), p["why"][0])
+        p = ask("main", "tests/hardware/bench/abba.py", lib("coral-op-shaped"))
+        self.assertIn("verus coral-op-shaped", runs(p))
+        self.assertNotIn("verus coral-collections", p["affected"])
+        self.assertTrue({f"verus {c}" for c in TREES.proofs.proved} <= set(ask("main", "tests/hardware/bench/abba.py", "tools/lint.sh")["affected"]))
+
     def test_the_folder_that_main_keeps_makes_room(self):
         paths, session = [lib("coral-runtime-executor")], ["coral-runtime-executor"]
         self.assertLess(TREES.verus_s(session, TREES.built_but(paths)), TREES.verus_s(session) - 60)

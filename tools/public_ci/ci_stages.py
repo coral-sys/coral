@@ -74,15 +74,16 @@ def affected(t: Trees, paths: list[str] | str) -> dict:
     """Every item that the change reaches, and why."""
     proofs = {"every": paths} if isinstance(paths, str) else verify_plan.reached(t.proofs, paths)
     tests = {"every": paths} if isinstance(paths, str) else ci_plan.reached(t.tests, paths)
-    every = "every" in proofs or "every" in tests
-    verus = t.proofs.proved if every else proofs["crates"]
-    parts = t.proofs.outside if every else proofs["outside"]
-    crates = set(t.tests.at) if every else tests["crates"]
-    code = every or bool(verus or parts or crates)
+    every_proof, every_test = "every" in proofs, "every" in tests
+    verus = t.proofs.proved if every_proof else proofs["crates"]
+    parts = t.proofs.outside if every_proof else proofs["outside"]
+    crates = set(t.tests.at) if every_test else tests["crates"]
+    code = every_proof or every_test or bool(verus or parts or crates)
     items = {f"verus {c}" for c in verus} | {f"verus tests/external/{p}" for p in parts} | {f"tests {p}" for p in ci_plan.pieces(crates, t.test_cost)}
     items |= {f"suite {s}" for s in SUITES if (code or s == "lint")  # the lint reads the pages too
-              and (not s.startswith("gpu ") or ci_plan.FAKE in crates) and (s != "outside-users" or every or tests["outside"])}
-    why = [f"everything: {proofs.get('every') or tests.get('every')}"] if every else list(dict.fromkeys([*proofs["why"], *tests["why"]]))
+              and (not s.startswith("gpu ") or ci_plan.FAKE in crates) and (s != "outside-users" or every_test or tests["outside"])}
+    why = ([f"everything: {proofs['every']}"] if every_proof and every_test else [f"every proof: {proofs['every']}", *tests["why"]] if every_proof else [f"every test: {tests['every']}", *proofs["why"]] if every_test
+           else list(dict.fromkeys([*proofs["why"], *tests["why"]])))
     return {"items": items, "why": why, "known": not isinstance(paths, str), "edited": set() if isinstance(paths, str) else t.edited(paths), "docs": not code, "built_but": t.built_but(paths)}
 
 
