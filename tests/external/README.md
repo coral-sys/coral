@@ -26,8 +26,8 @@ Three things stay by hand, for each says something that a folder cannot: a use o
 ## What is asked
 
 - `external_build.sh` (lint.sh step `external`) runs `cargo check`, with `--check` of `plugin` and `engine` alone (a test of lint.sh plants private names in those two). It fails when something these crates need is private, renamed or only there under a feature they do not turn on. It does not see a `#[doc(hidden)]` item, which the lint `public-surface-hidden` refuses inside the tree, and it proves nothing.
-- `external_build.sh --verus` proves each crate here whose manifest asks for Verus, against the same names. The verdict is the count Verus prints. It runs after each push to main that touches what these crates are proved against (`.github/workflows/coral-main-external.yml`, in the jobs that `--parts` makes of the folders, by `tools/external_times.tsv`; it says when a new folder needs a line there. A line is `part<TAB>seconds`. With `<TAB>other part` behind that, the part goes into the other one's job and its seconds are those on what that one has built).
-- `external_build.sh --test` runs their tests, after the same pushes and every 3 hours. `--packaged` builds `claim/` and `mamba2/model` against Coral's archives in place of the checkout (`claim/README.md`), after the same pushes.
+- `external_build.sh --verus` proves each crate here whose manifest asks for Verus, against the same names. The verdict is the count Verus prints. In the public repository, CI runs these proofs, tests, planted faults, and packaged builds in the nightly workflow (`.github/workflows/nightly.yml`) and on manual dispatch, not on pull requests or pushes to `main`.
+- `external_build.sh --test` runs their tests; `--packaged` builds `claim/` and `mamba2/model` against Coral's archives in place of the checkout (`claim/README.md`).
 
 ## What Verus takes on faith
 

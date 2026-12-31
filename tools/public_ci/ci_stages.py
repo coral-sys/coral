@@ -30,7 +30,8 @@ import verify_plan  # noqa: E402
 WORKFLOW = "main.yml"
 # Seconds of one job, by the tables of costs. GitHub's machines take some 0.85 of ci_test_costs.tsv's; verify_costs.tsv's hold there as they are.
 REQUEST_VERUS, REQUEST_CHECK = 240, 150  # behind some 25 s of setup, under the 5 minutes
-MAIN_VERUS, MAIN_VERUS_JOBS, MAIN_TESTS, MAIN_TESTS_JOBS = 430, 2, 540, 1  # on GitHub a job of proofs filled to 430 took 391 to 496 s with its setup, one of tests filled to 590 368 to 546 s; the plan and the last job take a minute more
+MAIN_VERUS, MAIN_VERUS_JOBS, MAIN_TESTS, MAIN_TESTS_JOBS = 520, 2, 540, 1  # so that a push that asks everything has the theorems too. On GitHub, setup and all, a job of proofs takes 0.75 to 0.91 of its price, one of tests filled to 590 took 368 to 546 s; the plan and the last job take a minute more
+MAIN_VERUS_BARE = 430  # of a job that finds no folder of main (verify_built.py): there a price is 1.0 to 1.2 of itself
 STRICT = 120  # tools/api_safety.py builds below the crates that plain Rust calls once more, by plain rustc: 76 to 122 s in GitHub's logs
 STRICT_KEPT = 30  # the same when the folder that main keeps (verify_built.py) holds what is below them
 LATE = 60  # a job of proofs may be so much longer than its budget before it leaves crates out (`here`)
@@ -147,7 +148,7 @@ def of_request(t: Trees, a: dict) -> tuple[dict[str, list[str]], dict[str, str]]
 
 def here(t: Trees, stage: str, names: list[str], built_but: set[str] | None) -> tuple[list[str], list[str]]:
     """What a job of proofs asks of NAMES, and what it sends on. The plan reckons with a folder as of the commit before; only the job knows whether one came and what it lacks (BUILT_BUT). When that takes the job over its time, it keeps what fits."""
-    budget = {"request": REQUEST_VERUS, "main": MAIN_VERUS}[stage]
+    budget = REQUEST_VERUS if stage == "request" else MAIN_VERUS_BARE if built_but is None else MAIN_VERUS
     if not names or t.verus_s(names, built_but) <= budget + LATE:
         return names, []
     [fits], left = fill(names, 1, budget, lambda ns: t.verus_s(ns, built_but))
