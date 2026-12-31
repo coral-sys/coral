@@ -98,8 +98,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from family import FamilyError, abi_lines  # noqa: E402
 
-REPO = Path(__file__).resolve().parents[3]
-DEFAULT_KERNELS = REPO / 'coral/std/kernels/mi210/kernels/gfx90a'
+CORAL = Path(__file__).resolve().parents[2]
+DEFAULT_KERNELS = CORAL / 'std/kernels/mi210/kernels/gfx90a'
 DTYPES = {'bf16': 'bfloat16', 'fp16': 'float16', 'fp32': 'float32'}
 TARGET = 'hip:gfx90a:64'
 DEFAULT_HIPCC = '6.4.43483-a187df25c'

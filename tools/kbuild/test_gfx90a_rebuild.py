@@ -605,7 +605,7 @@ class Planted(unittest.TestCase):
         planted = lambda spec: [d for d in spec.get('defines', {}) if '_MUT_' in d] + ([spec['entry'].upper()] if 'patch' in spec else [])  # noqa: E731
         files = {json.loads(sp.read_text()).get('file') for sp in (served / 'specs').glob('*.json')}
         for folder, n in (('gfx90a-qualify', 16),):
-            far = gfx90a_rebuild.REPO / 'coral/tests/planted' / folder
+            far = gfx90a_rebuild.CORAL / 'tests/planted' / folder
             specs = {sp.stem: json.loads(sp.read_text()) for sp in (far / 'specs').glob('*.json')}
             self.assertEqual(sorted(specs), sorted(m.stem for m in (far / 'manifests').glob('*.manifest')))
             self.assertEqual(len(specs), n)
