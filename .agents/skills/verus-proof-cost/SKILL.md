@@ -47,7 +47,7 @@ The numeric signals below are rules of thumb from experience; always confirm by 
 
 | Cause | Signal | Local fix | Structural fix |
 | --- | --- | --- | --- |
-| Solver state from earlier proofs in the module | Alone < 0.8x in-module cost (same seed) | `#[verifier::spinoff_prover]` (not always effective; requires `// verus-lint: allow(spinoff-prover-cap): rlimit <before> -> <after>; <why>` above it) | Smaller modules |
+| Solver state from earlier proofs in the module | Alone < 0.8x in-module cost (same seed) | Split the proof, make definitions opaque, or add a lemma interface (PR CI refuses any new `#[verifier::spinoff_prover]`) | Smaller modules |
 | Broad quantifier firing on many ground terms | One quantifier > 30% of all instances | Scoped `assert ... by`; `hide` only if profile confirms | Explicit triggers; closed predicate with intro/elim lemmas |
 | Several machine states plus frame facts in one query | <= 3,000 instances yet >= 300k rlimit (search cost) | One lemma per state transition | Per-step lemmas as the standard machine shape |
 | Several independent goals in one query | Many `ensures` conjuncts or one revealed multi-property predicate, low instance count | One lemma per goal group, plus short combiner | Separate predicates, each with its own lemma |

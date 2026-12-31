@@ -118,6 +118,13 @@ class Good(unittest.TestCase):
                 self.assertEqual(any(w.startswith("OTHER SITE: a.md") for w in wrong), "OTHER" in said)
         self.assertGreater(night.links_written(night.WS), 0)
 
+    def test_the_strict_warnings_count_only_where_all_rules_were_asked(self):
+        every = "".join(f"  {r}: warn, 1 on this tree, 0 behind a comment\n" for r in night.ci_strict.RULES)
+        for rc, said, good in ((0, every, True), (0, "", False), (0, every.split("\n", 1)[1], False), (1, every + "error[size]: a.rs: long\n", False), (2, "NOT JUDGED, and so red: x\n", False)):
+            with self.subTest((rc, said[:20])), mock.patch.object(night, "run", return_value=(rc, said)):
+                got, wrong, _ = night.ask({"kind": "strict", "asked": ["ci_strict.py whole"]}, 0)
+                self.assertEqual((bool(got), bool(wrong)), (good, rc != 0))
+
     def test_the_forms_of_an_ignored_test(self):
         for text in ('#[ignore = "why"]\nfn x() {', '#[ignore]\n    fn x() {', '#[ignore = "a \\"b\\""]\n#[cfg(x)]\n// words\npub(crate) fn x(', '#[ignore]\n#[should_panic]\npub fn x('):
             self.assertEqual([m[2] for m in night.IGNORED.finditer(text)], ["x"], text)

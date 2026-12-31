@@ -10,12 +10,13 @@
 # It is a presence ratchet (tools/cap_delta.py, PRESENCE_RATCHET): the open spec fns on the base are the allowlist,
 # keyed by file and function (a function moved to another file keeps its place, a renamed one is new); a pull request
 # that adds one fails, so the count (the ast gate's `NOTE[no-new-open-spec]: N finding(s) on head, M on base` line)
-# only drops. At zero this becomes deny and leaves the ratchet. Before a commit, `tools/open_spec_check.sh FILE..`
+# only drops. It is an error, for main has none without a reason line. In public the reason lines are counted too, and no
+# new one is taken (tools/public_ci/ci_strict.py). Before a commit, `tools/open_spec_check.sh FILE..`
 # judges only the given files against the merge base with origin/main (see that script).
 # Controls: tools/lint_tests/test_closed_by_default.py (NoNewOpenSpec), tools/test_cap_delta.py (NoNewOpenSpecGate).
 [ast.rules.no-new-open-spec]
 kind = "heavy_open_spec"
-level = "warn"
+level = "deny"
 include = ["plan/**", "graph/**", "std/**", "runtime/**", "tests/simulated-backend/**", "tests/simulated-driver/**", "tests/block-diffusion-plugins/**", "server/**", "engines/**", "cli/**", "core/spec/src/model/value.rs", "core/spec/src/serving/links.rs", "core/spec/src/serving/request.rs", "core/spec/src/execution/communicators.rs"]
 exclude = ["runtime/submission/**", "std/kernels/manifest/**"]
 overridable = true

@@ -1,9 +1,9 @@
 # No new parameter or result that is a tuple with five or more numbers of one type (tuple-as-data says why). Four are
 # free here: specifications name a place by (plan, unit, event, item) as one value, so that a quantifier has one trigger.
-# A presence ratchet by file (tools/cap_delta.py). Controls: tools/lint_tests/test_names_stay_clean.py.
+# An error: main has none. Controls: tools/lint_tests/test_names_stay_clean.py.
 [ast.rules.tuple-in-signature]
 kind = "forbid_type_pattern"
-level = "warn"
+level = "deny"
 public_only = false
 patterns = ["u8", "u16", "u32", "u64", "usize", "i8", "i16", "i32", "i64", "isize", "nat", "int"]
 positions = ["param", "return"]

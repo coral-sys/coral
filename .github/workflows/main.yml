@@ -54,6 +54,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0  # the commit that the plan starts from
       - uses: ./.github/actions/setup
         with:
           lint-tools: cargo-strata verus-lint-ast cargo-verus-mutants
@@ -61,6 +62,8 @@ jobs:
         with:
           name: plan
           path: ${{ runner.temp }}
+      - name: No new warning of the lint since the commit that the plan starts from, and no looser rule
+        run: python3 tools/public_ci/ci_strict.py main --plan "$RUNNER_TEMP/plan.json"
       - name: The form of every Rust file, and every gate of the lint
         env:
           JOB: style

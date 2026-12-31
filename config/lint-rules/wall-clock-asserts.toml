@@ -3,11 +3,10 @@
 # Bound the thread's CPU time (/proc/thread-self/schedstat, as cuts_widen_tests) or count operations. A test that a wait
 # ended at a refusal, not at its timeout, has no CPU time to read: keep its bound far under that timeout and allow it,
 # naming the timeout: `// verus-lint: allow(wall-clock-asserts): <what times out, and after how long>`.
-# It is a presence ratchet keyed by file (tools/cap_delta.py, PRESENCE_RATCHET and PRESENCE_BY_FILE): main's count is the
-# ceiling and only falls. A time that a helper returns is not seen, so the count is a floor. Python tests: tools/wall_clock.py.
+# An error: main has none. In public no new allow comment is taken either (tools/public_ci/ci_strict.py). A time that a helper returns is not seen, so the count is a floor. Python tests: tools/wall_clock.py.
 # Controls: tools/lint_tests/test_day0_ratchets.py (Day0Ratchets).
 [ast.rules.wall-clock-asserts]
 kind = "wall_clock_asserts"
-level = "warn"
+level = "deny"
 tests = true
 help = "bound the thread's CPU time or count operations; for a wait that must end before a timeout, allow it and name the timeout"

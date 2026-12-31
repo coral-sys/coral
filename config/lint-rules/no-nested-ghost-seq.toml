@@ -3,10 +3,7 @@
 # leaves the row count and each row's length unstated, and every proof over it reasons through two levels of
 # indices. Use a closed ghost struct with a `get(..)` accessor and a lemma interface. Of core/spec only the files that
 # `include` names are judged: elsewhere in it nested sequences are math (a matrix of vectors) by its charter.
-# It is a presence ratchet keyed by file (tools/cap_delta.py, PRESENCE_RATCHET and PRESENCE_BY_FILE): main's findings
-# are the baseline, per file; a pull request that adds one to a file fails, so a file whose count is 0 can never gain
-# one, and the ast gate prints `NOTE[no-nested-ghost-seq]: N finding(s) on head, M on base`.
-# At zero this becomes deny and leaves the ratchet.
+# An error: main has none.
 # A trait's own signature is its contract (trait_signatures): a nested sequence a trait method declares (an op, law or
 # codec trait takes one list of members per input, the core's type for op inputs) is accepted in that declaration and in
 # an impl of the same method, in any crate; a free function, a helper, an inherent method or a field with it stays
@@ -16,7 +13,7 @@
 # Controls: tools/lint_tests/test_day0_ratchets.py (Day0Ratchets).
 [ast.rules.no-nested-ghost-seq]
 kind = "forbid_type_pattern"
-level = "warn"
+level = "deny"
 include = ["plan/**", "graph/**", "std/**", "runtime/**", "tests/simulated-backend/**", "tests/simulated-driver/**", "tests/block-diffusion-plugins/**", "server/**", "engines/**", "cli/**", "core/spec/src/model/value.rs", "core/spec/src/serving/links.rs", "core/spec/src/serving/request.rs", "core/spec/src/execution/communicators.rs"]
 public_only = false
 trait_signatures = true

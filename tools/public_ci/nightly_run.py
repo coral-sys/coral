@@ -14,6 +14,7 @@
   tests      the tests of every crate, in the shards of ci_plan.py; those of over 13 GB in a shard of their own, one after the other
   gpu        the programs that start servers on a pretend GPU, and what only runs by hand on a real one, which is compiled
   python     every Python suite of tools/
+  strict     no warning at all, in the whole tree, of the lint rules that are errors (ci_strict.py)
   links      the links of our pages to other sites; a red here is most often of the other site
   archives   each crate to publish, out of its own archive, and the outside crates against the archives (tools/release_rehearsal.py)
 
@@ -38,6 +39,7 @@ WS = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import ci_docs  # noqa: E402
 import ci_plan  # noqa: E402
+import ci_strict  # noqa: E402
 import verify_plan  # noqa: E402
 
 SEEDS = (1, 2, 3, 7, 11)
@@ -48,7 +50,7 @@ SLOW_SHARDS, USER_PARTS = 2, 3
 SLOWER = 4  # the tool's clocks are set for a faster machine: a run that they stop says nothing of a fault
 GPU = {"FAKE_DRIVER_ROOM_GB": "13", "FAKE_DRIVER_GB": "11", "FAKE_DRIVER_LANES": "3", "FAKE_DRIVER_BUILD_S": "2400", "FAKE_DRIVER_TEST_S": "1500", "FAKE_DRIVER_BY_HAND": "0"}  # for 16 GB and 4 processors
 PYTHON = {"ci_python.py": ["python3", "tools/public_ci/ci_python.py"], "ci_python.py --in-folder": ["tools/public_ci/ci_in_folder.sh", "python3", "tools/public_ci/ci_python.py", "--in-folder"]}
-KINDS = {"whole", "faults", "manual", "vacuity", "slow", "outside", "tests", "gpu", "python", "links", "archives"}
+KINDS = {"whole", "faults", "manual", "vacuity", "slow", "outside", "tests", "gpu", "python", "strict", "links", "archives"}
 REFUSED = {"killed-by-proof", "killed-by-compiler", "killed-by-test", "killed-by-policy"}
 NO_PROBE = "no mutants in the selected packages, files or diff"  # verus-mutants, of a crate whose every `requires` stands on a declaration without a body
 IGNORED = re.compile(r'#\[ignore(?:\s*=\s*"((?:[^"\\]|\\.)*)")?\s*\](?:\s*(?:#\[[^\n]*\]|//[^\n]*))*\s*(?:pub(?:\([a-z]+\))?\s+)?fn\s+(\w+)')
@@ -138,6 +140,7 @@ def plan(ws: Path, metadata: dict, day: int, commit: str, tests: dict | None = N
     shards += [{"name": s["name"], "kind": "tests", "asked": s["pieces"] or [f"{p} {t}" for p, ts in sorted(s["large"].items()) for t in ts], "shard": {"why": tests["why"], "shards": [s]}} for s in tests["shards"]]
     shards += [{"name": f"gpu-{p}", "kind": "gpu", "asked": [f"tests/fake-driver {p}"]} for p in tests["gpu"]]
     shards.append({"name": "python", "kind": "python", "asked": list(PYTHON)})
+    shards.append({"name": "strict", "kind": "strict", "asked": ["ci_strict.py whole"]})
     shards.append({"name": "links", "kind": "links", "asked": ["ci_docs.py outside"]})
     shards.append({"name": "archives", "kind": "archives", "asked": ["release_rehearsal.py archives"]})
     shards += [{"name": f"archives-users-{k}", "kind": "archives", "asked": [f"release_rehearsal.py users --part {k}/{USER_PARTS}"]} for k in range(1, USER_PARTS + 1)]
@@ -274,6 +277,12 @@ def ask(s: dict, seed: int) -> tuple[list[str], list[str], list[str]]:
             good += [item] if rc == 0 and len(ended) == 1 and ended[0][1] == ended[0][2] != "0" and ended[0][3] != "0" else []
             wrong += re.findall(r"^ci_python: RED: (.*)$", said, re.M)
             told += [e[0] for e in ended]
+    elif s["kind"] == "strict":
+        rc, said = run([sys.executable, str(HERE / "ci_strict.py"), "whole"])
+        rules = re.findall(r"^  (\S+): (?:deny|warn), \d+ on this tree, ", said, re.M)
+        good = s["asked"] if rc == 0 and tuple(rules) == ci_strict.RULES else []
+        wrong = re.findall(r"^(error\[.*|NOT JUDGED.*)$", said, re.M)
+        told.append(f"{len(rules)} rules asked")
     elif s["kind"] == "links":
         n = links_written(WS)
         rc, said = run([sys.executable, str(HERE / "ci_docs.py"), "outside"])
