@@ -30,6 +30,7 @@ GPU_PARTS = ["1", "2", "3", "4", "by-hand"]  # run.sh --part K/4, and what only 
 BUDGET = 1700  # seconds of a shard on the machine of ci_test_costs.tsv; GitHub's took three quarters of its time in the first runs
 PROCESSORS = 3.9  # how many the build of the whole workspace kept busy, of 4
 AVERAGE = (12.0, 18.0, 14.0)
+EXAMPLES = 1.0  # the documented examples of a crate: cargo starts a program for them in every crate, 65 s for 113 on GitHub
 # verify_plan.py cannot list what these read, for a name is put together or a build script asks. Read by hand: all of it is in the crate's folder, or behind a link of it, or said in its text as `../..`.
 # A crate that is not here and whose reads it cannot list is asked for every change.
 READ_BY_HAND = {"cargo-coral", "coral-cpu-kernels", "coral-fake-driver", "coral-server-command", "coral-test-plans", "coral-test-planted-texts"}
@@ -110,7 +111,7 @@ def pieces(crates, cost) -> list[str]:
 def seconds(tree, mine, cost) -> float:
     below = verify_plan.closure({p.split("/")[0] for p in mine}, tree.on)
     build = cost["(outside)"][0] + sum(cost.get(c, AVERAGE)[0] for c in below) + sum(cost.get(p, AVERAGE)[1] for p in mine)
-    return build / PROCESSORS + sum(cost.get(p, AVERAGE)[2] for p in mine)
+    return build / PROCESSORS + sum(cost.get(p, AVERAGE)[2] for p in mine) + EXAMPLES * sum("/" not in p for p in mine)
 
 
 def split(tree, items: list[str], cost) -> list[list[str]]:
