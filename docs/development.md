@@ -61,9 +61,13 @@ End-to-end A/B pairs on H100 spread by 2 to 6 percentage points, so they cannot 
 
 - it costs at most 0.5% of step time in low-noise component measures per shape class (device step time by CUDA events, and host time per step);
 - the decode step is no slower than `main`;
-- end to end stays at or above 1.00x live vLLM on all four metrics of [the performance bar](performance-curves.md#the-bar), over at least four ABBA pairs (a guard, not the decider; run by turns with `main` while vLLM is not run anew).
+- end to end stays at or above 1.00x live vLLM on all four metrics of [the performance bar](#the-performance-bar), over at least four ABBA pairs (a guard, not the decider; run by turns with `main` while vLLM is not run anew).
 
 Run the cheapest checks first: host time per step on CPU, a device microbenchmark, component measures, then the end-to-end guard. Any change to request scheduling order must also check who waits longer for it, with and without pauses, using `tests/hardware/bench/repro/lib/harm.py`.
+
+### The performance bar
+
+On the same hardware, model, and workload, Coral is to serve at or above **1.00x live tuned vLLM 0.34.0** on four metrics: output tokens per second, time to first token (p50), and time per output token (p50 and p90). The bar counts as met only over the full range of loads: 1 to 32 concurrent users, short and long prompts, closed loop (each user asks again as soon as the previous answer ends), and open loop (requests arrive at their own times). "Tuned" means vLLM 0.34.0 with the settings and kernels that make it fastest on that card and load, with its prefix cache on and the faster of its attention modes, run live in the same job as Coral. This bar is a target for judging changes, not a claim that current builds meet it on every load.
 
 ## Kernel onboarding logs
 

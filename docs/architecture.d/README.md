@@ -42,4 +42,4 @@ One page per subsystem, read in this order. A change edits the page of its subsy
 | The claim, its status, and its open items | [the guarantee](../guarantee/README.md) |
 | Every trust assumption | [trust/README.md](../../trust/README.md) |
 | Plugin-openness checklist and development guide | [development.md](../development.md#plugin-scenarios) |
-| The performance bar | [performance-curves.md](../performance-curves.md#the-bar) |
+| The performance bar | [development.md](../development.md#the-performance-bar) |

@@ -15,7 +15,7 @@ An arm whose command starts a container must make the container exit with its cl
 foreground). Each `--extra NAME=CMD` arm runs once after the blocks and is reported against vLLM, never judged.
 `DIR/plan.json` records the slots; `run` ends by judging DIR.
 
-`judge` reads DIR and decides, per c, on the bar in docs/performance-curves.md:
+`judge` reads DIR and decides, per c, on the bar in docs/development.md#the-performance-bar:
 - the four metrics: output tok/s (Coral over vLLM), TTFT p50, TPOT p50 and TPOT p90 (vLLM over Coral). Each pair
   gives one ratio per metric, and a metric passes when the median over the pairs is at least 1.00;
 - at c=1, each engine's own arms are identical in tokens, request by request (a difference fails the run whatever

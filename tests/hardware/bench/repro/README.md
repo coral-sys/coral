@@ -107,7 +107,7 @@ took 29 minutes on a machine that others used too, the server the most of it.
 
 `OUT/grid.svg` and `OUT/grid.html`, a panel for each deployment that was played, and in `OUT/<deployment>/`:
 
-- `scores.md`, `scores.json`: every number, and pass or miss by the four metrics of [the bar](../../../../docs/performance-curves.md#the-bar), level by level; beside it the waits that the bar does not see, which judge nothing. `lib/second_score.py`, which shares no code with `lib/score.py`, has found each of them again.
+- `scores.md`, `scores.json`: every number, and pass or miss by the four metrics of [the bar](../../../../docs/development.md#the-performance-bar), level by level; beside it the waits that the bar does not see, which judge nothing. `lib/second_score.py`, which shares no code with `lib/score.py`, has found each of them again.
 - `{coral,vllm}/c<USERS>/start<K>/`, one start:
   - `start.json`: which server this was: version (Coral's is the commit of its build), start line, commit of this harness, GPUs, SHA-256 of the load
   - `summary.json`: the client's own numbers, with `start.json` as `about`
@@ -136,7 +136,7 @@ and the level's seconds. Over both by more than the spread, the change does not 
 | `lib/run_sweep.sh` | starts, warms, plays and stops the servers, level by level |
 | `lib/client.py`, `lib/warm.py` | play one level, and the requests before it that are not counted |
 | `lib/score.py`, `lib/second_score.py`, `lib/accuracy.py`, `lib/plot_grid.py` | the numbers, the answers, the plots |
-| `lib/readme_picture.py` | redraws the README's speed picture, `docs/assets/pareto.svg`, from the tables of `docs/performance-curves.md`; `--check` says whether the two agree |
+| `lib/readme_picture.py` | redraws the README's speed picture, `docs/assets/pareto.svg`, from `lib/readme_picture.json`; `--check` says whether the two agree |
 | `lib/harm.py` | two scored runs, a changed order of requests and main's: does anybody wait longer than with both main and vLLM |
 | `lib/sums.py` | holds files and vLLM's start line against `deployments/` and `load/` |
 | `lib/build_coral.sh` | builds Coral at this checkout's HEAD |
