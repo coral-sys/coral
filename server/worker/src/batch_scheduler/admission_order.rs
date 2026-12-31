@@ -1,29 +1,56 @@
 //! **The order in which those that wait get a request slot, and in which prompts are read.** It is
 //! the order of arrival, but where the target's policy says who goes first
-//! ([`coral_server_scheduling_policy::SchedulingPolicy::order`]): then **a request slot goes to the
-//! one with the fewest new tokens**, or to the first of those with few, if the target says how many
-//! are few. One that lacks room lets others pass, unless it goes before all by that rule: those
-//! behind it that find room are shorter texts.
+//! ([`coral_server_scheduling_policy::SchedulingPolicy::slot_order`]): then **a request slot goes
+//! to the one with the fewest new tokens**, to the first of those with few, if the target says how
+//! many are few, or to the one with the most of its prompt in the cache. One that lacks room lets
+//! others pass, unless it goes before all by that rule.
 //!
-//! **And its prompt is read first.** Prompts are read one behind the other, so without that a chat
-//! with a hundred new tokens has a request slot at once and its first token when all long ones
-//! before it are in. With fewer prompts it stays as it was: who is read beside others gives their
-//! answers longer steps, and there nobody waits long.
+//! **And the policy orders who reads among those with a request slot**
+//! ([`coral_server_scheduling_policy::SchedulingPolicy::order`]): it may read the fewest new tokens
+//! first. Prompts are read one behind the other, so
+//! without that a chat with a hundred new tokens has a request slot at once and its first token
+//! when all long ones before it are in.
 //!
 //! The rule is [`coral_server_scheduling_policy`]'s. Here stand the numbers that it asks for, and
 //! the queue that it orders.
 use super::{BatchScheduler, For, One};
 use crate::BatchExecutor;
 use coral_server_scheduling_policy::active_requests::{pack_batch, Dealing, RequestAsk};
-use coral_server_scheduling_policy::{ArrivalOrder, Moment, UnreadTokens, WaitingPrompt};
+use coral_server_scheduling_policy::{ArrivalOrder, CachedTokens, Moment, UnreadTokens, WaitingPrompt};
 use coral_runtime_requests::PlanLimits;
 use std::time::Duration;
 
 impl One {
-    /// What the rule asks of it at `now`, with so many tokens of its prompt to read.
-    fn waiting_prompt(&self, unread_tokens: UnreadTokens, now: Duration) -> WaitingPrompt {
+    /// What the rule asks of it at `now`, as one that waits for a request slot.
+    fn waiting_prompt(&self, now: Duration) -> WaitingPrompt {
+        let held = self.held_tokens();
+        self.prompt_at(
+            UnreadTokens(self.prompt.saturating_sub(held)),
+            CachedTokens(held),
+            now,
+        )
+    }
+
+    /// What the rule asks of it at `now`, as one that has a request slot and reads.
+    fn reading_prompt(&self, now: Duration) -> WaitingPrompt {
+        let read = self.pos.min(self.prompt);
+        self.prompt_at(
+            UnreadTokens(self.prompt.saturating_sub(read)),
+            CachedTokens(read),
+            now,
+        )
+    }
+
+    /// What the rule asks of it at `now`, with these counts of its prompt.
+    fn prompt_at(
+        &self,
+        unread_tokens: UnreadTokens,
+        cached_tokens: CachedTokens,
+        now: Duration,
+    ) -> WaitingPrompt {
         WaitingPrompt {
             unread_tokens,
+            cached_tokens,
             waited: now.saturating_sub(self.arrived_at),
             resumes_answer: self.seam > 0,
             begun: !self.prefill_batches.is_empty(),
@@ -35,10 +62,13 @@ impl One {
     /// which is behind a launch ([`BatchScheduler::look_ahead`]): of one who has just come all of
     /// them. It waits for a request slot.
     fn unread_tokens(&self) -> UnreadTokens {
-        UnreadTokens(
-            self.prompt
-                .saturating_sub(self.known.max(self.host_prefix.reaches())),
-        )
+        UnreadTokens(self.prompt.saturating_sub(self.held_tokens()))
+    }
+
+    /// The tokens of its prompt that the cache or the host's memory has, by the same look: of one
+    /// who has just come none. It waits for a request slot.
+    fn held_tokens(&self) -> u32 {
+        self.known.max(self.host_prefix.reaches()).min(self.prompt)
     }
 
     /// Requests have their numbers in the order in which they arrived.
@@ -139,14 +169,11 @@ impl<S: BatchExecutor> BatchScheduler<S> {
             return;
         }
         let now = self.pace.now();
-        let mut line: Vec<WaitingPrompt> = self
-            .waiting
-            .iter()
-            .map(|o| o.waiting_prompt(o.unread_tokens(), now))
-            .collect();
+        let mut line: Vec<WaitingPrompt> =
+            self.waiting.iter().map(|o| o.waiting_prompt(now)).collect();
         line.sort_unstable_by_key(|p| p.arrival);
         if reorders {
-            self.policy.order(&self.ordered_at, &mut line);
+            self.policy.slot_order(&self.ordered_at, &mut line);
         }
         let place = places(&line);
         let waiting = self.waiting.make_contiguous();
@@ -176,7 +203,7 @@ impl<S: BatchExecutor> BatchScheduler<S> {
         let mut line: Vec<WaitingPrompt> = order
             .iter()
             .filter_map(one)
-            .map(|o| o.waiting_prompt(UnreadTokens(o.prompt.saturating_sub(o.pos)), now))
+            .map(|o| o.reading_prompt(now))
             .collect();
         self.policy.order(&moment, &mut line);
         let place = places(&line);
@@ -189,10 +216,8 @@ impl<S: BatchExecutor> BatchScheduler<S> {
 
     /// `o` waits and has no room: whether others may get a request slot before it.
     pub(super) fn may_be_passed(&self, o: &One) -> bool {
-        self.policy.may_be_passed(
-            &o.waiting_prompt(o.unread_tokens(), self.pace.now()),
-            &self.ordered_at,
-        )
+        self.policy
+            .may_be_passed(&o.waiting_prompt(self.pace.now()), &self.ordered_at)
     }
 
     /// `o` waits for something that only those with a request slot bring: room for its copy,
@@ -201,10 +226,8 @@ impl<S: BatchExecutor> BatchScheduler<S> {
     /// waits, also while they go by arrival. Then it gets its own in the end: who runs comes to an
     /// end, and with nobody left it is told that no room comes, and reads its text again.
     pub(super) fn blocks_admission(&self, o: &One) -> bool {
-        self.policy.goes_before_all(
-            &o.waiting_prompt(o.unread_tokens(), self.pace.now()),
-            &self.ordered_at,
-        )
+        self.policy
+            .goes_before_all(&o.waiting_prompt(self.pace.now()), &self.ordered_at)
     }
 
     /// Of those that wait so many, from the first on, are asked for whether they may get a request

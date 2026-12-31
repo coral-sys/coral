@@ -65,9 +65,10 @@ pub mod policy {
         pack_batch, pack_batch_mixed, ByTimes, Dealing, LongPrompts, MixRoom, RequestAsk,
     };
     pub use coral_server_scheduling_policy::{
-        as_long_as_reading, fewest_unread_first, by_class_then_arrival, short_first, waited_long,
-        ArrivalOrder, ByArrival, InputsTogether, Knobs, Mix, Moment, NextStep, SchedulingPolicy,
-        UnreadTokens, WaitingPrompt, GUARD,
+        as_long_as_reading, by_class_then_arrival, describe_most_cached_first, fewest_unread_first,
+        most_cached_first, short_first, waited_long, ArrivalOrder, ByArrival, CachedTokens,
+        InputsTogether, Knobs, Mix, Moment, NextStep, SchedulingPolicy, UnreadTokens,
+        WaitingPrompt, GUARD,
     };
     pub use coral_server_worker::wire::PlanLimits;
 

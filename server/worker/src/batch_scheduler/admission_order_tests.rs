@@ -3,7 +3,7 @@
 use super::deep::Dice;
 use super::*;
 use crate::recorded_load_tests::sizes_of_plays;
-use crate::policies_for_tests::{BegunFirst, Order};
+use crate::policies_for_tests::{BegunFirst, MostCached, Order};
 use coral_server_scheduling_policy::{SchedulingPolicy, UnreadTokens};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
@@ -142,6 +142,41 @@ fn who_comes_back_sits_before_those_with_more_to_read() {
             assert_eq!((place(&sat, last), found), (last, 0), "{sat:?}");
         }
     }
+}
+
+/// **A conversation whose next turn waits for a request slot keeps its text**: sixteen new prompts
+/// that nobody knows stand before it, with twice the tokens that the store holds. The most cached
+/// first gives it the next slot while its text is still in the cache, and it is not read whole.
+/// Control: by arrival it sits last, its text is gone by then, and it is read whole.
+#[test]
+fn who_waits_with_most_in_the_cache_keeps_its_text() {
+    let first = tokens(1_000, 40);
+    let sat_by = |policy: Option<Box<dyn SchedulingPolicy>>| {
+        let mut h = Made {
+            longest: 100,
+            ..Made::new(60)
+        };
+        let mut comes = vec![(0, first.clone(), 3)];
+        comes.extend((0..16).map(|i| (1, tokens(2_000 + 100 * i, 60), 9)));
+        comes.push((9, again(&first, 3), 3));
+        let mut scheduler = h.scheduler();
+        if let Some(policy) = policy {
+            scheduler = scheduler.with_policy(policy);
+        }
+        let sat = played(&mut h, scheduler, &comes, |_| 0);
+        let last = comes.len() - 1;
+        let found = sat.iter().find(|s| s.0 == last).expect("it sat").1;
+        (place(&sat, last), found, last, sat)
+    };
+    let (at, found, last, sat) = sat_by(Some(Box::new(MostCached)));
+    println!("SAT most cached first: {sat:?}");
+    assert!(
+        at < last - 4 && found >= 32,
+        "{found} tokens found at place {at}: {sat:?}"
+    );
+    let (at, found, last, sat) = sat_by(None);
+    println!("SAT by arrival: {sat:?}");
+    assert_eq!((at, found), (last, 0), "{sat:?}");
 }
 
 /// **Who has waited for the bound gets the next request slot**, though shorter ones come and come.

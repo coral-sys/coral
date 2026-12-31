@@ -6,6 +6,7 @@ fn prompt(number: u64, unread_tokens: u32, waited: u64, resumes_answer: bool) ->
     let (unread_tokens, arrival) = (UnreadTokens(unread_tokens), ArrivalOrder(number));
     WaitingPrompt {
         unread_tokens,
+        cached_tokens: CachedTokens(0),
         waited: Duration::from_secs(waited),
         resumes_answer,
         begun: false,
@@ -67,6 +68,80 @@ fn who_resumes_an_answer_or_waited_long_goes_before_all_by_arrival() {
     assert_eq!(before, [false, true, true, true, false]);
     assert_eq!(order(fewest, prompts.clone()), [2, 3, 4, 1, 5]);
     assert_eq!(order(two_kinds, prompts), [2, 3, 4, 1, 5]);
+}
+
+/// One that waits for a request slot with so many of its tokens in the cache.
+fn holds(number: u64, cached: u32, waited: u64, resumes_answer: bool) -> WaitingPrompt {
+    WaitingPrompt {
+        cached_tokens: CachedTokens(cached),
+        ..prompt(number, 100, waited, resumes_answer)
+    }
+}
+
+fn most_cached(p: &mut [WaitingPrompt]) {
+    most_cached_first(p, |p| waited_long(p, LIMIT));
+}
+
+/// Of those who wait for a request slot the one with the most in the cache goes first, and equals
+/// by arrival, whatever they still have to read.
+#[test]
+fn the_most_cached_go_first_and_equals_by_arrival() {
+    let mut prompts = vec![
+        holds(1, 0, 9, false),
+        holds(2, 4_000, 8, false),
+        holds(3, 64, 7, false),
+        holds(4, 4_000, 6, false),
+        holds(5, 0, 5, false),
+    ];
+    prompts[1].unread_tokens = UnreadTokens(90_000);
+    assert_eq!(order(most_cached, prompts), [2, 4, 3, 1, 5]);
+}
+
+/// Who has waited for the limit, or resumes an answer, goes before all of them by arrival, though
+/// others hold more in the cache; one second less and it waits its turn.
+#[test]
+fn who_waited_long_goes_first_whatever_the_cache_holds() {
+    let prompts = vec![
+        holds(1, 9_000, 0, false),
+        holds(2, 0, 301, false),
+        holds(3, 500, 299, false),
+        holds(4, 0, 0, true),
+        holds(5, 0, 300, false),
+    ];
+    assert_eq!(order(most_cached, prompts), [2, 4, 5, 1, 3]);
+}
+
+/// A policy that names no order of request slots gives them in the order in which it reads.
+#[test]
+fn request_slots_go_as_the_policy_reads_without_its_word() {
+    struct Fewest;
+    impl SchedulingPolicy for Fewest {
+        fn describe(&self) -> Vec<String> {
+            vec![]
+        }
+        fn order(&self, _: &Moment, waiting: &mut [WaitingPrompt]) {
+            fewest(waiting);
+        }
+    }
+    let prompts = vec![
+        prompt(1, 900, 0, false),
+        prompt(2, 30, 0, false),
+        prompt(3, 300, 0, false),
+    ];
+    let now = Moment::default();
+    let by_slot = order(|p| Fewest.slot_order(&now, p), prompts.clone());
+    assert_eq!(by_slot, order(|p| Fewest.order(&now, p), prompts));
+    assert_eq!(by_slot, [2, 3, 1]);
+}
+
+/// The rule in words names its limit.
+#[test]
+fn the_most_cached_rule_says_when_passing_ends() {
+    let says = describe_most_cached_first(LIMIT);
+    assert!(
+        says.contains("most of its prompt in the cache") && says.contains("300 s"),
+        "{says}"
+    );
 }
 
 #[test]

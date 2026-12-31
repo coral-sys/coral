@@ -876,6 +876,40 @@ fn each_target_says_how_it_reads_beside_many_answers() {
     }
 }
 
+/// **On two GPUs a request slot goes to the most of its prompt in the cache**, or first to one that
+/// waited 300 s; who has one is read by arrival. One GPU and the drafter's target: by arrival.
+#[test]
+fn two_gpus_give_request_slots_to_the_most_cached_first() {
+    use coral_server_startup::policy::{
+        ArrivalOrder, CachedTokens, Moment, UnreadTokens, WaitingPrompt,
+    };
+    let line =
+        [(1, 0, 0), (2, 50, 0), (3, 900, 0), (4, 0, 300)].map(|(n, cached, s)| WaitingPrompt {
+            unread_tokens: UnreadTokens(1_000),
+            cached_tokens: CachedTokens(cached),
+            waited: std::time::Duration::from_secs(s),
+            resumes_answer: false,
+            begun: false,
+            arrival: ArrivalOrder(n),
+        });
+    let (now, policy) = (
+        Moment {
+            waiting_prompts: 4,
+            ..Moment::default()
+        },
+        (MI210_TWO.policy)(),
+    );
+    let (mut slots, mut reads) = (line, line);
+    policy.slot_order(&now, &mut slots);
+    policy.order(&now, &mut reads);
+    assert_eq!(
+        [slots, reads].map(|l| l.map(|p| p.arrival.0)),
+        [[4, 3, 2, 1], [1, 2, 3, 4]]
+    );
+    assert!(policy.reorders(&now) && !(MI210.policy)().reorders(&now));
+    assert!(!(crate::drafter::MI210_DRAFTER.policy)().reorders(&now));
+}
+
 /// **The longest step on two GPUs is for 4,400 waiting prompt tokens and more**: with fewer a step
 /// has the most tokens of the size before it. The target has both sizes, the drafter's only the
 /// shorter, and the start says the rule.

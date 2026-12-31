@@ -1,7 +1,8 @@
 //! **What Llama 3.1 8B decides of each step on MI210s**: [`OneGpu`], [`TwoGpus`], and
 //! [`BesideDrafter`] on two with a drafter from another checkpoint.
 use coral_server_startup::policy::{
-    pack_batch, pack_batch_mixed, Mix, MixRoom, NextStep, PlanLimits, SchedulingPolicy,
+    describe_most_cached_first, most_cached_first, pack_batch, pack_batch_mixed, Mix, MixRoom,
+    Moment, NextStep, PlanLimits, SchedulingPolicy, WaitingPrompt, GUARD,
 };
 
 /// By arrival, and with many answers a step takes fewer prompt tokens than fit ([`MIX`]).
@@ -36,9 +37,9 @@ impl SchedulingPolicy for OneGpu {
     }
 }
 
-/// By arrival, each step as full as it goes, and **the longest step only while [`MANY_WAIT`] prompt
-/// tokens or more wait** that have a request slot. A step costs its whole size however few rows it
-/// has, so one that would stand half empty is not taken.
+/// Slots to the most cached first ([`most_cached_first`]), reads by arrival, steps full,
+/// and **the longest step only while [`MANY_WAIT`] prompt tokens or more wait** that have a request
+/// slot. A step costs its whole size however few rows it has, so none half empty is taken.
 ///
 /// This is a trade for the first token. MEASURED on two MI210s beside the same server without the
 /// longest step, on recorded sessions without pauses (two starts a side, the cards changed over, 29
@@ -65,9 +66,14 @@ pub(crate) const fn longest_step(waiting: u64) -> u64 {
 
 impl SchedulingPolicy for TwoGpus {
     fn describe(&self) -> Vec<String> {
-        vec![format!(
-            "prompts are read in the order of arrival; a step has more than {FEW_WAIT_STEP} tokens only while at least {MANY_WAIT} prompt tokens wait"
-        )]
+        let steps = format!("prompts are read in the order of arrival; a step has more than {FEW_WAIT_STEP} tokens only while at least {MANY_WAIT} prompt tokens wait");
+        vec![steps, describe_most_cached_first(GUARD)]
+    }
+    fn reorders(&self, now: &Moment) -> bool {
+        now.waiting_prompts > 0
+    }
+    fn slot_order(&self, now: &Moment, waiting: &mut [WaitingPrompt]) {
+        most_cached_first(waiting, |p| self.goes_before_all(p, now));
     }
     fn deal(&mut self, step: &NextStep<'_>, dealt: &mut Vec<u32>) -> Option<u32> {
         let waiting: u64 = (0..step.requests)

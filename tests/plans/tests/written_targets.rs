@@ -21,7 +21,7 @@ use coral_server_scheduling_policy::Knobs;
 use coral_plan_schema::token_step::vocab_of;
 use coral_server_startup::policy::{
     ArrivalOrder, Dealing, Moment, NextStep, PlanLimits, RequestAsk, SchedulingPolicy,
-    UnreadTokens, WaitingPrompt,
+    UnreadTokens, WaitingPrompt, CachedTokens,
 };
 use coral_server_startup::Application;
 use coral_test_plans::config;
@@ -67,6 +67,7 @@ fn waits(number: u64, unread_tokens: u32, secs: u64) -> WaitingPrompt {
     let (unread_tokens, arrival) = (UnreadTokens(unread_tokens), ArrivalOrder(number));
     WaitingPrompt {
         unread_tokens,
+        cached_tokens: CachedTokens(0),
         waited: Duration::from_secs(secs),
         resumes_answer: false,
         begun: false,
@@ -128,7 +129,7 @@ fn every_policy_lets_nobody_wait_for_ever() {
                 line.insert(20, first);
                 let mut numbers: Vec<_> = line.iter().map(|p| p.arrival).collect();
                 if policy.reorders(&now) {
-                    policy.order(&now, &mut line);
+                    policy.slot_order(&now, &mut line);
                     assert_eq!(line[0], first, "{}: {waiting_prompts} wait", target.name);
                 }
                 let mut after: Vec<_> = line.iter().map(|p| p.arrival).collect();

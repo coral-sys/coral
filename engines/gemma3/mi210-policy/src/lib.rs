@@ -176,6 +176,7 @@ mod tests {
     fn waits(number: u64, unread_tokens: u32, secs: u64) -> WaitingPrompt {
         WaitingPrompt {
             unread_tokens: UnreadTokens(unread_tokens),
+            cached_tokens: coral_server_startup::policy::CachedTokens(0),
             waited: Duration::from_secs(secs),
             resumes_answer: false,
             begun: false,
