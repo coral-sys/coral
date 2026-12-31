@@ -55,7 +55,7 @@ Under the kernel contracts, the runtime control plane proves the end-to-end clie
 | Task | Proof work | Verification time |
 | --- | --- | --- |
 | **Serve a model (existing ops), scheduler, or plan** | None (checked at startup) | Zero to seconds |
-| **Add a GPU kernel, fusion, or quantization format** | None (Rust kernel contract) | Milliseconds |
+| **Add a GPU kernel, fusion, or quantization format** | None, if the engine already checks its table and state layout (Rust kernel contract) | Milliseconds |
 | **Add a model op, rewrite rule, or GPU backend** | One local plugin proof | Seconds to 1 min |
 | **Build a custom serving runtime** | Prove against client spec | Depends on runtime |
 
