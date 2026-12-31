@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """The build folder that main keeps for the proofs: compiled dependencies, every checked crate built WITHOUT a proof. (Python 3 standard library; needs Verus.)
 
-  verify_built.py make [--plan PLAN] [--github-output FILE]    builds it from nothing, in CARGO_TARGET_DIR, and writes down what it holds: made=true. PLAN is ci_stages.py's: where the change reaches no proof, the
-                                                  folder of an earlier commit is as good, and none is made: made=false
+  verify_built.py make [--github-output FILE]     builds it from nothing, in CARGO_TARGET_DIR, and writes down what it holds: made=true. With BUILT=true the kept one lies there (`look` said so); where no crate that
+                                                  it holds has changed since, it is as good, and none is made: made=false
   verify_built.py look [--github-output FILE]     whether the folder that came is the one that was written down, and of what this job has: built=true, or built=false with the reason, and then it is emptied
-  verify_built.py clear                           on a CI machine: takes away what the setup left in CARGO_TARGET_DIR, by name; it comes before `make`, and before a kept folder is laid there
+  verify_built.py clear                           on a CI machine: takes away what the setup left in CARGO_TARGET_DIR, by name; `make` begins with it, and it comes before a kept folder is laid there
   verify_built.py key [--github-output FILE]      the name it is kept by: another value of anything in `made_of` is another name
 
 It stands for no proof: verify_prove.py wipes each crate that it asks and counts it by Verus's own result of that run. But Verus believes what a dependency's .vir says, and takes it as it lies there. So the folder holds
@@ -27,6 +27,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 WS = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+import ci_times  # noqa: E402
+import verify_plan  # noqa: E402
+
 MARK = "verify-built.json"
 MOVES = {MARK, "ci-times.json"}  # ci_times.py writes its list anew at each setup
 FLAGS = re.compile(r"\A(?:RUSTFLAGS|RUSTDOCFLAGS|CARGO_(?:ENCODED_RUSTFLAGS|BUILD_\w+|PROFILE_\w+|TARGET_\w+|INCREMENTAL|HOME)|VERUS_\w+|RUSTC\w*|__CARGO_\w+)\Z")
@@ -74,9 +78,9 @@ def tops(metadata: dict, crates: set[str]) -> list[str]:
     return sorted(crates - below)
 
 
-def reaches(plan: Path) -> bool:
-    """Whether the change of this plan reaches a proof."""
-    return any(i.startswith("verus ") for i in json.loads(plan.read_text())["affected"])
+def changed_since(tree: verify_plan.Tree, held: set[str], paths: list[str]) -> list[str]:
+    """The crates of the kept folder, HELD and what they stand on, that hold or read one of PATHS. A run of proofs builds these anew each time."""
+    return sorted({n for p in paths for n in {*tree.readers(p), tree.owner(p)} if n} & verify_plan.closure(held, tree.on))
 
 
 def clear() -> int:
@@ -148,7 +152,6 @@ def look(out: Path | None) -> int:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("what", choices=["make", "look", "key", "clear"])
-    ap.add_argument("--plan", type=Path)
     ap.add_argument("--github-output", type=Path)
     a = ap.parse_args()
     if a.what == "clear":
@@ -162,11 +165,14 @@ if __name__ == "__main__":
         sys.exit(0)
     if a.what == "look":
         sys.exit(look(a.github_output))
-    if asked := not a.plan or reaches(a.plan):
-        if code := make():
-            sys.exit(code)
-    else:
-        print("verify_built: this change reaches no proof, so none is made: the folder that was kept before is as good")
+    asked, since = True, target().parent / ci_times.CHANGED
+    if os.environ.get("BUILT") == "true" and since.is_file():
+        meta = json.loads(subprocess.run(["cargo", "metadata", "--no-deps", "--format-version", "1"], cwd=WS, capture_output=True, text=True, check=True).stdout)
+        new = changed_since(verify_plan.Tree(WS, meta), set(json.loads((target() / MARK).read_text())["crates"]), json.loads(since.read_text()))
+        asked = bool(new)
+        print(f"verify_built: {len(new)} crates of the kept folder have changed since: {' '.join(new) or 'it is as good, and none is made'}")
+    if asked and (code := clear() or make()):
+        sys.exit(code)
     if a.github_output:
         with a.github_output.open("a") as f:
             f.write(f"made={'true' if asked else 'false'}\n")
