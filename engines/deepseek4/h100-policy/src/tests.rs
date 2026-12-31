@@ -1,8 +1,8 @@
 //! The order in which DeepSeek-V4 reads prompts, and which steps its answers sit out.
 use crate::{DeepSeek4Policy, LARGEST, LONG_LINE};
 use coral_server_startup::policy::{
-    ArrivalOrder, Knobs, Moment, NextStep, PlanLimits, RequestAsk, SchedulingPolicy, UnreadTokens,
-    WaitingPrompt,
+    ArrivalOrder, CachedTokens, Knobs, Moment, NextStep, PlanLimits, RequestAsk, SchedulingPolicy,
+    UnreadTokens, WaitingPrompt,
 };
 use std::time::Duration;
 
@@ -31,6 +31,7 @@ fn order_of(policy: &DeepSeek4Policy, prompts: &[(u32, u64, bool)]) -> Vec<u64> 
         .zip(prompts)
         .map(|(number, &(unread_tokens, waited, begun))| WaitingPrompt {
             unread_tokens: UnreadTokens(unread_tokens),
+            cached_tokens: CachedTokens(0),
             waited: Duration::from_millis(waited),
             resumes_answer: false,
             begun,
@@ -132,6 +133,7 @@ fn short_ones_go_before_a_late_one_until_it_has_waited_300_seconds() {
 fn who_was_preempted_in_the_middle_of_an_answer_goes_before_short_ones() {
     let prompt = |number, tokens, resumes_answer| WaitingPrompt {
         unread_tokens: UnreadTokens(tokens),
+        cached_tokens: CachedTokens(0),
         waited: Duration::ZERO,
         resumes_answer,
         begun: false,
@@ -210,6 +212,7 @@ fn the_line_is_the_one_that_was_replayed() {
                     1 => 1 + draw(2_500) as u32,
                     _ => 1 + draw(120_000) as u32,
                 }),
+                cached_tokens: CachedTokens(0),
                 waited: Duration::from_millis(draw(20_000)),
                 resumes_answer: false,
                 begun: draw(4) == 0,
