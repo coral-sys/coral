@@ -20,7 +20,6 @@ coral-kernel-host = { path = "../../kernels/host", version = "0.1.0" }
 coral-kernel-mi210-declarations = { path = "../../kernels/mi210-declarations", version = "0.1.0" }
 coral-backend-gpu-init = { path = "../../backends/gpu-init", version = "0.1.0" }
 coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
-coral-tuning-mi210 = { path = "../../tuning/mi210", version = "0.1.0" }
 coral-runtime-plugin = { path = "../../../runtime/plugin", version = "0.1.0" }
 
 [package.metadata.verus]

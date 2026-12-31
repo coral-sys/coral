@@ -4,7 +4,7 @@ The trusted code is the thin code around the engine that Verus does not check. T
 [`config/lint-rules/tcb-inventory.toml`](../../config/lint-rules/tcb-inventory.toml), each entry with its reason and its trust assumption;
 no document repeats it. What is believed in tests alone, the simulated device, which no server links, is counted apart
 ([`config/lint-rules/tcb-test-inventory.toml`](../../config/lint-rules/tcb-test-inventory.toml)). The list is not only `runtime/submission/`, the two trusted crates of `support/` and `std/drivers/`: it also counts plain Rust beside verified code, such as the SIMT
-backend's vendor layer. `cargo coral tcb --bin coral-server-command`
+backend's vendor layer. `cargo coral tcb --bin coral`
 prints the counted crates that a binary links, with their sizes and rows. A pull request that grows the trusted code
 needs a `tcb-growth:` line signed by the Core lead, and beside it a line `could-be-proved: <N> lines, why not: <words>`: how many
 of the added lines could be proved, and why the rest is not. The input frontends are not counted: they stand outside the serving

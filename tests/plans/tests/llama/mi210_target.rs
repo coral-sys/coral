@@ -604,7 +604,7 @@ fn the_live_scripts_command_line_is_taken_and_a_wrong_one_is_refused_by_name() {
             &two,
             "plans for 2 GPUs, 1025 pages",
             &["mi210: GPU 0:", "mi210: GPU 1:"],
-            "prompts are read in the order of arrival; a step has more than 2432 tokens only while at least 4400 prompt tokens wait\n",
+            "prompts are read in the order of arrival; a step has more than 2432 tokens only while at least 4400 prompt tokens wait\nwho waits for a request slot: the one with the most of its prompt in the cache or the host's memory gets it first, equals by arrival; one with less may be passed until it has waited 300 s or resumes its answer\n",
         ),
     ] {
         let (why, said) = serve(gpus, more);

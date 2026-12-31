@@ -2,7 +2,7 @@
 
 The tuner plugin NCCL loads (`NCCL_TUNER_PLUGIN`, interface `ncclTuner_v4`) to run each collective call with the algorithm and
 protocol the deployment's band table names for the call's operation and byte count. It never sets a channel count. The table comes
-from `CORAL_COLL_BANDS`; the served ones are `BANDS` (two GPUs) and `BANDS_FOUR` in `std/tuning/h100/src/lib.rs`.
+from `CORAL_COLL_BANDS`; the served ones are `BANDS` (two GPUs) and `BANDS_FOUR` in `std/devices/h100/src/collectives.rs`.
 
 It is the twin of RCCL's (`std/kernels/mi210/kernels/rccl/tuner`, whose README says the table's grammar and what is refused) with two
 differences: the table may name LL128, which NCCL runs on an H100, and a refusal is logged at NCCL's WARN level, 2 (RCCL's is 3). It is

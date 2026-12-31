@@ -20,11 +20,12 @@ mod window;
 use coral_runtime_requests::PlanLimits;
 pub use drafts::{AcceptancePrior, DraftCandidates, DraftRule, AcceptanceCounts};
 pub use copy_pacing::CopyPacing;
-pub use ids::{ArrivalOrder, UnreadTokens};
+pub use ids::{ArrivalOrder, CachedTokens, UnreadTokens};
 pub use mix::{mixed, Mix};
 pub use policy::{
-    as_long_as_reading, fewest_unread_first, by_class_then_arrival, short_first, waited_long,
-    ByArrival, InputsTogether, Moment, NextStep, SchedulingPolicy, WaitingPrompt, GUARD,
+    as_long_as_reading, fewest_unread_first, by_class_then_arrival, most_cached_first,
+    describe_most_cached_first, short_first, waited_long, ByArrival, InputsTogether, Moment,
+    NextStep, SchedulingPolicy, WaitingPrompt, GUARD,
 };
 use window::WindowRequests;
 pub use window::{WindowPoolSizing, Window};

@@ -3,7 +3,7 @@
 //! `tests/pins.rs` compares the pins of the vendor's files with the committed tree, and
 //! `tests/plans/tests/h100_pins.rs` the lists and their pins. Each digest is `coral-tcb`'s SHA-256
 //! (trust assumption `digest`).
-pub use coral_tuning_h100::{BANDS, BANDS_FOUR, HALVES_OF_FOUR, TABLES, TUNED_WORLDS};
+pub use crate::collectives::{BANDS, BANDS_FOUR, HALVES_OF_FOUR, TABLES, TUNED_WORLDS};
 use coral_backend_cuda::vendor::DriverBuild;
 pub use coral_backend_gpu_init::Pins;
 use vstd::prelude::*;

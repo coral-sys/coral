@@ -211,7 +211,6 @@ sign = [
     "coral/tests/simulated-driver/",
     "coral/tests/block-diffusion-plugins/",
     "coral/std/devices/",
-    "coral/std/tuning/",  # the band tables that a group of GPUs runs under: a card's pins hand them on
     "coral/std/backends/gpu-init/",  # how a GPU is opened, whoever made it
     "coral/engines/",  # the checked roots stand among the applications: engines/shared and each folder that ends in -session
     "coral/runtime/root-session",  # the session that every root fills in, with its tests, as engines/shared

@@ -233,6 +233,9 @@ Rust and Verus source rules are verus-lint rule instances (config/lint-rules/), 
      `cargo verus verify` commands name reach, through their dependencies (a dev-dependency is none), the crate of the one theorem to read first and every
      serving root (engines/shared, engines/*/*-session). The theorem and its file are those that the guarantee's page says (THEOREM). Not seen: whether that file still holds the theorem,
      how long the command takes, and whether Verus passes.
+ 41. agent-folder: of `.claude` at the top of the workspace git holds one thing alone, the link `.claude/skills` to `../.agents/skills`, a folder with files (skills_link). An agent's settings can run
+     programs on the machine of whoever opens the repository, so none comes in by a pull request. What git does not track is a reader's own and is not asked. Where the workspace is a folder of a larger
+     repository, a `.claude` above it is not asked either.
 """
 
 from __future__ import annotations
@@ -2174,7 +2177,7 @@ def check_own_vendor(ws: Path) -> list[str]:
     cards = {at for at in crates if at.startswith("server/") and vendor_file(at).is_file()}
     if not cards and any(vendor(at) for at in crates):
         errs.append("own-vendor: no release/replays/<card>/vendor.toml says whose GPU a card is, so no opening and no application can be judged")
-    for start in sorted(at for at in crates if vendor(at) or re.fullmatch(r"std/backends/gpu-init|tests/(simulated-(backend|driver)|block-diffusion-plugins)|std/(devices|open|tuning)/[^/]+|server/(devices/)?[^/]+|engines/[^/]+/[^/]+", at)):
+    for start in sorted(at for at in crates if vendor(at) or re.fullmatch(r"std/backends/gpu-init|tests/(simulated-(backend|driver)|block-diffusion-plugins)|std/(devices|open)/[^/]+|server/(devices/)?[^/]+|engines/[^/]+/[^/]+", at)):
         came, todo = {start: None}, [start]
         for at in todo:
             for to in sorted(name_of[d] for d in crates[at] if d in name_of):
@@ -2703,6 +2706,25 @@ def _writes(p: Path, word: str) -> bool:
     return any(re.search(r"(?<![\w-])" + re.escape(word) + r"(?![\w-])", x) for x in lines if not x.lstrip().startswith(("#", "//")))
 
 
+def skills_link(path: str, mode: str, target: str, skills: bool) -> bool:
+    """Whether an entry of `.claude` is the one that a tree may hold: the link from where an agent looks for skills to where they stand. SKILLS: that folder is there. release_prepare.py asks it too."""
+    return (path, mode, target) == (".claude/skills", "120000", "../.agents/skills") and skills
+
+
+def check_agent_folder(ws: Path) -> list[str]:
+    """Rule 41, by git's index and not by the disk. A tree out of git tracks nothing (release_prepare.py asks a staged one)."""
+    def git(*args: str) -> str:
+        return subprocess.run(["git", "-C", str(ws), *args], capture_output=True, check=True).stdout.decode("utf-8", errors="surrogateescape")
+    if subprocess.run(["git", "-C", str(ws), "rev-parse", "--git-dir"], capture_output=True).returncode:
+        return []
+    errs = []
+    for entry in filter(None, git("ls-files", "--stage", "-z", "--", ":(literal).claude").split("\0")):
+        (mode, blob, _), path = entry.split("\t", 1)[0].split(), entry.split("\t", 1)[1]
+        if not skills_link(path, mode, git("cat-file", "blob", blob) if mode == "120000" else "", bool(git("ls-files", "-z", "--", ":(literal).agents/skills/"))):
+            errs.append(f"agent-folder: {path}: git holds nothing of `.claude` but `.claude/skills`, a link to `../.agents/skills`, where the skills stand; take it out (`git rm --cached`), your own copy stays")
+    return errs
+
+
 def check_cfg_built(ws: Path, table: dict[str, tuple[str, str, str] | str] | None = None) -> list[str]:
     table = CFG_BUILT if table is None else table
     declared = declared_cfgs(ws)
@@ -2907,6 +2929,7 @@ def check_all(ws: Path, base: str | None = None, head: str | None = None) -> lis
         named,
         lambda: check_fake_driver_cfg(ws),
         lambda: check_cfg_built(ws),
+        lambda: check_agent_folder(ws),
         lambda: check_example_tests(ws),
         lambda: check_flush_flags(ws),
         lambda: check_row_refs(ws),

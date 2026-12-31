@@ -19,7 +19,7 @@ What is counted, by the client's definitions:
             not name it as found in the prefix cache; they count a level, so its computed tokens go by the whole level.
   Coral beside vLLM, request by request, from the same token: k is the larger of the two first packets; first token is
             the time to token k, time a token runs from there to the last token that both servers sent.
-  The bar   (docs/performance-curves.md) level by level and for each of Coral's starts: answer tokens a second over the whole level,
+  The bar   (docs/development.md#the-performance-bar) level by level and for each of Coral's starts: answer tokens a second over the whole level,
             the first token's p50, the time a token's p50 and p90, request by request. Each has to be at vLLM's or better, 1.00.
             As vLLM's own benchmark takes them: the time from the first packet to the last over the tokens less one, and
             percentiles with linear interpolation. The time a token behind the first packet stands beside it and judges nothing.
@@ -640,7 +640,7 @@ def tables(r):
                 show(m["window_gpu_tokens_per_s"]), show(m["level_gpu_answer_tokens_per_s"]), show(m["window_s"], 0),
                 show(m["level_s"], 0), show(m["answer_tokens"], 0), show(m["ended_sooner"], 0),
                 show(m["requests"], 0), "-" if cached is None else show(cached) + " %"))
-    out.append("\n## The bar (docs/performance-curves.md): each of the four at 1.00 or more, over 1 Coral is ahead\n\n"
+    out.append("\n## The bar (docs/development.md#the-performance-bar): each of the four at 1.00 or more, over 1 Coral is ahead\n\n"
                + bar_table([(level["users"], level["bar"]) for level in r["levels"]]))
     out.append("\n## The waits that the bar does not see (told, no verdict): vLLM's seconds; vLLM's over Coral's, under 1 Coral waits longer\n\n"
                "Long: over %s new tokens. A change of the order of requests is judged by these with `lib/harm.py`.\n\n" % show(LONG, 0)

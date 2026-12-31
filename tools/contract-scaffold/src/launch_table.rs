@@ -307,7 +307,7 @@ struct CollLibrary {
 /// The H100's band table that names a group of so many ranks; that of two for a number that none
 /// names, under which such a group has no settings.
 fn nccl_table(ranks: u32) -> nccl::BandTable<nccl::TunerFile> {
-    let [two, four] = coral_tuning_h100::TABLES;
+    let [two, four] = crate::band_tables::H100;
     if nccl::settings(ranks, &four).is_some() {
         four
     } else {
@@ -332,12 +332,12 @@ fn coll_library(file: &str, tree: bool) -> Option<CollLibrary> {
         Some(CollLibrary {
             settings: if tree {
                 |ranks| {
-                    let [_, tree] = coral_tuning_mi210::TABLES;
+                    let [_, tree] = crate::band_tables::MI210;
                     rccl::settings(ranks, &tree)
                 }
             } else {
                 |ranks| {
-                    let [ring, _] = coral_tuning_mi210::TABLES;
+                    let [ring, _] = crate::band_tables::MI210;
                     rccl::settings(ranks, &ring)
                 }
             },

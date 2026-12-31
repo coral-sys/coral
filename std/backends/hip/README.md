@@ -7,7 +7,7 @@ backend's; this crate adds none.
 
 ## Entry points
 `vendor::{open_hip, open_hipblaslt, look_before_all, prepare_group, open_collectives}`; `HipBackend`, `HipOpener`, `HipGpu`, `HipCollectives`. `rccl`: RCCL's settings, one list that is
-set for the process, checked by the binding and named by every launch digest of a collective (`rccl_env`, `settings`). The type of a band table is the shared backend's (`backend::comms::bands::BandTable`), here with its number of channels. The reviewed ones are those of `std/tuning/mi210`, which the device's pins hand on, and
+set for the process, checked by the binding and named by every launch digest of a collective (`rccl_env`, `settings`). The type of a band table is the shared backend's (`backend::comms::bands::BandTable`), here with its number of channels. The reviewed ones are those of `std/devices/mi210`, which the device's pins hand on, and
 the two steps of a group (`PreparedGroup`, `open_rccl`). The startup of a
 target (`std/devices/mi210`) calls them, and nobody else may
 (`config/lint-rules/simt-device-makers.toml`). `look_before_all` opens and sets nothing: a server asks it first, so a wrong variable is refused at once.

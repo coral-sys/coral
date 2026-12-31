@@ -1,6 +1,6 @@
 //! **Band tables**: which algorithm and protocol a collective library runs a call with, by the
 //! call's bytes, as it was measured for a group of so many ranks. A device's reviewed tables stand
-//! in `std/tuning`, and a vendor's crate opens its library under one of them alone ([`measured`]).
+//! in `std/devices`, and a vendor's crate opens its library under one of them alone ([`measured`]).
 //! What belongs to a table beside its text is the vendor's own type.
 use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]

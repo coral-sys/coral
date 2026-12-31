@@ -14,3 +14,8 @@ pub struct UnreadTokens(pub u32);
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct ArrivalOrder(pub u64);
+
+/// The tokens of a prompt that the cache or the host's memory holds, so that they are not read
+/// again.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub struct CachedTokens(pub u32);

@@ -4,8 +4,8 @@ use coral_server_scheduling_policy::active_requests::{
     pack_batch, pack_batch_mixed, ByTimes, Dealing, MixRoom,
 };
 use coral_server_scheduling_policy::{
-    as_long_as_reading, fewest_unread_first, short_first, waited_long, Mix, Moment, NextStep,
-    SchedulingPolicy, UnreadTokens, WaitingPrompt,
+    as_long_as_reading, fewest_unread_first, most_cached_first, short_first, waited_long, Mix,
+    Moment, NextStep, SchedulingPolicy, UnreadTokens, WaitingPrompt,
 };
 use coral_runtime_requests::PlanLimits;
 use std::num::NonZeroU32;
@@ -124,6 +124,22 @@ impl SchedulingPolicy for AtMost {
     }
     fn most_beside_answers(&self) -> Option<u32> {
         Some(self.0)
+    }
+}
+
+/// Who waits for a request slot: the most of its prompt in the cache first, with the policy's
+/// default bound; who has one is read by arrival. Llama's order on two MI210s.
+pub(crate) struct MostCached;
+
+impl SchedulingPolicy for MostCached {
+    fn describe(&self) -> Vec<String> {
+        vec![]
+    }
+    fn reorders(&self, now: &Moment) -> bool {
+        now.waiting_prompts > 0
+    }
+    fn slot_order(&self, now: &Moment, waiting: &mut [WaitingPrompt]) {
+        most_cached_first(waiting, |p| self.goes_before_all(p, now));
     }
 }
 

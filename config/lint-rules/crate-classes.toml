@@ -150,8 +150,6 @@ assembly = [
   "tests/simulated-backend",
   "std/devices/h100",
   "std/devices/mi210",
-  "std/tuning/h100",
-  "std/tuning/mi210",
   "std/backends/gpu-init",  # the device initialization that every SIMT vendor shares
   "engines/deepseek4/h100-pins",  # data: the files that the root below opens
   "engines/deepseek4/h100-session",

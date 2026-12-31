@@ -12,8 +12,9 @@
 //! What each policy owes, and a test of each target asks: nobody waits for ever, no step holds more
 //! than its plan, and all decoding requests go on.
 use crate::active_requests::{pack_batch, Dealing, LongPrompts, RequestAsk};
-use crate::ids::{ArrivalOrder, UnreadTokens};
+use crate::ids::{ArrivalOrder, CachedTokens, UnreadTokens};
 use coral_runtime_requests::PlanLimits;
+use std::cmp::Reverse;
 use std::time::Duration;
 
 /// A request whose prompt waits to be read, with a request slot or without.
@@ -21,6 +22,9 @@ use std::time::Duration;
 pub struct WaitingPrompt {
     /// What of its prompt is still to be read.
     pub unread_tokens: UnreadTokens,
+    /// What of its prompt the cache or the host's memory holds, by the last look. With a request
+    /// slot: what of it was read.
+    pub cached_tokens: CachedTokens,
     /// How long ago it arrived.
     pub waited: Duration,
     /// It was preempted in the middle of its answer.
@@ -84,16 +88,22 @@ pub trait SchedulingPolicy: Send {
     /// Its rules in plain words, a line each, for the start of the server.
     fn describe(&self) -> Vec<String>;
 
-    /// Whether [`Self::order`] is asked who goes first now. If not, all go by arrival. It is asked
-    /// before each step, and the line is put together only for a yes.
+    /// Whether [`Self::slot_order`] and [`Self::order`] are asked who goes first now. If not, all
+    /// go by arrival. It is asked before each step, and the line is put together only for a yes.
     fn reorders(&self, now: &Moment) -> bool {
         let _ = now;
         false
     }
 
-    /// Puts those who wait in the order in which they get request slots and are read.
+    /// Puts those who have a request slot and wait to be read in the order in which they are read.
     fn order(&self, now: &Moment, waiting: &mut [WaitingPrompt]) {
         let _ = (now, waiting);
+    }
+
+    /// Puts those who wait for a request slot in the order in which they get one. Without a
+    /// target's word: as [`Self::order`] reads them.
+    fn slot_order(&self, now: &Moment, waiting: &mut [WaitingPrompt]) {
+        self.order(now, waiting);
     }
 
     /// Whether others may get a request slot before `prompt`, which stands before them and lacks
@@ -102,7 +112,7 @@ pub trait SchedulingPolicy: Send {
         self.reorders(now) && !self.goes_before_all(prompt, now)
     }
 
-    /// Whether `prompt` goes before all others, whatever [`Self::order`] says: nobody gets a
+    /// Whether `prompt` goes before all others, whatever [`Self::slot_order`] says: nobody gets a
     /// request slot before it, whatever it waits for. A policy that lets others pass has to name
     /// when that ends, or somebody waits for ever.
     fn goes_before_all(&self, prompt: &WaitingPrompt, now: &Moment) -> bool {
@@ -185,6 +195,29 @@ pub const GUARD: Duration = Duration::from_secs(300);
 /// Who was preempted in the middle of an answer, and who has waited for `limit`.
 pub fn waited_long(prompt: &WaitingPrompt, limit: Duration) -> bool {
     prompt.resumes_answer || prompt.waited >= limit
+}
+
+/// **Who waits for a request slot: the one with the most of its prompt in the cache first**, and
+/// equals by arrival, for a [`SchedulingPolicy::slot_order`]. Those for whom `before_all` holds go
+/// before all of them, by arrival.
+///
+/// So a conversation whose next turn waits gets its slot while its text is still in the cache, and
+/// is not read whole again because new ones took the room meanwhile. One with little in the cache
+/// may be passed until `before_all` holds for it, at [`GUARD`] where a policy names no limit.
+pub fn most_cached_first(
+    waiting: &mut [WaitingPrompt],
+    before_all: impl Fn(&WaitingPrompt) -> bool,
+) {
+    by_class_then_arrival(waiting, before_all, |p| Reverse(p.cached_tokens));
+}
+
+/// [`most_cached_first`] in words, with the limit `limit` of the policy, for its
+/// [`SchedulingPolicy::describe`].
+pub fn describe_most_cached_first(limit: Duration) -> String {
+    format!(
+        "who waits for a request slot: the one with the most of its prompt in the cache or the host's memory gets it first, equals by arrival; one with less may be passed until it has waited {} s or resumes its answer",
+        limit.as_secs()
+    )
 }
 
 /// **The one with the fewest unread tokens first**, and equals by arrival. Those for whom

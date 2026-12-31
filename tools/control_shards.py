@@ -494,7 +494,7 @@ PLACE = re.compile(r"\b(?:core|graph|plan|runtime|std|server|engines|support|cli
 
 def guard_lists(suites: list[str], changed: list[str], base: str) -> set[tuple[str, str]]:
     """(suite, test id) of the tests that hold every list of the guards to a rule, when the change edits a line with a folder of the workspace in a tool or a config of theirs. They read the tools by a glob, so no constant of theirs
-    names one: affected.py got a list of folders, and the test that wants each list to name std/tuning beside std/devices was red on main."""
+    names one: affected.py got a list of folders, and the test that wants each list to name a folder beside the one that it goes with was red on main."""
     asked = [p for p in changed if re.fullmatch(r"(?:coral/tools|ci)/(?!test_)[^/]+\.(?:py|toml)|coral/config/(?:lint-rules|consumers|layers)/.*\.toml|coral/[^/]+\.toml", p)]
     if not asked or not base:
         return set()

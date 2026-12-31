@@ -115,7 +115,7 @@ PREMISE_PATHS = re.compile(r"^coral/Cargo\.toml$|^coral/((core|std|support|graph
                         r"|^coral/(verus-lint|(config/lint-rules|verus-lint\.d)/([^/]+-callsite|tcb-[^/]+|simt-device-makers|choose|axioms-at-home|ends|no-(assume-new|self-trust|verifier-external)|type-invariant-construction|uninterp-outside-tcb|[^/]+-in-text|counted-places))\.toml\Z"  # for RULES
                         r"|^coral/(strata\.toml|(config/layers|strata\.d)/[^/]+\.toml)\Z|^coral/tools/([^/]+\.py|(lint|bar)\.sh)\Z|^ci/mutants_(not_in_build|undecided)\.tsv\Z|^coral/\.verus-mutants\.toml\Z|^\.github/workflows/coral-(main-probes|vacuity-judged)\.yml\Z"
                         r"|^\.github/workflows/coral-main-verus\.yml\Z|^ci/(main_verus_plan\.py|proof_store\.py|select_crates\.py|verus-oracle/Dockerfile|(in-)?image\.sh)\Z|"  # for in_lock, LOCK_LINES, EXCUSES and PROBES
-                        + (LOCK_PATHS := re.compile(r"^coral/(std/(open|devices|tuning|backends/gpu-init)|runtime/(serving|executor|root-session|requests)|server/(command|devices|frontends|startup|worker)|engines|cli|release/replays|tests/block-diffusion-plugins)/(?!.*\.md\Z)|(^|/)\.cargo/config(\.toml)?\Z"
+                        + (LOCK_PATHS := re.compile(r"^coral/(std/(open|devices|backends/gpu-init)|runtime/(serving|executor|root-session|requests)|server/(command|devices|frontends|startup|worker)|engines|cli|release/replays|tests/block-diffusion-plugins)/(?!.*\.md\Z)|(^|/)\.cargo/config(\.toml)?\Z"
                         r"|^coral/plan/schema/(?!.*\.md\Z)|^coral/std/models/(?!llama31/src/(plans|tp2)\.rs\Z).+\.(rs|json)\Z|^coral/std/drafters/.+\.(rs|json)\Z"
                         r"|^coral/std/planners/(?!(lm/src/(plan/.+|walk)|block-diffusion/src/plan)\.rs\Z).+\.(rs|json)\Z"  # what stands beside the plan builders
                         r"|^coral/(graph/ir/src/(ids|plugin/op)|plan/ir/src/plugin/codec|std/(ops|formats)/(.+/)?src/.+)\.rs\Z"  # the contract core
@@ -1126,7 +1126,8 @@ def main(argv: list[str] | None = None) -> int:
     if a.premises:  # the lander's read: one JSON object, or exit 2 and no object
         gc.disable()  # one short run that keeps nearly all it makes: collections took an eighth of it
         try:
-            asks, listed, read = measure(a.git_dir or a.workspace, *a.premises)
+            with claim_reach.view(a.git_dir or a.workspace, *a.premises) as (git_dir, (base, head)):
+                asks, listed, read = measure(git_dir, base, head)
             print(f"needs_sign.py --premises: {read}", file=sys.stderr)
             print("".join(f"{line}\n" for line in asking(sorted(asks), listed, a.all)), end="", file=sys.stderr)
             print(json.dumps(asks, sort_keys=True))
@@ -1156,7 +1157,8 @@ def main(argv: list[str] | None = None) -> int:
         by_main = ThreadPoolExecutor(1).submit(unread_by_main, a.workspace, a.base, own, "HEAD")
         waits = assumed(a.workspace, own, "HEAD")
         rows = trust_sign.touched_assumptions(a.workspace, own, "HEAD")
-        asks, listed, read = measure(a.workspace, own, "HEAD")
+        with claim_reach.view(a.workspace, own, "HEAD") as (git_dir, (base, head)):
+            asks, listed, read = measure(git_dir, base, head)
         held = held_of(waits)
         told = sorted(set(asks) - set(held))
         lines = block(rows, body_once, sorted(held)) + asking(sorted(held), [*told, *listed] if a.all else [], a.all)

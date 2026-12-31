@@ -196,7 +196,8 @@ class NeedsSignInTime(unittest.TestCase):
         self.addCleanup(signal.signal, signal.SIGTERM, signal.getsignal(signal.SIGTERM))
         both = threading.Barrier(2, timeout=10)  # broken, and so an error, when one waits for the other to end
         with mock.patch.multiple(needs_sign, measure=lambda *a: both.wait() * 0 or ({}, [], "read"), unread_by_main=lambda *a: both.wait() and None, changed_files=lambda *a: [], assumed=lambda *a: None, held_of=lambda run: {}), \
-             mock.patch.multiple(needs_sign.trust_sign, change_base=lambda *a: "B", touched_assumptions=lambda *a: []), contextlib.redirect_stdout(io.StringIO()) as out:
+             mock.patch.multiple(needs_sign.trust_sign, change_base=lambda *a: "B", touched_assumptions=lambda *a: []), \
+             mock.patch.object(needs_sign.claim_reach, "view", lambda at, *revs: contextlib.nullcontext((at, revs))), contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(needs_sign.main(["--workspace", ".", "--base", "B"]), 0)
         self.assertTrue(out.getvalue().startswith("NEEDS-SIGN: none"), out.getvalue())
 
@@ -327,6 +328,8 @@ pub fn compose_served(x: X) -> (r: Result<S, E>)
         needs_sign.ROOTS = tomllib.loads(self.BASE[self.ROOTS])
         self.addCleanup(shutil.rmtree, self.d)
         subprocess.run(["git", "init", "-q", str(self.d)], check=True)
+        (self.d / "coral").mkdir()
+        (self.d / "coral/Cargo.toml").write_text("[workspace]\n")  # with the list of roots, by which a workspace is known
         self.base = self.commit(self.BASE)
 
     def commit(self, files):
