@@ -2,11 +2,16 @@
 """ci_plan.py on this very tree, with planted changes; and that ci_tests.py asks each test program of a crate once."""
 from __future__ import annotations
 
+import contextlib
+import io
 import json
+import os
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -19,9 +24,7 @@ COST = ci_plan.costs(ci_plan.COSTS)
 
 
 class Plan(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.tree = ci_plan.for_tests(verify_plan.Tree(ci_plan.WS, META), META)
+    tree = ci_plan.for_tests(verify_plan.Tree(ci_plan.WS, META), META)
 
     def ask(self, *paths):
         made = ci_plan.plan(self.tree, ci_plan.reached(self.tree, list(paths)), COST)
@@ -77,6 +80,41 @@ class Tests(unittest.TestCase):
         crates = {"a": (True, ["x"]), "big": (True, []), "cut": (True, ["long", "new"])}
         calls = ci_tests.commands(["a", "big", "cut", "cut/long"], crates, {"cut/long"}, {"big": 2, "cut/long": 1})
         self.assertEqual(calls, [["-p", "a"], ["-p", "big", "--", "--test-threads=2"], ["-p", "cut", "--test", "long", "--", "--test-threads=1"], ["-p", "cut", "--lib", "--bins", "--test", "new"], ["-p", "cut", "--doc"]])
+
+    def program(self, text: str, own: list[str], here: bool) -> tuple[int, str]:
+        """ci_tests.apart on a program that is this shell text."""
+        lists = 'case "$*" in *--ignored*) echo "slow: test"; exit;; *--list*) printf "a: test\\nb: test\\nc: test\\nslow: test\\n"; exit;; esac\n'
+        with tempfile.TemporaryDirectory() as d:
+            exe, out = Path(d, "long"), io.StringIO()
+            exe.write_text("#!/bin/sh\n" + lists + text)
+            exe.chmod(0o755)
+            with mock.patch.object(ci_tests, "built", lambda piece: (str(exe), Path(d))), mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": f"{d}/s"}), contextlib.redirect_stdout(out):
+                code = ci_tests.apart("cut/long", own, here)
+            return code, out.getvalue() + "SUMMARY " + Path(d, "s").read_text()
+
+    def test_the_large_tests_and_the_others_are_all_tests_of_the_program(self):
+        one = 'echo "test $2 ... ok"; echo "test result: ok. 1 passed; 0 failed"\n'
+        code, said = self.program(one, ["a", "b"], True)
+        self.assertEqual((code, "SUMMARY cut/long: 3 tests in the tree; here 2 of 2 passed, each by itself; the other 1 are asked" in said), (0, True), said)
+        code, said = self.program('[ "$2" = c ] || exit 9\n' + one, ["a", "b"], False)
+        self.assertEqual((code, "here 1 of 1 passed, each by itself; the other 2 are asked in the shard large-tests" in said), (0, True), said)
+
+    def test_planted_a_test_that_fails_is_killed_or_does_not_run_is_red_by_its_name(self):
+        ok = 'echo "test result: ok. 1 passed; 0 failed"\n'
+        for bad, why in (('[ "$2" = a ] || exit 101\n' + ok, "b (exit 101)"), ('[ "$2" = a ] || kill -9 $$\n' + ok, "b (killed by SIGKILL)"), ('[ "$2" = a ] || { echo "test result: ok. 0 passed; 0 failed"; exit; }\n' + ok, "b (exit 0)")):
+            code, said = self.program(bad, ["a", "b"], True)
+            self.assertEqual((code, f"here 1 of 2 passed, each by itself; the other 1 are asked in its shard; FAILED: {why}" in said), (1, True), said)
+        code, said = self.program('[ "$2" = b ] || kill -9 $$\n' + ok, ["a"], False)
+        self.assertEqual((code, "here 1 of 2 passed, each by itself; the other 1 are asked in the shard large-tests; FAILED: c (killed by SIGKILL)" in said), (1, True), said)
+        code, said = self.program("exit 0\n", ["gone"], True)  # a line of the list that fits no test
+        self.assertEqual((code, "without gone" in said), (1, True), said)
+
+    def test_the_shard_of_the_large_tests_goes_with_their_program(self):
+        big = ci_plan.large(ci_plan.LARGE)
+        self.assertTrue(big)
+        for asks, there in (({"every": "planted"}, True), (ci_plan.reached(Plan.tree, ["tests/skeleton/src/lib.rs"]), False)):
+            made = ci_plan.plan(Plan.tree, asks, COST)
+            self.assertEqual([s["large"] for s in made["shards"] if "large" in s], [big] if there else [])
 
 
 if __name__ == "__main__":

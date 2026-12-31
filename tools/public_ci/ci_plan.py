@@ -24,6 +24,7 @@ sys.path.insert(0, str(HERE))
 import verify_plan  # noqa: E402
 
 COSTS = HERE / "ci_test_costs.tsv"
+LARGE = HERE / "ci_large_tests.tsv"
 FAKE = "coral-fake-driver"
 GPU_PARTS = ["1", "2", "3", "4", "by-hand"]  # run.sh --part K/4, and what only runs by hand on a GPU use: it is compiled
 BUDGET = 1700  # seconds of a shard on the machine of ci_test_costs.tsv; GitHub's took three quarters of its time in the first runs
@@ -89,6 +90,18 @@ def at_once(file: Path) -> dict[str, int]:
     return {r[0]: int(r[4]) for ln in file.read_text().splitlines() if not ln.startswith("#") and len(r := ln.split("\t")) > 4}
 
 
+def large(file: Path) -> dict[str, list[str]]:
+    """The tests that take over 13 GB by themselves, by their program: CRATE/PROGRAM -> names. They have a shard of their own. Of these programs every test runs in its own process, one after the other."""
+    out: dict[str, list[str]] = {}
+    for ln in file.read_text().splitlines():
+        if ln and not ln.startswith("#"):
+            piece, test, gb = ln.split("\t")
+            if float(gb) <= 13 or test in out.setdefault(piece, []):
+                raise SystemExit(f"ci_plan: {file.name}: {test}: a test of 13 GB or less, or named twice")
+            out[piece].append(test)
+    return out
+
+
 def pieces(crates, cost) -> list[str]:
     """What is dealt: each crate, and each of its test programs that has a line of its own."""
     return sorted([*crates, *(p for p in cost if p.split("/")[0] in crates and "/" in p)])
@@ -117,6 +130,8 @@ def plan(tree, asks: dict, cost) -> dict:
     crates = set(tree.at) if whole else set(asks["crates"])
     items = pieces(crates, cost)
     made = [{"name": f"tests-{k}", "pieces": s, "reckoned": round(seconds(tree, s, cost))} for k, s in enumerate(split(tree, items, cost), 1)]
+    if big := {p: ts for p, ts in large(LARGE).items() if p in items}:
+        made.append({"name": "large-tests", "pieces": [], "large": big, "reckoned": 90 * sum(map(len, big.values())) + 420})
     if sorted(p for s in made for p in s["pieces"]) != items:
         raise SystemExit("ci_plan: a crate is in no shard, or in two")
     if whole and FAKE not in crates:
@@ -147,13 +162,13 @@ def main(argv: list[str]) -> int:
     tree = for_tests(verify_plan.Tree(WS, meta), meta)
     cost = costs(COSTS)
     tests = {f"{p['name']}/{t['name']}" for p in meta["packages"] for t in p["targets"] if t["kind"] == ["test"]}
-    if gone := sorted(p for p in cost if p != "(outside)" and p not in tree.at and p not in tests):
-        raise SystemExit(f"ci_plan: lines of {COSTS.name} that fit no crate and no test program: {' '.join(gone)}")
+    if gone := sorted(p for p in cost if p != "(outside)" and p not in tree.at and p not in tests) + sorted(p for p in large(LARGE) if p not in cost):
+        raise SystemExit(f"ci_plan: lines of {COSTS.name} or {LARGE.name} that fit no crate and no test program: {' '.join(gone)}")
     made = plan(tree, {"every": paths} if isinstance(paths, str) else reached(tree, paths), cost)
     a.out.write_text(json.dumps(made, indent=1) + "\n")
     print("\n".join(made["why"][:40]))
     for s in made["shards"]:
-        print(f"{s['name']}: {len(s['pieces'])} pieces, {s['reckoned'] / 60:.0f} min on the machine of {COSTS.name}")
+        print(f"{s['name']}: {len(s['pieces']) or sum(map(len, s.get('large', {}).values()))} pieces, {s['reckoned'] / 60:.0f} min on the machine of {COSTS.name}")
     print(f"asked: the tests of {made['asked']} of {made['crates']} crates; the pretend GPU: {' '.join(made['gpu'])}; outside users: {made['outside']}; tools and cargo doc: {made['code']}")
     if a.github_output:
         with a.github_output.open("a") as f:
