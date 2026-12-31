@@ -221,6 +221,7 @@ proof fn lemma_source_gives(q: nat, u: int, p: TensorPlace)
     } else {
         let x = choose|x: nat| x < n_exit(q) && p == #[trigger] exit_at(q, x);
     }
+    lemma_read_place(q, u, p);
     let s = source_place(q, p.buf);
     assert forall|i: int, j: int, e: int| #[trigger] has(p, i, j, e) implies {
         let i0 = item_from(s, p, i, j);
@@ -229,7 +230,101 @@ proof fn lemma_source_gives(q: nat, u: int, p: TensorPlace)
             i0,
             0,
         ) == key_at(p, i, j)
-    } by {}
+    } by {
+        lemma_gives_at(q, p, i, j, e);
+    }
+}
+
+/// The places that plan `q` reads, by its units or at its end, one by one.
+pub open spec fn read_place(q: nat, p: TensorPlace) -> bool {
+    ||| q == 0 && (p == input_at(0, 0) || p == output_at(0))
+    ||| q == 1 && (p == input_at(1, 0) || p == input_at(1, 1) || p == output_at(0) || p
+        == output_at(1))
+    ||| q == 2 && (p == input_at(2, 0) || p == input_at(2, 1) || p == input_at(2, 2) || p
+        == input_at(3, 0) || p == input_at(4, 0) || p == input_at(5, 0) || p == output_at(5))
+}
+
+/// What is read there is one of the places that `read_place` lists.
+proof fn lemma_read_place(q: nat, u: int, p: TensorPlace)
+    requires
+        q < n_plans() && read_there(q, u, p),
+    ensures
+        read_place(q, p),
+{
+    if 0 <= u < n_units(q) && exists|k: nat|
+        k < n_in(call_no(q, u as nat)) && p == #[trigger] input_at(call_no(q, u as nat), k) {
+        let k = choose|k: nat|
+            k < n_in(call_no(q, u as nat)) && p == #[trigger] input_at(call_no(q, u as nat), k);
+        assert(call_no(q, u as nat) == q + u);
+        if q == 0 {
+            assert(u == 0 && k == 0);
+        } else if q == 1 {
+            assert(u == 0 && (k == 0 || k == 1));
+        } else {
+            assert(0 <= u < 5);
+            if u == 0 {
+                assert(k == 0 || k == 1 || k == 2);
+            } else {
+                assert(k == 0 && u < 4);
+            }
+        }
+    } else {
+        let x = choose|x: nat| x < n_exit(q) && p == #[trigger] exit_at(q, x);
+        if q == 1 {
+            assert(x == 0 || x == 1);
+        } else {
+            assert(x == 0);
+        }
+    }
+}
+
+/// One number that plan `q` reads at `p` is a number of its source, at the same byte and key. The
+/// item is 0, 1 or 2, so its half is known, and the place is named before the counts are compared.
+proof fn lemma_gives_at(q: nat, p: TensorPlace, i: int, j: int, e: int)
+    requires
+        read_place(q, p),
+        has(p, i, j, e),
+    ensures
+        ({
+            let s = source_place(q, p.buf);
+            let i0 = item_from(s, p, i, j);
+            has(s, i0, 0, e) && count_at(s.cell, i0, 0, e) == count_at(p.cell, i, j, e) && key_at(
+                s,
+                i0,
+                0,
+            ) == key_at(p, i, j)
+        }),
+{
+    assert(1 <= p.items <= 3);
+    if i == 2 {
+        assert(i / 2 == 1);
+    } else {
+        assert(i == 0 || i == 1);
+        assert(i / 2 == 0);
+    }
+    if q == 0 {
+        if p == input_at(0, 0) {
+        } else {
+            assert(p == output_at(0));
+        }
+    } else if q == 1 {
+        if p == input_at(1, 0) {
+        } else if p == input_at(1, 1) {
+        } else if p == output_at(0) {
+        } else {
+            assert(p == output_at(1));
+        }
+    } else {
+        if p == input_at(2, 0) {
+        } else if p == input_at(2, 1) {
+        } else if p == input_at(2, 2) {
+        } else if p == input_at(3, 0) {
+        } else if p == input_at(4, 0) {
+        } else if p == input_at(5, 0) {
+        } else {
+            assert(p == output_at(5));
+        }
+    }
 }
 
 /// A place that a plan starts with or that a unit writes is inside its buffer.

@@ -743,10 +743,21 @@ proof fn lemma_halves_of_join(a: Tensor, b: Tensor)
         half_of(a + b, 0) == a,
         half_of(a + b, 1) == b,
 {
-    assert((a + b).len() / 2 == a.len());
-    lemma_half_at(a + b);
-    assert(half_of(a + b, 0) =~= a);
-    assert(half_of(a + b, 1) =~= b);
+    let w = a + b;
+    let n = a.len() as int;
+    assert(w.len() == 2 * n);
+    assert(w.len() / 2 == n);
+    lemma_half_at(w);
+    assert(half_of(w, 0) == w.subrange(0, n));
+    assert(half_of(w, 1) == w.subrange(n, 2 * n));
+    assert forall|e: int| 0 <= e < n implies #[trigger] w.subrange(0, n)[e] == a[e] by {
+        assert(w[e] == a[e]);
+    }
+    assert forall|e: int| 0 <= e < n implies #[trigger] w.subrange(n, 2 * n)[e] == b[e] by {
+        assert(w[n + e] == b[e]);
+    }
+    assert(w.subrange(0, n) =~= a);
+    assert(w.subrange(n, 2 * n) =~= b);
 }
 
 proof fn lemma_head_exact()
