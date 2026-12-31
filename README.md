@@ -47,10 +47,10 @@ As LLM serving engines continuously evolve for new models, accelerators, and cro
 
 Coral separates verifying a serving engine into two layers:
 
-- **Graph and plan refinement:** Starting from a model's single-request reference graph, Coral verifies that parallelism, operator fusion, and lowering to GPU kernels and buffers all refine the reference computation.
-- **Verified runtime control plane:** Everything that happens dynamically as requests arrive (continuous batching, KV paging, prefix caching, offloading, speculative decoding) runs on a verified runtime proved to keep each request's memory and outputs isolated across every dynamic interleaving.
+- **Computation graph refinement:** Starting from a model's single-request reference graph, Coral verifies that parallelism, operator fusion, and lowering to GPU kernels and buffers all refine the reference computation.
+- **Runtime control plane:** Everything that happens dynamically as requests arrive (continuous batching, KV paging, prefix caching, offloading, speculative decoding) runs on a verified runtime proved to keep each request's memory and outputs isolated across every dynamic interleaving.
 
-Composed together, under the kernel contracts, these two layers guarantee that each client's token stream is explained by an independent run of the reference model, up to kernel floating-point rounding, while keeping verification effort proportional to the scope of a change:
+Under the kernel contracts, the runtime control plane proves the end-to-end client specification (up to kernel floating-point rounding) from the verified properties of each lowered execution plan, keeping verification effort proportional to the scope of a change:
 
 | Task | Proof work | Verification time |
 | --- | --- | --- |
