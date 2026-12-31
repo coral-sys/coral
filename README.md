@@ -1,7 +1,9 @@
+<p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/coral-logo-dark.svg">
   <img alt="Coral" src="docs/assets/coral-logo-light.svg" width="440">
 </picture>
+</p>
 
 **The first end-to-end verified framework for LLM serving.**
 
