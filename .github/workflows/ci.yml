@@ -115,7 +115,7 @@ jobs:
           if-no-files-found: error
           overwrite: 'true'
 
-  # Verus proves the edited crates that fit, each whole and from nothing.
+  # Verus proves the edited crates that fit, each whole and in this run. What stands below them comes built, without a proof, from the folder that main keeps.
   proofs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -132,7 +132,12 @@ jobs:
         with:
           verus: 'true'
           lint-tools: cargo-strata verus-lint-ast verus-lint-impls cargo-verus-mutants
+      - uses: ./.github/actions/verus-built
+        id: folder
+        if: steps.plan.outputs.docs != 'true'
       - name: The edited crates that Verus proves
+        env:
+          BUILT: ${{ steps.folder.outputs.built }}
         run: |
           python3 tools/public_ci/ci_stages.py plan --out "$RUNNER_TEMP/plan.json"
           python3 tools/public_ci/ci_part.py proofs --plan "$RUNNER_TEMP/plan.json" --answer "$RUNNER_TEMP/answers/proofs.json"

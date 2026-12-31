@@ -1,7 +1,7 @@
 # Every push to main, some 10 minutes: format, lint, clippy and cargo doc whole, and the proofs and tests of the crates that the change reaches, as many as fit.
 # tools/public_ci/ci_stages.py plans it, from the last green commit of main on (ci_base.py), and names each crate and suite that goes on to the nightly. What main ran and found red
 # stays in the range until it is cured. What it sent on is seen by the nightly alone: no later push asks it for that change.
-# Each push has a run of its own; none is cancelled or dropped. Four of its jobs run at once: GitHub gave us 8 places on 2026-12-31, the nightly takes 3, and pull requests need some.
+# Each push has a run of its own; none is cancelled or dropped. Six of its jobs run at once at most, of the 20 that GitHub runs for us; the nightly takes 3 and a pull request 3. What finds no place waits.
 name: Main
 
 on:
@@ -138,6 +138,11 @@ jobs:
     needs: [plan]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [proofs-1, proofs-2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -150,21 +155,53 @@ jobs:
         with:
           name: plan
           path: ${{ runner.temp }}
-      - name: Verus proves the crates that fit, each whole and from nothing
+      - uses: ./.github/actions/verus-built
+        id: folder
+      - name: Verus proves the crates that fit, each whole and in this run
         env:
-          JOB: proofs-1
+          JOB: ${{ matrix.shard }}
+          BUILT: ${{ steps.folder.outputs.built }}
         run: python3 tools/public_ci/ci_part.py "$JOB" --plan "$RUNNER_TEMP/plan.json" --answer "$RUNNER_TEMP/answers/$JOB.json"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: answer-proofs-1
+          name: answer-${{ matrix.shard }}
           path: ${{ runner.temp }}/answers
           if-no-files-found: error
           overwrite: 'true'
 
+  # What the proofs of later runs and of pull requests find built: compiled dependencies, no proof. It is made from nothing, and only a push to main writes it.
+  folder:
+    needs: [plan]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          verus: 'true'
+          lint-tools: cargo-strata verus-lint-ast verus-lint-impls cargo-verus-mutants
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plan
+          path: ${{ runner.temp }}
+      - name: Every checked crate that another stands on, without a proof
+        id: make
+        run: |
+          python3 tools/public_ci/verify_built.py clear
+          python3 tools/public_ci/verify_built.py key --github-output "$GITHUB_OUTPUT"
+          python3 tools/public_ci/verify_built.py make --plan "$RUNNER_TEMP/plan.json" --github-output "$GITHUB_OUTPUT"
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.make.outputs.made == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.CARGO_TARGET_DIR }}
+          key: ${{ steps.make.outputs.key }}-${{ github.sha }}
+
   main:
     name: Main
-    needs: [plan, style, build, tests, proofs]
+    needs: [plan, style, build, tests, proofs, folder]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

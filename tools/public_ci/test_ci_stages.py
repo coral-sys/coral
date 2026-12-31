@@ -19,6 +19,8 @@ import ci_base  # noqa: E402
 import ci_part  # noqa: E402
 import ci_plan  # noqa: E402
 import ci_stages as stages  # noqa: E402
+import ci_times  # noqa: E402
+import ci_workflows  # noqa: E402
 import verify_plan  # noqa: E402
 
 TREES = stages.trees()
@@ -60,7 +62,7 @@ class Request(unittest.TestCase):
         self.assertEqual(p["goes_on"]["tests coral-collections"], "main")
 
     def test_an_edited_crate_that_does_not_fit_goes_on_by_name(self):
-        for crate, where in (("coral-runtime-session", "nightly"), ("coral-runtime-execution", "nightly")):
+        for crate, where in (("coral-runtime-session", "main"), ("coral-runtime-execution", "main"), ("coral-witness-one-gpu", "main")):
             p = ask("request", lib(crate))
             self.assertNotIn(f"verus {crate}", runs(p))
             self.assertEqual(p["goes_on"][f"verus {crate}"], where)
@@ -112,6 +114,19 @@ class Main(unittest.TestCase):
 
     def test_a_file_that_other_crates_tests_open_asks_them(self):
         self.assertTrue({"tests coral-test-plans", "tests coral-cli"} <= set(ask("main", "docs/guarantee/40-statement.md")["affected"]))
+
+    def test_the_folder_that_main_keeps_makes_room(self):
+        paths, session = [lib("coral-runtime-executor")], ["coral-runtime-executor"]
+        self.assertLess(TREES.verus_s(session, TREES.built_but(paths)), TREES.verus_s(session) - 60)
+        self.assertEqual(TREES.verus_s(["coral-shared-h100"], set()) + stages.STRICT - stages.STRICT_KEPT, TREES.verus_s(["coral-shared-h100"], {"coral-collections"}) - TREES.verus_cost["coral-collections"][0])
+        for path in stages.NAMES_FOLDER:
+            self.assertIsNone(TREES.built_but([path, *paths]), path)
+        self.assertIsNone(TREES.built_but("not known"))
+
+    def test_every_job_of_the_plan_is_a_job_of_the_workflow(self):
+        jobs = ci_workflows.read((stages.WS / ".github/workflows/main.yml").read_text())["jobs"]
+        self.assertEqual([f"proofs-{k + 1}" for k in range(stages.MAIN_VERUS_JOBS)], jobs["proofs"]["strategy"]["matrix"]["shard"])
+        self.assertEqual({"style", "build", "tests-1", *jobs["proofs"]["strategy"]["matrix"]["shard"]}, set(ask("main", every="planted")["jobs"]))
 
     def test_what_holds_much_memory_goes_to_the_nightly(self):
         p = ask("main", "tests/plans/src/lib.rs")
@@ -169,6 +184,46 @@ class LastJob(unittest.TestCase):
         self.red("build: it was cut", a=a)
         self.red("of commit", commit="d" * 40)
         self.red("an answer that the plan did not ask", a={**self.a, "other": self.a["build"]})
+
+
+class Sent(unittest.TestCase):
+    """A job of proofs that finds no folder of main, or one that lacks much, keeps what fits and names the rest."""
+
+    def setUp(self):
+        self.p = ask("main", every="planted")
+        with mock.patch.object(TREES, "built_but", lambda paths: set()):  # planned as if all came built
+            self.p = ask("main", "tools/public_ci/ci_part.py")
+        self.names = [i.removeprefix("verus ") for i in self.p["jobs"]["proofs-1"]]
+
+    def test_with_the_folder_all_and_without_it_what_fits(self):
+        self.assertEqual(stages.here(TREES, "main", self.names, set()), (self.names, []))
+        fits, on = stages.here(TREES, "main", self.names, None)
+        self.assertTrue(fits and on)
+        self.assertEqual(sorted(fits + on), sorted(self.names))
+        self.assertLessEqual(TREES.verus_s(fits), stages.MAIN_VERUS)
+        self.assertEqual(stages.here(TREES, "request", ["coral-runtime-session"], None), ([], ["coral-runtime-session"]))
+        self.assertEqual(stages.here(TREES, "main", [], None), ([], []))
+
+    def test_what_a_job_sent_on_is_named_by_the_last_job(self):
+        for p, where in ((self.p, "nightly"), (ask("request", lib("coral-collections")), "main")):
+            a, job = answers(p), "proofs-1" if where == "nightly" else "proofs"
+            gone = p["jobs"][job][-1]
+            del a[job]["counts"][gone]
+            self.assertEqual(stages.verdict(p, a, p["commit"]), [f"{job}: {gone} gave no count"])
+            a[job]["goes_on"] = [gone]
+            self.assertEqual(stages.verdict(p, a, p["commit"]), [])
+            told = stages.as_it_went(p, a)[0]
+            self.assertEqual(told["goes_on"][gone], where)
+            self.assertTrue(any(ln.startswith(f"GOES TO {where.upper()}") and gone in ln for ln in stages.told(told)))
+
+    def test_nothing_else_can_be_sent_on(self):
+        p = self.p
+        for job, item in (("proofs-1", "suite lint"), ("style", "suite lint"), ("tests-1", p["jobs"]["tests-1"][0]), ("proofs-1", p["jobs"]["proofs-2"][0]), ("proofs-1", p["jobs"]["proofs-1"][0])):
+            a = answers(p)
+            a[job]["goes_on"] = [item]  # the last one has a count too
+            if item == "suite lint":
+                a["style"]["counts"].pop(item, None)
+            self.assertTrue(any("is not a proof of its own that it can send on" in r for r in stages.verdict(p, a, p["commit"])), (job, item))
 
 
 class Range(unittest.TestCase):
@@ -334,6 +389,25 @@ class Part(unittest.TestCase):
 
     def test_a_job_without_items_answers(self):
         self.assertEqual(self.part("proofs", [], None), (0, {"job": "proofs", "commit": mock.ANY, "counts": {}, "wrong": []}))
+
+    def test_a_job_of_proofs_reckons_with_the_folder_it_has(self):
+        """BUILT is what the action said; what changed since the folder was kept is what ci_times.py wrote."""
+        asked = ["verus coral-collections", "verus coral-runtime-execution"]
+
+        def prove(cmd, *_):
+            names = cmd[cmd.index("--crates") + 1:cmd.index("--answer")]
+            Path(cmd[-1]).write_text(json.dumps({"proved": dict.fromkeys(names, 7), "wrong": []}))
+            return 0, ""
+        for built, changed, on in (("true", [], None), ("true", None, asked[1:]), ("false", [], asked[1:]), ("", [], asked[1:]), ("true", ["outside.lock"], asked[1:])):
+            with self.subTest((built, changed)), tempfile.TemporaryDirectory() as d:
+                if changed is not None:
+                    Path(d, ci_times.CHANGED).write_text(json.dumps(changed))
+                Path(d, "p").write_text(json.dumps({"stage": "main", "jobs": {"proofs-1": asked}, "why": ["planted"]}))
+                with mock.patch.dict("os.environ", {"BUILT": built, "CARGO_TARGET_DIR": f"{d}/target", "RUNNER_TEMP": d}), mock.patch.object(sys, "argv", ["ci_part.py", "proofs-1", "--plan", f"{d}/p", "--answer", f"{d}/x"]), \
+                        mock.patch.object(stages, "trees", lambda: TREES), mock.patch.object(ci_part, "run", prove), contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(ci_part.main(), 0)
+                a = json.loads(Path(d, "x").read_text())
+                self.assertEqual((a.get("goes_on"), set(a["counts"])), (on, set(asked) - set(on or ())))
 
     def test_a_job_that_is_cut_has_said_so_before(self):
         def cut(*_):

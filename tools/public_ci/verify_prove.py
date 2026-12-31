@@ -42,6 +42,10 @@ def judged(at: Path, crates: list[str]) -> dict[str, int]:
     return {c: verus_results.functions(r) if r else 0 for c, r in runs.items()}
 
 
+def target(env: dict[str, str]) -> Path:
+    return Path(env.get("CARGO_TARGET_DIR") or WS / "target")
+
+
 def metadata() -> str:
     return subprocess.run(["cargo", "metadata", "--manifest-path", str(WS / "Cargo.toml"), "--filter-platform", "x86_64-unknown-linux-gnu", "--format-version", "1"],
                           capture_output=True, text=True, check=True).stdout
@@ -58,7 +62,8 @@ def prove(crates: list[str], seed: int, at: Path, env: dict[str, str]) -> tuple[
     for name in ("cargo", "rustc"):
         (at / "bin" / name).symlink_to(HERE / "verify_rustc.sh")
     named = [x for c in crates for x in ("-p", c)]
-    subprocess.run(["cargo", "clean", *named], cwd=WS, env=env, check=True)
+    # cargo-verus builds in a folder of its own below cargo's. Wiped there, a crate that a kept folder holds unproved is asked anew.
+    subprocess.run(["cargo", "clean", *named], cwd=WS, env=env | {"CARGO_TARGET_DIR": str(target(env) / "verus-partial")}, check=True)
     run = env | {"VERIFY_AT": str(at), "VERIFY_CARGO": shutil.which("cargo") or "cargo", "VERIFY_STRICT": " ".join(strict), "CARGO": str(at / "bin/cargo")}
     r = subprocess.run(["cargo-verus", "verus", "focus", *named, "--keep-going", "--", "--output-json", "--smt-option", f"smt.random_seed={seed}"], cwd=WS, env=run)
     wrong = [] if r.returncode == 0 else [f"cargo verus focus ended with {r.returncode}"]
@@ -126,6 +131,9 @@ def main(argv: list[str]) -> int:
     for ln in units.splitlines():
         package, unit, s, e, rc = ln.split()
         print(f"unit {package} {unit} {float(s) - begun:.1f} {float(e) - float(s):.1f} {rc}")
+    if crates:
+        rest = sorted({ln.split()[0] for ln in units.splitlines() if ln.startswith(("coral-", "cargo-coral"))} - set(crates))
+        print(f"DEPENDENCY BUILT, NOT PROVED HERE, {len(rest)} in this job, all others below these crates before it: {' '.join(rest)}")
     for c in crates or sorted(got):
         print(f"PROVED {c}: {got[c]} functions, 0 errors" if got.get(c) else f"NOT PROVED {c}")
     for w in wrong:

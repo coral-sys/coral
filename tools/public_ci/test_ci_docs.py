@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -125,6 +126,7 @@ class SmallTree(Small):
         self.assertIn("not known", self.why("docs/x.md"))
 
 
+@unittest.skipUnless(shutil.which("npm") or os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted", "NOT RUN: this machine has no npm; one that GitHub hosts has it, and there a missing one is red")
 class Check(Small):
     """The real programs, fetched once, each fault by its own name."""
     TREE = {"README.md": "# Top\n\n[the guide](docs/guide.md#first-steps), [all](docs/)\n\n![the plan](docs/assets/plan.svg)\n", "docs/assets/plan.svg": "<svg/>\n", ".agents/skills/s/SKILL.md": "# S\n\n[top](../../../README.md)\n",

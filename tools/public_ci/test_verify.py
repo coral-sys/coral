@@ -2,6 +2,8 @@
 """verify_plan.py takes no crate too few, verify_prove.py counts no crate that Verus did not prove, and verify_verdict.py is green for nothing else. Each way to go wrong has a planted case."""
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import subprocess
@@ -9,9 +11,12 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import ci_workflows  # noqa: E402
+import verify_built as built  # noqa: E402
 import verify_plan as plans  # noqa: E402
 import verify_prove as proves  # noqa: E402
 import verify_verdict as verdicts  # noqa: E402
@@ -141,6 +146,17 @@ class Small(unittest.TestCase):
         self.assertEqual([s["name"] for s in made["shards"]], ["nothing"])
         self.assertEqual(len(made["left_out"]), 7)
 
+    def test_the_price_with_a_kept_folder(self):
+        self.asks()
+        cost = {"(together)": (2.0, 0), "low": (10, 50), "mid": (20, 60), "top": (30, 70), "side": (1, 1)}
+        price = lambda names, built_but=None, parts=(): plans.seconds(self.tree, names, parts, cost, built_but)
+        self.assertEqual(price(["top"]), plans.SETUP + 10 + 20 + 70)
+        self.assertEqual(price(["top"], plans.stale(self.tree, ["std/top/src/lib.rs"])), plans.FETCH + 70)  # nothing below has changed
+        self.assertEqual(price(["top"], plans.stale(self.tree, ["core/mid/src/lib.rs"])), plans.FETCH + 20 + 70)  # that one is built again
+        self.assertEqual(price(["top"], plans.stale(self.tree, ["core/low/src/lib.rs"])), plans.FETCH + 10 + 20 + 70)  # all of it: a change at the base gives back little
+        self.assertEqual(price([], set(), ["user"]), price([], None, ["user"]))
+        self.assertEqual(plans.stale(self.tree, ["core/mid/src/lib.rs"]), {"mid", "top", "coral-sdk"})
+
     def test_a_plan_of_nothing_at_all_ends(self):
         self.asks()
         self.tree.proved = set()
@@ -222,6 +238,133 @@ class Judged(unittest.TestCase):
                             "one of two": {"a__a__1": said(), "a__main__2": ""}, "cut": {"a__a__1": said()[:-3]}, "a build script's": {"a__build_script_build__1": said()}, "a success with an error beside it": {"a__a__1": said(**{"encountered-vir-error": True})}}.items():
             with self.subTest(name):
                 self.assertEqual(self.ask(**files), {"a": 0})
+
+
+class Built(unittest.TestCase):
+    """The build folder that main keeps: used when it is the one that was written down and of what this job has, else emptied with the reason. And it never spares an asked crate its proof."""
+
+    MADE = {"rustc": "1", "verus": "2", "lock": "3", "flags": "4", "place": "/x"}
+    LEFT = ["ci-times.json"]
+
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.at = Path(d.name, "target")
+        for n in ("verus-partial/debug/a.rmeta", "verus-partial/debug/a.vir", "api-safety/b"):
+            (self.at / n).parent.mkdir(parents=True, exist_ok=True)
+            (self.at / n).write_text(n)
+        (self.at / "api-safety/link").symlink_to("b")
+        (self.at / built.MARK).write_text(json.dumps({"made_of": self.MADE, "crates": ["a"], "files": built.files(self.at)}))
+        (self.at / "ci-times.json").write_text("{}")
+
+    def ask(self, made=None) -> tuple[str, list[str]]:
+        with mock.patch.dict(os.environ, CARGO_TARGET_DIR=str(self.at)), mock.patch.object(built, "made_of", return_value=made or self.MADE), contextlib.redirect_stdout(io.StringIO()) as said:
+            why, out = built.fault(self.at), self.at.parent / "out"
+            out.write_text("")
+            self.assertEqual(built.look(out), 0)
+            self.assertEqual(out.read_text(), f"built={'false' if why else 'true'}\n")
+            self.assertIn(why, said.getvalue())
+            return why, sorted(p.name for p in self.at.iterdir()) if self.at.is_dir() else []
+
+    def tamper(self):
+        p = self.at / "verus-partial/debug/a.vir"
+        was = p.stat()
+        p.write_text(p.read_text().swapcase())
+        os.utime(p, ns=(was.st_atime_ns, was.st_mtime_ns))
+        self.assertEqual((p.stat().st_size, p.stat().st_mtime_ns), (was.st_size, was.st_mtime_ns))
+
+    def relink(self):
+        (self.at / "api-safety/link").unlink()
+        (self.at / "api-safety/link").symlink_to("elsewhere")
+
+    def test_the_folder_as_it_was_kept_stays(self):
+        (self.at / "ci-times.json").write_text("another list, as each setup writes it")
+        self.assertEqual(self.ask(), ("", ["api-safety", "ci-times.json", "verify-built.json", "verus-partial"]))
+
+    def test_any_other_is_emptied_with_its_reason(self):
+        mark = lambda text: (self.at / built.MARK).write_text(text)
+        change = {"1 of 4 files are missing, new or changed, verus-partial/debug/a.vir": self.tamper, "changed, api-safety/link": self.relink, "changed, api-safety/b": lambda: (self.at / "api-safety/b").unlink(),
+                  "changed, verus-partial/more": lambda: (self.at / "verus-partial/more").write_text("x"), "main has kept none": lambda: (self.at / built.MARK).unlink(), "cannot be read (JSONDecodeError)": lambda: mark("{"),
+                  "cannot be read (KeyError)": lambda: mark("{}"), "cannot be read (TypeError)": lambda: mark("[]")}
+        for words, do in change.items():
+            with self.subTest(words):
+                self.setUp()
+                do()
+                why, left = self.ask()
+                self.assertIn(words, why)
+                self.assertEqual(left, self.LEFT)
+
+    def test_another_value_of_anything_it_was_made_with(self):
+        for made in (*({**self.MADE, k: "other"} for k in self.MADE), {**self.MADE, "new": "1"}, {k: v for k, v in self.MADE.items() if k != "flags"}):
+            self.setUp()
+            why, left = self.ask(made)
+            self.assertIn("it was made with another ", why)
+            self.assertEqual(left, self.LEFT)
+
+    def test_what_the_setup_left_goes_before_a_folder_is_made_or_laid(self):
+        """Left where a kept folder is laid, it would make that folder another than it was; and a new one would not be from nothing."""
+        for ci, rc, left in (("", 1, 4), ("true", 0, 1)):
+            with mock.patch.dict(os.environ, CARGO_TARGET_DIR=str(self.at), CI=ci), contextlib.redirect_stdout(io.StringIO()) as said:
+                self.assertEqual((built.clear(), len(list(self.at.iterdir()))), (rc, left))
+        self.assertIn("api-safety verify-built.json verus-partial", said.getvalue())
+        flows, actions = ci_workflows.files(HERE.parents[1])
+        [make] = [s["run"] for s in ci_workflows.read(flows["main.yml"])["jobs"]["folder"]["steps"] if "verify_built.py make" in str(s.get("run", ""))]
+        self.assertIn("verify_built.py clear", make.splitlines()[0])
+        steps = ci_workflows.read(actions["actions/verus-built/action.yml"])["runs"]["steps"]
+        self.assertIn("verify_built.py clear", steps[0]["run"])
+
+    def test_no_folder_at_all(self):
+        self.at = self.at.parent / "none"
+        self.assertEqual(self.ask(), ("main has kept none that fits", []))
+
+    def test_only_the_crates_on_which_none_stands_are_asked_by_name(self):
+        crate = lambda name, *on, kind=None: {"name": name, "dependencies": [{"name": d, "path": "x", "kind": kind} for d in on]}
+        packages = [crate("low"), crate("plain", "low"), crate("mid", "plain"), crate("top", "mid"), crate("alone"), crate("used-by-tests"), crate("tests", "used-by-tests", kind="dev")]
+        self.assertEqual(built.tops({"packages": packages}, {"low", "mid", "top", "alone", "used-by-tests", "tests"}), ["alone", "tests", "top", "used-by-tests"])
+
+    def test_the_flags_that_count(self):
+        for name in ("RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "CARGO_PROFILE_DEV_DEBUG", "CARGO_BUILD_TARGET", "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS", "VERUS_Z3_PATH", "RUSTC_BOOTSTRAP", "__CARGO_TEMPORARY_BUILD_DIR_NEW_LAYOUT_OPT_OUT"):
+            self.assertTrue(built.FLAGS.match(name), name)
+        self.assertFalse(built.FLAGS.match("GITHUB_RUN_ID"))
+
+    def test_an_asked_crate_is_wiped_where_verus_builds(self):
+        calls = []
+
+        def run(cmd, **more):
+            calls.append((cmd, more.get("env") or {}))
+            return subprocess.CompletedProcess(cmd, 1, "", "")
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(proves.subprocess, "run", run), mock.patch.object(proves, "metadata", return_value='{"packages": []}'):
+            got, wrong = proves.prove(["a"], 0, Path(d), {"CARGO_TARGET_DIR": "/t"})
+        self.assertEqual([(c[:2], e["CARGO_TARGET_DIR"]) for c, e in calls], [(["cargo", "clean"], "/t/verus-partial"), (["cargo-verus", "verus"], "/t")])
+        self.assertEqual((got, bool(wrong)), ({"a": 0}, True))
+
+    def test_a_change_that_reaches_no_proof_makes_none(self):
+        with tempfile.TemporaryDirectory() as d:
+            for items, made in ((["suite lint", "tests coral-cli"], False), (["suite lint", "verus coral-spec"], True)):
+                (p := Path(d, "plan.json")).write_text(json.dumps({"affected": items}))
+                self.assertEqual(built.reaches(p), made)
+
+    def test_only_mains_job_writes_the_folder_and_only_proofs_read_it(self):
+        flows, actions = ci_workflows.files(HERE.parents[1])
+        steps = [(f, k, s) for f, text in flows.items() for k, j in ci_workflows.read(text)["jobs"].items() for s in j["steps"]]
+        self.assertEqual([(f, k) for f, k, s in steps if str(s.get("uses", "")).startswith("actions/cache")], [("main.yml", "folder")])
+        [save] = [s for f, k, s in steps if str(s.get("uses", "")).startswith("actions/cache/save@")]
+        self.assertTrue(save["if"].startswith(ci_workflows.ON_MAIN + " && "), save["if"])
+        self.assertEqual([(f, k) for f, k, s in steps if s.get("uses") == "./.github/actions/verus-built"], [("ci.yml", "proofs"), ("main.yml", "proofs")])
+        self.assertEqual([(f, k) for f, k, s in steps if "verify_built.py make" in str(s.get("run", ""))], [("main.yml", "folder")])
+        uses = [s["uses"] for s in ci_workflows.read(actions["actions/verus-built/action.yml"])["runs"]["steps"] if "uses" in s]
+        self.assertEqual([u.split("@")[0] for u in uses], ["actions/cache/restore"])
+
+    def test_the_nightly_and_a_release_never_read_a_kept_folder(self):
+        flows, _ = ci_workflows.files(HERE.parents[1])
+        for name in ("nightly.yml", "release.yml"):
+            steps = [s for j in ci_workflows.read(flows[name])["jobs"].values() for s in j["steps"]]
+            self.assertGreater(len(steps), 3)
+            for s in steps:
+                self.assertFalse(str(s.get("uses", "")).startswith("actions/cache"), (name, s))
+                self.assertEqual((s.get("with") or {}).get("cache", ""), "", (name, s))
+                self.assertNotIn("verify_built", str(s.get("run", "")), (name, s))
+                self.assertNotEqual(s.get("uses"), "./.github/actions/verus-built", (name, s))
 
 
 class Verdict(unittest.TestCase):
