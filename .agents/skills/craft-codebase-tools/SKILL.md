@@ -34,7 +34,7 @@ Extend an existing tool before adding a new one. Coral's lint gates run pinned o
 - **Inspect the real artifact.** Run against the real workspace, built server, or served configuration, not a detached copy.
 - **Speak the codebase's names.** Accept and print crate names, file paths, and symbol names as the repo uses them.
 - **Answer one question well.** Derive inputs from the tree instead of maintaining parallel lists.
-- **Wire into the default path.** Make the tool part of `tools/lint.sh`, CI (`CI` / `Verify`), or the documented workflow so it actually runs. Place checks where their value beats their CPU cost (see [optimize-integration-velocity](../optimize-integration-velocity/SKILL.md)).
+- **Wire into the default path.** Make the tool part of `tools/lint.sh`, CI (`CI` / `Main` / nightly), or the documented workflow so it actually runs. Place checks where their value beats their CPU cost (see [optimize-integration-velocity](../optimize-integration-velocity/SKILL.md#public-ci-layout-in-coral)).
 - **Test and evolve with the code.** Keep the tool in `tools/` with unit tests so structural changes fail loudly. Delete tools that go unused.
 
 Bad: answering "what is wired into serving" by grepping function names (counts dead code, misses trait dispatch, mixes tests with serving). Good: querying the crate dependency graph from the served binary or comparing executed paths against verified roots.

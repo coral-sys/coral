@@ -16,16 +16,13 @@ hygiene.
 
 ## Public CI layout in Coral
 
-- **`.github/workflows/ci.yml` (`CI`):** runs `format` (`tools/fmt_check.sh --all`),
-  `lint` (`tools/lint.sh` and workflow script tests), and `clippy`
-  (`cargo clippy --locked --workspace --all-targets --features coral-std/full -- -D warnings`).
-- **`.github/workflows/verify.yml` (`Verify`):** `tools/public_ci/verify_plan.py`
-  inspects `cargo metadata`, source includes, and declared reads to select the
-  crates holding a changed file, any crate compiling it in, and all crates that
-  depend on them (falling back to all verified crates when uncertain, and
-  always proving all crates on `main`), then packs shards using
-  `tools/public_ci/verify_costs.tsv`; `tools/public_ci/verify_prove.py` proves
-  each shard from a clean build and checks API safety and impl coverage.
+| Stage | Workflow | Required | What runs |
+| --- | --- | --- | --- |
+| Pull request | `.github/workflows/ci.yml` (`CI`) | yes (with `Pull request title`) | Quick lint gates, changed-file format, generated tables, workflow tests, `clippy` on edited crates, and Verus proofs on edited crates that fit (docs-only PRs check links, local images, and Markdown only; workspace tests do not run). |
+| Push to `main` | `.github/workflows/main.yml` (`Main`) | no | Full format and lint, workspace `clippy` and `cargo doc`, and tests and proofs of crates reached since the last green commit that fit (edited crates first). |
+| Nightly | `.github/workflows/nightly.yml` | no | Full verification, all workspace tests, simulated GPU, Python suites, external crates, external links, and planted faults. |
+
+`tools/public_ci/ci_stages.py` plans pull-request and `main` runs, listing every reached crate and suite in the summary under `RUNS HERE` or `GOES TO MAIN` / `GOES TO NIGHTLY` (unmeasured costs count as too large; anything missing from both lists fails the final job).
 
 ## Hard rules
 

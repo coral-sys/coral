@@ -132,6 +132,35 @@ class TryRules(unittest.TestCase):
         self.assertEqual((rc, "TOOL FAULT" in out), (1, False), out)
         self.assertIn("new on 1 of 2 requests", out)
 
+    def lying(self, call: str, rc: int, text: str = "") -> None:
+        """git, but for CALL, which ends with RC and says TEXT."""
+        real = try_rules.git
+
+        def git(ws, *args, env=None):
+            return subprocess.CompletedProcess(args, rc, text, "") if " ".join(args).startswith(call) else real(ws, *args, env=env)
+        try_rules.git = git
+        self.addCleanup(setattr, try_rules, "git", real)
+
+    def test_planted_a_fetch_or_a_question_that_ends_well_and_brings_no_commit(self) -> None:
+        self.rule("new", "fresh")
+        self.commit("a rule")
+        for call in ("fetch", "cat-file -e", "cat-file -t " + "f" * 40):
+            with self.subTest(call):
+                self.lying(call, 0)
+                rc, out = self.ask((7, "f" * 40))
+                self.assertEqual((rc, "its commit cannot be fetched" in out, "TOOL FAULT" in out), (2, True, True), out)
+
+    def test_planted_a_merge_that_gives_no_answer_is_no_conflict(self) -> None:
+        q = self.request("b/src/lib.rs", "fn b() {}\n")
+        self.rule("new", "fresh")
+        self.commit("a rule")
+        for rc_of_git, text in ((1, ""), (128, ""), (0, ""), (1, "no tree\n")):
+            with self.subTest(rc_of_git=rc_of_git, text=text):
+                self.lying("merge-tree", rc_of_git, text)
+                rc, out = self.ask((7, q))
+                self.assertEqual((rc, "does not join" in out), (2, False), out)
+                self.assertIn(f"not asked: git merge-tree of HEAD and {q[:12]}: exit {rc_of_git}", out)
+
     def test_a_request_is_fetched_and_the_repository_is_only_read(self) -> None:
         q = self.request("b/src/lib.rs", "fn b() { fresh }\n")
         self.git("branch", "-f", "away", q)

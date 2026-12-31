@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""ci_play.py [--workflow FILE] [--home DIR] [--cpus N] JOB [NAME=VALUE..]: runs the steps of a job of ci.yml by hand, as GitHub would, in a clone of this repository on Ubuntu 24.04.
+"""ci_play.py [--event NAME FILE] [--workflow FILE] [--home DIR] [--cpus N] JOB [NAME=VALUE..]: runs the steps of a job of ci.yml by hand, as GitHub would, in a clone of this repository on Ubuntu 24.04.
 
 Each `run:` is played as it stands, after the setup of .github/actions/setup without its caches, with nothing of the caller's environment but HOME and a plain PATH. NAME=VALUE is a value
-of the job's matrix. DIR (~/.coral-ci) takes Rust, the downloads and the build folder; `free-disk` deletes nothing here. It prints each step's seconds and the most disk and memory
+of the job's matrix, or one that another job gives, as needs.plan.outputs.code=true; plan's file is DIR/ci-plan.json. DIR (~/.coral-ci) takes Rust, the downloads and the build folder; `free-disk` and `swap` do nothing here. CI_PLAY_PATH is a folder of
+programs that GitHub's machine has and this one lacks, such as npm. It prints each step's seconds and the most disk and memory
 that the job had, and ends with the first step that fails, as GitHub does. With --cpus the job has N processors."""
 from __future__ import annotations
 
@@ -59,7 +60,7 @@ class Watch(threading.Thread):
 
 
 def filled(text: object, matrix: dict[str, str]) -> str:
-    out = re.sub(r"\$\{\{ matrix\.([\w-]+) \}\}", lambda m: matrix[m[1]], str(text))
+    out = re.sub(r"\$\{\{ (?:matrix\.)?([\w.-]+) \}\}", lambda m: matrix.get(m[1], m[0]), str(text))
     if "${{" in out:
         raise SystemExit(f"ci_play: {out}: GitHub alone knows this value")
     return out
@@ -70,6 +71,7 @@ def main() -> int:
     ap.add_argument("--workflow", default="ci.yml")
     ap.add_argument("--home", type=Path, default=Path.home() / ".coral-ci")
     ap.add_argument("--cpus", type=int)
+    ap.add_argument("--event", nargs=2, metavar=("NAME", "FILE"), help="what GitHub says started the run: pull_request or push, and its event as JSON")
     ap.add_argument("job")
     ap.add_argument("matrix", nargs="*")
     a = ap.parse_args()
@@ -79,11 +81,13 @@ def main() -> int:
     flow = ci_workflows.read((ROOT / ".github/workflows" / a.workflow).read_text())
     home = a.home.resolve()
     home.mkdir(parents=True, exist_ok=True)
-    for n in ("env", "path"):
+    for n in ("env", "path", "output"):
         (home / n).write_text("")
-    base = {"HOME": os.environ["HOME"], "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "LANG": "C.UTF-8", "CI_HOME": str(home), "CI": "true",
-            "GITHUB_ENV": str(home / "env"), "GITHUB_PATH": str(home / "path"), "RUNNER_TEMP": str(home),
+    base = {"HOME": os.environ["HOME"], "PATH": ":".join(filter(None, [os.environ.get("CI_PLAY_PATH"), "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"])), "LANG": "C.UTF-8", "CI_HOME": str(home), "CI": "true",
+            "GITHUB_ENV": str(home / "env"), "GITHUB_PATH": str(home / "path"), "RUNNER_TEMP": str(home), "GITHUB_OUTPUT": str(home / "output"),
             "GITHUB_STEP_SUMMARY": str(home / "summary"), **{k: filled(v, matrix) for k, v in ci_workflows.table(flow.get("env")).items()}}
+    if a.event:
+        base |= {"GITHUB_EVENT_NAME": a.event[0], "GITHUB_EVENT_PATH": str(Path(a.event[1]).resolve())}
     job = flow["jobs"][a.job]
     base |= {k: filled(v, matrix) for k, v in ci_workflows.table(job.get("env")).items()}
     watch = Watch([ROOT, home])
@@ -91,8 +95,12 @@ def main() -> int:
     lines, red = [], 0
     for s in ci_workflows.steps_of(job):
         env, name = dict(base), s.get("name") or s["uses"]
+        if m := re.fullmatch(r"(?:always\(\) && )?([\w.-]+) (==|!=) '([^']*)'", str(s.get("if", ""))):
+            if (matrix.get(m[1], "") == m[3]) != (m[2] == "=="):
+                print(f"== {name}: left out, for {s['if']}", flush=True)
+                continue
         if s.get("uses") == "./.github/actions/setup":
-            w = ci_workflows.table(s.get("with"))
+            w = {k: filled(v, matrix) for k, v in ci_workflows.table(s.get("with")).items()}
             env |= {"VERUS": w.get("verus", ""), "LINT_TOOLS": w.get("lint-tools", ""), "CACHE": w.get("cache", "")}
             text = "bash tools/public_ci/ci_setup.sh names && bash tools/public_ci/ci_setup.sh install"
         elif "run" in s:
@@ -108,6 +116,8 @@ def main() -> int:
         lines.append(f"ci_play: {time.monotonic() - t0:6.0f} s, exit {red}: {name}")
         if red:
             break
+        if s.get("id") and (home / "output").exists():
+            matrix |= {f"steps.{s['id']}.outputs.{k}": v for k, _, v in (ln.partition("=") for ln in (home / "output").read_text().splitlines())}
     watch.ends.set()
     watch.join()
     print("\n".join(lines))

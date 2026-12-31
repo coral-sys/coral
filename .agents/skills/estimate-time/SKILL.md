@@ -43,7 +43,7 @@ ignoring verification, review, CI queues, and hardware contention.
    2. **Verify and trim:** fixing failures, trimming solver cost (see
       [`verus-proof-cost`](../verus-proof-cost/SKILL.md)), and running negative
       controls.
-   3. **Review and land:** critique rounds, `CI` and `Verify` runs, and
+   3. **Review and land:** critique rounds, `CI` runs, and
       conflict resolution.
    4. **Hardware or end-to-end validation:** compilation, queue wait,
       benchmarks, and replays.

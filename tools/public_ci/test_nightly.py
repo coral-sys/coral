@@ -7,13 +7,16 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import ci_plan  # noqa: E402
+import ci_python  # noqa: E402
 import nightly_run as night  # noqa: E402
 import verify_plan  # noqa: E402
 
-KINDS = ("whole", "faults", "manual", "vacuity", "slow", "outside", "archives")
+KINDS = sorted(night.KINDS)
 
 
 def result(name: str, outcome: str) -> dict:
@@ -26,8 +29,10 @@ class Here(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         meta = subprocess.run(["cargo", "metadata", "--no-deps", "--format-version", "1", "--manifest-path", str(night.WS / "Cargo.toml")], capture_output=True, text=True, check=True).stdout
-        cls.tree = verify_plan.Tree(night.WS, json.loads(meta))
-        cls.nights = [night.plan(night.WS, cls.tree, d, "c") for d in range(20000, 20000 + night.TURNS)]
+        cls.metadata = json.loads(meta)
+        cls.tree = verify_plan.Tree(night.WS, cls.metadata)
+        tests = night.of_tests(night.WS, cls.metadata)
+        cls.nights = [night.plan(night.WS, cls.metadata, d, "c", tests) for d in range(20000, 20000 + night.TURNS)]
 
     def asked(self, plan: dict, kind: str) -> list[str]:
         return [i for s in plan["shards"] if s["kind"] == kind for i in s["asked"]]
@@ -50,6 +55,20 @@ class Here(unittest.TestCase):
             self.assertEqual({c for c, _ in pieces}, {c for c in self.tree.proved if night.requires_in(night.WS, self.tree.at[c])})
         self.assertGreater(len({n["seed"] for n in self.nights}), 4)
         self.assertNotIn(0, night.SEEDS)
+
+    def test_whatever_another_check_may_leave_to_the_night_has_one_place_here(self):
+        """Pull requests and main run what fits their time and name the rest: each such thing is asked here, by the lists that they are cut from."""
+        suites = [n for n in subprocess.run(["git", "-C", str(night.WS), "ls-files"], capture_output=True, text=True, check=True).stdout.splitlines() if Path(n).name.startswith("test_") and n.endswith(".py")]
+        listed = [ln for more in ([], ["--in-folder"]) for ln in subprocess.run([sys.executable, str(HERE / "ci_python.py"), *more, "--list"], capture_output=True, text=True, check=True).stdout.splitlines() if not ln.startswith("ci_python: ")]
+        for n in self.nights:
+            self.assertEqual(sorted(i for i in self.asked(n, "whole") if not i.startswith("tests/external/")), sorted(self.tree.proved))
+            self.assertEqual(sorted(self.asked(n, "tests")), sorted([*ci_plan.pieces(set(self.tree.at), ci_plan.costs(ci_plan.COSTS)), *(f"{p} {t}" for p, ts in ci_plan.large(ci_plan.LARGE).items() for t in ts)]))
+            self.assertLessEqual(set(self.tree.at), {p.split("/")[0] for p in self.asked(n, "tests") if " " not in p})
+            self.assertEqual(self.asked(n, "gpu"), [f"tests/fake-driver {p}" for p in ci_plan.GPU_PARTS])
+            self.assertEqual(self.asked(n, "python"), list(night.PYTHON))
+            self.assertEqual(self.asked(n, "links"), ["ci_docs.py outside"])
+        self.assertEqual(sorted(suites), sorted([*listed, *(s for s in suites if ci_python.left(s))]))
+        self.assertEqual(len(listed), len(set(listed)))
 
     def test_each_slow_test_stands_ignored_in_its_file_and_the_others_are_named(self):
         there, rows = night.ignored(night.WS), night.slow_rows(HERE / "nightly_tests.tsv")
@@ -86,6 +105,19 @@ class Good(unittest.TestCase):
         for bad in ([], [result("a", "vacuous")], [result("a", "killed-by-proof"), result("b", "timeout")], [result("a", "not-in-build")], [result("a", "killed-elsewhere")]):
             self.assertFalse(night.met(0, bad, ""), bad)
 
+    def test_the_two_ways_in_which_a_test_says_that_it_passed(self):
+        self.assertEqual(night.tests_passed("test result: ok. 3 passed; 0 failed; 1 ignored\nx\nci_tests: a::b: ok in 61 s\nci_tests: c: FAILED in 2 s, exit 101\n"), 4)
+        self.assertEqual(night.tests_passed("test result: FAILED. 3 passed; 1 failed\nci_tests: a/b: 2 tests in the tree; here 0 of 2 passed\n"), 0)
+
+    def test_no_dead_link_counts_only_where_links_were_asked(self):
+        for rc, said, n, good in ((0, "0 links to other sites did not answer\n", 7, True), (0, "0 links to other sites did not answer\n", 0, False), (0, "", 7, False),
+                                  (1, "OTHER SITE: a.md:3: https://x: 404\n1 links to other sites did not answer\n", 7, False), (1, "0 links to other sites did not answer\n", 7, False)):
+            with self.subTest((rc, said, n)), mock.patch.object(night, "run", return_value=(rc, said)), mock.patch.object(night, "links_written", return_value=n):
+                got, wrong, _ = night.ask({"kind": "links", "asked": ["ci_docs.py outside"]}, 0)
+                self.assertEqual(bool(got), good)
+                self.assertEqual(any(w.startswith("OTHER SITE: a.md") for w in wrong), "OTHER" in said)
+        self.assertGreater(night.links_written(night.WS), 0)
+
     def test_the_forms_of_an_ignored_test(self):
         for text in ('#[ignore = "why"]\nfn x() {', '#[ignore]\n    fn x() {', '#[ignore = "a \\"b\\""]\n#[cfg(x)]\n// words\npub(crate) fn x(', '#[ignore]\n#[should_panic]\npub fn x('):
             self.assertEqual([m[2] for m in night.IGNORED.finditer(text)], ["x"], text)
@@ -104,7 +136,7 @@ class Verdict(unittest.TestCase):
 
     def test_red(self):
         for words, change in {"faults: no answer to 2 asked": lambda: self.got.pop("faults"), "not good: slow-2": lambda: self.got["slow"]["good"].pop(), "whole: refused": lambda: self.got["whole"]["wrong"].append("refused"),
-                              "another commit": lambda: self.got["manual"].update(commit="d"), "of other things": lambda: self.got["manual"].update(asked=[]), "asks nothing of ['vacuity']": lambda: self.plan["shards"].pop(3),
+                              "another commit": lambda: self.got["manual"].update(commit="d"), "of other things": lambda: self.got["manual"].update(asked=[]), "asks nothing of ['vacuity']": lambda: self.plan["shards"].pop(KINDS.index("vacuity")),
                               "it asks nothing": lambda: self.plan["shards"][0]["asked"].clear(), "did not ask": lambda: self.got.update(x=self.got["slow"]), "plan is of commit": lambda: self.plan.update(commit="d")}.items():
             with self.subTest(words):
                 self.setUp()

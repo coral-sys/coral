@@ -48,52 +48,70 @@ class Planted(unittest.TestCase):
 
     def setUp(self):
         workflows, self.actions = rules.files(HERE.parents[1])
-        self.ci = workflows["ci.yml"]
+        self.ci, self.main = workflows["ci.yml"], workflows["main.yml"]
 
     def refused(self, words: str, old: str = "", new: str = "", more: dict | None = None):
         self.assertIn(old, self.ci)
         bad = rules.faults({"ci.yml": self.ci.replace(old, new, 1), **(more or {})}, self.actions)
         self.assertTrue(any(words in b for b in bad), f"{words!r} not in {bad}")
 
+    def refused_main(self, words: str, old: str, new: str):
+        self.assertIn(old, self.main)
+        bad = rules.faults({"ci.yml": self.ci, "main.yml": self.main.replace(old, new, 1)}, self.actions)
+        self.assertTrue(any(words in b for b in bad), f"{words!r} not in {bad}")
+
+    def test_main_runs_for_every_push_and_is_never_cancelled_or_dropped(self):
+        self.refused_main("without any filter", "    branches: [main]\n", "    branches: [main]\n    paths: [core]\n")
+        self.refused_main("without any filter", "  workflow_dispatch:\n", "  workflow_dispatch:\n  pull_request:\n")
+        self.refused_main("only ci.yml and the title's check do", "  workflow_dispatch:\n", "  workflow_dispatch:\n  pull_request:\n")
+        self.refused_main("no run of main is cancelled or dropped", "cancel-in-progress: false", "cancel-in-progress: true")
+        self.refused_main("no run of main is cancelled or dropped", "group: main-${{ github.run_id }}", "group: main")
+        self.refused_main("jobs run at once", "  style:\n    needs: [plan]\n", "  style:\n    needs: [plan]\n    strategy:\n      max-parallel: 2\n")
+        self.refused_main("jobs run at once", "  style:\n    needs: [plan]\n", "  style:\n    needs: [plan]\n    strategy:\n      fail-fast: false\n")
+        self.refused_main("does not hold the plan against the answers", "ci_stages.py verdict", "ci_stages.py plan")
+        self.refused_main("does not need every", "needs: [plan, style, ", "needs: [plan, ")
+        self.refused_main("a right to write", "      actions: read ", "      actions: write ")
+        self.refused_main("the name Main is one job's", "  style:\n", "  style:\n    name: Main\n")
+
     def test_triggers(self):
         for new in ("  pull_request:\n    paths: [core]\n", "  pull_request:\n    paths-ignore:\n      - docs\n", "  pull_request:\n    types: [labeled]\n", ""):
             with self.subTest(new):
                 self.refused("without any filter", "  pull_request:\n", new)
-        self.refused("without any filter", "    branches: [main]\n", "    branches: [main]\n    paths: [core]\n")
+        self.refused("only ci.yml and the title's check do", more={"nightly.yml": RELEASE.replace("  workflow_dispatch:\n", "  workflow_dispatch:\n  pull_request:\n")})
         self.refused("main's rights", "  pull_request:\n", "  pull_request_target:\n")
 
     def test_names(self):
         self.refused("jobs with the name CI", "    name: CI\n", "    name: Checks done\n")
-        self.refused("the name CI is one job's", "  clippy:\n", "  clippy:\n    name: CI\n")
+        self.refused("the name CI is one job's", "  check:\n", "  check:\n    name: CI\n")
         self.refused("the name CI is one job's", more={"nightly.yml": RELEASE.replace("  upload:\n", "  ci:\n")})
-        self.refused("the name Verify belongs to", more={"nightly.yml": RELEASE.replace("  upload:\n", "  verify:\n")})
-        self.refused("not known before", "  clippy:\n", "  clippy:\n    name: ${{ github.actor }}\n")
+        self.refused("the name Main belongs to", more={"nightly.yml": RELEASE.replace("  upload:\n", "  main:\n")})
+        self.refused("not known before", "  check:\n", "  check:\n    name: ${{ github.actor }}\n")
 
     def test_the_last_job(self):
-        self.refused("does not need every", "needs: [format, ", "needs: [")
+        self.refused("does not need every", "needs: [quick, ", "needs: [")
         self.refused("is not `if: always()`", "    if: always()\n")
-        self.refused("is not `if: always()`", "if: always()", "if: success()")
+        self.refused("is not `if: always()`", "    if: always()\n    runs-on", "    if: success()\n    runs-on")
         self.refused("does not end by ci_verdict", "ci_verdict.py", "ci_verdict.py || true")
-        self.refused("has an `if`", "  clippy:\n", "  clippy:\n    if: github.actor != 'x'\n")
-        self.refused("lets a failure through", "  clippy:\n", "  clippy:\n    continue-on-error: true\n")
-        self.refused("lets a failure through", "      - name: cargo clippy\n", "      - name: cargo clippy\n        continue-on-error: true\n")
+        self.refused("has an `if`", "  check:\n", "  check:\n    if: github.actor != 'x'\n")
+        self.refused("lets a failure through", "  check:\n", "  check:\n    continue-on-error: true\n")
+        self.refused("lets a failure through", "      - name: The edited crates\n", "      - name: The edited crates\n        continue-on-error: true\n")
 
     def test_rights_and_machines(self):
         self.refused("permissions at the top", "  contents: read\n", "  contents: write\n")
         self.refused("permissions at the top", "permissions:\n  contents: read\n")
-        self.refused("a right to write", "  clippy:\n", "  clippy:\n    permissions:\n      contents: write\n")
-        self.refused("a right to write", "  clippy:\n", "  clippy:\n    permissions: write-all\n")
+        self.refused("a right to write", "  check:\n", "  check:\n    permissions:\n      contents: write\n")
+        self.refused("a right to write", "  check:\n", "  check:\n    permissions: write-all\n")
         self.refused("runs-on is not", "runs-on: ubuntu-24.04", "runs-on: [self-hosted, x]")
-        self.refused("no timeout", "    timeout-minutes: 30\n")
-        self.refused("no run of main is cancelled", "cancel-in-progress: ${{ github.event_name == 'pull_request' }}", "cancel-in-progress: true")
-        self.refused("no run of main is cancelled", " && github.ref || github.run_id", " && github.ref || 'main'")
-        self.refused("not for the public", "# The check", "# On self-hosted: the check")
+        self.refused("no timeout", "    timeout-minutes: 10\n")
+        self.refused("a request's older run ends", "cancel-in-progress: true", "cancel-in-progress: false")
+        self.refused("a request's older run ends", "group: ci-${{ github.ref }}", "group: ci")
+        self.refused("not for the public", "# What a pull", "# On self-hosted: what a pull")
 
     def test_actions(self):
         self.refused("by its full commit", "@3d3c42e5aac5ba805825da76410c181273ba90b1", "@v7")
         self.refused("by its full commit", "actions/checkout@", "somebody/checkout@")
         self.refused("no version behind", " # v7.0.1")
-        self.refused("persist-credentials", "          persist-credentials: false\n", "          fetch-depth: 1\n")
+        self.refused("persist-credentials", "          persist-credentials: false\n", "")
         self.refused("in the text of a script", "run: tools/fmt_check.sh", "run: echo ${{ github.head_ref }}; tools/fmt_check.sh")
 
     def test_the_cache_is_saved_by_main_alone(self):
@@ -121,9 +139,9 @@ class Planted(unittest.TestCase):
         self.refused("stands outside", "          NEEDS: ${{ toJSON(needs) }}\n", line)
 
     def test_a_form_that_is_not_read_is_refused(self):
-        for new in ("  clippy: &x\n", "  clippy:\n    runs-on: ubuntu-24.04\n    runs-on: x\n", "  clippy:\n      \"runs-on\": x\n", "\tclippy:\n"):
+        for new in ("  clippy: &x\n", "  check:\n    runs-on: ubuntu-24.04\n    runs-on: x\n", "  check:\n      \"runs-on\": x\n", "\tclippy:\n"):
             with self.subTest(new):
-                self.refused("not read", "  clippy:\n", new)
+                self.refused("not read", "  check:\n", new)
 
 
 class Verdict(unittest.TestCase):

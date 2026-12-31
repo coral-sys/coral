@@ -2,7 +2,7 @@
 # The two steps of .github/actions/setup. By hand, in a fresh clone on Ubuntu 24.04, `CI_HOME=DIR bash tools/public_ci/ci_setup.sh install`
 # does the same and writes what later steps need to DIR/env (`set -a; . DIR/env`).
 #
-#   names     where the downloads and the build folder are kept, and by which names (outputs of the step); FREE_DISK=true deletes what nothing here uses
+#   names     where the downloads and the build folder are kept, and by which names (outputs of the step); FREE_DISK=true deletes what nothing here uses, SWAP=true adds 12 GB of swap
 #   install   Rust, with VERUS=true Verus, the LINT_TOOLS, Cargo.lock, the crates from outside; sets the environment of the later steps
 #
 # No version stands here: Rust's is in rust-toolchain.toml, Verus's in Cargo.toml, those of rustup and the checksums in
@@ -32,6 +32,13 @@ names() {
   if [ "${FREE_DISK:-}" = true ]; then
     sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift
     df -h /
+  fi
+  if [ "${SWAP:-}" = true ]; then
+    sudo fallocate -l 12G /coral-swap
+    sudo chmod 600 /coral-swap
+    sudo mkswap /coral-swap
+    sudo swapon /coral-swap
+    free -g
   fi
   local pins tools
   pins=$(cat rust-toolchain.toml Cargo.toml outside.lock "$docker" tools/lint-tools.env | sha256sum | cut -c1-16)
@@ -90,7 +97,8 @@ install() {
     "$home/verus-x86-linux/verus" --version
   fi
   [ -e Cargo.lock ] || cp outside.lock Cargo.lock
-  [ ! -d "$CARGO_TARGET_DIR" ] || python3 tools/public_ci/ci_times.py "$CARGO_TARGET_DIR"
+  mkdir -p "$CARGO_TARGET_DIR"
+  python3 tools/public_ci/ci_times.py "$CARGO_TARGET_DIR"
   if [ -n "${LINT_TOOLS:-}" ]; then
     read -ra tools <<< "$LINT_TOOLS"
     bash tools/lint.sh tools "${tools[@]}"

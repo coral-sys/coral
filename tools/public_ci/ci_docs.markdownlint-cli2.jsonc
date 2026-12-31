@@ -1,0 +1,14 @@
+// ci_docs.py asks these of the pages that a request changes. Each finds text that a reader gets broken; nothing here is of taste, and no line has a longest length.
+{
+  "config": {
+    "default": false,
+    "MD001": true, // a heading that skips a level
+    "MD011": true, // (text)[link], the wrong way round
+    "MD025": true, // two titles
+    "MD042": true, // a link to nowhere
+    "MD052": true, // [text][name] without a [name]: line
+    "MD056": true // a table's row with more or fewer cells than its head
+  },
+  "noBanner": true,
+  "noProgress": true
+}

@@ -1,0 +1,343 @@
+#!/usr/bin/env python3
+"""ci_stages.py, ci_base.py and ci_part.py: the plans of each event on this very tree, the range of a push on small repositories, and planted faults that the last job has to refuse."""
+from __future__ import annotations
+
+import contextlib
+import copy
+import io
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import ci_base  # noqa: E402
+import ci_part  # noqa: E402
+import ci_plan  # noqa: E402
+import ci_stages as stages  # noqa: E402
+import verify_plan  # noqa: E402
+
+TREES = stages.trees()
+GONE = "f" * 40
+
+
+def ask(stage: str, *paths: str, every: str = "") -> dict:
+    p = stages.plan(TREES, stage, every or list(paths), "c" * 40, "planted")
+    assert stages.wrong_in(p) == [], stages.wrong_in(p)
+    return p
+
+
+def runs(p: dict) -> set[str]:
+    return {i for v in p["jobs"].values() for i in v}
+
+
+def answers(p: dict) -> dict[str, dict]:
+    return {j: {"job": j, "commit": p["commit"], "counts": dict.fromkeys(v, 1), "wrong": []} for j, v in p["jobs"].items()}
+
+
+def lib(crate: str) -> str:
+    return f"{TREES.tests.at[crate]}/src/lib.rs"
+
+
+class Request(unittest.TestCase):
+    def test_pages_alone_ask_the_pages_check_and_every_job_still_answers(self):
+        p = stages.of_pages(["docs/architecture.d/README.md"], "c" * 40, "planted")
+        self.assertEqual((stages.wrong_in(p), runs(p), p["goes_on"], set(p["jobs"])), ([], {"suite docs"}, {"suite lint": "main"}, {"docs", "proofs", "check"}))
+        a = answers(p)
+        self.assertEqual(stages.verdict(p, a, p["commit"]), [])
+        for j in a:  # a job that did not run or did not answer, for whatever reason
+            self.assertTrue(any(g.startswith(f"{j}: no answer") for g in stages.verdict(p, {k: v for k, v in a.items() if k != j}, p["commit"])))
+        a["docs"]["counts"] = {"suite docs": 0}
+        self.assertEqual(stages.verdict(p, a, p["commit"]), ["docs: suite docs gave no count"])
+
+    def test_a_small_verified_crate_is_proved_and_checked_here(self):
+        p = ask("request", lib("coral-collections"))
+        self.assertEqual(runs(p), {"verus coral-collections", "check coral-collections"})
+        self.assertEqual(p["goes_on"]["tests coral-collections"], "main")
+
+    def test_an_edited_crate_that_does_not_fit_goes_on_by_name(self):
+        for crate, where in (("coral-runtime-session", "nightly"), ("coral-runtime-execution", "nightly")):
+            p = ask("request", lib(crate))
+            self.assertNotIn(f"verus {crate}", runs(p))
+            self.assertEqual(p["goes_on"][f"verus {crate}"], where)
+            self.assertTrue(any("GOES TO " in ln and f"verus {crate} (" in ln for ln in stages.told(p)))
+
+    def test_of_two_crates_the_one_that_fits_runs(self):
+        p = ask("request", lib("coral-collections"), lib("coral-runtime-session"))
+        self.assertIn("verus coral-collections", runs(p))
+        self.assertIn("verus coral-runtime-session", p["goes_on"])
+
+    def test_an_unverified_crate_has_no_proof_and_is_checked(self):
+        p = ask("request", lib("coral-gemma3-mi210"))
+        self.assertNotIn("coral-gemma3-mi210", TREES.proofs.proved)
+        self.assertEqual(p["jobs"], {"proofs": [], "check": ["check coral-gemma3-mi210"]})
+
+    def test_only_edited_crates_run_here(self):
+        for crate in ("coral-collections", "coral-op-dense", "coral-server-worker"):
+            self.assertLessEqual({i.split(" ")[1] for i in runs(ask("request", lib(crate)))}, {crate})
+
+    def test_what_changes_every_crate_goes_on_whole(self):
+        for path in ("Cargo.toml", "outside.lock", "rust-toolchain.toml", ".github/workflows/ci.yml", "core/new-crate/Cargo.toml", "core/gone/src/lib.rs"):
+            p = ask("request", path)
+            self.assertEqual((runs(p), len(p["goes_on"]) > 200, p["docs"]), (set(), True, False), path)
+
+    def test_a_new_crate_is_named_and_not_hoped_to_fit(self):
+        cost = {k: v for k, v in TREES.verus_cost.items() if k != "coral-collections"}
+        with mock.patch.object(TREES, "verus_cost", cost):
+            p = ask("request", lib("coral-collections"))
+        self.assertEqual((p["goes_on"]["verus coral-collections"], p["seconds"]["verus coral-collections"]), ("nightly", None))
+
+
+class Main(unittest.TestCase):
+    def test_edited_crates_come_first_and_the_budget_holds(self):
+        p = ask("main", lib("coral-op-dense"))
+        for j, s in p["reckoned"].items():
+            self.assertLessEqual(s, {"proofs": stages.MAIN_VERUS, "tests": stages.MAIN_TESTS}.get(j.split("-")[0], 700), j)
+        self.assertIn("tests coral-op-dense", runs(p))
+        self.assertIn("verus coral-op-dense", runs(p))
+
+    def test_a_crate_that_much_stands_on_names_what_goes_on(self):
+        p = ask("main", lib("coral-collections"))
+        self.assertIn("verus coral-runtime-session", p["goes_on"])
+        self.assertIn("tests coral-test-plans/served", p["goes_on"])
+        self.assertEqual(set(p["goes_on"].values()), {"nightly"})
+        self.assertIn("verus coral-collections", runs(p))
+
+    def test_pages_alone_get_the_lint(self):
+        self.assertEqual(runs(ask("main", "docs/architecture.d/README.md")), {"suite lint"})
+
+    def test_a_file_that_other_crates_tests_open_asks_them(self):
+        self.assertTrue({"tests coral-test-plans", "tests coral-cli"} <= set(ask("main", "docs/guarantee/40-statement.md")["affected"]))
+
+    def test_everything_is_run_or_named(self):
+        p = ask("main", every="planted")
+        want = {f"verus {c}" for c in TREES.proofs.proved} | {f"verus tests/external/{x}" for x in TREES.proofs.outside} | {f"tests {x}" for x in ci_plan.pieces(TREES.tests.at, TREES.test_cost)} | {f"suite {s}" for s in stages.SUITES}
+        self.assertEqual(set(p["affected"]), want)
+        self.assertEqual(runs(p) | set(p["goes_on"]), want)
+
+
+class LastJob(unittest.TestCase):
+    """Each planted fault turns the last job red, by its own words."""
+
+    def setUp(self):
+        self.p = ask("main", lib("coral-collections"))
+        self.a = answers(self.p)
+
+    def red(self, words: str, p: dict | None = None, a: dict | None = None, commit: str = "c" * 40):
+        got = stages.verdict(p or self.p, self.a if a is None else a, commit)
+        self.assertTrue(any(words in g for g in got), f"{words!r} not in {got[:4]}")
+
+    def test_green_with_all_answers_though_much_went_on(self):
+        self.assertTrue(self.p["goes_on"])
+        self.assertEqual(stages.verdict(self.p, self.a, "c" * 40), [])
+
+    def test_a_crate_that_is_in_neither_list(self):
+        for take in (lambda p: p["goes_on"].pop("verus coral-runtime-session"), lambda p: p["jobs"]["proofs-1"].pop()):
+            p = copy.deepcopy(self.p)
+            take(p)
+            self.red("neither run here nor named as going on", p)
+
+    def test_a_crate_in_both_lists_or_sent_nowhere_or_without_a_cost(self):
+        p = copy.deepcopy(self.p)
+        p["goes_on"][p["jobs"]["proofs-1"][0]] = "nightly"
+        self.red("is run here and sent on", p)
+        p = copy.deepcopy(self.p)
+        p["goes_on"]["verus coral-runtime-session"] = "later"
+        self.red("which is no later stage", p)
+        p = copy.deepcopy(self.p)
+        p["seconds"][p["jobs"]["proofs-1"][0]] = None
+        self.red("nobody measured it", p)
+
+    def test_a_missing_answer_a_missing_count_and_a_fault(self):
+        self.red("tests-1: no answer", a={k: v for k, v in self.a.items() if k != "tests-1"})
+        for n in (0, None, "3"):
+            a = copy.deepcopy(self.a)
+            a["proofs-1"]["counts"][self.p["jobs"]["proofs-1"][0]] = n
+            self.red("gave no count", a=a)
+        a = copy.deepcopy(self.a)
+        a["build"]["wrong"] = ["it was cut before it ended"]
+        self.red("build: it was cut", a=a)
+        self.red("of commit", commit="d" * 40)
+        self.red("an answer that the plan did not ask", a={**self.a, "other": self.a["build"]})
+
+
+class Range(unittest.TestCase):
+    """ci_base.of_push on a repository of commits c0..cN, each of which edits one file fN."""
+
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.at = Path(d.name)
+        self.git("init", "-q", "-b", "main")
+        self.c = [self.commit(k) for k in range(6)]
+        p = mock.patch.object(ci_base, "WS", self.at)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def git(self, *a: str) -> str:
+        return subprocess.run(["git", "-C", str(self.at), "-c", "user.name=t", "-c", "user.email=t@invalid", *a], check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(self, k: int) -> str:
+        (self.at / f"f{k}").write_text(str(k))
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", str(k))
+        return self.git("rev-parse", "HEAD")
+
+    def push(self, before: str, n: int, green: tuple[int, ...] = (), **more) -> tuple[list[str] | str, str]:
+        """The last N commits pushed onto BEFORE, with green runs on these commits."""
+        event = {"before": before, "after": self.c[-1], "forced": False, "commits": [{"id": x} for x in self.c[-n:]], **more}
+        return ci_base.of_push(event, "main.yml", lambda w: [self.c[g] for g in green])
+
+    def test_the_push_itself_when_the_one_before_was_green(self):
+        self.assertEqual(self.push(self.c[4], 1, (4, 3))[0], ["f5"])
+
+    def test_after_one_red_push_and_after_two(self):
+        self.assertEqual(self.push(self.c[4], 1, (3,))[0], ["f4", "f5"])
+        paths, said = self.push(self.c[4], 1, (2,))
+        self.assertEqual((paths, "the last green commit of main" in said), (["f3", "f4", "f5"], True))
+
+    def test_a_green_one_newer_than_before_takes_nothing_from_the_push(self):
+        paths, said = self.push(self.c[2], 3, (4,))
+        self.assertEqual((paths, "is newer" in said), (["f3", "f4", "f5"], True))
+
+    def test_a_change_that_the_push_takes_back_to_the_green_state_is_still_the_pushs(self):
+        (self.at / "f4").unlink()
+        self.git("commit", "-qam", "back")
+        self.c.append(self.git("rev-parse", "HEAD"))
+        self.assertEqual(self.push(self.c[5], 1, (3,))[0], ["f4", "f5"])
+
+    def test_no_green_one_known_or_readable(self):
+        self.assertEqual(self.push(self.c[3], 2)[0], ["f4", "f5"])
+
+        def broken(_):
+            raise OSError("no way there")
+        event = {"before": self.c[3], "after": self.c[5], "forced": False, "commits": []}
+        paths, said = ci_base.of_push(event, "main.yml", broken)
+        self.assertEqual((paths, "cannot be read (OSError)" in said), (["f4", "f5"], True))
+        self.assertEqual(ci_base.of_push(event, "main.yml", lambda w: [GONE])[0], ["f4", "f5"])  # a green commit that is not here
+
+    def test_only_greens_of_this_workflow_on_main_count(self):
+        good = {"head_sha": "a", "conclusion": "success", "head_branch": "main", "event": "push", "path": ".github/workflows/main.yml"}
+        runs = [good, {**good, "head_sha": "b", "event": "pull_request"}, {**good, "head_sha": "c", "path": ".github/workflows/ci.yml"}, {**good, "head_sha": "d", "head_branch": "x"}, {**good, "head_sha": "e", "conclusion": "failure"}]
+        said = [OSError("once"), io.BytesIO(json.dumps({"workflow_runs": runs}).encode())]
+        with mock.patch.dict("os.environ", {"GITHUB_REPOSITORY": "o/r", "GITHUB_TOKEN": "t"}), mock.patch.object(ci_base.urllib.request, "urlopen", side_effect=said), mock.patch.object(ci_base.time, "sleep"):
+            self.assertEqual(ci_base.green_runs("main.yml"), ["a"])
+
+    def test_one_commit_with_an_unusable_before_takes_its_parent(self):
+        for before in ("", "0" * 40, GONE):
+            paths, said = self.push(before, 1)
+            self.assertEqual((paths, "the first parent" in said), (["f5"], True), before)
+
+    def test_three_commits_with_an_unusable_before_ask_everything(self):
+        for before in ("", "0" * 40, GONE):
+            paths, _ = self.push(before, 3, (2,))
+            self.assertIsInstance(paths, str)
+        # The first of the three edits a crate that the others do not touch: it is run, or named.
+        self.assertIn("verus coral-collections", ask("main", every=str(self.push(GONE, 3)[0]))["affected"])
+
+    def test_no_parent_without_the_events_proof(self):
+        for more in ({"commits": []}, {"commits": None}, {"commits": [{"id": GONE}]}, {"forced": True}, {"forced": None}, {"after": GONE}):
+            self.assertIsInstance(self.push(GONE, 1, (4,), **more)[0], str, more)
+
+    def test_a_before_that_is_no_ancestor(self):
+        self.git("checkout", "-q", "-b", "side", self.c[3])
+        side = self.commit(9)
+        self.git("checkout", "-q", "main")
+        self.assertEqual(self.push(side, 1)[0], ["f5"])
+        self.assertIsInstance(self.push(side, 2)[0], str)
+
+    def test_a_shallow_history_that_does_not_reach_is_no_answer(self):
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(["git", "clone", "-q", "--depth", "2", f"file://{self.at}", d], check=True)
+            with mock.patch.object(ci_base, "WS", Path(d)):
+                self.assertIsInstance(self.push(self.c[2], 3)[0], str)
+                self.assertEqual(self.push(self.c[4], 1, (1,))[0], ["f5"])
+
+    def test_nothing_changed_is_no_answer_either(self):
+        self.git("commit", "-q", "--allow-empty", "-m", "empty")
+        self.c.append(self.git("rev-parse", "HEAD"))
+        self.assertIsInstance(self.push(self.c[5], 1)[0], str)
+
+
+class Events(unittest.TestCase):
+    """main() with what GitHub gives: a pull request, also from a fork, and a start by hand."""
+
+    def plan(self, name: str, event: dict, paths) -> dict:
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "e").write_text(json.dumps(event))
+            env = {"GITHUB_EVENT_NAME": name, "GITHUB_EVENT_PATH": f"{d}/e", "GITHUB_OUTPUT": f"{d}/o"}
+            with mock.patch.dict("os.environ", env), mock.patch.object(verify_plan, "of_request", lambda head: paths), mock.patch.object(stages, "trees", lambda: TREES), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(stages.main(["plan", "--out", f"{d}/p"]), 0)
+            return {**json.loads(Path(d, "p").read_text()), "output": Path(d, "o").read_text()}
+
+    def test_a_request_from_a_fork_is_planned_as_any_other(self):
+        own, fork = ({"pull_request": {"head": {"sha": "a" * 40, "repo": {"full_name": r, "fork": f}}}} for r, f in (("coral-sys/coral", False), ("somebody/coral", True)))
+        paths = [lib("coral-collections")]
+        self.assertEqual(self.plan("pull_request", own, paths), self.plan("pull_request", fork, paths))
+        with mock.patch.object(stages.ci_docs, "docs_only", lambda paths: True), mock.patch.object(stages, "plan", None):  # the crate graph is not asked
+            p = self.plan("pull_request", fork, ["README.md"])
+        self.assertEqual((p["output"], p["docs"], runs(p)), ("docs=true\n", True, {"suite docs"}))
+
+    def test_code_beside_pages_takes_the_whole_way(self):
+        p = self.plan("pull_request", {"pull_request": {"head": {"sha": "a" * 40}}}, ["docs/architecture.d/README.md", lib("coral-collections")])
+        self.assertEqual((p["output"], runs(p)), ("docs=false\n", {"verus coral-collections", "check coral-collections"}))
+
+    def test_the_first_look_writes_its_word_and_no_plan(self):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "e").write_text(json.dumps({"pull_request": {"head": {"sha": "a" * 40}}}))
+            env = {"GITHUB_EVENT_NAME": "pull_request", "GITHUB_EVENT_PATH": f"{d}/e", "GITHUB_OUTPUT": f"{d}/o"}
+            for paths, word in (([lib("coral-collections")], "false"), ("git does not say what changed", "false")):
+                with mock.patch.dict("os.environ", env), mock.patch.object(verify_plan, "of_request", lambda head, paths=paths: paths), mock.patch.object(stages, "trees", None), contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(stages.main(["kind"]), 0)
+                self.assertEqual(Path(d, "o").read_text().splitlines()[-1], f"docs={word}")
+
+    def test_a_request_whose_change_git_does_not_tell_is_red(self):
+        for paths in ("HEAD has 1 parents, and a merge of the request has two", "git does not say what changed (OSError)"):
+            p = stages.plan(TREES, "request", paths, "c" * 40, "planted")
+            self.assertTrue(any("it is not known what this request changes" in r for r in stages.wrong_in(p)))
+            self.assertTrue(stages.verdict(p, answers(p), p["commit"]))
+        self.assertEqual(stages.wrong_in(stages.plan(TREES, "main", "planted", "c" * 40, "planted")), [])
+
+    def test_a_start_by_hand_asks_everything(self):
+        p = self.plan("workflow_dispatch", {}, None)
+        self.assertEqual((p["stage"], len(p["affected"]) > 200), ("main", True))
+
+
+class Part(unittest.TestCase):
+    def part(self, job: str, items: list[str], got) -> tuple[int, dict]:
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "p").write_text(json.dumps({"jobs": {job: items}, "why": ["planted"]}))
+            with mock.patch.object(sys, "argv", ["ci_part.py", job, "--plan", f"{d}/p", "--answer", f"{d}/a/x.json"]), mock.patch.object(ci_part, "run", got), contextlib.redirect_stdout(io.StringIO()):
+                code = ci_part.main()
+            return code, json.loads(Path(d, "a/x.json").read_text())
+
+    def test_a_count_is_told_and_none_is_red(self):
+        said = "   step ast: rc=0 in 44 s\n   step strata: rc=0 in 1 s\n"
+        self.assertEqual(self.part("style", ["suite lint"], lambda *a: (0, said))[1]["counts"], {"suite lint": 4})
+        for code, text, words in ((0, "", "gave no count"), (1, said, "ended with 1"), (-9, "", "ended with -9")):
+            rc, a = self.part("style", ["suite lint"], lambda *_, code=code, text=text: (code, text))
+            self.assertEqual((rc, any(words in w for w in a["wrong"])), (1, True), a)
+
+    def test_tests_that_ran_none_are_red(self):
+        rc, a = self.part("tests-1", ["tests coral-collections"], lambda *_: (0, "test result: ok. 0 passed; 0 failed"))
+        self.assertEqual((rc, a["wrong"]), (1, ["tests coral-collections gave no count"]))
+
+    def test_a_job_without_items_answers(self):
+        self.assertEqual(self.part("proofs", [], None), (0, {"job": "proofs", "commit": mock.ANY, "counts": {}, "wrong": []}))
+
+    def test_a_job_that_is_cut_has_said_so_before(self):
+        def cut(*_):
+            raise KeyboardInterrupt
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "p").write_text(json.dumps({"jobs": {"clippy": ["suite clippy"]}, "why": ["planted"]}))
+            with mock.patch.object(sys, "argv", ["ci_part.py", "clippy", "--plan", f"{d}/p", "--answer", f"{d}/x"]), mock.patch.object(ci_part, "run", cut), self.assertRaises(KeyboardInterrupt):
+                ci_part.main()
+            self.assertEqual(json.loads(Path(d, "x").read_text())["wrong"], ["it was cut before it ended"])
+
+
+if __name__ == "__main__":
+    unittest.main()

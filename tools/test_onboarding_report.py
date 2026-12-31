@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests of onboarding_report.py. Run: python3 coral/tools/test_onboarding_report.py"""
+# bar-reads: coral/tools/kernel-onboarding coral/tools/kernel-onboarding/README.md
 import contextlib
 import io
 import pathlib

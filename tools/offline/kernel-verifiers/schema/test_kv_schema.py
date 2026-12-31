@@ -11,7 +11,7 @@ harness enforces this on every run.
 # The tree data the controls read (tools/bar.sh's py-tests runs this suite when the diff touches one: a changed
 # pinned manifest can ask for new certs): the plugins' build manifests (adopted pins),
 # this directory tree (certs, contracts.json, the clean receipts under evidence/), the trust assumptions and the receipt table.
-# bar-reads: coral/tools/offline/kernel-verifiers coral/std/kernels coral/trust/README.md coral/trust/assumptions
+# bar-reads: coral/tools/offline/kernel-verifiers coral/std/kernels coral/trust/README.md coral/trust/assumptions coral/tools/offline/kernel-verifiers/evidence/counts/cpu-ref-1.md coral/tools/offline/kernel-verifiers/evidence/counts/h100.md coral/tools/offline/kernel-verifiers/evidence/counts/mi210.md
 # bar-reads: coral/std/kernels/receipts/receipt_keys.d
 
 from __future__ import annotations

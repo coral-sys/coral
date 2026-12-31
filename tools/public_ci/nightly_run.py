@@ -11,6 +11,10 @@
   vacuity    whether the `requires` of each function can be met at all
   slow       the ignored tests of nightly_tests.tsv
   outside    tests/external: its tests, its planted faults, and a proof and a model from outside against the archives
+  tests      the tests of every crate, in the shards of ci_plan.py; those of over 13 GB in a shard of their own, one after the other
+  gpu        the programs that start servers on a pretend GPU, and what only runs by hand on a real one, which is compiled
+  python     every Python suite of tools/
+  links      the links of our pages to other sites; a red here is most often of the other site
   archives   each crate to publish, out of its own archive, and the outside crates against the archives (tools/release_rehearsal.py)
 
 An answer names each thing asked and whether it was good. One that is missing is red, as is a shard without an answer: nothing is asked twice, and no limit of the solver is changed.
@@ -32,6 +36,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 WS = HERE.parents[1]
 sys.path.insert(0, str(HERE))
+import ci_docs  # noqa: E402
+import ci_plan  # noqa: E402
 import verify_plan  # noqa: E402
 
 SEEDS = (1, 2, 3, 7, 11)
@@ -40,6 +46,9 @@ FAULT_SHARDS, PIECE = 6, 2000.0  # shards a night; the seconds of one crate's fa
 VACUITY_SHARDS, VACUITY_PIECE = 10, 200.0  # the seconds of a crate's whole proof that one piece stands for
 SLOW_SHARDS, USER_PARTS = 2, 3
 SLOWER = 4  # the tool's clocks are set for a faster machine: a run that they stop says nothing of a fault
+GPU = {"FAKE_DRIVER_ROOM_GB": "13", "FAKE_DRIVER_GB": "11", "FAKE_DRIVER_LANES": "3", "FAKE_DRIVER_BUILD_S": "2400", "FAKE_DRIVER_TEST_S": "1500", "FAKE_DRIVER_BY_HAND": "0"}  # for 16 GB and 4 processors
+PYTHON = {"ci_python.py": ["python3", "tools/public_ci/ci_python.py"], "ci_python.py --in-folder": ["tools/public_ci/ci_in_folder.sh", "python3", "tools/public_ci/ci_python.py", "--in-folder"]}
+KINDS = {"whole", "faults", "manual", "vacuity", "slow", "outside", "tests", "gpu", "python", "links", "archives"}
 REFUSED = {"killed-by-proof", "killed-by-compiler", "killed-by-test", "killed-by-policy"}
 NO_PROBE = "no mutants in the selected packages, files or diff"  # verus-mutants, of a crate whose every `requires` stands on a declaration without a body
 IGNORED = re.compile(r'#\[ignore(?:\s*=\s*"((?:[^"\\]|\\.)*)")?\s*\](?:\s*(?:#\[[^\n]*\]|//[^\n]*))*\s*(?:pub(?:\([a-z]+\))?\s+)?fn\s+(\w+)')
@@ -96,7 +105,13 @@ def ignored(ws: Path) -> dict[str, str]:
     return out
 
 
-def plan(ws: Path, tree: verify_plan.Tree, day: int, commit: str) -> dict:
+def of_tests(ws: Path, metadata: dict) -> dict:
+    """The tests of every crate in ci_plan.py's shards, and the parts of the pretend GPU."""
+    return ci_plan.plan(ci_plan.for_tests(verify_plan.Tree(ws, metadata), metadata), {"every": "the night's run"}, ci_plan.costs(ci_plan.COSTS))
+
+
+def plan(ws: Path, metadata: dict, day: int, commit: str, tests: dict | None = None) -> dict:
+    tree = verify_plan.Tree(ws, metadata)
     whole = verify_plan.plan(tree, {"every": "the night's run"}, commit, verify_plan.costs(verify_plan.COSTS))
     seed, turn = SEEDS[day % len(SEEDS)], day % TURNS
     shards = [{"name": f"whole-{s['name']}", "kind": "whole", "asked": s["crates"] or [f"tests/external/{p}" for p in s["outside"]], "shard": s} for s in whole["shards"]]
@@ -119,6 +134,11 @@ def plan(ws: Path, tree: verify_plan.Tree, day: int, commit: str) -> dict:
     slow = {f"{r[1]} {r[2]}": float(r[4]) for r in slow_rows(HERE / "nightly_tests.tsv")}
     shards += [{"name": f"slow-{k}", "kind": "slow", "asked": b} for k, b in enumerate(deal(slow, SLOW_SHARDS), 1) if b]
     shards += [{"name": f"outside-{w}", "kind": "outside", "asked": [f"external_build.sh --{w}"]} for w in ("test", "mutants", "packaged")]
+    tests = tests or of_tests(ws, metadata)
+    shards += [{"name": s["name"], "kind": "tests", "asked": s["pieces"] or [f"{p} {t}" for p, ts in sorted(s["large"].items()) for t in ts], "shard": {"why": tests["why"], "shards": [s]}} for s in tests["shards"]]
+    shards += [{"name": f"gpu-{p}", "kind": "gpu", "asked": [f"tests/fake-driver {p}"]} for p in tests["gpu"]]
+    shards.append({"name": "python", "kind": "python", "asked": list(PYTHON)})
+    shards.append({"name": "links", "kind": "links", "asked": ["ci_docs.py outside"]})
     shards.append({"name": "archives", "kind": "archives", "asked": ["release_rehearsal.py archives"]})
     shards += [{"name": f"archives-users-{k}", "kind": "archives", "asked": [f"release_rehearsal.py users --part {k}/{USER_PARTS}"]} for k in range(1, USER_PARTS + 1)]
     other = {k: why for k, why in ignored(ws).items() if k.split(" ")[1] not in {s.split(" ")[1].split("::")[-1] for s in slow}}
@@ -152,6 +172,16 @@ def slower_clocks(text: str) -> str:
     if n < 2:
         raise ValueError("the tool's configuration does not have its clocks in the form that is read here")
     return out
+
+
+def tests_passed(said: str) -> int:
+    """How many tests ci_tests.py saw pass: by the words of a test program, and by its own for each test that it runs by itself."""
+    return sum(map(int, re.findall(r"^test result: ok\. (\d+) passed; 0 failed", said, re.M))) + len(re.findall(r"^ci_tests: \S+: ok in \d+ s$", said, re.M))
+
+
+def links_written(ws: Path) -> int:
+    """How many links to other sites our pages hold, counted here, for ci_docs.py names only the dead ones: none dead of none asked is no answer."""
+    return sum(len(re.findall(r"\bhttps?://", (ws / p).read_text(encoding="utf-8", errors="replace"))) for p in ci_docs.pages_of(ws))
 
 
 def answers(summary: Path) -> list[dict]:
@@ -224,6 +254,33 @@ def ask(s: dict, seed: int) -> tuple[list[str], list[str], list[str]]:
         rc, said = run(["bash", "tools/external_build.sh", *s["asked"][0].split(" ")[1:]])
         good = s["asked"] if rc == 0 else []
         told += [ln.removeprefix("external: ") for ln in said.splitlines() if re.match(r"external: (every planted|the tests|\d+ of)", ln)]
+    elif s["kind"] == "tests":
+        with tempfile.TemporaryDirectory() as d:
+            (of := Path(d, "plan.json")).write_text(json.dumps(s["shard"]))
+            rc, said = run([sys.executable, str(HERE / "ci_tests.py"), "--plan", str(of), "--shard", s["shard"]["shards"][0]["name"]])
+        passed = tests_passed(said)
+        good = s["asked"] if rc == 0 and passed else []
+        wrong = re.findall(r"^ci_tests: (.*\bFAILED\b.*)$", said, re.M) + sorted(set(re.findall(r"^test (.+) \.\.\. FAILED$", said, re.M)))
+        told.append(f"{passed} tests passed")
+    elif s["kind"] == "gpu":
+        part = s["asked"][0].split(" ")[1]
+        rc, said = run(["tests/fake-driver/run.sh", *(["--by-hand"] if part == "by-hand" else ["--part", f"{part}/4"])], **GPU)
+        good = s["asked"] if rc == 0 else []
+        told += re.findall(r"^fake-driver: (NOT RUN HERE.*)$", said, re.M)
+    elif s["kind"] == "python":
+        for item in s["asked"]:
+            rc, said = run(PYTHON[item])
+            ended = re.findall(r"^ci_python: ((\d+) of (\d+) suites passed, (\d+) tests ran)$", said, re.M)
+            good += [item] if rc == 0 and len(ended) == 1 and ended[0][1] == ended[0][2] != "0" and ended[0][3] != "0" else []
+            wrong += re.findall(r"^ci_python: RED: (.*)$", said, re.M)
+            told += [e[0] for e in ended]
+    elif s["kind"] == "links":
+        n = links_written(WS)
+        rc, said = run([sys.executable, str(HERE / "ci_docs.py"), "outside"])
+        ended = re.findall(r"^(\d+) links to other sites did not answer$", said, re.M)
+        good = s["asked"] if rc == 0 and ended == ["0"] and n else []
+        wrong = re.findall(r"^(OTHER SITE: .*)$", said, re.M) + ([] if n else ["our pages hold no link to another site, so none was asked"])
+        told.append(f"{n} links to other sites stand in our pages")
     elif s["kind"] == "archives":
         with tempfile.TemporaryDirectory(dir=os.environ.get("RUNNER_TEMP")) as d:
             what, *more = s["asked"][0].split(" ")[1:]
@@ -242,7 +299,7 @@ def verdict(plan: dict, got: dict[str, dict], commit: str) -> tuple[list[str], l
     red, told = [], list(plan["told"])
     if plan["commit"] != commit:
         red.append(f"the plan is of commit {plan['commit']}, and this run is of {commit}")
-    if missing := {"whole", "faults", "manual", "vacuity", "slow", "outside", "archives"} - {s["kind"] for s in plan["shards"]}:
+    if missing := KINDS - {s["kind"] for s in plan["shards"]}:
         red.append(f"the plan asks nothing of {sorted(missing)}")
     count: dict[str, list[int]] = {}
     for s in plan["shards"]:
@@ -281,7 +338,7 @@ def main(argv: list[str]) -> int:
     head = subprocess.run(["git", "-C", str(WS), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
     if a.what == "plan":
         meta = subprocess.run(["cargo", "metadata", "--no-deps", "--format-version", "1", "--manifest-path", str(WS / "Cargo.toml")], capture_output=True, text=True, check=True).stdout
-        made = plan(WS, verify_plan.Tree(WS, json.loads(meta)), a.day, head)
+        made = plan(WS, json.loads(meta), a.day, head)
         a.out.write_text(json.dumps(made, indent=1) + "\n")
         print("\n".join([*made["told"], *(f"{s['name']}: {len(s['asked'])} asked" for s in made["shards"])]))
         if a.github_output:
