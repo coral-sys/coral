@@ -27,6 +27,7 @@ from pathlib import Path
 import cap_delta
 
 MOST, AT_ONCE = 24, 4
+TREE = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?(?:\n|\Z)")
 
 
 def git(ws: Path, *args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
@@ -54,20 +55,30 @@ def findings(vla: str, ws: Path, rules: list[str]) -> list[dict]:
     return [d for d in found if d.get("level") == "deny"]
 
 
+def there(ws: Path, sha: str, env: dict[str, str]) -> bool:
+    """Whether git has the commit: it has to name its kind. An exit code alone says less, and not the same in every version of git."""
+    said = git(ws, "cat-file", "-t", sha, env=env)
+    return said.returncode == 0 and said.stdout.strip() == "commit"
+
+
 def absent(ws: Path, sha: str, env: dict[str, str]) -> str:
     """"" when the commit is there or can be fetched, else why not."""
-    if not git(ws, "cat-file", "-e", f"{sha}^{{commit}}", env=env).returncode:
+    if there(ws, sha, env):
         return ""
     url = git(ws, "config", "--get", "remote.origin.url").stdout.strip()
     got = git(ws, "fetch", "-q", "--no-write-fetch-head", "--no-tags", url, sha, env=env)
-    return f"its commit cannot be fetched ({got.stderr.strip()[-120:]})" if got.returncode else ""
+    if there(ws, sha, env):
+        return ""
+    return f"its commit cannot be fetched ({got.stderr.strip()[-120:] or f'the fetch ended with exit {got.returncode} and brought none'})"
 
 
 def tried(vla: str, ws: Path, rules: list[str], own: Counter, sha: str, env: dict[str, str]) -> tuple[str, list[dict]]:
     """("" or why the request at `sha` was not asked, the findings that it alone brings)."""
     m = git(ws, "merge-tree", "--write-tree", "--no-messages", "HEAD", sha, env=env)
-    if m.returncode:
-        return "git does not join the two" if m.returncode == 1 else f"git merge-tree exit {m.returncode}", []
+    if m.returncode == 1 and TREE.match(m.stdout):  # a conflict: git names the tree that it came to, with the clash in it
+        return "git does not join the two", []
+    if m.returncode or not TREE.match(m.stdout):
+        raise RuntimeError(f"git merge-tree of HEAD and {sha[:12]}: exit {m.returncode}, {m.stderr.strip()[-200:] or 'and no tree'}")
     with tempfile.TemporaryDirectory(prefix="try-rules-", dir=cap_delta.scratch_dir()) as tmp:
         tree, why = cap_delta.archived(ws, m.stdout.split()[0], tmp, env)
         if tree is None:
