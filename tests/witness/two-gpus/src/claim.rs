@@ -391,18 +391,40 @@ proof fn lemma_claim_rows(l: LinksV, s: nat)
     let (c, rows) = (chain_of(wit_run(), l, claim_spec(s)), input_tokens(claim_input(s)));
     assert(c =~= Seq::new(s, |i: int| StepId((i + 1) as nat)));
     lemma_claim_token(l, s, 0);
-    assert(took_input_tokens(wit_run(), l, wit_codecs(), c, rows)) by {
-        reveal(took_input_tokens);
-        assert forall|i: int| 0 <= i < c.len() implies #[trigger] takes_input_token(
-            wit_run(),
-            l,
-            c[i],
-        ) && feed_parent(wit_run().step_graph, l, c[i]) is None && rows[i].meaning(wit_codecs())
-            == Some(wit_run().ingress[input_value(l, c[i])]) by {
-            lemma_claim_token(l, s, i);
-            assert(c[i] == StepId((i + 1) as nat));
-        }
+    assert(c.len() == rows.len());
+    assert forall|i: int| 0 <= i < c.len() implies #[trigger] takes_input_token(wit_run(), l, c[i])
+        && feed_parent(wit_run().step_graph, l, c[i]) is None && rows[i].meaning(wit_codecs())
+        == Some(wit_run().ingress[input_value(l, c[i])]) by {
+        let t = StepId((i + 1) as nat);
+        assert(c[i] == t);
+        lemma_claim_token(l, s, i);
+        assert(takes_input_token(wit_run(), l, t));
+        assert(feed_parent(wit_run().step_graph, l, t) is None);
+        assert(rows[i].meaning(wit_codecs()) == Some(wit_run().ingress[input_value(l, t)]));
     }
+    lemma_took_input_tokens(wit_run(), l, wit_codecs(), c, rows);
+}
+
+/// `took_input_tokens` from its length and its facts of each step, in a context of these alone.
+proof fn lemma_took_input_tokens(
+    r: Run,
+    l: LinksV,
+    cx: CodecEnv,
+    c: Seq<StepId>,
+    tokens: Seq<TensorDataV>,
+)
+    requires
+        c.len() == tokens.len(),
+        forall|i: int|
+            0 <= i < c.len() ==> #[trigger] takes_input_token(r, l, c[i]) && feed_parent(
+                r.step_graph,
+                l,
+                c[i],
+            ) is None && tokens[i].meaning(cx) == Some(r.ingress[input_value(l, c[i])]),
+    ensures
+        took_input_tokens(r, l, cx, c, tokens),
+{
+    reveal(took_input_tokens);
 }
 
 /// The parents of serving step `t` are the load step, on the load edge, and for step 2 also step 1.
