@@ -295,22 +295,27 @@ mod tests {
         }
     }
 
-    /// **A device that is refused for its GPU lease says what is set**, and any other refusal has
-    /// its name.
+    /// **A device that did not open says so in the driver's words**, and one without a GPU lease by
+    /// what is set.
     #[test]
-    fn a_refused_device_says_what_is_wrong_with_the_lease() {
+    fn a_refused_device_has_the_drivers_words() {
+        use crate::device::{DeviceOpenRefusal, MatrixLibraryRefusal};
         use crate::backend::vendor::GpuOpenRefusal;
-        use crate::device::DeviceOpenRefusal;
-        use coral_driver_ffi::FfiErr;
+        use coral_driver_ffi::{FfiErr, LOADER_ENV};
+        for var in LOADER_ENV {
+            let refused = || FfiErr::EnvRefused((*var).to_string());
+            let words = refused().to_string();
+            assert!(words.starts_with(&format!("{var} is set: ")), "{words}");
+            assert_eq!(
+                GpuOpenRefusal::from(DeviceOpenRefusal::Ffi(refused())).why,
+                words
+            );
+            assert_eq!(MatrixLibraryRefusal::Ffi(refused()).to_string(), words);
+        }
         let said = GpuOpenRefusal::from(DeviceOpenRefusal::NoLease { job: "17".into() }).why;
         assert!(
             said.starts_with("SLURM_JOB_ID is 17 and CORAL_GPU_LEASE is not set: "),
             "{said}"
-        );
-        let refused = DeviceOpenRefusal::Ffi(FfiErr::EnvRefused("LD_PRELOAD".into()));
-        assert_eq!(
-            GpuOpenRefusal::from(refused).why,
-            "Ffi(EnvRefused(\"LD_PRELOAD\"))"
         );
     }
 

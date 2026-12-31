@@ -1810,6 +1810,20 @@ fn loader_variables_are_refused() {
     ));
 }
 
+/// **A refused variable is told in words**: one of the loader's with what to do about it, another
+/// by its name alone, and a refusal that has a whole sentence by that sentence.
+#[test]
+fn a_refused_variable_is_told_in_words() {
+    let said = |s: &str| FfiErr::EnvRefused(s.to_string()).to_string();
+    let rule = "is set: a pinned library reads no code, path or selection from the environment";
+    for var in crate::LOADER_ENV {
+        assert_eq!(said(var), format!("{var} {rule}; unset it and start again"));
+    }
+    assert_eq!(said("CORAL_CUDART_LIB"), format!("CORAL_CUDART_LIB {rule}"));
+    let whole = "NCCL_ALGO=ring is not set, and the collective library needs it";
+    assert_eq!(said(whole), whole);
+}
+
 /// **A set override is refused by the process-environment check** (`refuse_override`), naming it.
 /// The variable is unique to this test; whatever loader variables the test host sets, the override
 /// is judged first.

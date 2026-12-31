@@ -325,6 +325,8 @@ impl Application {
                 "the {device} did not open: the host has too little free memory to load the model: {needs} bytes needed, the checkpoint's own among \
                  them, and {has} bytes were free when the server counted. Free host memory, or raise the limit of its container, and start again"
             ),
+            // The device's own words.
+            OpenRefusedWire::Device { why } => format!("the {device} did not open: {why}"),
             why => format!("the {device} did not open: {why:?}"),
         }
     }

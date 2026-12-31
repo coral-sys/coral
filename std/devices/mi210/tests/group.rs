@@ -40,7 +40,7 @@ fn a_group_needs_rccl_and_its_tuner_and_no_other_file() {
     // not the pin.
     for names in [[rccl, tuner], [tuner, rccl]] {
         assert!(
-            refused(2, &names).starts_with("Ffi(PinMismatch"),
+            refused(2, &names).starts_with("library bytes hash to "),
             "{names:?}: {}",
             refused(2, &names)
         );
@@ -79,7 +79,7 @@ fn a_list_with_a_stranger_is_refused_before_a_library_opens() {
         );
     }
     assert!(
-        refused(2, &LIBRARY_SET).starts_with("Ffi(PinMismatch"),
+        refused(2, &LIBRARY_SET).starts_with("library bytes hash to "),
         "control: without it the tuner's bytes are looked at"
     );
     assert_eq!(
@@ -110,7 +110,7 @@ fn a_group_opens_under_the_table_of_its_pins() {
         format!("NoTable {{ bands: {planted:?} }}")
     );
     assert!(
-        refused(MI210.bands).starts_with("Ffi(PinMismatch"),
+        refused(MI210.bands).starts_with("library bytes hash to "),
         "{:?}: {}",
         MI210.bands,
         refused(MI210.bands)

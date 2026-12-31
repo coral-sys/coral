@@ -364,8 +364,14 @@ impl std::fmt::Display for FfiErr {
             ),
             FfiErr::InvalidLibraryName(s) => write!(f, "library name contains NUL: {s:?}"),
             FfiErr::SymbolRefused(s) => write!(f, "{s} branches a stream capture or edits a captured graph: refused"),
+            // The rule of a collective library's list, in words of its own.
+            FfiErr::EnvRefused(s) if s.contains(' ') => write!(f, "{s}"),
             FfiErr::EnvRefused(s) => {
-                write!(f, "{s} is set: a pinned library reads no code, path or selection from the environment")
+                write!(f, "{s} is set: a pinned library reads no code, path or selection from the environment")?;
+                if LOADER_ENV.contains(&s.as_str()) {
+                    write!(f, "; unset it and start again")?;
+                }
+                Ok(())
             }
             FfiErr::EnvThreads(n) => write!(f, "a variable that C code reads is to be set with {n} threads running, not one"),
             FfiErr::ClosureOutside(s) => write!(f, "pinned closure: {s}"),

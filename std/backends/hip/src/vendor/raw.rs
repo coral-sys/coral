@@ -2,7 +2,7 @@
 //! `hip-open`). Each private `raw_*` function makes the call that its doc names, once, with the
 //! arguments that it is given, and states nothing; `raw_open_hipblaslt` alone makes one call for
 //! each GPU. The lint rule `simt-device-makers` lists the files that may call the makers.
-use crate::rccl::{look_first, open_rccl, BandTable, PreparedGroup};
+use crate::rccl::{look_first, open_rccl, BandTable, CommRefused, PreparedGroup};
 use crate::{HipCollectives, HipGpu};
 use coral_driver_hip::{LiveHipFfi, RocmClosure};
 use coral_backend_gpu::backend::vendor::GpuOpenRefusal;
@@ -72,9 +72,9 @@ pub(super) fn raw_open_hipblaslt(devs: &mut [HipGpu], files: &[PinnedFile], so: 
 >) {
     let Some((first, rest)) = devs.split_first_mut() else { return Ok(()) };
     first.open_blaslt(MatrixLibraryFiles::Tree { files: &refs(files), so }).map_err(
-        |e| format!("{e:?}"),
+        |e| e.to_string(),
     )?;
-    rest.iter_mut().try_for_each(|dev| dev.open_blaslt_like(first)).map_err(|e| format!("{e:?}"))
+    rest.iter_mut().try_for_each(|dev| dev.open_blaslt_like(first)).map_err(|e| e.to_string())
 }
 
 /// `rccl::look_first` for a group of `world` ranks, one of `tuned`, under the band table `bands`,
@@ -87,7 +87,7 @@ pub(super) fn raw_look_first(
     reviewed: &[BandTable<u32>],
     bands: &str,
 ) -> (r: Result<(), String>) {
-    look_first(world, tuned, reviewed, bands).map_err(|e| format!("{e:?}"))
+    look_first(world, tuned, reviewed, bands).map_err(words)
 }
 
 /// `PreparedGroup::for_world`: what the group of `world` ranks, one of `tuned`, needs before a GPU
@@ -101,7 +101,7 @@ pub(super) fn raw_prepare_group(
     bands: &str,
     tuner: &[u8],
 ) -> (r: Result<PreparedGroup, String>) {
-    PreparedGroup::for_world(world, tuned, reviewed, bands, tuner).map_err(|e| format!("{e:?}"))
+    PreparedGroup::for_world(world, tuned, reviewed, bands, tuner).map_err(words)
 }
 
 /// `rccl::open_rccl` for the group that `prepared` is for, from the open device `dev`.
@@ -113,7 +113,14 @@ pub(super) fn raw_open_collectives(
     rccl: &[u8],
     rccl_sha256: &[u8; 32],
 ) -> (r: Result<HipCollectives, String>) {
-    open_rccl(dev, prepared, rccl, rccl_sha256).map_err(|e| format!("{e:?}"))
+    open_rccl(dev, prepared, rccl, rccl_sha256).map_err(words)
 }
 
 } // verus!
+/// The driver's own words where it refused, else the refusal's name and numbers.
+fn words(e: CommRefused) -> String {
+    match e {
+        CommRefused::Ffi(why) => why.to_string(),
+        why => format!("{why:?}"),
+    }
+}

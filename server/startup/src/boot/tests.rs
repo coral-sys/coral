@@ -1031,6 +1031,13 @@ fn a_refusal_is_told() {
         TOY.not_opened(&OpenRefusedWire::NoDevice),
         "the Toy did not open: NoDevice"
     );
+    let own =
+        "LD_LIBRARY_PATH is set: a \"pinned\" library reads nothing; unset it and start again";
+    assert_eq!(
+        TOY.not_opened(&OpenRefusedWire::Device { why: own.into() }),
+        format!("the Toy did not open: {own}"),
+        "the device's own words, as they are"
+    );
     let full = TOY.not_opened(&OpenRefusedWire::HostMemory {
         needs: 900,
         has: 899,
