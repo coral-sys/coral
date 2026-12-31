@@ -63,7 +63,8 @@ pub fn first_or_named(
     side_by_side(1, asked, serve)
 }
 
-/// The same, `at_once` tests at a time.
+/// The same, `at_once` tests at a time; one with `FAKE_DRIVER_SERVERS=1`, for a machine without the
+/// memory for more (`run.sh`).
 pub fn side_by_side(
     at_once: usize,
     tests: &[(&str, Test)],
@@ -87,6 +88,8 @@ pub fn side_by_side(
         .iter()
         .filter(|(name, _)| name.contains(part))
         .collect();
+    let alone = std::env::var("FAKE_DRIVER_SERVERS").is_ok_and(|n| n == "1");
+    let at_once = if alone { 1 } else { at_once };
     println!("running {} tests", some.len());
     let next = AtomicUsize::new(0);
     let one_by_one = || {

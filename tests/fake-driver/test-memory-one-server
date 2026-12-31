@@ -1,0 +1,8 @@
+# As `test-memory`, for a run with FAKE_DRIVER_SERVERS=1, where these programs start one server behind the other and not two or four side by side. A file without a line here takes what `test-memory` says.
+# Measured on 2026-12-31 on four processors, every 0.4 s: 4.5, 8.5, 5.0, 8.4, 8.3 and 5.8 GB; side by side 8.2, 14.3, 9.4, 16.7, 16.1 and 16.7.
+tests/fake-driver/alike_h100_deepseek	5
+tests/fake-driver/alike_h100_qwen36	9
+tests/fake-driver/fake_serve_h100_fp8	6
+tests/fake-driver/fake_serve_h100_qwen36	9
+tests/fake-driver/fake_serve_h100_qwen36_wait	9
+tests/fake-driver/fake_serve_mi210_two_host_cache_loads	6

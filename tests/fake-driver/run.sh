@@ -172,6 +172,12 @@ def takes(root, todo):
 taken_by="$takes"'
 out = takes(sys.argv[1], sys.stdin.read().split("\n")[:-1])
 print("".join(f"{a}\t{b}\n" for a, b in sorted(out, key=lambda x: (x[0].encode(), x[1].encode()))), end="")'
+# FAKE_DRIVER_SERVERS=1, for a machine without the memory for two large servers: a program that is its own server (tests/support/own_server.rs) runs its tests one behind the other, and `test-memory-one-server` says
+# what the large ones take then.
+if [ "${FAKE_DRIVER_SERVERS:-}" = 1 ]; then
+  cat "$here/test-memory-one-server" "$memory" > "$out/memory" || { echo "fake-driver: FAILED: no list of what a file takes with one server at a time" >&2; exit 1; }
+  memory=$out/memory  # of two lines for a file the first counts
+fi
 # FAKE_DRIVER_ROOM_GB=N, for a machine with less memory than some of the files take: those over N GB by `test-memory` are left out of the whole list, each by its name, before the parts are dealt.
 if [ -n "${FAKE_DRIVER_ROOM_GB:-}" ]; then
   python3 -c "$seconds_of"'
@@ -180,7 +186,7 @@ files = open(sys.argv[3]).read().split("\n")[:-1]
 left = [f for f in files if holds.get(f, 0) > room]
 with open(sys.argv[3], "w") as out: out.writelines(f + "\n" for f in files if f not in left)
 print(f"fake-driver: NOT RUN HERE: {len(left)} of {len(files)} test files, which take more than {room:g} GB of memory: " + " ".join(f"{f} ({holds[f]:g})" for f in left))' \
-    "$here/test-memory" "$FAKE_DRIVER_ROOM_GB" "$out/all" || { echo "fake-driver: FAILED: no list of the files that fit into $FAKE_DRIVER_ROOM_GB GB" >&2; exit 1; }
+    "$memory" "$FAKE_DRIVER_ROOM_GB" "$out/all" || { echo "fake-driver: FAILED: no list of the files that fit into $FAKE_DRIVER_ROOM_GB GB" >&2; exit 1; }
 fi
 # FAKE_DRIVER_CALLERS=1, with --by-hand --edited: something public changes that a program of the pretend card says (tools/callers.py), so all of them are compiled, whatever they take in.
 callers=0; [ "$by_hand_alone$only${FAKE_DRIVER_CALLERS:-0}" != 111 ] || callers=1

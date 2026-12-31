@@ -71,6 +71,17 @@ class Here(unittest.TestCase):
         self.assertEqual(sorted(suites), sorted([*listed, *(s for s in suites if ci_python.left(s))]))
         self.assertEqual(len(listed), len(set(listed)))
 
+    def test_every_file_of_the_pretend_gpu_has_room_on_githubs_machine(self):
+        """run.sh leaves out by name what takes more than FAKE_DRIVER_ROOM_GB; with one server at a time nothing does."""
+        holds = {}
+        for name in ("test-memory-one-server", "test-memory"):  # of two lines the first counts, as in run.sh
+            for ln in (night.WS / "tests/fake-driver" / name).read_text().splitlines():
+                if ln and not ln.startswith("#"):
+                    holds.setdefault(ln.split("\t")[0], float(ln.split("\t")[1]))
+        self.assertGreater(len(holds), 20)
+        self.assertEqual(night.GPU["FAKE_DRIVER_SERVERS"], "1")
+        self.assertEqual({f: g for f, g in holds.items() if g > float(night.GPU["FAKE_DRIVER_ROOM_GB"])}, {})
+
     def test_each_slow_test_stands_ignored_in_its_file_and_the_others_are_named(self):
         there, rows = night.ignored(night.WS), night.slow_rows(HERE / "nightly_tests.tsv")
         for r in rows:
