@@ -86,7 +86,7 @@ From a clone of this repository, on any Linux machine with `rustup`, a C++ compi
 that came out on Ubuntu 24.04 asks for glibc 2.34 or newer where it runs:
 
 ```bash
-coral/tests/hardware/bench/repro/lib/build_coral.sh mi210-llama31-8b BUILD    # the server took 8 minutes with 8 processors
+tests/hardware/bench/repro/lib/build_coral.sh mi210-llama31-8b BUILD    # the server took 8 minutes with 8 processors
 . BUILD/coral.env                                                             # CORAL, CORAL_KERNELS, CORAL_OBJECTS, and the tuners and libraries
 ```
 

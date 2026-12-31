@@ -192,7 +192,7 @@ LIMIT=8 bash run_scenario.sh ...                       # smoke run: first 8 requ
 python3 bench_openai.py gen --scenario s7-long-context-32k --out w.jsonl
 python3 bench_openai.py run --trace w.jsonl --base-url URL --label coral -c 16 --out r.json
 python3 bench_openai.py compare out/s6/*.json --md table.md
-python3 -m unittest coral/tests/hardware/bench/test_bench.py   # self-test, from the repo root
+python3 -m unittest tests/hardware/bench/test_bench.py   # self-test, from the repo root
 # Package smoke, before serving Gemma 3 27B or DeepSeek-V2-Lite: their tokenizer and chat-template goldens, whose
 # upstream files are not committed (licenses), against the snapshots the packages were imported from.
 CORAL_HF_GEMMA3_DIR=<snapshot> CORAL_HF_DEEPSEEK_V2_LITE_DIR=<snapshot> cargo test -p coral-openai-goldens --test text -- --ignored

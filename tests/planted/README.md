@@ -10,5 +10,5 @@ mark, is the one thing it cannot see; so a planted kernel is built from a served
 
 A fault that no check can refuse is not kept here: a control that nobody refuses shows nothing.
 
-The sources and the toolchain pins stay with the served kernels. `tools/kbuild/gfx90a_rebuild.py OUT --entries coral/tests/planted/gfx90a-qualify` builds the MI210's. The H100's are built by
+The sources and the toolchain pins stay with the served kernels. `tools/kbuild/gfx90a_rebuild.py OUT --entries tests/planted/gfx90a-qualify` builds the MI210's. The H100's are built by
 `tools/kbuild/cuda_rebuild.py OUT --kernels std/kernels/h100/kernels/<set> --entries tests/planted/sm90-qualify ENTRY ...`, where the set is the folder of the right kernel, which the page in `sm90-qualify` names. No opener reads these folders, and no planted digest is in `launch_digests.rs`.

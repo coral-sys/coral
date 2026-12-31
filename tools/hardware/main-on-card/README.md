@@ -70,5 +70,5 @@ It also defines five functions: `on_pool COMMIT LOG COMMAND...` runs a command i
 its output in LOG, and returns its exit code; `to_cluster DIR/ DIR/` and `from_cluster DIR/ DIR/` copy a folder's content;
 `mail_to BOXES SUBJECT` mails its input; `beat` is called when a run ended well or was skipped with a reason.
 
-Test, without a card: `python3 -m unittest coral/tools/hardware/main-on-card/test_main_on_card.py`. It judges the logs of two real clean runs
+Test, without a card: `python3 -m unittest tools/hardware/main-on-card/test_main_on_card.py`. It judges the logs of two real clean runs
 with planted faults, and runs all of the above on stand-ins.

@@ -4,7 +4,7 @@ Builds each GPU code object of a kernels directory from its spec and refuses any
 imported by serving. The pinned objects and their digests are the evidence (compilers and build tools are trusted).
 
 - `cuda_rebuild.py`: H100 (sm_90) objects, Triton and nvcc entries, e.g.
-  `python3 -I cuda_rebuild.py OUT --kernels coral/std/kernels/h100/kernels/sm90-qwen --triton 3.8.0=$VENV/bin/python [--write] [ENTRY ...]`.
+  `python3 -I cuda_rebuild.py OUT --kernels std/kernels/h100/kernels/sm90-qwen --triton 3.8.0=$VENV/bin/python [--write] [ENTRY ...]`.
   Without `--write` it compares each object with its manifest's `code-sha256`; with `--write` it writes the manifest
   of a new entry.
   A kernels directory with `probe/probe.json` (sm90-fa3) also has its struct layout probe built with the named spec's

@@ -192,7 +192,7 @@ the kit's `pins/`:
 
 ## Self-test
 
-`python3 coral/tools/hardware/lease-kit/test_lease_kit.py` runs on CPU in a temp dir, in about a minute. It needs
+`python3 tools/hardware/lease-kit/test_lease_kit.py` runs on CPU in a temp dir, in about a minute. It needs
 no network, GPU or root. It stages a tiny tree, lays out a node with stub tools and checks that the full kit passes
 preflight. It then plants one gap at a time and checks that preflight fails with that gap's name: no curl, no
 `bench_openai.py`, no server binary, a missing code object for a manifest, no locks dir, a wrong pinned library, no

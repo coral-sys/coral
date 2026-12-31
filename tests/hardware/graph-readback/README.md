@@ -46,7 +46,7 @@ Outside the claim, and nothing depends on it: evidence for the vendor rows the F
 ## Entry points
 
 ```
-graph-readback dry|refusals|run --kernels coral/std/kernels/mi210/kernels --objs OBJ --lt-tree LT --program P0 [P1]
+graph-readback dry|refusals|run --kernels std/kernels/mi210/kernels --objs OBJ --lt-tree LT --program P0 [P1]
     [--rccl librccl.so.1 --rccl-sha HEX --tuner coral_tuner.so] [--out O --steps N --recaptures R --depth2 N --diag|--slots]
 graph-readback lt-query --pick ENTRY --rows R,..   |   lt-time --table T     (same --kernels, --objs, --lt-tree)
 ```

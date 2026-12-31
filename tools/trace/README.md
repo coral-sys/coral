@@ -97,11 +97,11 @@ differ, ours|theirs), `another launch grid`, `ours alone` or `theirs alone`.
 
 ## Tests
 
-`python3 coral/tools/trace/test_launch_diff.py` (under a second) makes recordings of two servers and plants one
+`python3 tools/trace/test_launch_diff.py` (under a second) makes recordings of two servers and plants one
 difference at a time: a template number, a grid, a launch left out in one layer, shared experts folded into the routed
 product, two kernels at once. Each must come out by name, and two equal servers must show none.
 
-`python3 coral/tools/trace/test_trace_check.py` (about 0.2 s) builds fixture traces (`trace_check_tests/fixtures.py`)
+`python3 tools/trace/test_trace_check.py` (about 0.2 s) builds fixture traces (`trace_check_tests/fixtures.py`)
 and checks a clean loop passes and the negative controls fail: a planted `cudaStreamSynchronize` in the loop, a planted
 `cudaMalloc` after warm-up, decode kernels launched eagerly, and a run with no replay. Two-GPU fixtures
 (`fixtures.build_tp`) check `overlap.collective`: with no recorded floor every case is reported, not failed; with a
