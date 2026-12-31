@@ -5,6 +5,11 @@
 </picture>
 </p>
 
+<p align="center">
+  <a href="https://crates.io/crates/coral-spec"><img alt="coral-spec on crates.io" src="https://img.shields.io/crates/v/coral-spec.svg"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
+</p>
+
 **The first end-to-end verified framework for LLM serving.**
 
 Coral is written in Rust and formally verified with [Verus](https://github.com/verus-lang/verus). It proves functional correctness and cross-request isolation for the executable host serving stack on unmodified production GPU libraries (CUDA/NCCL, cuBLASLt, FlashAttention-3, ROCm/HIP, RCCL), with GPU output throughput ranging from 0.98x to 1.64x that of [tuned vLLM](docs/performance.md) across six deployments on AMD MI210 and NVIDIA H100 GPUs.
