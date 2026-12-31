@@ -1,0 +1,480 @@
+# The hardware runs that trust assumptions rest on, one [witness.<name>] each. `row` names the row, a file of trust/assumptions
+# (tools/hygiene.py, rule witness-assumptions). `run` names the run that shows it, `record sha256:<64 hex>`: the digest of its
+# record release/witness-runs/<name>-<vendor>.txt (<name>.txt if the name ends in the vendor). A record says what ran, at
+# which commit, and `control: <name> CAUGHT` or `REFUSED` for each planted fault. Only tools/driver_runs.py writes a record and
+# holds one against its digest, those of `driver_probe`; ci/named_commits.py asks that the commits named here can still be fetched. An entry goes
+# with its row, and a new one comes with its recorded run. `plan` names the queue and command that run it (the MI210
+# lease, or the shared H100 queue via gpuq), never a host name; some plans name tools/witness_record.py, which is under the
+# tag archive/pre-v11-cutover. `vendor` names the vendor its run is on; `vendors` declares the vendors its row's premise
+# covers (one set per row), and dropping one from a row is WEAKER. `driver` names the NVIDIA driver that the run was on. A server opens
+# on one build alone (std/devices/h100/served-driver.toml); a run on another, or one that names none, says "not shown on the served driver"
+# (rule witness-drivers). `driver_probe` (tests/hardware/simt-capture) is the test of what a driver is trusted with, and
+# tools/driver_runs.py asks for a run of it when a driver's page is widened; its `--record` writes the record.
+
+[witness.graph-faithful-replay]
+row = "graph-faithful-replay"
+run = "record sha256:dc799d411c3bc860620f5d23d301187df5b90c03b91c1652135269e72cee9523"
+owner = "v5-hw"
+worker = "cec-i (ran its graph_faithful_replay case on one shared H100 through gpuq)"
+target = "Thu 2026-12-17 18:00 PT; run recorded Wed 2026-12-16 19:56 PT on main 976d0c8d (#15350 compares every read-back parameter at its declared size; #15397 adds the forced-concurrency handshake)"
+what = "an H100 litmus replaying a branched graph and a chain of tagged kernels with disjoint footprints, each replay compared byte for byte with the calls run one at a time, canaries checked; the graph read-back compares every kernel parameter at its declared size (8-byte slots, 4-byte scalars and by-value structs); control: one path removed (drop-join), refused by the production check_edges before launch and, launched anyway, caught. Calls 2 and 5 of drop-join run a bounded two-sided handshake, so the run shows they overlapped (0 handshake timeouts); because the planted race is observed and caught on this platform, the positive rounds are not an artifact of serial execution, so this run licenses branched CUDA graphs as well as chains"
+plan = "gpuq, 1 GPU (H100 80GB HBM3, driver 590.48.01): tests/hardware/graph-replay (probe/build.sh cuda, sm_90a, nvcc 13.1; probe sha256:43e0de723ab38a0e273b59573a224ae876d005a80c0315565c491de9fc413e2c, judge sha256:d5c327281cd9f25be8004c4f28de81a4a40a311ce6963173d86acbee0f24d940), then graph-replay --probe <binary> --launch-refused. Recorded run (log above), verdict \"0 failure(s); states: PASS 18, REFUSED 1, CAUGHT 1\": branched read-back PASS (CUDA adds the implied 0->5 edge), branched and chain rounds 0-7 PASS (116,736 arena bytes equal the eager run and the host model); drop-join REFUSED before launch at the expected pair (2, 5) and CAUGHT when launched anyway in 8/8 rounds (0 serialized, 0 missed), also at 10x spin (log sha256:6611de0519adc9bc02b5936b3da572806da822dbbe51a60db7b4260e90e1f9df); the HIP half is witness.graph-faithful-replay-hip"
+vendor = "cuda"
+driver = "590.48.01: not shown on the served driver"
+vendors = ["cuda", "hip"]
+
+[witness.graph-faithful-replay-lib]
+row = "graph-faithful-replay"
+run = "record sha256:7dc91da13cd9ad871677a75912aa2f322d689434edc8e871747be9f6619bb1f4"
+owner = "v5-hw"
+worker = "v5hw2-h100dense"
+target = "Thu 2026-12-24 12:00 PT; run recorded Tue 2026-12-22 14:54 PT at efbecf3c"
+what = "an H100 litmus of a vendor-library call in a branched graph: one cuBLASLt matmul (the recorded pick lt_q36_out_m256, through the pinned library) on lane 0 beside a tagged kernel on lane 1, disjoint footprints, then a join. Every replay equals the calls run one at a time byte for byte, canaries included, alone and with a tagged kernel before and after the matmul whose bounded handshake with lane 1's kernel shows that the whole matmul ran while that kernel ran (0 timeouts). The library's nodes are the ones the capture gained during its call, and the production check_edges judges them as a library's. Control: the matmul's edge into the join removed, refused by check_edges at the join and the matmul before launch, and launched anyway caught, the join returning exactly the join of the matmul's old output. The matmul's values are not checked against a model: the eager run is their reference"
+plan = "one H100 (80GB HBM3, driver 580.196.07), under a minute: tests/hardware/graph-replay (probe/build.sh cuda, sm_90a, nvcc 13.2), then graph-replay --lt --probe <graph_lt> --pick std/kernels/h100/kernels/cublaslt/manifests/lt_q36_out_m256_5cd9d979.manifest --cublaslt <the pinned libcublasLt.so.13> --launch-refused, through tools/witness_record.py (its run_harness, the commit and harness id resolved from the repository beforehand: the GPU host had no git). Recorded run, verdict \"0 failure(s); states: PASS 18, REFUSED 1, CAUGHT 8\": lib-plain and lib-overlap 8/8 rounds identical, lib-drop-join REFUSED (Race a: 2, b: 4) and CAUGHT 8/8, 0 handshake timeouts (log sha256:07caeebe713a137e91c60d0f36b6f69fac07c9c5b02d348f1d456a19c52ed38c)"
+vendor = "cuda"
+driver = "580.196.07"
+vendors = ["cuda", "hip"]
+
+[witness.pdl-wait-first]
+row = "pdl-wait-first"
+run = "record sha256:63227c0dc93e1f6083689cfb383242f4770ff53bf97254b954a471e93f220964"
+owner = "v5-hw"
+worker = "kp-tma (recorded), kp-mla (ran it on the H100)"
+target = "Wed 2026-12-16 13:30 PT (run recorded)"
+what = "an H100 litmus that FlashMLA's wait-first kernels wait before reading their source's output: the chain sched_meta -> decode (PDL) -> combine (PDL) at b = 4, 16, 64 matches the chain without PDL bitwise (0/200 eager, 0/200 graph replay each); control late_writer.cu (the primary triggers dependents first and writes num_splits late) is read stale with PDL 20/20 and 0/20 without"
+plan = "gpuq, 1 GPU, parity class, about 3 minutes: TORCH_IMAGE=<torch 2.14 cu130 image> engines/clean/simt/witness/flashmla-wait-first-after/run.sh <dir with the pinned FlashMLA cubins and manifests> (builds late_writer.cubin, runs witness.py; one planted control per b = 4, 16, 64: a primary that triggers first and writes num_splits late), through tools/witness_record.py"
+vendor = "cuda"
+driver = "not recorded: not shown on the served driver"
+vendors = ["cuda"]
+
+[witness.mi210-rccl-abort]
+row = "std/drivers/hip"
+run = "record sha256:fdd634940cd4c834d7e5fd64099787d57be40e0549969c4157a2ae0a4fdd5a91"
+owner = "v5-hw"
+worker = "eg-w26"
+target = "Wed 2026-12-16 18:00 PT; recorded Thu 2026-12-17 00:44 PT as a witness record on main 4cd8caf5 (ffi-contract rccl-abort --witness, #15650; ROCm 7.2.0 RCCL pin 807affd2 in the pinned ROCm closure)"
+what = "a 2x MI210 run with RCCL loaded against the pinned ROCm closure: one checked all-reduce (the sum read back on both ranks), then rank 1 blocks in an all-reduce rank 0 never matches, a second thread aborts its communicator (CollComm::abort_handle, ncclCommAbort) and the blocked sync must return, the handle must report it released and a later collective must be refused before RCCL"
+plan = "the kp MI210 lease, GPU1 (bus A3) + GPU2 (bus C3) by UUID, never GPU3, about 2 minutes, through tools/witness_record.py: ffi-contract rccl-abort --witness <dir> --lib librccl.so.1 --closure std/kernels/mi210/kernels/rocm/closure-files --closure-root /opt --devices 0,1 (NCCL_IB_DISABLE=1). One process runs the real pair (both ranks must exit 0 within 240 s) and then the planted no-abort pair (rank 1 must have reached its blocked sync and still be blocked at 90 s, then both are killed). Recorded: result real pair PASS, control no-abort CAUGHT, verdict WITNESS rccl-abort PASS, exit 0"
+vendor = "hip"
+vendors = ["hip"]
+
+[witness.mi210-abort-probe]
+row = "std/drivers/hip"
+run = "record sha256:c960026d918add907fa6896f6e6afcd2a16d0bb6ab3f549313d2ac445b128502"
+owner = "device-m1"
+worker = "hw-abort (the probe and the run), m1-abort (the record)"
+target = "recorded Thu 2026-12-24 at 58128d5d, a commit of the probe's branch: the run covers that commit and no later code"
+what = "two MI210s of one node in one process, one thread driving both, through coral-backend-simt's SimtDevice: half of an all-reduce queued on GPU 0 (half), with a captured graph of it alive on each GPU (graphs), or the half itself a replay of such a graph (replay); then the abort of both communicators, both drains, a wait on the lone half (refused), and the close. At 8 KiB (one row of a decode step), 160 KiB (the last size of that band) and 1 MiB; RCCL's log names the protocol. both: with the two halves queued every element is the sum of the two inputs. Control no-abort: at 8 KiB the lone half is still pending after 15 s. Not covered: writes of an aborted half after its event completed, more than one node, another collective"
+plan = "two MI210s of one node, about 6 minutes: tests/hardware/simt-capture, abort_probe --case both|half|graphs|replay|stuck --count 4096|edge|524288 with the pinned closure, librccl.so.1 and tuner (the inputs in its module doc), under a lease, NCCL_DEBUG=INFO NCCL_DEBUG_SUBSYS=TUNING; each case a process of its own, stuck last. The probe prints no witness: lines: a script made the record's result and control lines from the cases' logs and refuses a case that lacks its lines"
+vendor = "hip"
+vendors = ["hip"]
+
+[witness.mi210-gather-probe]
+row = "std/drivers/hip"
+run = "record sha256:ed7a06a786775e6c23b45e98df9d488766c4b7b9fbaf9c432ac7131073b7cce5"
+owner = "device-m1"
+worker = "m1-witness"
+target = "recorded Thu 2026-12-24 at 6165f3be, a commit of the pull request's branch: the run covers that commit and no later code"
+what = "two MI210s of one node in one process, one thread driving both, through coral-backend-simt's SimtDevice, as mi210-abort-probe with an all-gather in the all-reduce's place: with both halves queued (both) each GPU receives GPU 0's input and then GPU 1's, every element compared; with half of it queued on GPU 0 (half) the half is pending, then the abort of both communicators, both drains, a wait on the lone half (refused) and the close. Each GPU sends 8 KiB, 125 KiB (one row of the served plans' logits, 64128 elements) or 1 MiB; RCCL's log names the protocol. Control no-abort: at 8 KiB and 125 KiB the lone half is still pending after 15 s. Not covered: what the lone half stored, a captured all-gather, more than one node, more than two GPUs"
+plan = "two MI210s of one node, about 4 minutes: tests/hardware/simt-capture, abort_probe --kind gather --case both|half|stuck --count 4096|64128|524288 with the pinned closure, librccl.so.1 and tuner (the inputs in its module doc), under a lease, NCCL_DEBUG=INFO NCCL_DEBUG_SUBSYS=TUNING; each case a process of its own, stuck last. The probe prints no witness: lines: a script made the record's result and control lines from the cases' logs and refuses a case that lacks its lines"
+vendor = "hip"
+vendors = ["hip"]
+
+[witness.mi210-order-probe]
+row = "observe-done"
+run = "record sha256:85c12e62d64d4872811beaf3de5435e977b69b7d22e885e4c8074f48ff0f024d"
+owner = "device-m1"
+worker = "m1-devord (the probe), m1-witness (the run)"
+target = "recorded Thu 2026-12-24 at 6165f3be, a commit of the pull request's branch: the run covers that commit and no later code"
+what = "the device orders that the engine's proofs trust (device_respects_waits, completion_reports_truthful), on one MI210 and on two of one node, through coral-backend-simt's SimtDevice (statement 10 through the HIP bindings): entries of one stream, the calls of a replayed graph, a wait on a ticket between streams and between GPUs, what a ticket and a drain cover, an event recorded again, arguments taken at the call, a full read-back slot. Each run is compared bit for bit with the same work finished after each call. Every statement has a control in which the probe breaks the order, and a cell passes only when its control was caught and earlier work was still running at the later call. The record names the cells in which the order held without the wait too: there the wait is untested. A test, never a proof. Not covered: more than two GPUs, more than one node, two all-reduces on one block, statement 10 on two GPUs"
+plan = "two MI210s of one node and a third beside them, about 7 minutes: tests/hardware/simt-capture, order_probe --case one --trials 40, --case args, and --case two --trials 24 (the inputs in its module doc), under a lease, each case a process of its own. The probe prints no witness: lines: a script made the record's lines from its statement lines and refuses a statement that is missing, did not pass or has no caught control"
+vendor = "hip"
+vendors = ["hip"]
+
+[witness.h100-order-probe]
+row = "observe-done"
+run = "record sha256:f47a13b4115001b5841c367c5fe1aed455085de4270e3d27a6ffccfece2e89d2"
+owner = "keep-dma"
+worker = "m1-openh100"
+target = "recorded Sun 2026-12-27 at 77792a26, a commit of the pull request's branch: the run covers that commit and no later code"
+what = "two of the statements of mi210-order-probe on one H100 (80GB HBM3, driver 580.196.07), through coral-backend-simt's SimtDevice. Statement 3: work that waits on the GPU for a ticket of the other stream starts after the ticket's work, for every kind behind every kind (kernel, copy, upload, read-back, graph, matrix product), both ways, 1,200 rounds. Statement 12, what a second copy queue would rest on, on pages of 18,432 bytes side by side, both ways, 3,200 rounds: a kernel writes and a copy out waits for it; a copy fills and a kernel waits for it; kernels write every second page while copies read, or fill, the pages between, with no wait. No order was broken, and earlier work still ran at the later call in every round. Controls: the calls swapped, the wait left out, the copies one page over, each caught in every round. A test, never a proof. Not covered: the other statements on an H100, more than one H100. No served plan has a second copy queue today"
+plan = "one H100, under two minutes: tests/hardware/simt-capture, order_probe --vendor cuda --case one --trials 20, with --only 12 and then --only 3 (the inputs in its module doc), under a lease. A script made the record's lines from the log and refuses a cell that is missing, did not pass or has no caught control"
+vendor = "cuda"
+driver = "580.196.07"
+vendors = ["cuda"]
+
+[witness.mi210-event-probe]
+row = "observe-done"
+run = "record sha256:59feb7bd6443b892a44f220fdfdd96bde1c88f5993c1750f59c9191f6560f766"
+owner = "device-m1"
+worker = "m1-witness"
+target = "recorded Thu 2026-12-24 at 6165f3be, a commit of the pull request's branch: the run covers that commit and no later code"
+what = "HIP's events, stream waits, event queries, copies and event-slot reuse on one MI210, through coral-backend-simt's SimtDevice: the eight statements of the probe's module doc, among them that an event query answers done only after the work it covers, that a launch after a stream's wait sees what the event covers, and (--fault) that an out-of-range write is returned as an error by a later call. Each statement has a control that must show the failure it rules out. Not covered: a second GPU, a collective"
+plan = "one MI210, under a minute: tests/hardware/simt-capture, event_probe and then event_probe --fault (the inputs in its module doc), under a lease, each a process of its own. The probe prints no witness: lines: a script made the record's lines from its statement lines and refuses a statement that is missing, did not pass or has no caught control"
+vendor = "hip"
+vendors = ["hip"]
+
+[witness.mi210-event-probe-stored-again]
+row = "std/drivers/ffi"
+run = "record sha256:1fe24ca37ea3be6d6309dae20111f401da04933dc1080b6d49112262394abdfa"
+owner = "keep-dma"
+worker = "keep-dma"
+target = "recorded Sun 2026-12-27 at 61c99ca5, a commit of the pull request's branch: the run covers that commit and no later code"
+what = "mapped-coherence for a slot that the host does not touch, on one MI210, through coral-backend-simt's SimtDevice: bytes that the GPU stored into a slot of pinned, mapped host memory, whose copy the host saw end, are the bytes that a later upload from that slot reads, on the same stream or on another (statement 9 of the probe). 20,408 rounds at five lengths, from a page of one layer to 1 GB, every byte compared: all right. Controls: an upload of another slot gives that slot's bytes, 82 of 82; an upload that does not wait for the copy never gives the right bytes, 66 of 82 the ones from before and 16 a mixture. The formula kept_slots_truthful (row record-op) leans on it"
+plan = "one MI210, about two minutes: tests/hardware/simt-capture, event_probe --stored-again (its words in the module doc of stored_again.rs), under a lease. A script made the record's lines from the log and refuses a number that the log does not have"
+vendor = "hip"
+vendors = ["hip"]
+
+[witness.mi210-event-probe-beside]
+row = "observe-done"
+run = "record sha256:92c975b1cf638db3a7ace5e8161b196ee2053f53a1154d13febbb331219ace97"
+owner = "keep-dma"
+worker = "keep-dma"
+target = "recorded Sun 2026-12-27 at f0f1eef5, a commit of the pull request's branch: the run covers that commit and no later code"
+what = "copies on one stream beside a step that runs on another, on other memory, with no wait between the two, on one MI210: each side's bytes are right at its own seen end (statement 10 of the probe). 10,000 rounds, all right; by the events' times the readback lay whole inside the step in 9,884 and the upload in 8,538. Control: a readback of the region that the step writes shows a mixture in 78 of 1,000 rounds of 128 KiB and in 576 of 1,000 of 2 MiB, so an overlap can be seen. No served plan sends copies on a stream of their own today"
+plan = "one MI210, about a minute: tests/hardware/simt-capture built with --cfg coral_event_times, event_probe --beside (its words in the module doc of beside.rs), under a lease. The record's lines are made as those of mi210-event-probe-stored-again"
+vendor = "hip"
+vendors = ["hip"]
+
+[witness.h100-event-probe-stored-again]
+row = "std/drivers/ffi"
+run = "record sha256:2d26d8ff11271c6a8d26b4f80a86dae2665fa781b3537abed2d6d094c4b984ff"
+owner = "keep-dma"
+worker = "m1-openh100"
+target = "recorded Sun 2026-12-27 at 51d8b976, a commit of the pull request's branch: the run covers that commit and no later code"
+what = "as mi210-event-probe-stored-again, on one H100 (80GB HBM3, driver 580.196.07): what the GPU stored into a slot of pinned, mapped host memory, its copy's end seen, is what a later upload from that slot reads (statement 9 of the probe). 20,408 rounds at the same five lengths, 52 GB compared: all right. Controls: an upload of another slot gives that slot's bytes, 82 of 82; an upload that does not wait for the copy never gives the right bytes, 80 of 82 the ones from before and 2, both at 1 GB, a mixture. The formula kept_slots_truthful (row record-op) leans on it"
+plan = "one H100, about two minutes: as mi210-event-probe-stored-again, with --vendor cuda"
+vendor = "cuda"
+driver = "580.196.07"
+vendors = ["cuda"]
+
+[witness.h100-event-probe-beside]
+row = "observe-done"
+run = "record sha256:29887d5f8d59ea36b39597bca4a365106555f526265e0d5c0c2e2e67ba250f56"
+owner = "keep-dma"
+worker = "m1-openh100"
+target = "recorded Sun 2026-12-27 at 51d8b976, a commit of the pull request's branch: the run covers that commit and no later code"
+what = "as mi210-event-probe-beside, on one H100 (80GB HBM3, driver 580.196.07): copies on one stream beside a step that runs on another, on other memory, with no wait between the two, are right at each side's own seen end (statement 10 of the probe). 5,000 rounds, all right; by the events' times the readback lay whole inside the step in 4,922 and the upload in 4,276. Control: a readback of the region that the step writes shows a mixture in 58 of 500 rounds of 128 KiB and in 493 of 500 of 2 MiB, so an overlap can be seen"
+plan = "one H100, under a minute: as mi210-event-probe-beside, with --vendor cuda and --share 2"
+vendor = "cuda"
+driver = "580.196.07"
+vendors = ["cuda"]
+
+[witness.cuda-tensormap-encode]
+row = "cuda-tensormap-encode"
+run = "record sha256:4434a980b3c1fb4ab305f09c9668eb1cdd17fea2c94b4024b5a3d12833b33970"
+owner = "v5-hw"
+worker = "kp-tma"
+target = "Wed 2026-12-16 20:10 PT (run recorded)"
+what = "an H100 run of the driver's cuTensorMapEncodeTiled descriptor: TMA stores of 32 x 32 boxes (one half out of bounds) write exactly the in-bounds elements of a 64 x 64 f32 tensor and no guard byte, a TMA load of the edge box returns zero outside; control: a descriptor whose dims reach 16 rows past its buffer changes the trailing guard (2048 bytes), else the run is void. Probe tma_witness.cu sha256 9df6aeb1534318426ca8685ce6b4c4e4c0e0b4d77537864f9e21f2a26f65c26d"
+plan = "gpuq, 1 GPU, parity class, about 2 minutes: engines/clean/simt/witness/run.sh tma_witness (the pinned CUDA 13.1 image, nvcc -O2 -arch=sm_90a -lcuda); pass when its output ends PASS with the control's guard_bytes_changed above 0; run = the whole output's sha256"
+vendor = "cuda"
+driver = "not recorded: not shown on the served driver"
+vendors = ["cuda"]
+
+[witness.kernel-abi-extract-hip]
+row = "kernel-abi-extract"
+run = "record sha256:6d52e26a2f8c9fe835e4b75cd740cf334fc4580e6449cfd2911e6ee12e84fae6"
+coverage = "198/198"
+owner = "v5-hw"
+worker = "v3-hw-perf-abi"
+target = "Wed 2026-12-16 18:00 PT; run recorded Thu 2026-12-17 PT at 6817bb53: 198/198 manifests' objects PASS, 396 planted controls REFUSED, 0 manifests without a staged object (the 24 objects missing from the earlier run, the Qwen3.6 MoE fmoe_*, vllm_moe_align/sort_e257, moe_topk, attn_prep and add_rms builds plus car_1stage_bf16_w2, rebuilt byte for byte by gfx90a_rebuild.py on the build pool)"
+what = "the HIP half: a cross-check of each MI210 binary's metadata note against its manifest's abi lines, with a planted bad note that must be refused"
+plan = "MI210 cluster, a CPU-only batch job (no GPU; ROCm's llvm-readobj): tools/witness_record.py --witness kernel-abi-extract-hip --harness tools/kbuild/abi_witness.py --harness tools/kbuild/family.py --update -- <the job wrapper>, which runs abi_witness.py --controls over the commit's gfx90a/manifests, gfx90a/own and live/own manifests and the staged code objects (matched by SHA-256)"
+vendor = "hip"
+vendors = ["cuda", "hip"]
+
+[witness.kernel-abi-extract-cuda]
+row = "kernel-abi-extract"
+run = "record sha256:c746bdbb202179eb6399b06211bdc0125c02f1a3cdd80724d43b4d635375c688"
+owner = "v5-hw"
+worker = "h100-launch"
+target = "Fri 2026-12-18 12:00 PT; run recorded Thu 2026-12-17 01:0x PT at 8902986f: 541/541 entries PASS, 1082 planted controls REFUSED, 0 manifests without a staged cubin"
+what = "the CUDA half: a cross-check of each H100 cubin entry's parameter records against its manifest's abi lines (manifest; the build's own extractor; NVIDIA's cuobjdump -elf decode of EIATTR_KPARAM_INFO; the size of the entry's .nv.constant0 parameter bank from the ELF section headers), with a planted bad decode and a planted short bank that must each be refused"
+coverage = "541/541"
+plan = "a CPU-only run on a host with the CUDA toolkit (no GPU; the shared H100 node's cuobjdump): tools/witness_record.py --witness kernel-abi-extract-cuda --harness tools/kbuild/abi_witness_cuda.py --harness tools/kbuild/abi_witness.py --harness tools/kbuild/family.py --update -- python3 tools/kbuild/abi_witness_cuda.py --controls --cuobjdump <cuobjdump> --manifests std/kernels/h100/kernels --objects <the commit's staged code objects> (matched by SHA-256; manifests with no staged cubin are counted, and the coverage line states N of M)"
+vendor = "cuda"
+driver = "none: it reads files and opens no GPU"
+vendors = ["cuda", "hip"]
+
+[witness.graph-edges-hip]
+row = "graph-edges"
+run = "record sha256:31feb0781ef03093b131fc301de4f81c0ecf1dc80b2dcff0a8da493aad4cd487"
+owner = "v5-hw"
+worker = "v3ev-wit2"
+target = "Thu 2026-12-17 06:00 PT; run recorded Thu 2026-12-17 03:44 PT at 9e387ec6 (this entry's PR head before its main merge) through tools/witness_record.py (the record above)"
+what = "the HIP half of witness.graph-edges, for the part HIP has: on one MI210 the planted drop-join graph (the branched graph without its 2 -> 5 join) is captured and read back through hipGraphGetEdges, and the production check_edges refuses calls 2 and 5 before launch. The pdl case is CUDA-only (programmatic edges), so the typed-edge half of the row has no HIP counterpart"
+plan = "the MI210 lease (one MI210, bus 83, never GPU3, lock and idle check), about 2 minutes, through tools/witness_record.py: tests/hardware/graph-replay probe/build.sh hip (gfx90a, ROCm core-10.2), then graph-replay --probe <binary> --only drop-join (no --launch-refused: the launched-anyway race cannot show on HIP, see witness.graph-faithful-replay-hip). Pass: witness: control drop-join-edge-check REFUSED, last line 0 failure(s), exit 0. Recorded run: the read-back has the 7 designed edges minus 2 -> 5 plus the 0 -> 5 HIP capture adds, all plain; drop-join-edge-check REFUSED (calls 2 and 5 may conflict and no path orders them), 0 failure(s), exit 0"
+vendor = "hip"
+vendors = ["cuda", "hip"]
+
+[witness.graph-faithful-replay-hip]
+row = "graph-faithful-replay"
+run = "record sha256:72f50c418e7d8aeb9061ecf76009c3d00ef1af8f8ed7bc63131a49b199a02934"
+owner = "v5-hw"
+worker = "v3-hw-perf-hipreplay (recorded on the MI210 lease)"
+target = "Thu 2026-12-17 18:00 PT; run recorded Thu 2026-12-17 03:48 PT at f25b858d (the drop-join control runs under ROCm's segmented graph executor)"
+what = "the HIP half: chain and branched replays byte for byte equal to the calls run one at a time, canaries checked, with the graph read-back comparing every kernel parameter at its declared size; the planted drop-join graph refused by the production check_edges before launch and, launched anyway, caught. ROCm's default graph executor runs a graph's nodes one at a time, so the launched control runs alone under ROCm's segmented executor (DEBUG_HIP_GRAPH_SEGMENT_SCHEDULING=1, set by the probe) with its calls issued 0, 3, 4, 5, 1, 2; a bounded two-sided handshake shows calls 2 and 5 overlapped (0 timeouts), so the detector was exercised. The positive shapes ran under the default executor, which runs a branched graph's nodes one at a time. It licenses chain-only HIP replay; branched HIP graphs stay refused (row graph-edges, CAPTURE_BRANCHING)"
+plan = "the MI210 lease (one MI210, never GPU3): tests/hardware/graph-replay with probe/build.sh hip (gfx90a, ROCm core-10.2; probe sha256:25b42e274518c804fb8a367c6b3d33e801ea1345b479c0bffce42d3bca3eccec, judge sha256:118b96b8fab719cee6c55809fdb50472b8cff61223c1a7e736a87d6be5aad43c), graph-replay --probe <binary> --launch-refused, through tools/witness_record.py. Recorded run, verdict \"0 failure(s); states: PASS 18, REFUSED 1, CAUGHT 1\": chain and branched read-back PASS, rounds 0-7 PASS each (116,736 arena bytes equal the eager run and the host model); drop-join REFUSED at the expected pair (2, 5) and CAUGHT when launched anyway in 8/8 rounds (0 serialized, 0 missed, 0 handshake timeouts)"
+vendor = "hip"
+vendors = ["cuda", "hip"]
+
+[witness.cuda-ffi]
+row = "std/drivers/cuda"
+run = "record sha256:5291eb7661fe840eccc85c668ebeb6033b97feb431964e4224e2f74ba2783446"
+owner = "v5-hw"
+worker = "v3ev-cudawit"
+target = "Fri 2026-12-18 18:00 PT; recorded Thu 2026-12-17 14:16 PT at main 934f23b3 through tools/witness_record.py (the record above)"
+what = "2 H100s through the CUDA bindings: the cuBLASLt contract with a recorded algorithm (blaslt --vendor cuda), NCCL collectives (nccl), and the CUDA runtime cases (stream, event, capture and graph, memcpy, pinned and mapped host memory, module load and launch, peer copy), each case checked against the premise it names, with the planted controls refused"
+plan = "the H100 lease, 2 GPUs (H100 80GB HBM3), about 1 GPU-minute, one witness run through tools/witness_record.py of all three families in one bash -c command (its text is the record's command line): ffi-contract built at the run's commit; shim/fill_kernel.cu built with nvcc --cubin -arch=sm_90a -O2 (CUDA 13.2) as CORAL_FFI_CUDA_KERNEL; the cuBLASLt proxy shim/blaslt_shim.c built with cc -DCORAL_CUDA as CORAL_CUBLASLT_LIB in front of the pinned cuBLASLt 13.2.0.9 (CORAL_SHIM_REAL_LT); the pinned NCCL; no LD_LIBRARY_PATH; CUDA_VISIBLE_DEVICES the two GPUs (sha256 of every binary and library are in the record). Steps: blaslt --vendor cuda --devices 0,1 --seed 1 --cases 300 must exit 0; --plant scribble and --plant flip:0 (40 cases) must exit 1; --probe a and --probe b must exit 0 (the proxy reports the cross-device use); nccl ranks 0 and 1 (one process each, --devices 0,1) must both exit 0; ffi-contract cuda --devices 0,1 --seed 1 --cases 300 must exit 0 and catch its in-run controls flip and wrong-result (no CUDA runtime proxy exists, so the vendor-call checks and the injected form run on HIP only). Recorded run: blaslt 300 cases PASS (175 ran, the rest refused as promised or allowed vendor errors); controls blaslt-scribble, blaslt-flip, blaslt-probe-a, blaslt-probe-b CAUGHT; nccl ranks 0 and 1 PASS (16 and 14 checks); cuda runtime 300 cases PASS (244 ran), controls flip and wrong-result CAUGHT; exit 0"
+vendor = "cuda"
+driver = "not recorded: not shown on the served driver"
+vendors = ["cuda"]
+[witness.common-ffi-cuda]
+row = "std/drivers/ffi"
+run = "record sha256:f8552657836ea3664de90d6eeb8fa672efb7578d208f9d0bfe6e10906ae58899"
+owner = "v5-hw"
+worker = "h100-launch (for eg-w26)"
+target = "Fri 2026-12-18 18:00 PT"
+what = "on one H100: every vendor library opened from its pinned bytes (the memfd open of the checked image) loads and runs, and a one-byte-flipped library, a CORAL_*_LIB override and a loader variable are each refused before any vendor call"
+plan = "gpuq, 1 GPU (H100 80GB HBM3, driver 590.48.01), about 10 minutes: tests/hardware/ffi-contract blaslt-pinned --vendor cuda --seed 1 --cases 40 --lib <cuBLASLt 13.2.0.9, sha256:5cd9d979d72807f61cd22a5583659a3a0e7988a50e9b051416c46d1d8be31cc8> --helper <shim/cublaslt_algo.c built with cc> (no LD_LIBRARY_PATH; binary sha256:0ecefcbc4b2db0fcde329a4de139ba930d0072a43da65234a525c1f4b775ac15, main c9b37562 with #15618). Recorded run (log above, Wed 2026-12-16 22:55 PT): PASS, 39 checks, exit 0: the library opened only from its pinned bytes; bytes that miss the pin by one bit refused naming both digests (PinMismatch, the planted control: the same comparison a one-byte-flipped copy meets); LD_PRELOAD set refused (EnvRefused); a soname-opened handle refuses algo_check and the pinned matmul (NOT_FOUND); the pinned handle names its digest; 34 cases each ran at the heuristic's algorithm with its exact or larger workspace, and every workspace below algo_check's need (cases 32 and 37) was refused by cuda-ffi before the library"
+vendor = "cuda"
+driver = "590.48.01: not shown on the served driver"
+vendors = ["cuda", "hip"]
+replaces = "common-ffi"
+
+[witness.common-ffi-hip]
+row = "std/drivers/ffi"
+run = "record sha256:27231ed3e84529032ed423bce5235a06d32d8add4b9afcaf89c48ad13a72aa0d"
+owner = "v5-hw"
+worker = "v3ev-ffi"
+target = "Fri 2026-12-18 18:00 PT; recorded Thu 2026-12-17 04:59 PT at 84657ab3 through tools/witness_record.py (the record above)"
+what = "on one MI210: every vendor library opened from its pinned bytes (the memfd open of the checked image) loads and runs, and a one-byte-flipped library, a CORAL_*_LIB override and a loader variable are each refused before any vendor call"
+plan = "the MI210 lease (one MI210, never GPU3, lock and idle check), about 1 minute, through tools/witness_record.py: shim/hipblaslt_algo.c built with cc on the node, ffi-contract built in the Rocky 9 image (both sha256 and the library's are in the record), no LD_LIBRARY_PATH, CORAL_HIP_LIB the ROCm core-10.2 libamdhip64.so, CORAL_HIPBLASLT_LIB the same libhipblaslt.so.1 for the driver's soname handle: ffi-contract blaslt-pinned --vendor hip --devices 0 --seed 1 --cases 40 --lib <ROCm lib>/libhipblaslt.so.1 (sha256:723a5cd8..., the table's pin) --tree <ROCm lib> --library-files std/kernels/mi210/kernels/hipblaslt/library-files --helper hipblaslt_algo. One run covers both parts: the tree-free checks (a one-bit pin miss refused naming both digests, HIPBLASLT_TENSILE_LIBPATH refused, a soname handle refuses algo_check and the pinned matmul, a nonzero algorithm tail word refused) and, in a child process that loads hipBLASLt from nowhere else, the whole pinned tree (208 files) opened from its sealed bytes, the handle naming the list's digest 8c4e3458 (every MI210 hipBLASLt manifest's code-sha256), and the valid plain-product cases run through the pinned matmul at hipBLASLt's own heuristic pick, each checked against a host reference with nothing outside D or the workspace written. Controls: pin-mismatch REFUSED, loader-variable REFUSED, tree-byte-flip REFUSED (one byte of a tree kernel object flipped: refused before the library loads, naming that file's pin), wrong-result CAUGHT (the matmul handed alpha + 1 fails D's check). Recorded run: 6 of 6 cases ran through the pinned tree, exit 0"
+vendor = "hip"
+vendors = ["cuda", "hip"]
+replaces = "common-ffi"
+
+[witness.device-store]
+row = "device-store"
+run = "record sha256:95468d025663b2558cd50a248b256d07497d5df5a56f21478335d22807154ff6"
+owner = "v5-hw"
+worker = "box-leak"
+target = "Fri 2026-12-18 18:00 PT; CUDA half recorded Thu 2026-12-17 03:2x PT at main 6888d3f7 through tools/witness_record.py (the record above); the HIP half is witness.device-store-hip"
+what = "on one H100 and on the MI210: device allocations of many sizes name [base, base + len) without wrapping, and split slices address exactly their bytes: a kernel writes a pattern by absolute address and the host reads it back slice by slice; control: a slice offset one byte off is caught"
+plan = "gpuq, NGPU=1, 1 GPU (H100 80GB HBM3, driver 590.48.01), about 3 minutes, through tools/witness_record.py: shim/stores_kernel.cu built with nvcc -cubin -O2 -arch=sm_90a in the pinned CUDA 13.1 image; the pool-built ffi-contract run in ubuntu:24.04 with the GPU by CDI and CORAL_CUDART_LIB set to that image's libcudart.so.13 (all three sha256 are in the record): ffi-contract stores --vendor cuda --devices 0 --seed 1 --cases 6, one witness run of the honest pass and the three controls (slice-off, dev-ptr-shift, copy-long), each CAUGHT only when its own row's check breaks and no other row's does. Recorded run: 381 honest checks held, 3 controls CAUGHT, exit 0"
+vendor = "cuda"
+driver = "590.48.01: not shown on the served driver"
+vendors = ["cuda", "hip"]
+
+[witness.device-store-hip]
+row = "device-store"
+run = "record sha256:429c601f23375f830ed1562a799cf555ba7b18a71d42e56abcb023d19ce1691d"
+owner = "v5-hw"
+worker = "box-leak (ec-mi210-tp2 runs it on the MI210 lease)"
+target = "Fri 2026-12-18 18:00 PT; HIP half recorded Thu 2026-12-17 03:2x PT at main 6888d3f7 through tools/witness_record.py (the record above)"
+what = "the HIP half of witness.device-store: the same stores family and control on one MI210"
+plan = "the MI210 lease (one MI210, bus 83, never GPU3, lock and idle check), about 3 minutes, through tools/witness_record.py: shim/stores_kernel.hip built with hipcc --genco -nogpuinc -O2 --offload-arch=gfx90a (ROCm core-10.2), ffi-contract built in the Rocky 9 image (both sha256 are in the record): ffi-contract stores --vendor hip --devices 0 --seed 1 --cases 6, one witness run of the honest pass and the three controls, as for the CUDA half. Recorded run: 381 honest checks held, 3 controls CAUGHT, exit 0"
+vendor = "hip"
+vendors = ["cuda", "hip"]
+
+[witness.mapped-store]
+row = "mapped-store"
+run = "record sha256:d2f9527be6d0067865f5a0a7e87a32eafe1366a7750fd20dc40390c591ca18a8"
+owner = "v5-hw"
+worker = "box-leak"
+target = "Fri 2026-12-18 18:00 PT; CUDA half recorded Thu 2026-12-17 03:2x PT at main 6888d3f7 through tools/witness_record.py (the record above); the HIP half is witness.mapped-store-hip"
+what = "on one H100 and on the MI210: a mapped pinned-host allocation: the device writes byte i at dev_addr() + i and the host copies it out with MappedHostAlloc::read, and bytes the host copies in with write are what the device reads; control: a device pointer shifted by one byte is caught"
+plan = "gpuq, NGPU=1, 1 GPU (H100 80GB HBM3, driver 590.48.01), about 3 minutes, through tools/witness_record.py: shim/stores_kernel.cu built with nvcc -cubin -O2 -arch=sm_90a in the pinned CUDA 13.1 image; the pool-built ffi-contract run in ubuntu:24.04 with the GPU by CDI and CORAL_CUDART_LIB set to that image's libcudart.so.13 (all three sha256 are in the record): ffi-contract stores --vendor cuda --devices 0 --seed 1 --cases 6, one witness run of the honest pass and the three controls (slice-off, dev-ptr-shift, copy-long), each CAUGHT only when its own row's check breaks and no other row's does. Recorded run: 381 honest checks held, 3 controls CAUGHT, exit 0"
+vendor = "cuda"
+driver = "590.48.01: not shown on the served driver"
+vendors = ["cuda", "hip"]
+
+[witness.mapped-store-hip]
+row = "mapped-store"
+run = "record sha256:d95d02ec6bed8b3629593eba74968fbfdf590c866f4547f9d6ce28e8a28d2c6d"
+owner = "v5-hw"
+worker = "box-leak (ec-mi210-tp2 runs it on the MI210 lease)"
+target = "Fri 2026-12-18 18:00 PT; HIP half recorded Thu 2026-12-17 03:2x PT at main 6888d3f7 through tools/witness_record.py (the record above)"
+what = "the HIP half of witness.mapped-store: the same stores family and control on one MI210"
+plan = "the MI210 lease (one MI210, bus 83, never GPU3, lock and idle check), about 3 minutes, through tools/witness_record.py: shim/stores_kernel.hip built with hipcc --genco -nogpuinc -O2 --offload-arch=gfx90a (ROCm core-10.2), ffi-contract built in the Rocky 9 image (both sha256 are in the record): ffi-contract stores --vendor hip --devices 0 --seed 1 --cases 6, one witness run of the honest pass and the three controls, as for the CUDA half. Recorded run: 381 honest checks held, 3 controls CAUGHT, exit 0"
+vendor = "hip"
+vendors = ["cuda", "hip"]
+
+[witness.graph-buffer-liveness-cuda]
+row = "graph-buffer-liveness"
+run = "record sha256:b2f3ef061e12a6658bbc4b71dcd214c8159472246030e8de3b5f2f642cc81dac"
+owner = "v5-hw"
+worker = "h100-launch"
+target = "Thu 2026-12-17 06:00 PT; H100 run recorded Wed 2026-12-16 21:22 PT on 07078733 (#15537's head before its main merge)"
+what = "on one H100: a buffer dropped while its graph is captured stays allocated until the graph is destroyed: replays after the drop read and write the same canaried bytes, and an allocation made meanwhile never overlaps it; control: a free that bypasses the deferred queue is caught (the runtime refuses the copy at the freed address, or a new buffer overlaps it or loses its sentinel)"
+plan = "gpuq, 1 GPU (H100 80GB HBM3, driver 590.48.01), about 5 minutes: tests/hardware/ffi-contract liveness through the production DriverRuntime and its deferred free queue (DeviceFree): fill kernel nvcc --cubin -O2 -arch=sm_90 shim/fill_kernel.cu (CUDA 13.1, sha256:c7dd98d5ef70294a80c1ba8439aa36f389bb1bb4fbe7e5b68e5f426bc6f18229) named by CORAL_FFI_CUDA_KERNEL, then ffi-contract liveness --vendor cuda --devices 0 --cases 50 (binary sha256:2eb5bb8ad77f1e2d4b96acdf16ac5085c8eec36271b7999aff2b13226ec38390). Recorded run (log above): 50 of 50 rounds PASS (B holds the graph's words and both canaries; 4 new buffers per round disjoint from B and intact; 100 kept live at the end), exit 0. Control: the same build with DeviceFree::release's defer test replaced by `if false` (freed at the drop): round 0 FAIL, the raw copy into B's address refused, exit 1 (log sha256:3c4a08340e38d0291faf50d3e4b8b0fb917faaf93d224274b5c89d48665933c9)."
+vendor = "cuda"
+driver = "590.48.01: not shown on the served driver"
+vendors = ["cuda", "hip"]
+replaces = "graph-buffer-liveness"
+
+[witness.graph-buffer-liveness-hip]
+row = "graph-buffer-liveness"
+run = "record sha256:7962bac163b3bdfc123af64f237e012178bf2b9c65c136c3517062a7f523e1ca"
+owner = "v5-hw"
+worker = "h100-launch (first MI210 run); ec-mi210-tp2 (the run record, MI210 lease, from main 292a6ee7)"
+target = "Thu 2026-12-17 06:00 PT; MI210 run recorded Wed 2026-12-16 21:31 PT from e0037f3c (#15537's head)"
+what = "on one MI210: a buffer dropped while its graph is captured stays allocated until the graph is destroyed: replays after the drop read and write the same canaried bytes, and an allocation made meanwhile never overlaps it; control: a free that bypasses the deferred queue is caught (the runtime refuses the copy at the freed address, or a new buffer overlaps it or loses its sentinel)"
+plan = "the MI210 lease (one MI210, never GPU3), a compute node, about 5 minutes: tests/hardware/ffi-contract liveness through the production DriverRuntime and its deferred free queue (DeviceFree): hipcc --genco -nogpuinc -O2 --offload-arch=gfx90a shim/fill_kernel.hip (ROCm core-10.2, sha256:6a6e5faea457c2bce6fc7fae9d5aae33a060a6fbba54ca8930132e3698487d85) named by CORAL_FFI_HIP_KERNEL, LD_LIBRARY_PATH=/opt/rocm/core-10.2/lib, then ffi-contract liveness --vendor hip --devices 0 --cases 50 (binary sha256:8bdc502c9c0d6cf530b07c4bcd065c13c45041bd7c43e5a12f1855ed52e32347). Recorded run (log above): 50 of 50 rounds PASS, exit 0. Control: the same build with DeviceFree::release's defer test replaced by `if false`: round 0 FAIL, the raw copy into B's address refused, exit 1 (log sha256:e099a6c5ce6fc01be8c3bcbc5648402c2340238ecb9cc44960157f061694f7f5)"
+vendor = "hip"
+vendors = ["cuda", "hip"]
+replaces = "graph-buffer-liveness"
+
+[witness.graph-edges]
+row = "graph-edges"
+run = "record sha256:7af3c70c8f384fbe93bacb0466f113eacb9eb0436b35a164c792c1524bfd665b"
+owner = "v5-hw"
+worker = "h100-launch"
+target = "Thu 2026-12-17 06:00 PT; run recorded Wed 2026-12-16 20:03 PT on dbe7b611 (this entry's PR head before its main merge)"
+what = "on one H100: DriverRuntime::graph_edges of captured graphs with plain and programmatic edges returns exactly the captured dependency edges, each with its type; control: a graph captured with one edge fewer reads back without that edge"
+plan = "gpuq, 1 GPU (H100 80GB HBM3), about 5 minutes: tests/hardware/graph-replay (probe/build.sh cuda, sm_90a, nvcc 13.1; probe sha256:cd6f605f74e9526aeb42691c2b4f8efbf819edc54d63d5110e4efc3e08d75e5d, judge sha256:87a0f7ea6d88fe59c107d49f6af032f0837bdce523fe454fb9e458409230bd9b), then graph-replay --probe <binary> --only pdl,drop-join. Recorded run (log above), verdict \"0 failure(s); states: REFUSED 2\": pdl captures a chain whose first edge is launched with programmatic serialization and reads back edge 0 -> 1 typed programmatic and the other 4 plain, and the production check_edges refuses exactly that edge (no declaration says its target waits before touching memory); drop-join captures the branched graph without its 2 -> 5 join, reads back the 7 remaining plain edges and no 2 -> 5, and check_edges refuses calls 2 and 5 before launch (the plain-edge read-back with every edge is witness.graph-faithful-replay's log)"
+vendor = "cuda"
+driver = "not recorded: not shown on the served driver"
+vendors = ["cuda", "hip"]
+
+[witness.cooperative-launch]
+row = "cooperative-launch"
+run = "record sha256:79f1c698422c89d98943277cb0860b9abb1f441edcc688edbd691feaa8eed8f8"
+owner = "v5-hw"
+worker = "kp-tma"
+target = "Wed 2026-12-16 22:40 PT (run recorded)"
+what = "on one H100: a cooperative launch of a grid that cannot be co-resident is refused (CUDA_ERROR_COOPERATIVE_LAUNCH_TOO_LARGE) directly and at capture, and a captured cooperative node keeps the attribute through instantiation and replay"
+plan = "gpuq, 1 GPU, parity class, about 1 minute: engines/clean/simt/witness/run.sh cooperative_witness (probe sha256 15c0920ca128eb9de2a2a29b60c984e58e064e63ba281f9e5c2353fc233b4682; the GB10 cases on sm_90a: 396 co-resident blocks run with a valid grid group directly and in 50 replays of a captured node reporting the attribute; 397 refused with 720 directly and at capture, capture then 901, nothing run); run = the whole output's sha256"
+vendor = "cuda"
+driver = "not recorded: not shown on the served driver"
+vendors = ["cuda"]
+
+[witness.cluster-launch]
+row = "cluster-launch"
+run = "record sha256:e9a43e9201d98f0f61915b14d411a93d32064d1163b3108feac90f6eda7ab6fd"
+owner = "v5-hw"
+worker = "kp-tma"
+target = "Wed 2026-12-16 22:40 PT (run recorded)"
+what = "on one H100: a kernel launched with a cluster dimension runs as co-scheduled clusters of exactly that size, directly and from a captured replay; control: a grid that is not a multiple of the cluster is refused with no work enqueued"
+plan = "gpuq, 1 GPU, parity class, about 1 minute: engines/clean/simt/witness/run.sh cluster_witness (probe sha256 ed05e821d0af95f0e121b023a6cca7a98e19ff568e1eb3e1dfdece658cf1a7fb: a cluster-(2,1,1) kernel whose block pairs read each other's shared memory after a cluster barrier, 132 blocks directly and in 50 replays of a captured node reporting 2x1x1; control 133 blocks refused with 912 and nothing run). It probes the driver attribute with its own kernel, not DeepGEMM's FP8 GEMM, whose cluster line is checked at load (cluster_agrees); run = the whole output's sha256"
+vendor = "cuda"
+driver = "not recorded: not shown on the served driver"
+vendors = ["cuda"]
+
+[witness.copy-after-reads-post-hip]
+row = "std/drivers/hip"
+run = "record sha256:88676d865e9c8e4cf4c2bfdaa322291cb1c0359977f39ca69780a7e3df780826"
+owner = "v5-hw"
+worker = "h100-launch"
+target = "Thu 2026-12-17 01:15 PT; run recorded Thu 2026-12-17 03:07 PT at main c8ba3d60 through tools/witness_record.py (the record above)"
+what = "on one MI210: a device-to-host copy queued on the step's stream right behind a kernel reads exactly the bytes that kernel wrote, compared byte for byte over many rounds; control: the same copy on another stream with no event is caught reading stale bytes"
+plan = "the MI210 lease (one MI210, bus 83, never GPU3), a compute node, about 5 minutes: tests/hardware/ffi-contract copy-after through the production DriverRuntime (launch_with_args, then copy_d2h on the same stream, landed by its own event): kernel stamp in shim/fill_kernel.hip (hipcc --genco -nogpuinc -O2 --offload-arch=gfx90a, ROCm core-10.2, sha256:d36a45ec4bb442e48c22982b02ee2e2ce131097c73bfea4091e458684b0e2bf4) named by CORAL_FFI_HIP_KERNEL, CORAL_HIP_LIB=/opt/rocm/core-10.2/lib/libamdhip64.so, then, through tools/witness_record.py, ffi-contract copy-after --vendor hip --devices 0 --cases 200, which runs the control (kernel on a second stream, copy on the first, no event) in the same process (binary built at c8ba3d60 in the Rocky 9 image; its and fill.co's sha256 are in the record). Recorded run: 200 of 200 rounds PASS; control other-stream CAUGHT (20 of 20 unordered rounds read stale bytes); exit 0"
+vendor = "hip"
+vendors = ["hip"]
+
+[witness.graph-faithful-replay-collective-cuda]
+row = "graph-faithful-replay"
+run = "record sha256:a9042079c9b833ecc19210ed396449fbc25ae3fab938595140cfc16eac2501a3"
+owner = "v5-hw"
+worker = "h100-launch"
+target = "Thu 2026-12-17 06:00 PT; H100 NCCL run recorded Wed 2026-12-16 19:53 PT on #15417's tree 43f36bca (merged as 3078623; the merged sources differ only in two comment lines)"
+what = "a [kernel -> collective -> kernel] graph on 2 H100s with NCCL replayed for 50 rounds with canaries around every peer buffer, each round compared with the eager run; control: the collective's input written after capture (a stale read) must be caught"
+plan = "gpuq, NGPU=2, 2 H100s (GPUs 0 and 1), pinned NCCL 2.30.7, CUDA 13.1: tests/hardware/graph-replay, probe/graph_coll.cu and graph-replay --coll. Recorded run (log above), verdict \"0 failure(s)\": read-back on both ranks is pre -> NCCL kernel -> post plus NCCL's event-wait root and event-record leaf; 50/50 rounds PASS (both ranks' 83,456 arena bytes per round equal the eager run and the host model, canaries intact); control stale-input CAUGHT in 50/50 rounds (the stale input shows in y and out on every rank, nothing else differs). NCCL refuses its first collective inside a capture, so the probe runs one eager all-reduce before capture, as production must. run = the log's sha256 (h100-launch)"
+vendor = "cuda"
+driver = "not recorded: not shown on the served driver"
+vendors = ["cuda", "hip"]
+replaces = "graph-faithful-replay-collective"
+
+[witness.graph-faithful-replay-collective-hip]
+row = "graph-faithful-replay"
+run = "record sha256:e0529c120c2e2371635ca415cb3af40834daef6e9bde275ac474cbd8eb3c5c48"
+owner = "v5-hw"
+worker = "h100-launch (first MI210 run); ec-mi210-tp2 (the run record, MI210 lease, from main 292a6ee7)"
+target = "Thu 2026-12-17 06:00 PT; MI210 RCCL run recorded Wed 2026-12-16 21:30 PT from e0037f3c (main with #15417 merged)"
+what = "a [kernel -> collective -> kernel] graph on 2 MI210s with RCCL replayed for 50 rounds with canaries around every peer buffer, each round compared with the eager run; control: the collective's input written after capture (a stale read) must be caught"
+plan = "the MI210 lease, 2 MI210s (buses a3 and c3, never GPU3), RCCL 7.2.0 (/opt/rocm-7.2.0/lib/librccl.so.1) with NCCL_IB_DISABLE=1, probes built on the compute node with ROCm core-10.2 hipcc (gfx90a): tests/hardware/graph-replay, probe/build.sh hip and graph-replay --coll --rounds 50 (judge sha256:e40d6ddf39fa27a24be2fc9e511104f0cf12bfb2bb52b8b06658ed5dbe1e062d). Recorded run (log above), verdict \"0 failure(s)\": read-back on both ranks is pre -> 1 library node -> post, 0 event or empty nodes; 50/50 rounds PASS (both ranks' 83,456 arena bytes per round equal the eager run and the host model, canaries intact); control stale-input CAUGHT in 50/50 rounds. run = the log's sha256 (h100-launch)"
+vendor = "hip"
+vendors = ["cuda", "hip"]
+replaces = "graph-faithful-replay-collective"
+
+[witness.h100-word-probe]
+row = "simt-launch"
+run = "record sha256:71d3fe843b634eba73d5d33763e6728467c1b02cd6dd83d76f1f123dc593584a"
+owner = "m1-openh100"
+worker = "m1-openh100"
+target = "recorded Sun 2026-12-27 at c5ddbae7, a commit of the pull request's branch: the run covers that commit and no later code"
+what = "what is launched behind an upload and its event reads the uploaded words and no older ones, on one H100 (80GB HBM3, driver 580.196.07), through coral-backend-simt's calls as a server makes them: the host fills a slot of its own allocation of pinned, mapped memory with one copy of the whole slot, one copy call with its event sends it, then on the same stream a captured graph of the served lookup of input words (or a plain launch of it) and the read-back; the slot is filled again as soon as its upload was seen to end. 10,764,544 records of 16 rows in two runs, 172,232,704 words, each row compared byte for byte with the table's row that its word names: none wrong, so under one in 3.5 million records at 95 %. Blocks of 4, 32 and 256 KiB, one record or three on their way, a busy host, large copies on the second stream. Controls, each caught in 400 of 400: the last row's word is that of the record before, the slot is filled again while its copy is on its way, and the lookup on another stream waits for nothing. A test, never a proof. Not covered: the host's code before the slot is filled, another reader than the lookup, a whole step's graph, and slots cut from a shared allocation"
+plan = "one H100, ten minutes: tests/hardware/simt-capture, word_probe --vendor cuda --seconds 500 and then --seconds 60 (the inputs in its module doc), under a lease. A script made the record's lines from the logs and refuses a cell that is missing, a sum that does not add up, a wrong word and a planted fault that was not seen"
+vendor = "cuda"
+driver = "580.196.07"
+vendors = ["cuda"]
+
+[witness.mi210-word-probe]
+row = "simt-launch"
+run = "record sha256:53a7076e3df1dc0269f8a5ea425f0f99abd2dd46a6999847778481da9a39aa0f"
+owner = "m1-openh100"
+worker = "gemma-cold"
+target = "recorded Sun 2026-12-27 at c5ddbae7, a commit of the pull request's branch: the run covers that commit and no later code"
+what = "as h100-word-probe, on two MI210s of one node in one process, each with slots of its own: 11,838,208 records in four runs, both GPUs together, 189,411,328 words, none wrong; 4,877,696 of the records ran while 16 other processes of the host kept its memory busy. The three planted faults were caught in 200 of 200 on each GPU in each run"
+plan = "two MI210s of one node, 13 minutes: as h100-word-probe, with --vendor hip and --gpus 2"
+vendor = "hip"
+vendors = ["hip"]
+
+[witness.h100-event-probe]
+row = "observe-done"
+run = "record sha256:51e4e58eb6004785e9b201a128c8faef9178aa4ef2444b92bc7a02bd03202afb"
+owner = "keep-dma"
+worker = "m1-openh100"
+target = "recorded Sun 2026-12-27 at 51d8b976, a commit of #24466's branch: the run covers that commit and no later code"
+what = "as mi210-event-probe, on one H100 at a time (80GB HBM3, driver 580.196.07): the eight statements of the probe's module doc, among them that an event query answers done, and an event's wait returns, only after the work that the event covers (500 rounds each), that a launch after a stream's wait sees what the event covers (20 of 20), and (--fault, once) that an out-of-range write is returned as an error by a later call. Each statement has a control that showed the failure it rules out. Not covered: a second GPU, a collective"
+plan = "one H100, under a minute: as mi210-event-probe, with --vendor cuda and --chain 200. Statement 7 is a process of its own and ran on another GPU of the same machine"
+vendor = "cuda"
+driver = "580.196.07"
+vendors = ["cuda"]
+
+[witness.mi210-driver-probe]
+row = "std/drivers/hip"
+run = "record sha256:803931103968becfe91e81dbe83ce127d964ae2d5ea637cb1fabdef0d79ca6f9"
+owner = "driver-tests"
+worker = "driver-tests"
+target = "recorded Tue 2026-12-29 PT at 9687e7f3, a commit of the pull request's branch: the run covers that commit and no later code"
+what = "what a server trusts ROCm's driver with, on one MI210, through std/drivers' own calls: the 20 cases of driver_probe's module doc. 8,542 rounds, 4,877,863 copies, 344,914,802,705 bytes sent, every byte of both memories and the room beside the pieces compared in every round: none wrong. Controls: 360 planted faults, each named as what it is. Lists go by hipMemcpyBatchAsync, at most 1,280 pieces a call. Not covered: a graph's replay, a collective, copies between two GPUs, and any NVIDIA card"
+plan = "one MI210, about ten minutes: tests/hardware/simt-capture, driver_probe (the inputs in its module doc), under a lease; the record by tools/driver_runs.py --record from the program's output"
+vendor = "hip"
+vendors = ["hip"]
+
+[witness.h100-driver-probe-rows]
+row = "std/drivers/cuda"
+run = "record sha256:2edf5d716585dc1a840bca71bbfbf10bc44f350f05231663dde07bfee7571f68"
+owner = "fp8-copy"
+worker = "km1-dr2"
+target = "recorded Tue 2026-12-29 PT at b22494ab, a commit of the branch of #27020: the run covers that commit and no later code"
+what = "the whole driver_probe with its cases rows-* on one H100 (80GB HBM3), alone on the card, for the sentence that trusts cuMemcpy3DAsync: 26 of 26 cases right. 7,162 rounds, 3,622,297 copies, 268,274,004,152 bytes sent, every byte of both memories and the room beside the pieces compared in every round: none wrong. Controls: 525 planted faults, each named as what it is. In the six rows-* cases 36,733 calls of the 3D copy in 408 rounds and their planted faults: pages of 10 pieces of 128 KiB and of 32 of 32 KiB, up and down, the stores side by side and 2,550,136,832 bytes apart. That is some two minutes of the call: it says nothing of an hour of it, nor of the call inside a server. In the two far cases the bytes between the stores are not looked at. Not covered: a graph's replay, a collective, copies between two GPUs"
+plan = "one H100, about eight minutes: tests/hardware/simt-capture, driver_probe --seconds 10 (the inputs in its module doc); the record by tools/driver_runs.py --record from the program's output"
+vendor = "cuda"
+driver = "580.196.07"
+vendors = ["cuda"]
+
+[witness.mi210-driver-probe-rows]
+row = "std/drivers/hip"
+run = "record sha256:41fb3c2b46c7044b3ab64ced362927f47e4bd5e9e2528eb25b973090ad6d5547"
+owner = "fp8-copy"
+worker = "fp8-copy"
+target = "recorded Tue 2026-12-29 PT at b22494ab, a commit of the branch of #27020: the run covers that commit and no later code"
+what = "the whole driver_probe with its cases rows-* (whole pages, a store a layer at one distance) on one MI210, for the sentences of std/drivers/ffi that #27020 changes: 26 of 26 cases right. 7,483 rounds, 4,813,177 copies, 357,208,807,378 bytes sent, every byte of both memories and the room beside the pieces compared in every round: none wrong. Controls: 525 planted faults, each named as what it is. A page goes by hipMemcpyBatchAsync there: the record says 0 calls of the 3D copy, which HIP never gets. In the two far cases the bytes between the stores are not looked at. Not covered: a graph's replay, a collective, copies between two GPUs, and any NVIDIA card"
+plan = "one MI210, about sixteen minutes: tests/hardware/simt-capture, driver_probe --seconds 20 (the inputs in its module doc), under a lease; the record by tools/driver_runs.py --record from the program's output"
+vendor = "hip"
+vendors = ["hip"]
+
+[witness.h100-driver-probe]
+row = "std/drivers/cuda"
+run = "record sha256:b4e6fc1f4523c05c34ae1fc073d4ce92540276127b0fce20faf47a71bc351565"
+owner = "driver-tests"
+worker = "km1-dr2"
+target = "recorded Tue 2026-12-29 PT at 9687e7f3, a commit of the branch that brought driver_probe: the run covers that commit and no later code"
+what = "what a server trusts NVIDIA's driver with, on one H100 (80GB HBM3), alone on the card, through std/drivers' own calls: the 20 cases of driver_probe's module doc, a copy queued behind a kernel among them. 14,701 rounds, 6,742,647 copies, 461,476,964,629 bytes sent, every byte of both memories and the room beside the pieces compared in every round: none wrong. Controls: 360 planted faults, each named as what it is. Each piece of a list is a cudaMemcpyAsync of its own, as in a server; the driver's one call for many copies is not made. Not covered: a graph's replay, a collective, copies between two GPUs, a copy in three dimensions"
+plan = "one H100, about eight minutes: tests/hardware/simt-capture, driver_probe --seconds 20 (the inputs in its module doc); the record by tools/driver_runs.py --record from the program's output"
+vendor = "cuda"
+driver = "580.196.07"
+vendors = ["cuda"]

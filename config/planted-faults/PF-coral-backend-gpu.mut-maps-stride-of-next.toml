@@ -1,0 +1,8 @@
+# Control: a packed stride is its own dimension times the stride below, not the one below.
+[planted_features.expect."PF-coral-backend-gpu.mut-maps-stride-of-next"]
+site = "std/backends/gpu/src/layout/maps.rs::packed_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-maps-stride-of-next".edit]]
+file = "std/backends/gpu/src/layout/maps.rs"
+fn = "packed_of"
+replace = 'SizeExpr::Times(dims[i], below)'
+with = 'SizeExpr::Times(dims[i + 1], below)'

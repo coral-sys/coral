@@ -1,0 +1,14 @@
+# `rms-norm-plus-one` with the stored weight applied as it is.
+[planted_features.expect."PF-coral-op-dense.mut-rms-norm-plus-one-plain"]
+site = "std/ops/dense/src/norm_plus_one.rs::control_rms_norm_plus_one_plain"
+[[planted_features.expect."PF-coral-op-dense.mut-rms-norm-plus-one-plain".edit]]
+file = "std/ops/dense/src/norm_plus_one.rs"
+after = "example_rms_norm_plus_one"
+with = '''
+/// Planted control `mut-rms-norm-plus-one-plain`: the stored weight applied as it is, so 7 becomes 6.
+proof fn control_rms_norm_plus_one_plain() {
+    example_rms_norm_plus_one();
+    let r = RmsNormPlusOne::exact(seq![1, 2, 24, 1, 0], seq![seq![seq![7real, 1real]], seq![seq![6real, 13real]]]);
+    assert(r->Some_0[0] == 6real);
+}
+'''

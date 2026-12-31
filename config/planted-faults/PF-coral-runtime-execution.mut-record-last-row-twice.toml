@@ -1,0 +1,14 @@
+# Control: a record may take in one request's last input batch token twice (expected refusal: session/control/apart.rs::check_last_input_tokens).
+# Planted control: the second row passes. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-record-last-row-twice"]
+site = "runtime/execution/src/session/control/apart.rs::check_last_input_tokens"
+[[planted_features.expect."PF-coral-runtime-execution.mut-record-last-row-twice".edit]]
+file = "runtime/execution/src/session/control/apart.rs"
+fn = "check_last_input_tokens"
+replace = '''
+                if same {
+'''
+with = '''
+                let same = false;
+                if same {
+'''

@@ -1,0 +1,8 @@
+# Control: an operand that passes the top of the address space is taken. Verus refuses check.
+[planted_features.expect."PF-coral-driver-ffi.mut-lt-top-of-the-address-space"]
+site = "std/drivers/ffi/src/checks/lt.rs::LibMatmul::check"
+[[planted_features.expect."PF-coral-driver-ffi.mut-lt-top-of-the-address-space".edit]]
+file = "std/drivers/ffi/src/checks/lt.rs"
+fn = "LibMatmul::check"
+replace = 'if self.addrs[i] == 0 || self.addrs[i] > u64::MAX - n {'
+with = 'if self.addrs[i] == 0 {'

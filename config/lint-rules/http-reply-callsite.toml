@@ -1,0 +1,28 @@
+# The HTTP frontend makes a response in one file: `ReplyRight::respond` (server/frontends/openai/src/transport/pair.rs) uses up the right that
+# `pair::service` made when hyper handed the request over, so each request has one reply (trust assumption http-library). No other file of the
+# frontends names hyper's `Response` or `Frame`, by any path that hyper gives them, or takes requests from hyper by a service
+# of its own, or takes a connection over. Test files are judged too: a test reads replies as bytes from a socket.
+# Control: tools/lint_tests/test_http_reply_callsite.py.
+[ast.rules.http-reply-callsite]
+kind = "forbid_use_path"
+level = "deny"
+include = ["server/frontends/**", "tests/openai-goldens/**"]
+exclude = ["server/frontends/openai/src/transport/pair.rs"]
+tests = true
+paths = [
+    "hyper::Response",
+    "hyper::body::Frame",
+    "body::Frame",
+    "hyper::http",
+    "hyper::service",
+    # A connection that is taken over from hyper: what is then written there is no reply of a right.
+    "hyper::upgrade",
+    # Everything of a module, or the module under another name: either would bring them in unnamed.
+    "hyper::*",
+    "hyper::self",
+    "hyper as",
+    "hyper::body::*",
+    "hyper::body::self",
+    "hyper::body as",
+]
+help = "answer a request through its `ReplyRight` (server/frontends/openai/src/transport/pair.rs)"

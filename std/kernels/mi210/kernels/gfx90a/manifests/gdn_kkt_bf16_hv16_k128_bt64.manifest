@@ -1,0 +1,37 @@
+coral-code-object 1
+entry gdn_kkt_bf16_hv16_k128_bt64
+symbol chunk_scaled_dot_kkt_fwd_kernel
+target hip:gfx90a:64
+code-sha256 895a7ea7121372e3e237e64e8933d92b378044ec12a5b86a34af5f54a2d0e05e
+block 256
+shared 8192
+param k ptr 16 range32
+param beta ptr 16 range32
+param g ptr 16 range32
+param A ptr 16 range32
+param cu_seqlens ptr 16 range32
+param chunk_indices ptr 16 range32
+param T i32 1
+param global_scratch null 1
+param profile_scratch null 1
+const BK 32
+const BT 64
+const CAST_DOT_TO_K_DTYPE false
+const H 16
+const Hg 8
+const IS_VARLEN true
+const K 128
+const USE_G true
+provenance source vllm.third_party.flash_linear_attention.ops.chunk_scaled_dot_kkt ae443be743a95b2b2fb8859d2ee8f9921887a50b1b33b5ede4058a8bb5438856
+provenance compiler triton 3.8.0 warps 4 stages 3 line-info off
+provenance triton-cache-key d2a19aaf12bc4beefedb3cf31ff81c2d06a545bbda68672dd4dc46800b4c6edd
+provenance triton-record-sha256 e9412a5d51c7fe3d451ef22633638ef4201f0e69df20144dbb01865f1c84eb69
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 4
+abi 56 8
+abi 64 8

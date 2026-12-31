@@ -1,0 +1,8 @@
+# Control: that a kernel keeps the items apart is assumed of a deployment with any kernel. Verus refuses control_undeclared_says_nothing.
+[planted_features.expect."PF-coral-theorems.mut-rows-apart-unguarded"]
+site = "core/theorems/src/end_to_end/controls/ran.rs::control_undeclared_says_nothing"
+[[planted_features.expect."PF-coral-theorems.mut-rows-apart-unguarded".edit]]
+file = "core/spec/src/execution/item_isolation.rs"
+fn = "contract_items_isolated"
+replace = 'contracts_declared(t.opened.d, t.opened.declared) && t.opened.declared.contains(at)'
+with = 't.opened.declared.contains(at)'

@@ -1,0 +1,8 @@
+# Control: a folded box that no write covers is taken.
+[planted_features.expect."PF-coral-plan-devices.mut-box-folded-unwritten"]
+site = "plan/devices/src/boxes/folded.rs::check_folded_box_written"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-folded-unwritten".edit]]
+file = "plan/devices/src/boxes/folded.rs"
+fn = "check_folded_box_written"
+replace = 'if !check_box_written(&one, e, steps) {'
+with = 'if false {'

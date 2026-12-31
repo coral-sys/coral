@@ -1,0 +1,8 @@
+# Control: a read of each position passes as a read of closed blocks (check_position).
+[planted_features.expect."PF-coral-plan-units.mut-read-block-of-one"]
+site = "plan/units/src/read_check.rs::check_position"
+[[planted_features.expect."PF-coral-plan-units.mut-read-block-of-one".edit]]
+file = "plan/units/src/read_check.rs"
+fn = "check_position"
+replace = 'return Err(READ_ONE);'
+with = ''

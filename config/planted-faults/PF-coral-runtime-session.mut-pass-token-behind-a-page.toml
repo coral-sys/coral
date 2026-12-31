@@ -1,0 +1,8 @@
+# Control: the word behind a page's last cached position may be any number, so a shared page keeps something of the text behind its end; check_may_follow_position must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-pass-token-behind-a-page"]
+site = "runtime/session/src/execution_state/propose.rs::check_may_follow_position"
+[[planted_features.expect."PF-coral-runtime-session.mut-pass-token-behind-a-page".edit]]
+file = "runtime/session/src/execution_state/propose.rs"
+fn = "check_may_follow_position"
+replace = 'AskedWord::Number(w) => *w == BEHIND_A_PAGE,'
+with = 'AskedWord::Number(_) => true,'

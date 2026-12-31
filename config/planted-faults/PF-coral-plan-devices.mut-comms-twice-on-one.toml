@@ -1,0 +1,12 @@
+# Control: a collective may have two launches on one device; find_second_launch_on_device must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-comms-twice-on-one"]
+site = "plan/devices/src/comms_whole.rs::find_second_launch_on_device"
+[[planted_features.expect."PF-coral-plan-devices.mut-comms-twice-on-one".edit]]
+file = "plan/devices/src/comms_whole.rs"
+fn = "find_second_launch_on_device"
+replace = '''
+if ls[a].device == ls[b].device && (ls[a].comm.is_some() || ls[b].comm.is_some()) {
+                return Some(b);
+            }
+'''
+with = ''

@@ -1,0 +1,8 @@
+# Control: a copy's addresses are taken for another device than the one it runs on. copy_op must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-simt-copy-for-another-device"]
+site = "std/backends/gpu/src/backend/vendor.rs::copy_op"
+[[planted_features.expect."PF-coral-backend-gpu.mut-simt-copy-for-another-device".edit]]
+file = "std/backends/gpu/src/backend/vendor.rs"
+fn = "copy_op"
+replace = 'CopyDevices { dev_id: c.dev_id, slots: slots.as_slice() }'
+with = 'CopyDevices { dev_id: 0, slots: slots.as_slice() }'

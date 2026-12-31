@@ -1,0 +1,8 @@
+# Control: a table with a part of the written units is given to a store of which a batched request writes one, whose list is half as long.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-room-part-of-one-unit"]
+site = "runtime/table-checks/src/staged_facts/kept_block/room.rs::ways_have_place"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-room-part-of-one-unit".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/room.rs"
+fn = "ways_have_place"
+replace = ' && !batch.request_cuts(g).is_empty()'
+with = ''

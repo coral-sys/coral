@@ -1,0 +1,8 @@
+# Control: a GPU's own count passes for rows that begin where another GPU's do.
+[planted_features.expect."PF-coral-plan-units.mut-run-other-start"]
+site = "plan/units/src/key_ranges.rs::check_range_live"
+[[planted_features.expect."PF-coral-plan-units.mut-run-other-start".edit]]
+file = "plan/units/src/key_ranges.rs"
+fn = "check_range_live"
+replace = 'from == b as i128'
+with = 'true'

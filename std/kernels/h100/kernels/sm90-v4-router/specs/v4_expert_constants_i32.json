@@ -1,0 +1,68 @@
+{
+ "entry": "v4_expert_constants_i32",
+ "compiler": "nvcc",
+ "reason": "own: the three tables of whole numbers that Humming's indexed products and vLLM's kernels around them read in every layer of DeepSeek-V4-Flash and that no step changes: the lock words at 0, which experts this GPU has, and the factor of each expert's scales. One launch a step writes them on the GPU, so that the host sends and checks none of them; grid 1, 1024 threads.",
+ "file": "src/coral/v4_expert_constants.cu",
+ "source_sha256": "b65180bb229d9c1628566e838b58aba737eeb2630abcc08c760c6be584f6b3ba",
+ "kernel": "coral_v4_expert_constants",
+ "target": "cuda:90:32",
+ "block": 1024,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "locks",
+   "ptr",
+   4
+  ],
+  [
+   "own",
+   "ptr",
+   4
+  ],
+  [
+   "factors",
+   "ptr",
+   4
+  ],
+  [
+   "num_locks",
+   "i32",
+   1
+  ],
+  [
+   "experts",
+   "i32",
+   1
+  ],
+  [
+   "from",
+   "i32",
+   1
+  ],
+  [
+   "count",
+   "i32",
+   1
+  ],
+  [
+   "factor",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims num_locks experts count",
+  "grid 1 1 1",
+  "launch_bounds 1024",
+  "param locks buf write i32 contiguous num_locks",
+  "param own buf write i32 contiguous experts",
+  "param factors buf write i32 contiguous count",
+  "param num_locks i32 num_locks",
+  "param experts i32 experts",
+  "param from i32",
+  "param count i32 count",
+  "param factor i32"
+ ]
+}

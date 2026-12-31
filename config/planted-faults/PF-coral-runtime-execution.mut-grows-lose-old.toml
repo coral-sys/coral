@@ -1,0 +1,14 @@
+# Control: the earlier steps' inputs are dropped (expected refusal: session/steps_took.rs::lemma_took).
+# Planted control: the earlier steps' values are dropped. Verus refuses `lemma_took`.
+[planted_features.expect."PF-coral-runtime-execution.mut-grows-lose-old"]
+site = "runtime/execution/src/session/steps_took.rs::lemma_took"
+[[planted_features.expect."PF-coral-runtime-execution.mut-grows-lose-old".edit]]
+file = "runtime/execution/src/session/steps_took.rs"
+fn = "took_next"
+replace = '''
+    let old = w.r.ingress;
+'''
+with = '''
+    let old = w.r.ingress;
+    let old = IMap::<ValueId, Tensor>::empty();
+'''

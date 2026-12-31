@@ -1,0 +1,23 @@
+[package]
+name = "coral-witness-assumed"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "The ten assumptions that the claim makes of a run and the conditions that they ask first, written once for the witness crates."
+
+[lib]
+name = "coral_witness_assumed"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-spec = { path = "../../../core/spec", version = "0.1.0" }
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

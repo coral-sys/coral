@@ -1,0 +1,8 @@
+# Control: the question counts one step too few; check_plan must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-states-asked-late"]
+site = "runtime/session/src/execution_state/submit/checks.rs::ExecutionState::check_plan"
+[[planted_features.expect."PF-coral-runtime-session.mut-states-asked-late".edit]]
+file = "runtime/session/src/execution_state/submit/checks.rs"
+fn = "ExecutionState::check_plan"
+replace = '!self.own.keeps_each(q, judged)'
+with = '!self.own.keeps_each(q, judged - 1)'

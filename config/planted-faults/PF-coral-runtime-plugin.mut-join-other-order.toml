@@ -1,0 +1,8 @@
+# Control: the tensors of a weight are joined in another order.
+[planted_features.expect."PF-coral-runtime-plugin.mut-join-other-order"]
+site = "runtime/plugin/src/plugin/checkpoint/file.rs::StoredWeight::with_made"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-join-other-order".edit]]
+file = "runtime/plugin/src/plugin/checkpoint/file.rs"
+fn = "with_made"
+replace = 'let (f, t) = at[i];'
+with = 'let (f, t) = at[at.len() - 1 - i];'

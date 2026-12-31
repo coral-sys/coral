@@ -1,0 +1,15 @@
+[ast.rules.trust-catalog]
+kind = "tcb_boundary"
+exclude = [
+  "runtime/execution/src/session/control/deliver/tests.rs",  # a test of the queue makes up a seal and a seen world for a queue without a session; plain cargo erases both, nothing is proved here, and no crate that ships uses it
+  "runtime/output-streams/src/handoff/output_queues/tests.rs",  # the tests of the clients' lists make up the books and the released items for lists without a session; plain cargo erases both, and no proof reads the file
+  "std/drivers/cuda/**",  # the CUDA driver (assumption std/drivers/cuda)
+  "std/drivers/ffi/**",  # what the vendor drivers share (assumption std/drivers/ffi)
+  "std/drivers/hip/**",  # the HIP driver (assumption std/drivers/hip)
+  "tests/fake-driver/**",  # the fake device (its library holds unsafe constructors) and tests on it: their Tracked::assume_new are erased ghost Waits args; deny_reach
+  "tests/hardware/**",  # plain-Rust hardware harnesses (no Tracked::assume_new; tcb-external-body covers them)
+  "tests/premise-checker/**",  # the premise checker's recorder and drivers: their Tracked::assume_new are erased ghost Waits args of a test Backend wrapper
+  "tests/skeleton/tests/emit_queue.rs",  # a test of the queue makes up a seal and a seen world for a queue without a session; plain cargo erases both, nothing is proved here, and no crate that ships uses it
+]
+tests = true
+require_tag = { patterns = ["Tracked::assume_new"], tag = "Trust assumption `{row}`", window = 12, ledger = "trust/assumptions", items = ["Items", "Function"] }

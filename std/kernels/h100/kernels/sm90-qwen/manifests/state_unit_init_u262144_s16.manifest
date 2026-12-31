@@ -1,0 +1,23 @@
+coral-code-object 1
+entry state_unit_init_u262144_s16
+symbol coral_state_unit_init
+target cuda:sm_90:32
+code-sha256 5751fbc5647d368b76adea1234ebccf4c3c7857aae7bb6c5bf479fb03b2aa406
+block 256
+shared 0
+param pool ptr 16
+param write ptr 4
+param read ptr 4
+param has_state ptr 4
+param n i64 1
+const CORAL_SPLIT 16
+const CORAL_UNIT 262144
+provenance source ../../../mi210/kernels/gfx90a/src/state_unit_init.hip 5e46ae6b21f334fe8424a135cc3e13a00425ff6b5d8ca0e9d1f4e31fa9a9bc0e
+provenance shim include/hip/hip_runtime.h 3a9adc4003bede132ae0ea2152ec8bc8e57848418758711efc598b4a69fe422a
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -Iinclude -DCORAL_UNIT=262144 -DCORAL_SPLIT=16
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _5e46ae6b_19_state_unit_init_hip
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8

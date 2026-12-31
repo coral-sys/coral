@@ -1,0 +1,8 @@
+# Control: a record leaves no state where the states follow the pages, so the next record would go on from a state that lacks its steps; resolve_without_states must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-prompt-without-state-where-no-rounds"]
+site = "runtime/execution/src/session/control/apart_rows/prompts.rs::EngineHandle::resolve_without_states"
+[[planted_features.expect."PF-coral-runtime-execution.mut-prompt-without-state-where-no-rounds".edit]]
+file = "runtime/execution/src/session/control/apart_rows/prompts.rs"
+fn = "resolve_without_states"
+replace = '!self.pages.follows_rounds_now()'
+with = 'false'

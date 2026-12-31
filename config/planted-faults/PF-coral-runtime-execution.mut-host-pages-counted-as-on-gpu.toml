@@ -1,0 +1,8 @@
+# Control: every page that was reached counts as one on the card, also one that lies in the host's memory alone; then a request would get a slot behind pages that are not here.
+[planted_features.expect."PF-coral-runtime-execution.mut-host-pages-counted-as-on-gpu"]
+site = "runtime/execution/src/session/control/prefix_cache/tiered_marks/reach.rs::TieredMarks::reach"
+[[planted_features.expect."PF-coral-runtime-execution.mut-host-pages-counted-as-on-gpu".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/tiered_marks/reach.rs"
+fn = "TieredMarks::reach"
+replace = 'self.build_reusable_prefix(if found < pages {'
+with = 'self.build_reusable_prefix(if false && found < pages {'

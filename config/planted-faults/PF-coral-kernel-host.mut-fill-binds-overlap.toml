@@ -1,0 +1,18 @@
+# Control: the fill's binds refuse ranges that share a byte.
+[planted_features.expect."PF-coral-kernel-host.mut-fill-binds-overlap"]
+site = "std/kernels/host/src/fill.rs::control_fill_overlap"
+[[planted_features.expect."PF-coral-kernel-host.mut-fill-binds-overlap".edit]]
+file = "std/kernels/host/src/fill.rs"
+after = "fill_binds"
+with = '''
+/// `mut-fill-binds-overlap`: a fill whose source and slot share their first byte. `fill_binds` asks the two ranges to
+/// share no byte, so it is refused here, at `control_fill_overlap`.
+proof fn control_fill_overlap(c: ContractData, args: Args, src: DevRange, dst: DevRange)
+    requires
+        fill_binds(c, args, src, dst),
+    ensures
+        src.addrs().contains(dst.addr()),
+{
+    reveal(fill_binds);
+}
+'''

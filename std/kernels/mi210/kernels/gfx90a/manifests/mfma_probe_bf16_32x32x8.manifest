@@ -1,0 +1,17 @@
+coral-code-object 1
+entry mfma_probe_bf16_32x32x8
+symbol mfma_probe_bf16_32x32x8
+target hip:gfx90a:64
+code-sha256 3511cb2d8e7a192607a5cd5892b860c1d05a2ccd0dc03bc08f29f96864a8e2af
+block 64
+shared 0
+param a ptr 8
+param b ptr 8
+param c ptr 64
+param steps i32 1
+provenance source src/mfma_probe_32x32x8.hip cd518768135f3ad10dbec1d5e3f89ccdce999a015060a1db1348832b292a5202
+provenance compiler hipcc 6.4.43483-a187df25c --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=mfma_probe_bf16_32x32x8 -O3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 4

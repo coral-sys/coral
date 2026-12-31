@@ -1,0 +1,8 @@
+# Control: the session's own claim is not asked for; lemma_given_answered, from which CheckedExecution::answers has its sentence, must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-answers-unclaimed"]
+site = "runtime/session/src/execution_state/theorem/answered.rs::lemma_given_answered"
+[[planted_features.expect."PF-coral-runtime-session.mut-answers-unclaimed".edit]]
+file = "runtime/session/src/execution_state/theorem/answered.rs"
+fn = "lemma_given_answered"
+replace = 'claim_right(&g, s),'
+with = ''

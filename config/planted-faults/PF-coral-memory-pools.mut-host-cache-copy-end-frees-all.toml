@@ -1,0 +1,8 @@
+# Control: host cache places are free that wait for a copy which is on its way still; finish_copies must not verify.
+[planted_features.expect."PF-coral-memory-pools.mut-host-cache-copy-end-frees-all"]
+site = "std/memory/pools/src/host_cache.rs::HostCachePools::finish_copies"
+[[planted_features.expect."PF-coral-memory-pools.mut-host-cache-copy-end-frees-all".edit]]
+file = "std/memory/pools/src/host_cache.rs"
+fn = "finish_copies"
+replace = 'self.kinds[k].over_to(copy);'
+with = 'self.kinds[k].over_to(u64::MAX);'

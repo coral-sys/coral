@@ -1,0 +1,183 @@
+# inductor_g3.family: the Inductor kernels vLLM v0.34.0's compiled graph launches for Gemma 3 27B on one H100 (the
+# w4-vllm-ref ref8 run on the H100 host, 2026-12-14; specs/ind_<sha8>.json give the capture's provenance), onboarded verbatim as
+# own kernels: what each parameter of each sm_90 build means. Read with each entry's build manifest
+# (manifests/<entry>.manifest) and code object (<entry>.cubin).
+#
+# Every hidden row is 5376 wide (Gemma 3 27B's hidden size), every weight w scales by 1 + w, eps 1e-6, all in f32;
+# width and eps are compiled in. The residual r stays bf16; the attention output a and its sum of squares ss (one f32
+# per row) stay live from the post-attention norm to the post-MLP norm:
+# - ind_3102b469 (layer 0's input norm): y = rmsnorm(x)(1 + w) into out_ptr1. x = in_ptr0, w = in_ptr1.
+# - ind_c619c090 (after attention): ss = sum(a^2) per row into out_ptr0 (f32), and y = rmsnorm(r + rmsnorm(a)(1 +
+#   w1))(1 + w2) into out_ptr2. a = in_ptr0, w1 = in_ptr1, r = in_ptr2, w2 = in_ptr3.
+# - ind_ba0b8127 (after the MLP): h = r + rmsnorm(a, ss)(1 + wa) + rmsnorm(m)(1 + wm), stored f32 into out_ptr1 (which
+#   the kernel reads back) and bf16 into out_ptr2 (the next residual), and y = rmsnorm(h)(1 + wn) into out_ptr4. m =
+#   in_ptr0, wm = in_ptr1, a = in_ptr2, ss = in_ptr3, wa = in_ptr4, r = in_ptr5, wn = in_ptr6.
+# - ind_4e17ba2a (the last layer's): as ind_ba0b8127 without the bf16 h; h f32 into out_ptr1, y = rmsnorm(h)(1 +
+#   w_final) into out_ptr3.
+# - ind_fc97d1ab: out[t, i] = gelu_tanh(g[t, i]) * u[t, i] over each 43008-wide gate/up row (gate then up), stored bf16
+#   into a 21504-wide row; xnumel = rows * 21504.
+# - ind_e3adb12a, ind_79983842 (q; local and global layers) and ind_54c8f5c4, ind_e9db3c99 (k): per row and head, the
+#   head's 128 values of the fused qkv row (8192 wide: 32 q heads, then 16 k heads at offset 4096, then 16 v heads)
+#   RMS-normed by (1 + w) and rotated (half-split RoPE) with the cos/sin cache row of the token's position (in_ptr2,
+#   one i64 per row), into rows of 4096 (q) or 2048 (k). The cache is [positions][128] bf16 (cos then sin): 131072
+#   positions for the local layers' table, 1048576 for the global layers'; a position outside the table fails the
+#   kernel's device assert. xnumel = rows * heads.
+#
+# Dims: rows = the launch's token rows. Conventions: rows <= 16384 at every entry.
+
+entry ind_3102b469
+dims rows
+grid ceil(rows/XBLOCK) 1 1
+block 512
+param in_ptr0 buf read bf16 contiguous rows*5376
+param in_ptr1 buf read bf16 contiguous 5376
+param out_ptr1 buf write bf16 contiguous rows*5376
+param xnumel i32 rows
+param r0_numel i32 5376
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 16384
+end
+
+entry ind_c619c090
+dims rows
+grid ceil(rows/XBLOCK) 1 1
+block 256
+param in_ptr0 buf read bf16 contiguous rows*5376
+param in_ptr1 buf read bf16 contiguous 5376
+param in_ptr2 buf read bf16 contiguous rows*5376
+param in_ptr3 buf read bf16 contiguous 5376
+param out_ptr0 buf write f32 contiguous rows
+param out_ptr2 buf write bf16 contiguous rows*5376
+param xnumel i32 rows
+param r0_numel i32 5376
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 16384
+end
+
+entry ind_ba0b8127
+dims rows
+grid ceil(rows/XBLOCK) 1 1
+block 256
+param in_ptr0 buf read bf16 contiguous rows*5376
+param in_ptr1 buf read bf16 contiguous 5376
+param in_ptr2 buf read bf16 contiguous rows*5376
+param in_ptr3 buf read f32 contiguous rows
+param in_ptr4 buf read bf16 contiguous 5376
+param in_ptr5 buf read bf16 contiguous rows*5376
+param in_ptr6 buf read bf16 contiguous 5376
+param out_ptr1 buf write f32 contiguous rows*5376
+param out_ptr2 buf write bf16 contiguous rows*5376
+param out_ptr4 buf write bf16 contiguous rows*5376
+param xnumel i32 rows
+param r0_numel i32 5376
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 16384
+end
+
+entry ind_4e17ba2a
+dims rows
+grid ceil(rows/XBLOCK) 1 1
+block 256
+param in_ptr0 buf read bf16 contiguous rows*5376
+param in_ptr1 buf read bf16 contiguous 5376
+param in_ptr2 buf read bf16 contiguous rows*5376
+param in_ptr3 buf read f32 contiguous rows
+param in_ptr4 buf read bf16 contiguous 5376
+param in_ptr5 buf read bf16 contiguous rows*5376
+param in_ptr6 buf read bf16 contiguous 5376
+param out_ptr1 buf write f32 contiguous rows*5376
+param out_ptr3 buf write bf16 contiguous rows*5376
+param xnumel i32 rows
+param r0_numel i32 5376
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 16384
+end
+
+entry ind_fc97d1ab
+dims rows
+grid ceil(rows*21504/XBLOCK) 1 1
+block 128
+param in_ptr0 buf read bf16 contiguous rows*43008
+param out_ptr0 buf write bf16 contiguous rows*21504
+param xnumel i32 rows*21504
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 16384
+end
+
+entry ind_e3adb12a
+dims rows
+grid ceil(rows*32/XBLOCK) 1 1
+block 64
+param in_ptr0 buf read bf16 contiguous rows*8192
+param in_ptr1 buf read bf16 contiguous 128
+param in_ptr2 buf read i64 contiguous rows
+param in_ptr3 buf read bf16 contiguous 131072*128
+param out_ptr1 buf write bf16 contiguous rows*4096
+param xnumel i32 rows*32
+param r0_numel i32 128
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 16384
+end
+
+entry ind_79983842
+dims rows
+grid ceil(rows*32/XBLOCK) 1 1
+block 64
+param in_ptr0 buf read bf16 contiguous rows*8192
+param in_ptr1 buf read bf16 contiguous 128
+param in_ptr2 buf read i64 contiguous rows
+param in_ptr3 buf read bf16 contiguous 1048576*128
+param out_ptr1 buf write bf16 contiguous rows*4096
+param xnumel i32 rows*32
+param r0_numel i32 128
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 16384
+end
+
+entry ind_54c8f5c4
+dims rows
+grid ceil(rows*16/XBLOCK) 1 1
+block 64
+param in_ptr0 buf read bf16 contiguous rows*8192
+param in_ptr1 buf read bf16 contiguous 128
+param in_ptr2 buf read i64 contiguous rows
+param in_ptr3 buf read bf16 contiguous 131072*128
+param out_ptr1 buf write bf16 contiguous rows*2048
+param xnumel i32 rows*16
+param r0_numel i32 128
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 16384
+end
+
+entry ind_e9db3c99
+dims rows
+grid ceil(rows*16/XBLOCK) 1 1
+block 64
+param in_ptr0 buf read bf16 contiguous rows*8192
+param in_ptr1 buf read bf16 contiguous 128
+param in_ptr2 buf read i64 contiguous rows
+param in_ptr3 buf read bf16 contiguous 1048576*128
+param out_ptr1 buf write bf16 contiguous rows*2048
+param xnumel i32 rows*16
+param r0_numel i32 128
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 16384
+end

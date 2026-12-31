@@ -1,0 +1,9 @@
+# Control: a kernel's shared memory is no word of its key. kernel_key_of must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-key-shared-memory-dropped"]
+site = "std/backends/gpu/src/key.rs::kernel_key_of"
+by = "proof"
+[[planted_features.expect."PF-coral-backend-gpu.mut-key-shared-memory-dropped".edit]]
+file = "std/backends/gpu/src/key.rs"
+fn = "kernel_key_of"
+replace = 'k.put_nat(smem as u64);'
+with = 'k.put_nat(0);'

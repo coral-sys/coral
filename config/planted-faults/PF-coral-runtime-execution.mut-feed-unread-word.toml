@@ -1,0 +1,16 @@
+# Control: a fed token that the host has not read passes (expected refusal: `session/control.rs::EngineHandle::check_feed`).
+# Planted control: a token that only the GPU has passes. `feed_ok` must not hold of it.
+[planted_features.expect."PF-coral-runtime-execution.mut-feed-unread-word"]
+site = "runtime/execution/src/session/control.rs::EngineHandle::check_feed"
+[[planted_features.expect."PF-coral-runtime-execution.mut-feed-unread-word".edit]]
+file = "runtime/execution/src/session/control.rs"
+fn = "check_feed"
+replace = '''
+        let fed = self.fed_token_ids(l)?;
+'''
+with = '''
+        if let LinkInputs::Fed { token_id: FedToken::FromStep(_), .. } = &l.take {
+            return Ok(());
+        }
+        let fed = self.fed_token_ids(l)?;
+'''

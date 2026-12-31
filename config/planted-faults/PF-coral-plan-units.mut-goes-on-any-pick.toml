@@ -1,0 +1,8 @@
+# Control: a batch token goes on from the batch token before it whatever steps of its range the graph picks.
+[planted_features.expect."PF-coral-plan-units.mut-goes-on-any-pick"]
+site = "plan/units/src/bind_graph.rs::check_operand"
+[[planted_features.expect."PF-coral-plan-units.mut-goes-on-any-pick".edit]]
+file = "plan/units/src/bind_graph.rs"
+fn = "check_operand"
+replace = 'back && gi.pick.is_each() && '
+with = 'back && '

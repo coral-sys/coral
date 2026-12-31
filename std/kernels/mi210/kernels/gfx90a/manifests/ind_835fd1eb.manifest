@@ -1,0 +1,25 @@
+coral-code-object 1
+entry ind_835fd1eb
+symbol triton_poi_fused__to_copy_add_cat_mul_neg_slice_unsqueeze_view_0
+target hip:gfx90a:64
+code-sha256 0fe4b2516e86503fbaa72475b812b4bff5f8428e708b14d1728f865415d4b69c
+block 256
+shared 0
+param in_ptr0 ptr 16
+param in_ptr1 ptr 16
+param in_ptr2 ptr 16
+param out_ptr0 ptr 16
+param xnumel i32 16
+param global_scratch null 1
+param profile_scratch null 1
+const XBLOCK 8192
+provenance source k_835fd1eb 835fd1eb6509335cd9190b33f44dfad23784cfcd9a0d543633ec5db92faf064d
+provenance compiler triton 3.8.0 warps 4 stages 1 line-info off
+provenance triton-files-sha256 cf673875be70b48ca0815c00878a9351c6c802d01a85932c150681577c8cffda
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 4
+abi 40 8
+abi 48 8

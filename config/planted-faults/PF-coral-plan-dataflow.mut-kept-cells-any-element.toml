@@ -1,0 +1,8 @@
+# Control: another coordinate than the element's moves the element.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-any-element"]
+site = "plan/dataflow/src/kept_cells_check.rs::check_page_element_terms"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-any-element".edit]]
+file = "plan/dataflow/src/kept_cells_check.rs"
+fn = "check_page_element_terms"
+replace = 'VarData::Dim(1) => {},'
+with = 'VarData::Dim(_) => {},'

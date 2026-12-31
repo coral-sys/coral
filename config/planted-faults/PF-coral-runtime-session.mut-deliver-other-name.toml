@@ -1,0 +1,14 @@
+# Control: a request of another session gets the outputs of the one here that has its number.
+# Planted control: a request of another session gets the outputs of the one here that has its number. Verus refuses `ExecutionState::take_for`.
+[planted_features.expect."PF-coral-runtime-session.mut-deliver-other-name"]
+site = "runtime/session/src/execution_state/deliver.rs::ExecutionState::take_for"
+[[planted_features.expect."PF-coral-runtime-session.mut-deliver-other-name".edit]]
+file = "runtime/session/src/execution_state/deliver.rs"
+fn = "take_for"
+replace = '''
+        let numbers = if named {
+'''
+with = '''
+        let named = true;
+        let numbers = if named {
+'''

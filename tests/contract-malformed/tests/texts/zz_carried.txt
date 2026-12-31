@@ -1,0 +1,29 @@
+# Kinds of places that a rule of the old macro held for: the word by which an item goes on.
+text goes_on_from_a_word with one_build
+pub const TWO_OUT: Binary = of_(&[ptr_("x"), ptr_("s"), ptr_("y"), ptr_("z")]);
+#[part]
+pub fn p<F: Format, const W: usize, n: Live<N>>(l: Launch, x: In![F; n, W], s: In![i32; n], y: Out![F; n, W], z: Out![F; n, W]) {
+    items![n];
+    requires![at l: forall |t < n| 0 <= s[t] && s[t] < n];
+    let [old] = ports![x];
+    let prev = carry(old, item() - s[item()] - 1);
+    let turned: [_; W] = op("o/f", [], [prev]);
+    y = turned;
+    z = old;
+}
+#[kernel_contract({ binary: TWO_OUT, W: 8, on: ONE },)]
+pub fn c<const W: usize, rows: Live<N>>(io: p::Buffers<f32, W, rows>) {
+    let l = launch([1], binary { x: &io.x, s: &io.s, y: &mut io.y, z: &mut io.z });
+    p(l, io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault beside/an_item_goes_on_by_a_word_without_a_bound of goes_on_from_a_word
+- 0 <= s[t] && s[t] < n
++ 0 <= s[t]
+says an item goes on by words of a buffer, and no fact says how far they go
+fault beside/an_item_goes_on_by_a_word_of_which_nothing_is_said of goes_on_from_a_word
+- requires![at l: forall |t < n| 0 <= s[t] && s[t] < n];
++ requires![at l: forall |t < n| 0 <= s[t] - s[t]];
+says an item goes on by words of a buffer, and no fact says how far they go

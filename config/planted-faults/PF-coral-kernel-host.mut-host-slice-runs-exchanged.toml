@@ -1,0 +1,25 @@
+# Control: a slice with two runs exchanged is not said to have the same launch, though the two sections and their runs are as long.
+[planted_features.expect."PF-coral-kernel-host.mut-host-slice-runs-exchanged"]
+site = "std/kernels/host/src/meets/launch.rs::control_runs_exchanged"
+[[planted_features.expect."PF-coral-kernel-host.mut-host-slice-runs-exchanged".edit]]
+file = "std/kernels/host/src/meets/launch.rs"
+after = "lemma_launch_words_differ"
+with = '''
+/// `mut-host-slice-runs-exchanged`: `b` is `a` with the runs of its first two sections exchanged, as q's and k's in
+/// `[q | k | v]`: the two sections are as wide, and the two runs as long. The launch says where each run starts, so the
+/// two launches are not said to be one.
+proof fn control_runs_exchanged(a: HostSlice, b: HostSlice)
+    requires
+        a.wf() && b.wf(),
+        a.rows == b.rows && a.columns == b.columns && a.width == b.width,
+        a.cuts().len() == 3,
+        b.cuts() == seq![a.cuts()[1], a.cuts()[0], a.cuts()[2]],
+        a.cuts()[0].width == a.cuts()[1].width && a.cuts()[0].count == a.cuts()[1].count,
+    ensures
+        launch_words(a) == launch_words(b),
+{
+    reveal(launch_words);
+    reveal(run_words);
+    assert(launch_words(a) =~= launch_words(b));
+}
+'''

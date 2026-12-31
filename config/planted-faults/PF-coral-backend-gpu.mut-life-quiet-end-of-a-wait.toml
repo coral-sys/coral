@@ -1,0 +1,8 @@
+# Control: a rank stops waiting and its group is not refused. ends_unmet must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-life-quiet-end-of-a-wait"]
+site = "std/backends/gpu/src/device/life/join_gate.rs::ends_unmet"
+[[planted_features.expect."PF-coral-backend-gpu.mut-life-quiet-end-of-a-wait".edit]]
+file = "std/backends/gpu/src/device/life/join_gate.rs"
+fn = "ends_unmet"
+replace = 'self.refused = true;'
+with = ''

@@ -1,0 +1,29 @@
+# runtime/session (coral-runtime-session): the one owner of everything between the clients and the GPUs, and what a session claims of itself.
+# The one crate that calls what coral-runtime-execution keeps for it (config/lint-rules/held-session-callsite.toml).
+[[layer]]
+name = "runtime/session"
+dir = "runtime/session"
+may_depend_on = [
+  "support/collections",
+  "support/math",
+  "runtime/submission",
+  "support/sha256",
+  "core/theorems",
+  "core/spec",
+  "runtime/execution",
+  "runtime/output-streams",
+  "runtime/table-checks",
+  "runtime/runner",
+  "runtime/session-tables",
+  "runtime/session",
+  "graph/ir",
+  "plan/ir",
+  "plan/devices",
+  "plan/analysis",
+  "plan/units",
+  "plan/dataflow",
+  "plan/verifier",
+  "runtime/plugin",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

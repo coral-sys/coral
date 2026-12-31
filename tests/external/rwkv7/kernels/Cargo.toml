@@ -1,0 +1,14 @@
+[package]
+name = "rwkv7-kernels"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+rwkv7-ops = { path = "../ops" }
+coral-plan-contract-builders = { path = "CORAL_ROOT/plan/contract-builders" }
+coral-cpu-kernels = { path = "CORAL_ROOT/tests/cpu-kernels" }
+coral-simulated-driver = { path = "CORAL_ROOT/tests/simulated-driver" }
+coral-kernel-contract-forms = { path = "CORAL_ROOT/std/kernels/contract-forms" }
+coral-plan-schema = { path = "CORAL_ROOT/plan/schema" }
+coral-tcb = { path = "CORAL_ROOT/support/sha256" }

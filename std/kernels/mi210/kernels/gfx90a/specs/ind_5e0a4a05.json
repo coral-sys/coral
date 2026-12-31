@@ -1,0 +1,20 @@
+{
+ "entry": "ind_5e0a4a05",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "the mean of each 4 x 4 square of patches of one picture: what TorchInductor makes of PyTorch's own operations (src/torch_ops/mean_patches.py); the recipe: src/inductor/k_5e0a4a05.recipe.json, run by tools/kbuild/inductor_op.py in vLLM's pinned ROCm image on one MI210. Block, warps and stages are the ones that Inductor launched there.",
+ "path": "src/inductor",
+ "module": "k_5e0a4a05",
+ "source_sha256": "5e0a4a059cf944867c80cc8e37662d78986f8c1339456a3c12ee52d74e457be2",
+ "kernel": "triton_per_fused__to_copy_mean_view_0",
+ "target": "hip:gfx90a:64",
+ "num_warps": 4,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*bf16:16S",
+  "out_ptr1": "*bf16:16S",
+  "xnumel": "i32:16",
+  "r0_numel": "i32:16",
+  "XBLOCK": 256
+ }
+}

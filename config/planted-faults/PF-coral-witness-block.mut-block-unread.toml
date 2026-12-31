@@ -1,0 +1,16 @@
+# Control: a round's output is taken for the example's block without a look at its bytes;
+# round_record must not verify.
+[planted_features.expect."PF-coral-witness-block.mut-block-unread"]
+site = "tests/witness/block/src/session/reached.rs::round_record"
+[[planted_features.expect."PF-coral-witness-block.mut-block-unread".edit]]
+file = "tests/witness/block/src/session/reached.rs"
+fn = "round_record"
+replace = '''
+same = matches!(value.codec, TensorCodec::Int(WordKindData::U32)) && is_block(
+        value.bytes.as_slice(),
+        k,
+    );
+    if'''
+with = '''
+same = true;
+    if'''

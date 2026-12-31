@@ -1,0 +1,9 @@
+# Control: record 2, which nothing orders against the copy back, reads the page that the copy back
+# writes; lemma_apart must not verify.
+[planted_features.expect."PF-coral-witness-offload.mut-copy-back-under-a-step"]
+site = "tests/witness/offload/src/rows.rs::lemma_apart"
+[[planted_features.expect."PF-coral-witness-offload.mut-copy-back-under-a-step".edit]]
+file = "tests/witness/offload/src/deploy.rs"
+fn = "from_of"
+replace = 'let beside = 0int;'
+with = 'let beside = 2int;'

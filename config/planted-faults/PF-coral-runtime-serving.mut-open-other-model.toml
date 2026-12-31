@@ -1,0 +1,26 @@
+# Control: verified startup is for another model than the config's. check must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-open-other-model"]
+site = "runtime/serving/src/opened.rs::check"
+[[planted_features.expect."PF-coral-runtime-serving.mut-open-other-model".edit]]
+file = "runtime/serving/src/opened.rs"
+before = "fits_the_host"
+with = '''
+/// `mut-open-other-model`: the model with its first weight row dropped, opened in its place.
+fn other_model(m: ModelData) -> ModelData {
+    let mut m = m;
+    if !m.weights.is_empty() {
+        let _ = m.weights.remove(0);
+    }
+    m
+}
+'''
+[[planted_features.expect."PF-coral-runtime-serving.mut-open-other-model".edit]]
+file = "runtime/serving/src/opened.rs"
+fn = "check"
+replace = '''
+    let model: &'static ModelData = forever(model);
+'''
+with = '''
+    let model = other_model(model);
+    let model: &'static ModelData = forever(model);
+'''

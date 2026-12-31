@@ -1,0 +1,166 @@
+{
+ "entry": "fa3_prepare_varlen_w4",
+ "compiler": "nvcc",
+ "reason": "FlashAttention-3's prepare_varlen_num_blocks_kernel<NumWarps=4, Sort=false> (hopper/flash_prepare_scheduler.cu, same commit and flags as the attention entries): run before the attention kernel, it writes the varlen scheduler metadata (per-sequence m-block counts and heads per L2 slice) and zeroes the tile semaphore. NumWarps = FA3's NUM_WARP_SWITCH of ceil(b / 31); block 32 x NumWarps, grid ceil(b / 992).",
+ "file": "src/flash-attention/hopper/flash_prepare_scheduler.cu",
+ "source_sha256": "8f7fbc115079f3150f5b7126378b0e90de7a44a8ca215e6c98c482cd5f1d965a",
+ "kernel": "_ZN5flash32prepare_varlen_num_blocks_kernelILi4ELb0EEEviiiPKiS2_S2_S2_S2_S2_iiiiiN7cutlass10FastDivmodES4_PiS5_S5_S5_S5_bbbi",
+ "target": "cuda:90a:32",
+ "block": 128,
+ "index64": {},
+ "shared": 0,
+ "includes": [
+  "include"
+ ],
+ "trees": [
+  "src/flash-attention/hopper",
+  "src/cutlass/include"
+ ],
+ "flags": [
+  "-std=c++20",
+  "--expt-relaxed-constexpr",
+  "--expt-extended-lambda",
+  "--use_fast_math",
+  "-DFLASHATTENTION_DISABLE_BACKWARD",
+  "-DFLASHATTENTION_DISABLE_DROPOUT",
+  "-DFLASHATTENTION_DISABLE_UNEVEN_K",
+  "-DFLASHATTENTION_DISABLE_PYBIND",
+  "-DFLASHATTENTION_VARLEN_ONLY",
+  "-DFLASHATTENTION_PACKGQA_ONLY",
+  "-DFLASHATTENTION_DISABLE_CLUSTER",
+  "-DFLASHATTENTION_DISABLE_SM8x",
+  "-DFLASHATTENTION_DISABLE_APPENDKV",
+  "-DCUTE_SM90_EXTENDED_MMA_SHAPES_ENABLED",
+  "-DCUTLASS_ENABLE_GDC_FOR_SM90",
+  "-DCUTLASS_ENABLE_DIRECT_CUDA_DRIVER_CALL=1",
+  "-DENABLE_FP8",
+  "-DNDEBUG"
+ ],
+ "params": [
+  [
+   "seqlen_q_static",
+   "i32",
+   1
+  ],
+  [
+   "seqlen_k_static",
+   "i32",
+   1
+  ],
+  [
+   "seqlen_k_new_static",
+   "i32",
+   1
+  ],
+  [
+   "cu_seqlens_q",
+   "ptr",
+   4
+  ],
+  [
+   "cu_seqlens_k",
+   "ptr",
+   4
+  ],
+  [
+   "cu_seqlens_k_new",
+   "ptr",
+   4
+  ],
+  [
+   "seqused_q",
+   "ptr",
+   4
+  ],
+  [
+   "seqused_k",
+   "ptr",
+   4
+  ],
+  [
+   "leftpad_k_ptr",
+   "ptr",
+   4
+  ],
+  [
+   "num_batch",
+   "i32",
+   1
+  ],
+  [
+   "num_head",
+   "i32",
+   1
+  ],
+  [
+   "qhead_per_khead",
+   "i32",
+   1
+  ],
+  [
+   "num_sm",
+   "i32",
+   1
+  ],
+  [
+   "num_splits_static",
+   "i32",
+   1
+  ],
+  [
+   "blockm_divmod",
+   "b12",
+   1
+  ],
+  [
+   "blockn_divmod",
+   "b12",
+   1
+  ],
+  [
+   "tile_count_semaphore",
+   "ptr",
+   4
+  ],
+  [
+   "prepare_seqlen_q_ptr",
+   "ptr",
+   4
+  ],
+  [
+   "num_splits_dynamic_ptr",
+   "ptr",
+   4
+  ],
+  [
+   "varlen_batch_idx_ptr",
+   "ptr",
+   4
+  ],
+  [
+   "num_nheads_in_l2_ptr",
+   "ptr",
+   4
+  ],
+  [
+   "enable_pdl",
+   "bool",
+   1
+  ],
+  [
+   "is_causal",
+   "bool",
+   1
+  ],
+  [
+   "packgqa",
+   "bool",
+   1
+  ],
+  [
+   "max_kvblocks_in_l2",
+   "i32",
+   1
+  ]
+ ]
+}

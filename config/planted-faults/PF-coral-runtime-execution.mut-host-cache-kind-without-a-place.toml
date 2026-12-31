@@ -1,0 +1,8 @@
+# Control: a kind of places in the host's memory has none, and the session opens.
+[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-kind-without-a-place"]
+site = "runtime/execution/src/session/path/open/host_cache.rs::check_kind_places"
+[[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-kind-without-a-place".edit]]
+file = "runtime/execution/src/session/path/open/host_cache.rs"
+fn = "check_kind_places"
+replace = 'if x.places == 0 || all'
+with = 'if all'

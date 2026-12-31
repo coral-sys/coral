@@ -1,0 +1,10 @@
+# gdn_mtp_post_conv_f32_vh2_silu_split1: its by-value GdnDecodeStrides struct (parameter `strides`, manifest `b40 8`),
+# 40 bytes, aligned to 8: five int64_t element strides, a standard-layout struct, so offsets 0, 8, 16, 24 and 32 with no
+# padding (src/vllm034/csrc/gdn/fused_gdn_decode_kernel.cu, struct GdnDecodeStrides; the launcher fills it from
+# mixed_qkv.stride(0), a.stride(0), b.stride(0), output_gate.stride(0) and state.stride(0)). Written by hand: sm90-qwen
+# has no struct layout probe (decl gaps STRUCT_TABLE).
+field strides 0 i64 strides.mixed_row
+field strides 8 i64 strides.a_row
+field strides 16 i64 strides.b_row
+field strides 24 i64 strides.gate_row
+field strides 32 i64 strides.state_slot

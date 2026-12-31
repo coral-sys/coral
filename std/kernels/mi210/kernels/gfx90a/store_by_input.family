@@ -1,0 +1,13 @@
+# store_by_input.family: what each pointer of coral_store_by_input is to (src/store_by_input.hip, this project's own kernel): it
+# moves 16-bit numbers and reads no value (line 14). Its one caller, the load plan, gives it a product's weights: bf16. `from` has a
+# row of `inputs` numbers for each output, `to` a row of `outputs` numbers for each input.
+
+entry store_by_input_bf16
+dims outputs inputs
+grid ceil(outputs*inputs/BLOCK) 1 1
+block 256
+param from buf read bf16 row_major outputs*inputs
+param to buf write bf16 row_major inputs*outputs
+param outputs i64 outputs
+param inputs i64 inputs
+end

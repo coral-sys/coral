@@ -1,0 +1,15 @@
+# fi_gdn_prefill_rows_bf16: what the kernel does through each tensor struct's pointer (hand-written from the delta_rule_dsl sources beside it;
+# the generated .fields pins the pointers the object writes through, and kbuild refuses a roles file that does not give each of them write
+# or readwrite).
+# g_tensormaps: the descriptor scratch, written (each block copies tma_atom_o to 128 x %smid and rewrites its token extent), then read as the
+# descriptor that o is stored through.
+# g_load_tensormaps: the same for the last block's keys and values: tma_atom_k to 256 x %smid and tma_atom_v 128 bytes on, each with the request's
+# end as its token extent.
+g_alpha.ptr read
+g_beta.ptr read
+g_state.ptr write
+g_init_state.ptr read
+g_tensormaps.ptr readwrite
+g_load_tensormaps.ptr readwrite
+cu_seqlens.ptr read
+g_state_indices.ptr read

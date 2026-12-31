@@ -1,0 +1,11 @@
+# Control: an element may be read off a coordinate that is not the element's, such as the request's row.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-any-dim"]
+site = "plan/dataflow/src/kept_cells_alike.rs::lemma_element_sum"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-any-dim".edit]]
+file = "plan/dataflow/src/kept_cells_alike.rs"
+fn = "element_terms"
+replace = '''
+1 matches Var::Dim(d) && els(
+            d.0 as int,
+        ))'''
+with = '1 is Dim)'

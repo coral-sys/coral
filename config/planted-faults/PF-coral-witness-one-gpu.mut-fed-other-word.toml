@@ -1,0 +1,9 @@
+# Control: record 2 of the run that feeds computes on word 0, while record 1 gave word 1 and left it on the GPU. That the feed's operation gives the
+# word of the kept output must not verify, so no such run is shown to meet the claim's assumptions.
+[planted_features.expect."PF-coral-witness-one-gpu.mut-fed-other-word"]
+site = "tests/witness/one-gpu/src/fed/ops.rs::lemma_word"
+[[planted_features.expect."PF-coral-witness-one-gpu.mut-fed-other-word".edit]]
+file = "tests/witness/one-gpu/src/fed/world.rs"
+fn = "word_of"
+replace = 'seq![1real]'
+with = 'seq![0real]'

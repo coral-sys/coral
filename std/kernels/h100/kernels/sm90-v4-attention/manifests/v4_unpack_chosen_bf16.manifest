@@ -1,0 +1,46 @@
+coral-code-object 1
+entry v4_unpack_chosen_bf16
+symbol coral_v4_unpack_chosen
+target cuda:sm_90:32
+code-sha256 88e3ee1d6bb34376caf212ef5746618254b39e3ec9e46bf008792fbece495cb6
+block 128
+shared 0
+param pool ptr 16
+param table ptr 4
+param starts ptr 4
+param closed ptr 4
+param choice ptr 4
+param from ptr 4
+param out ptr 16
+param requests i32 1
+param rows i32 1
+param table_row i32 1
+param each i32 1
+param columns i32 1
+param behind i32 1
+param page_bytes i64 1
+param piece i32 1
+param piece_rows i32 1
+family dims requests rows table_row columns page_bytes
+family grid div_ceil(rows,32) 1 1
+family launch_bounds 128
+family end
+provenance source src/coral/v4_unpack_chosen.cu 4f3d9cc8063712fd68b3092db933b579f86a28b04f015f224962ae2bd58f13f2
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _4f3d9cc8_19_v4_unpack_chosen_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 4
+abi 60 4
+abi 64 4
+abi 68 4
+abi 72 4
+abi 76 4
+abi 80 8
+abi 88 4
+abi 92 4

@@ -1,0 +1,17 @@
+# The product reads the row that the first launch joins: here nobody writes it.
+fault mtp_in_fc
+- cat: &mut joined,
++ cat: NULL,
+says a launch reads scratch that neither it nor a launch before it writes
+
+# A build for a row of the model's width and not of two of them.
+fault mtp_in_fc
+- K: WIDTH + WIDTH,
++ K: WIDTH,
+says the build was compiled with another number than the contract says
+
+# The hidden row where the kernel takes the word.
+fault mtp_in_fc
+- ids: &io.tok,
++ ids: &io.h,
+says a buffer is given to a pointer to another format

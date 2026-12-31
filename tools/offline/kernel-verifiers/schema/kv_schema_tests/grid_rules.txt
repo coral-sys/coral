@@ -1,0 +1,37 @@
+# Grid rules and whether boot reads them (coral-clean-iface row_launch::grid_exprs_of), one per line:
+#   ok<TAB><rule>                 boot reads it
+#   bad<TAB><atom><TAB><rule>     boot drops the key as malformed; <atom> is the text kv_schema.grid_rule_why names
+# kv_schema_tests/test_grid_rules.py checks kv_schema's mirror against this list; coral-clean-receipts'
+# src/grid_rule_grammar_tests.rs checks boot's own parser against it, so the two cannot drift.
+ok	[rows, 1, 1]
+ok	[1, rows, 1]
+ok	[2304, 1, 1]
+ok	[ceil(rows, 4), 1, 1]
+ok	[ceil(rows * 7168, 1024), 1, 1]
+ok	[R / 4 + c:table_rows, 1, 1]
+ok	[clamp(2048 / rows, 32, 256), rows, 1]
+ok	[ceil(rows * p:hidden, 4096), 1, 1]
+ok	[(rows + 1) * 2, p:heads, c:requests]
+ok	[ceil(rows * p:K/128, 32), 1, 1]
+ok	[p:ns, 1, rows]
+ok	[clamp(ceil(p:R*hidden/8, 512), 1, 16), 1, 1]
+ok	[ceil( rows ,4 ), 1, 1]
+ok	[p:, 1, 1]
+ok	[18446744073709551615, 1, 1]
+bad	K	[ceil(rows * K, 4096), 1, 1]
+bad	ns	[ns, 1, rows]
+bad	g:0	[g:0, 1, 1]
+bad	g:0	[1, g:0, 1]
+bad	min	[min(rows, 4), 1, 1]
+bad	ceil	[ceil(rows / 4), rows, 1]
+bad	clamp	[clamp(rows, 4), 1, 1]
+bad	18446744073709551616	[ceil(rows, 18446744073709551616), 1, 1]
+bad	trailing	[rows rows, 1, 1]
+bad	operand	[rows +, 1, 1]
+bad	dimensions	[rows, 1]
+bad	dimensions	[rows, 1, 1, 1]
+bad	space	[rows,1, 1]
+bad	padded	[rows,  1, 1]
+bad	[a, b, c]	rows, 1, 1
+bad	unclosed	[ceil(rows, 4, 1, 1]
+bad	unopened	[rows), 1, 1]

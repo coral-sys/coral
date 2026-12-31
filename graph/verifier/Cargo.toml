@@ -1,0 +1,37 @@
+[package]
+name = "coral-graph-verifier"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Coral graph verifier: a reference graph is well formed and a rewrite certificate may be applied to it, checked with proofs and without a plan."
+
+[lib]
+name = "coral_graph_verifier"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-graph-ir = { path = "../ir", version = "0.1.0" }
+coral-graph-rewrites = { path = "../rewrites", version = "0.1.0" }
+coral-math = { path = "../../support/math", version = "0.1.0" }
+coral-theorems = { path = "../../core/theorems", version = "0.1.0" }
+coral-spec = { path = "../../core/spec", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus. A new
+# control adds no line here: its name is the value of the compiler cfg `coral_mut`.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false

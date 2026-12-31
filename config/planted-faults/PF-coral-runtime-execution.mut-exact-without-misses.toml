@@ -1,0 +1,14 @@
+# Control: an emission computed from a wrong batch token is called exact too (lemma_clean_of_both, from which corollary_exact has that it is computed from neither).
+# In corollary_exact itself it ran into the solver's limit.
+[planted_features.expect."PF-coral-runtime-execution.mut-exact-without-misses"]
+site = "runtime/execution/src/session/exact.rs::lemma_clean_of_both"
+[[planted_features.expect."PF-coral-runtime-execution.mut-exact-without-misses".edit]]
+file = "runtime/execution/src/session/exact.rs"
+fn = "lemma_clean_of_both"
+replace = '''
+clean(
+            evaluation_context_of(w.sem, w.d, cut(w.r, k)),
+            run_misses(w.sem, w.d, cut(w.r, k)),
+            v,
+        ),'''
+with = ''

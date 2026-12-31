@@ -1,0 +1,8 @@
+# Control: an unknown handle gets the place of its neighbour. Verus refuses place.
+[planted_features.expect."PF-coral-driver-ffi.mut-read-unknown-node"]
+site = "std/drivers/ffi/src/checks/read.rs::NodeList::place"
+[[planted_features.expect."PF-coral-driver-ffi.mut-read-unknown-node".edit]]
+file = "std/drivers/ffi/src/checks/read.rs"
+fn = "NodeList::place"
+replace = 'if at == h {'
+with = 'if at == h || hi - lo == 1 {'

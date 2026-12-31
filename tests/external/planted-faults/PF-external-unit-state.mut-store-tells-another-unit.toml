@@ -1,0 +1,10 @@
+# A store tells the kernels, for each batched request, the unit that the last one of the record reads. What it lists of the record is then not what its words say.
+# refused with: error: postcondition not satisfied
+# refused with: says_batch(UnitStore::lists(actions), UnitStore::words_of(actions), batch, keeps as int),
+[planted_features.expect."PF-external-unit-state.mut-store-tells-another-unit"]
+site = "unit-state/src/store.rs::lemma_says"
+[[planted_features.expect."PF-external-unit-state.mut-store-tells-another-unit".edit]]
+file = "unit-state/src/store.rs"
+fn = "UnitStore::words_of"
+replace = 'said(actions.rows@)'
+with = 'SpecUnitWords { reads: said(actions.rows@).reads.map_values(|x: RequestStateRead| said(actions.rows@).reads.last()), ..said(actions.rows@) }'

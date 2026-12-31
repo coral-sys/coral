@@ -1,0 +1,8 @@
+# Control: a plan whose records run no batch tokens may have a port with the step before a piece (expected refusal: check_named).
+[planted_features.expect."PF-coral-runtime-execution.mut-takes-piece-unchecked"]
+site = "runtime/execution/src/session/names/plan_takes.rs::check_named"
+[[planted_features.expect."PF-coral-runtime-execution.mut-takes-piece-unchecked".edit]]
+file = "runtime/execution/src/session/names/plan_takes.rs"
+fn = "check_named"
+replace = 'if !tokens {'
+with = 'if false {'

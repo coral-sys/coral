@@ -1,0 +1,45 @@
+# The two products exchanged.
+fault folded_sorted_experts
+- up: Q36_BF16_UP_K9_M32_N128_K128_G1_W8_S3,
++ up: Q36_BF16_DN_M32_N128_K128_G1_W8_S3,
+says the build was compiled with another number than the contract says
+
+# The product told as one of eight choices a row: it would find the row of an entry by eight.
+fault folded_sorted_experts
+- top_k: PICKS,
++ top_k: TOP_K,
+says the build was compiled with another number than the contract says
+
+# A product that takes block `b` for entry `b`: it would not read the order.
+fault folded_sorted_experts
+- ..expert_build::<BLOCK, 0>()
+-     });
+-     built(down {
++ ..expert_build::<BLOCK, 1>()
++     });
++     built(down {
+says the build was compiled with another number than the contract says
+
+# A down product that leaves out the row's weight of the expert.
+fault folded_sorted_experts
+- MUL_ROUTED_WEIGHT: 1,
++ MUL_ROUTED_WEIGHT: 0,
+says the build was compiled with another number than the contract says
+
+# The count for the routed experts alone: the shared one would be counted past the end of its shared memory.
+fault folded_sorted_experts
+- pick: MOE_PICK9_LIVE_BF16_H2048_E256_K8, align: VLLM034_MOE_ALIGN_I32_E288, sort: VLLM034_MOE_SORT_I32, up: Q36_BF16_UP_K9_M32_N128_K128_G1_W8_S3,
++ pick: MOE_PICK9_LIVE_BF16_H2048_E256_K8, align: VLLM034_MOE_ALIGN_I32, sort: VLLM034_MOE_SORT_I32, up: Q36_BF16_UP_K9_M32_N128_K128_G1_W8_S3,
+says the build was compiled with another number than the contract says
+
+# Blocks that are smaller than the product's: some would hold two experts.
+fault folded_sorted_experts
+- TERMS: 2, BLOCK: 32,
++ TERMS: 2, BLOCK: 16,
+says the build was compiled with another number than the contract says
+
+# Room for the routed experts' last blocks alone: the first launch of the order would write past the buffers.
+fault folded_sorted_experts
+- BLOCK: 32, PER_ENTRY: 1, REST: MATRICES * (BLOCK - 1),
++ BLOCK: 32, PER_ENTRY: 1, REST: EXPERTS * (BLOCK - 1),
+says a condition of constants is false

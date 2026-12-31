@@ -1,0 +1,8 @@
+# Control: a word of a name link is taken for a copied 32-bit word of a GPU's table without a look at its kind (check_term_there).
+[planted_features.expect."PF-coral-plan-dataflow.mut-link-in-tables-any-kind"]
+site = "plan/dataflow/src/own_name_tables.rs::check_term_there"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-link-in-tables-any-kind".edit]]
+file = "plan/dataflow/src/own_name_tables.rs"
+fn = "check_term_there"
+replace = '!matches!(w.kind, WordKindData::I32)'
+with = 'false'

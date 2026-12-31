@@ -1,0 +1,8 @@
+# Control: a run beside that of the tokens may name a token; check_tokens must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-pass-tokens-in-any-run"]
+site = "runtime/session/src/execution_state/propose.rs::check_tokens"
+[[planted_features.expect."PF-coral-runtime-session.mut-pass-tokens-in-any-run".edit]]
+file = "runtime/session/src/execution_state/propose.rs"
+fn = "check_tokens"
+replace = 'if x != k && !check_no_token_names('
+with = 'if x != k && x == 0 && !check_no_token_names('

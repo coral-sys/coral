@@ -1,0 +1,33 @@
+{
+ "entry": "gdn_gated_norm_v034_bf16_hv32_v128_z12288_rpb1",
+ "compiler": "triton",
+ "reason": "vLLM v0.34.0's norm at the end of Qwen3.6-35B-A3B's recurrent layer (_fused_gdn_gated_rms_norm_kernel, fused_gdn_gated_norm.py), verbatim, one GPU: the root mean square norm of each of 32 value heads of 128, times the weight, times gate * sigmoid(gate). The gates are the last 4,096 numbers of the projected row q | k | v | z of 12,288 and are read there (stride_z_tok). grid (tokens / ROWS_PER_BLOCK, 32); ROWS_PER_BLOCK 1 is calc_rows_per_block for up to 264 tokens on 132 processors; num_warps 1 (min(max(128 // 256, 1), 8)), num_stages Triton's default. scale_ptr is unread without QUANT_FP8: vLLM hands the weight there.",
+ "path": "../../../mi210/kernels/gfx90a/src/vllm_tree",
+ "module": "vllm.models.qwen3_5.nvidia.ops.fused_gdn_gated_norm",
+ "source_sha256": "b781b8e6d6bbeaa4332978ed9f309c4177d125a53de1c509427e779a8b1facfa",
+ "kernel": "_fused_gdn_gated_rms_norm_kernel",
+ "target": "cuda:90:32",
+ "num_warps": 1,
+ "num_stages": 2,
+ "triton": "3.8.0",
+ "params": {
+  "x_ptr": "*bf16:16",
+  "z_ptr": "*bf16:16",
+  "w_ptr": "*bf16:16",
+  "out_ptr": "*bf16:16",
+  "scale_ptr": "*bf16:16",
+  "stride_x_tok": 4096,
+  "stride_z_tok": 12288,
+  "stride_out_tok": 4096,
+  "M": "i32",
+  "eps": "fp32",
+  "N": 128,
+  "BLOCK_N": 128,
+  "ROWS_PER_BLOCK": 1,
+  "NORM_BEFORE_GATE": true,
+  "ACTIVATION": {
+   "str": "silu"
+  },
+  "QUANT_FP8": false
+ }
+}

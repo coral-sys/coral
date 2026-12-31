@@ -1,0 +1,8 @@
+# Control: the request slot goes on from the state that it was to read before, not from the one that came; restore_state must not verify.
+[planted_features.expect."PF-coral-memory-pools.mut-state-comes-and-nobody-reads-it"]
+site = "std/memory/pools/src/units/restored_state.rs::RecurrentStatePool::restore_state"
+[[planted_features.expect."PF-coral-memory-pools.mut-state-comes-and-nobody-reads-it".edit]]
+file = "std/memory/pools/src/units/restored_state.rs"
+fn = "restore_state"
+replace = 'self.shared_unit_to_read.set(s, 0);'
+with = 'self.shared_unit_to_read.set(s, r);'

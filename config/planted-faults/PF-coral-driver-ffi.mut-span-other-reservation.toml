@@ -1,0 +1,11 @@
+# Control: chunks of two reservations side by side pass as one. Verus refuses covers.
+[planted_features.expect."PF-coral-driver-ffi.mut-span-other-reservation"]
+site = "std/drivers/ffi/src/checks/span.rs::LiveSet::covers"
+[[planted_features.expect."PF-coral-driver-ffi.mut-span-other-reservation".edit]]
+file = "std/drivers/ffi/src/checks/span.rs"
+fn = "LiveSet::covers"
+replace = '''!same_kind(
+                self.spans.at(i + 1).kind,
+                self.spans.at(i).kind,
+            )'''
+with = 'false'

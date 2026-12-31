@@ -1,0 +1,8 @@
+# Control: a batched request goes though its request slot has too few pages for the new steps, so they would be written behind its list; check_can_launch must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slot-runs-past-its-pages"]
+site = "runtime/table-checks/src/request_cells.rs::RequestSlotPages::check_can_launch"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slot-runs-past-its-pages".edit]]
+file = "runtime/table-checks/src/request_cells.rs"
+fn = "check_can_launch"
+replace = 'if room < all {'
+with = 'if false {'

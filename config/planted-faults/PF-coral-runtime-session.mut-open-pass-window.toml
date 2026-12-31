@@ -1,0 +1,8 @@
+# Control: a plan that only proposes is taken though a pass takes from its block from which page on a request is listed, a word that nobody writes; pass_cells_fit must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-open-pass-window"]
+site = "runtime/session/src/execution_state/open.rs::pass_cells_fit"
+[[planted_features.expect."PF-coral-runtime-session.mut-open-pass-window".edit]]
+file = "runtime/session/src/execution_state/open.rs"
+fn = "pass_cells_fit"
+replace = 'if cells[e].at.window.is_some() {'
+with = 'if false {'

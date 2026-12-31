@@ -1,0 +1,8 @@
+# Control: a start fact is read as if it allowed one less.
+[planted_features.expect."PF-coral-plan-devices.mut-output-fact-one-less"]
+site = "plan/devices/src/outputs.rs::narrow_by_fact"
+[[planted_features.expect."PF-coral-plan-devices.mut-output-fact-one-less".edit]]
+file = "plan/devices/src/outputs.rs"
+fn = "narrow_by_fact"
+replace = 'let top = c;'
+with = 'let top = if c == 1 { 0 } else { c };'

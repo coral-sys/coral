@@ -1,0 +1,9 @@
+# Control: Batched requests whose units were listed for another number of places a batched request go into the store.
+# Verus refuses keeps_each_step; in batched_requests_of_steps itself it ran into the solver's limit.
+[planted_features.expect."PF-coral-runtime-session.mut-steps-past-their-places"]
+site = "runtime/session/src/execution_state/submit/states_by_request_slot/proposed_steps.rs::keeps_each_step"
+[[planted_features.expect."PF-coral-runtime-session.mut-steps-past-their-places".edit]]
+file = "runtime/session/src/execution_state/submit/states_by_request_slot/proposed_steps.rs"
+fn = "keeps_each_step"
+replace = 'keeps >= 2 && s.max_states_per_request == keeps as usize'
+with = 'keeps >= 2'

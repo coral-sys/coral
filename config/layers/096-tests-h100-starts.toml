@@ -1,0 +1,14 @@
+# tests/h100-starts (coral-h100-starts): what the tests of the H100's applications share: a start without a GPU, and what it is refused for. Never reached by a build that ships (strata.toml).
+# The list is exact: a right that no dependency uses is refused (report_unused_edges).
+# Controls: tools/lint_tests/test_applications.py.
+[[layer]]
+name = "tests/h100-starts"
+dir = "tests/h100-starts"
+may_depend_on = [
+  "plan/schema",
+  "server/command",
+  "server/startup",
+  "std/planners",
+]
+external_allow = []
+external_build = true

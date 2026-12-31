@@ -1,0 +1,9 @@
+# Control: verified startup counts the staging slots of no plan at all.
+# Verus refuses most_used.
+[planted_features.expect."PF-coral-runtime-execution.mut-needs-leave-a-step-out"]
+site = "runtime/execution/src/session/path/open/sizes.rs::most_used"
+[[planted_features.expect."PF-coral-runtime-execution.mut-needs-leave-a-step-out".edit]]
+file = "runtime/execution/src/session/path/open/sizes.rs"
+fn = "most_used"
+replace = '        if !copying[q] {'
+with = '        if copying[q] {'

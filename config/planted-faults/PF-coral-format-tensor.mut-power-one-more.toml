@@ -1,0 +1,8 @@
+# Control: E8M0 alone reads each byte as the power above its own, 2^(b - 126), so the byte 127 is 2 and 254 is no number.
+[planted_features.expect."PF-coral-format-tensor.mut-power-one-more"]
+site = "std/formats/tensor/src/powers.rs::lemma_powers_at_their_edges"
+[[planted_features.expect."PF-coral-format-tensor.mut-power-one-more".edit]]
+file = "std/formats/tensor/src/powers.rs"
+fn = "decode"
+replace = 'ue8m0_in(cells[0])'
+with = 'ue8m0_in(seq![(cells[0][0] + 1) as u8])'

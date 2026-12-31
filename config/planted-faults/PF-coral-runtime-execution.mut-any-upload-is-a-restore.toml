@@ -1,0 +1,8 @@
+# Control: every upload counts as a copy out of a host cache slot, so none of the record's own needs a fill; an upload that nobody filled must not pass.
+[planted_features.expect."PF-coral-runtime-execution.mut-any-upload-is-a-restore"]
+site = "runtime/execution/src/session/upload_fit.rs::lemma_unfilled_refused"
+[[planted_features.expect."PF-coral-runtime-execution.mut-any-upload-is-a-restore".edit]]
+file = "runtime/execution/src/session/upload_fit.rs"
+fn = "is_restore_upload"
+replace = '!no_kept_source(d, r.invocations[e.step as int].plan, e.unit as int, e.local as int)'
+with = 'true'

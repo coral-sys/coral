@@ -1,0 +1,19 @@
+# Control: the fill's binds refuse a false count fact.
+[planted_features.expect."PF-coral-kernel-host.mut-fill-binds-count"]
+site = "std/kernels/host/src/fill.rs::control_fill_count"
+[[planted_features.expect."PF-coral-kernel-host.mut-fill-binds-count".edit]]
+file = "std/kernels/host/src/fill.rs"
+after = "fill_binds"
+with = '''
+/// `mut-fill-binds-count`: a fill whose stated count bound is false under the arguments (the table update with
+/// `START = END`, so `END - START - 1 >= 0` fails). `fill_binds` asks every count fact to hold, so it is refused here,
+/// at `control_fill_count`.
+proof fn control_fill_count(c: ContractData, args: Args, src: DevRange, dst: DevRange)
+    requires
+        fill_binds(c, args, src, dst),
+    ensures
+        !counts_hold(c, args),
+{
+    reveal(fill_binds);
+}
+'''

@@ -1,0 +1,58 @@
+coral-code-object 1
+entry conv_rows_update_bf16_cd4096_w4
+symbol _causal_conv1d_update_kernel
+target hip:gfx90a:64
+code-sha256 c0892dd910d80865c0e46665944a526aafbab6cebbbde292f8792b4f49794ec3
+block 256
+shared 2048
+param x_ptr ptr 16
+param w_ptr ptr 16
+param conv_state_ptr ptr 16
+param conv_state_indices_ptr ptr 16
+param o_ptr ptr 16
+param batch i32 1
+param num_cache_lines i32 1
+param stride_x_token i64 1
+param stride_o_token i64 1
+param global_scratch null 1
+param profile_scratch null 1
+const BLOCK_N 256
+const HAS_BIAS false
+const HAS_NULL_BLOCK true
+const IS_SPEC_DECODING false
+const IS_VARLEN false
+const KERNEL_WIDTH 4
+const NP2_STATELEN 4
+const SILU_ACTIVATION true
+const bias_ptr null
+const dim 4096
+const launch_pdl false
+const null_block_id 0
+const num_accepted_tokens_ptr null
+const query_start_loc_ptr null
+const seqlen 1
+const state_len 3
+const stride_conv_state_dim 3
+const stride_conv_state_seq 12288
+const stride_conv_state_tok 1
+const stride_o_dim 1
+const stride_o_seq 4096
+const stride_state_indices 1
+const stride_w_dim 4
+const stride_w_width 1
+const stride_x_dim 1
+const stride_x_seq 4096
+provenance source vllm.model_executor.layers.mamba.ops.causal_conv1d 52f56188b2a08f1214dbe70e04235fb1260f94ffaaae2b5ab8f72f281643fad2
+provenance compiler triton 3.8.0 warps 4 stages 2 line-info off
+provenance triton-files-sha256 cf673875be70b48ca0815c00878a9351c6c802d01a85932c150681577c8cffda
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 4
+abi 44 4
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8

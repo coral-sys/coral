@@ -1,0 +1,8 @@
+# Control: a batched request goes at a request slot whose request is another one, or that has no room for its steps; `check_batched_requests_in_request_slots` must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-request-slot-any-row"]
+site = "runtime/execution/src/session/control/apart_rows.rs::EngineHandle::check_batched_requests_in_request_slots"
+[[planted_features.expect."PF-coral-runtime-execution.mut-request-slot-any-row".edit]]
+file = "runtime/execution/src/session/control/apart_rows.rs"
+fn = "EngineHandle::check_batched_requests_in_request_slots"
+replace = 'if !x.check_can_launch(q, n.before, round_named(n.step_before), n.count as usize)'
+with = 'if false'

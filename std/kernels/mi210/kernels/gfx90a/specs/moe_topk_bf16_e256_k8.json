@@ -1,0 +1,23 @@
+{
+ "entry": "moe_topk_bf16_e256_k8",
+ "compiler": "triton",
+ "reason": "off-the-shelf: the bespoke MI250 engine's Triton MoE decode (router top-k); its reference-engine role makes its kernels the parity baseline; one entry per shape configuration of an expert-range rank",
+ "file": "src/moe.py",
+ "source_sha256": "48ae8d88c2ed2dd4da477aef543a63df8436d3442daccce6eeb04113ac3c7ae5",
+ "kernel": "coral_moe_topk",
+ "target": "hip:gfx90a:64",
+ "num_warps": 1,
+ "num_stages": 2,
+ "triton": "3.6.0",
+ "params": {
+  "r": "*bf16:16",
+  "idx": "*i32:16",
+  "wt": "*fp32:16",
+  "err": "*i32:16",
+  "stride_r": "i64",
+  "E": 256,
+  "TOPK": 8,
+  "CHECK": 1,
+  "R_BYTES": 2
+ }
+}

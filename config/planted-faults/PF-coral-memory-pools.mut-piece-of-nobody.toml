@@ -1,0 +1,8 @@
+# Control: a page that the prefix cache does not hold is taken for a copy out; has_list must not verify.
+[planted_features.expect."PF-coral-memory-pools.mut-piece-of-nobody"]
+site = "std/memory/pools/src/request_slots/pieces.rs::Stores::has_list"
+[[planted_features.expect."PF-coral-memory-pools.mut-piece-of-nobody".edit]]
+file = "std/memory/pools/src/request_slots/pieces.rs"
+fn = "has_list"
+replace = 'if !self.stores[e].pages.may_join(list[i]) {'
+with = 'if false {'

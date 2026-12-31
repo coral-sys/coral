@@ -1,0 +1,102 @@
+{
+ "entry": "v4_query_and_row_bf16_h64",
+ "compiler": "nvcc",
+ "reason": "vLLM 0.34.0's fusedDeepseekV4QNormRopeKVRopeQuantInsertKernel<c10::BFloat16, 64, true, false> (csrc/fused_deepseek_v4_qnorm_rope_kv_insert_kernel.cu:480), verbatim: in DeepSeek-V4-Flash's attention each head's query normed and turned by the row's position, the heads filled up with zeros to the 64 that FlashMLA takes, and the row that is every head's key and value turned, its first 448 numbers rounded to FP8 with a power of two for each 64, and written into its page. vLLM launches it below 1,024 rows (:699); above it takes a kernel with a block for each row. A warp for each of a row's 64 heads and for its kept row, eight a block: grid ceil(rows * 65 / 8), 256 threads. kv_mxfp8 is false: that is V4.1's form of a kept row. apply_q_rope is true. The extension is vLLM's stable-ABI one, its flags as for the kernels of sm90-vllm034-moe.",
+ "file": "src/vllm/csrc/fused_deepseek_v4_qnorm_rope_kv_insert_kernel.cu",
+ "source_sha256": "e62cb06956b306f72374dbc54fc48af4b111fed3be4f5b9006438b2ebcdcab06",
+ "kernel": "_ZN4vllm21deepseek_v4_fused_ops47fusedDeepseekV4QNormRopeKVRopeQuantInsertKernelIN3c108BFloat16ELi64ELb1ELb0EEEvPKT_PS4_S6_PhPKlSA_PKffiiiiibb",
+ "target": "cuda:90:32",
+ "block": 256,
+ "shared": 0,
+ "trees": [
+  "src/torch_device/include",
+  "src/torch/include",
+  "src/vllm/csrc"
+ ],
+ "flags": [
+  "-std=c++20",
+  "-DNDEBUG",
+  "--expt-relaxed-constexpr",
+  "-DENABLE_FP8",
+  "-DTORCH_TARGET_VERSION=0x020B000000000000ULL",
+  "-DUSE_CUDA",
+  "-DTORCH_EXTENSION_NAME=_C_stable_libtorch"
+ ],
+ "params": [
+  [
+   "q_in",
+   "ptr",
+   16
+  ],
+  [
+   "q_out",
+   "ptr",
+   16
+  ],
+  [
+   "kv_in",
+   "ptr",
+   16
+  ],
+  [
+   "k_cache",
+   "ptr",
+   16
+  ],
+  [
+   "slot_mapping",
+   "ptr",
+   8
+  ],
+  [
+   "position_ids",
+   "ptr",
+   8
+  ],
+  [
+   "cos_sin_cache",
+   "ptr",
+   16
+  ],
+  [
+   "eps",
+   "f32",
+   1
+  ],
+  [
+   "num_tokens_full",
+   "i32",
+   1
+  ],
+  [
+   "num_tokens_insert",
+   "i32",
+   1
+  ],
+  [
+   "num_heads_q",
+   "i32",
+   1
+  ],
+  [
+   "cache_block_size",
+   "i32",
+   1
+  ],
+  [
+   "kv_block_stride",
+   "i32",
+   1
+  ],
+  [
+   "kv_mxfp8",
+   "bool",
+   1
+  ],
+  [
+   "apply_q_rope",
+   "bool",
+   1
+  ]
+ ]
+}

@@ -1,0 +1,15 @@
+# Control: a request in the table gets none of the steps of a later record (expected refusal:
+# session/request_table.rs::lemma_old_entry).
+# Planted control: a request in the table keeps the steps it had, and gets none of a later record. Verus refuses `lemma_old_entry`.
+[planted_features.expect."PF-coral-runtime-execution.mut-steps-own-stale"]
+site = "runtime/execution/src/session/request_table.rs::lemma_old_entry"
+[[planted_features.expect."PF-coral-runtime-execution.mut-steps-own-stale".edit]]
+file = "runtime/execution/src/session/request_table.rs"
+fn = "entry_next"
+replace = '''
+    let first = first_out_from(t, d, lk, q, l, 0);
+'''
+with = '''
+    let own = if m.contains_key(q) { m[q].own } else { own };
+    let first = first_out_from(t, d, lk, q, l, 0);
+'''

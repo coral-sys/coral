@@ -1,0 +1,9 @@
+# Control: physical_safety_premises without unordered_invocations_disjoint; `theorem_physical_safety`'s cross-record race step must not verify. It shows that
+# `lemma_physical_safety_ownership` reads `unordered_invocations_disjoint` from these premises, no more.
+[planted_features.expect."PF-coral-theorems.mut-t4-no-ownership"]
+site = "core/theorems/src/execution/run/physical_safety/parts.rs::lemma_physical_safety_ownership"
+[[planted_features.expect."PF-coral-theorems.mut-t4-no-ownership".edit]]
+file = "core/theorems/src/execution/run/physical_safety/holds.rs"
+fn = "physical_safety_premises"
+replace = 'let owned = unordered_invocations_disjoint(d, r);'
+with = 'let owned = true;'

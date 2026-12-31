@@ -1,0 +1,8 @@
+# Control: the theorem of a read of closed blocks may name another store of the session than the one whose cached positions it speaks of (only of_session ties the number).
+[planted_features.expect."PF-coral-runtime-session.mut-live-writes-other-store"]
+site = "runtime/session/src/execution_state/proved/live_writes.rs::lemma_live_writes"
+[[planted_features.expect."PF-coral-runtime-session.mut-live-writes-other-store".edit]]
+file = "runtime/session/src/execution_state/proved/live_writes.rs"
+fn = "lemma_live_writes"
+replace = "    }\n    o"
+with = "    }\n    reveal(loads_own);\n    reveal(loads_written);\n    reveal(left_alone);\n    StoreRead { e: o.e + 1, ..o }"

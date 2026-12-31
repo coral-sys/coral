@@ -1,0 +1,9 @@
+# Control: the record is judged at the places of the first plan, whichever plan was asked for (path/build.rs::PathParts::build).
+# Planted control `mut-build-other-plan`: the places are the first plan's, whichever plan was asked for.
+[planted_features.expect."PF-coral-runtime-execution.mut-build-other-plan"]
+site = "runtime/execution/src/session/path/build.rs::PathParts::build"
+[[planted_features.expect."PF-coral-runtime-execution.mut-build-other-plan".edit]]
+file = "runtime/execution/src/session/path/build.rs"
+fn = "build"
+replace = 'let places = opened.table_places();'
+with = 'let places = self.startup.plans().plan(0).table_places();'

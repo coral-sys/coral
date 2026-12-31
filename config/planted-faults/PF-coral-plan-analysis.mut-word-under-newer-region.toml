@@ -1,0 +1,9 @@
+# Control: a word is decoded from one region though a newer region has some of its later bytes;
+# ByteMemory::whole must not verify.
+[planted_features.expect."PF-coral-plan-analysis.mut-word-under-newer-region"]
+site = "plan/analysis/src/byte_memory.rs::ByteMemory::whole"
+[[planted_features.expect."PF-coral-plan-analysis.mut-word-under-newer-region".edit]]
+file = "plan/analysis/src/byte_memory.rs"
+fn = "whole"
+replace = 'return None;'
+with = ''

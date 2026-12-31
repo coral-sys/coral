@@ -1,0 +1,8 @@
+# Control: the caller may bring the stream of another session; theorem_served must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-served-any-stream"]
+site = "runtime/serving/src/claim.rs::theorem_served"
+[[planted_features.expect."PF-coral-runtime-serving.mut-served-any-stream".edit]]
+file = "runtime/serving/src/claim.rs"
+fn = "theorem_served"
+replace = ' && x.gate() == s.gate()'
+with = ''

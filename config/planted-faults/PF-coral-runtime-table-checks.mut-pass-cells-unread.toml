@@ -1,0 +1,8 @@
+# Control: the starts, lengths and slots of a pass are not those of its batched requests (expected refusal: record_check/plain_pages.rs::check_ids).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-pass-cells-unread"]
+site = "runtime/table-checks/src/staged_facts/record_check/plain_pages.rs::check_ids"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-pass-cells-unread".edit]]
+file = "runtime/table-checks/src/staged_facts/record_check/plain_pages.rs"
+fn = "check_ids"
+replace = 'return Err(PassFault::Cells(cause, at));'
+with = 'let _ = (cause, at);'

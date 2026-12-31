@@ -1,0 +1,8 @@
+# Control: host memory that a proposing plan reads before it wrote there is left off the list that the start holds against the block (expected refusal: first_positions.rs::host_reads_of).
+[planted_features.expect."PF-coral-plan-dataflow.mut-host-read-unlisted"]
+site = "plan/dataflow/src/first_positions.rs::host_reads_of"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-host-read-unlisted".edit]]
+file = "plan/dataflow/src/first_positions.rs"
+fn = "host_reads_of"
+replace = 'hs.push(b);'
+with = ''

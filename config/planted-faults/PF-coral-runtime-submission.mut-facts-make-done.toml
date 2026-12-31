@@ -1,0 +1,14 @@
+# Control: a file of the crate that is not counted as trusted makes evidence with no ticket; the private fields refuse.
+[planted_features.expect."PF-coral-runtime-submission.mut-facts-make-done"]
+site = "runtime/submission/src/entry_facts.rs::control_make_done"
+by = "compiler"
+obligation = { says = ["disallowed: constructor for an opaque datatype"] }
+[[planted_features.expect."PF-coral-runtime-submission.mut-facts-make-done".edit]]
+file = "runtime/submission/src/entry_facts.rs"
+after = "lemma_number_after"
+with = '''
+/// Planted `mut-facts-make-done`: evidence that no driver gave.
+fn control_make_done(sid: Ghost<SessionId>, dev: Ghost<DeviceId>) -> Tracked<Done> {
+    Tracked(Done { sid: sid@, num: 0, dev: dev@, refs: ISet::empty() })
+}
+'''

@@ -1,0 +1,41 @@
+{
+ "entry": "guard_topk_r256",
+ "compiler": "nvcc",
+ "reason": "sm_90 build for the Qwen3.6 FP8 deployments of the gfx90a entry guard_topk (same source, copied verbatim into src/own and pinned by its SHA-256; CORAL_STRIDE 769 -> 256: the FP8 router is its own BF16 GEMM, whose output row is the 256 logits): own: guard of predicate class top-k over the router's E logits (sets error-word bit 1)",
+ "file": "src/own/guard_topk.hip",
+ "source_sha256": "54908474e466ad7cad793d475d05f43aa767f04ac0c9b5680f0cb50fae109055",
+ "kernel": "guard_topk",
+ "target": "cuda:90:32",
+ "block": 64,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "defines": {
+  "CORAL_E": 256,
+  "CORAL_K": 8,
+  "CORAL_STRIDE": 256
+ },
+ "params": [
+  [
+   "r",
+   "ptr",
+   2
+  ],
+  [
+   "idx",
+   "ptr",
+   4
+  ],
+  [
+   "err",
+   "ptr",
+   4
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

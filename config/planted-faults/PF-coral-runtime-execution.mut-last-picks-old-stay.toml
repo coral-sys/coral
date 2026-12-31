@@ -1,0 +1,17 @@
+# Control: a record none of whose batched requests emits leaves the older outputs in the list.
+# Planted control: a record in which no batched request emits leaves the older entries in
+# the list. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-last-picks-old-stay"]
+site = "runtime/execution/src/session/last_picks.rs::LastPicks::wrote"
+[[planted_features.expect."PF-coral-runtime-execution.mut-last-picks-old-stay".edit]]
+file = "runtime/execution/src/session/last_picks.rs"
+fn = "wrote"
+replace = '''
+        self.steps = steps;
+'''
+with = '''
+        if steps.is_empty() {
+            return;
+        }
+        self.steps = steps;
+'''

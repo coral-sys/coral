@@ -1,0 +1,8 @@
+# Control: the cells of two outputs are not compared.
+[planted_features.expect."PF-coral-plan-units.mut-value-cells-one-output"]
+site = "plan/units/src/value_cells.rs::check_contract_cells_apart"
+[[planted_features.expect."PF-coral-plan-units.mut-value-cells-one-output".edit]]
+file = "plan/units/src/value_cells.rs"
+fn = "check_contract_cells_apart"
+replace = 'if let Err((o, a, b)) = with_earlier(f, k, p, asked, steps) {'
+with = 'if let Err((o, a, b)) = with_earlier(f, k, 0, asked, steps) {'

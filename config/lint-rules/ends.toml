@@ -1,0 +1,11 @@
+# A function that need not end meets every `ensures`: what stands behind its call never runs. No claim breaks by it, since the guarantee is one of safety alone (docs/guarantee/60-scope.md), but a request may never be answered. So each loop has a
+# `decreases`, here and in the crates from outside, but for the two that wait for a lock as a thread may that has nothing else to do: `TryLock::take`, and `Reply::write_waiting`, which waits for a reader of the same slot.
+# Controls: tools/lint_tests/test_soundness.py.
+[ast.rules.ends]
+kind = "tcb_boundary"
+level = "deny"
+forbid = ["exec_allows_no_decreases_clause", "assume_termination"]
+absent = ["assume_termination"]  # Verus's word; nobody writes it
+counts = { "support/collections/src/try_lock.rs" = 1, "runtime/execution/src/session/control/intake.rs" = 1 }
+tests = true
+reason = "outside the two waits for a lock that this rule counts: give the loop its `decreases`, or a bound on its tries and a refusal behind it"

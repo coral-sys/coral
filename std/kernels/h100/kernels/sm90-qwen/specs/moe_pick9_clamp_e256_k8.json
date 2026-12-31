@@ -1,0 +1,33 @@
+{
+ "entry": "moe_pick9_clamp_e256_k8",
+ "compiler": "nvcc",
+ "reason": "own: on each of two GPUs, the router's eight picks of a row as they came over from the one that routed it, each held to 0..255, and pick 256, the shared expert, behind them, so that vLLM's expert kernels, which form an address from every pick, stay inside the weights for any bits read; grid (rows), 32 threads.",
+ "file": "src/coral/moe_pick_clamp.cu",
+ "source_sha256": "1a21c52074873355e17032b5e6f7be70d9f5e4076a7e557a0cffe84eea4fdbd4",
+ "kernel": "coral_moe_pick_clamp",
+ "target": "cuda:90:32",
+ "block": 32,
+ "includes": [],
+ "headers": [],
+ "defines": {
+  "CORAL_EXPERTS": 256,
+  "CORAL_TOP_K": 8
+ },
+ "params": [
+  [
+   "ids",
+   "ptr",
+   4
+  ],
+  [
+   "picks",
+   "ptr",
+   4
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

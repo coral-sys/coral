@@ -1,0 +1,8 @@
+# Control: a rank calls the library though another is not ready or was refused. lets_call must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-life-call-before-all-are-ready"]
+site = "std/backends/gpu/src/device/life/join_gate.rs::lets_call"
+[[planted_features.expect."PF-coral-backend-gpu.mut-life-call-before-all-are-ready".edit]]
+file = "std/backends/gpu/src/device/life/join_gate.rs"
+fn = "lets_call"
+replace = 'if !self.all_ready(at.nranks) {'
+with = 'if self.ready.len() == 0 {'

@@ -1,0 +1,8 @@
+# Control: two sizes may share one coordinate.
+[planted_features.expect."PF-coral-plan-devices.mut-box-writes-one-coordinate"]
+site = "plan/devices/src/boxes/written.rs::match_size_coordinate"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-writes-one-coordinate".edit]]
+file = "plan/devices/src/boxes/written.rs"
+fn = "match_size_coordinate"
+replace = '!check_coordinate_taken(to, c as u64) && moves'
+with = 'moves'

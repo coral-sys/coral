@@ -1,0 +1,8 @@
+# Control: a size's name may stand for a flag or a pointer of a struct.
+[planted_features.expect."PF-coral-backend-gpu.mut-maps-flag-as-size"]
+site = "std/backends/gpu/src/layout/maps.rs::number_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-maps-flag-as-size".edit]]
+file = "std/backends/gpu/src/layout/maps.rs"
+fn = "number_of"
+replace = 'if !matches!(r[i].run, Holds::Number) {'
+with = 'if matches!(r[i].run, Holds::Pad) {'

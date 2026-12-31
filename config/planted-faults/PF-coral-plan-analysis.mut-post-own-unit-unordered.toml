@@ -1,0 +1,19 @@
+# Control: a fact's source in the reader's own unit passes though the reader does not list it among
+# its preds (int_facts_sourced); check_post must not verify.
+[planted_features.expect."PF-coral-plan-analysis.mut-post-own-unit-unordered"]
+site = "plan/analysis/src/int_pass.rs::check_post"
+[[planted_features.expect."PF-coral-plan-analysis.mut-post-own-unit-unordered".edit]]
+file = "plan/analysis/src/int_pass.rs"
+fn = "check_post"
+replace = '''
+check_is_predecessor(k, j, e, steps) {
+            return Err(
+                reach_refusal(
+                    CAUSE_POST_NOT_ORDERED,
+                    Some(UnitIx(c as u64)),
+                    refusal_number_pair(j, i),
+                ),
+            );
+        }
+        if !'''
+with = ''

@@ -1,0 +1,28 @@
+coral-code-object 1
+entry hc_head_bf16_h4096
+symbol hc_head_fuse_tilelang_kernel
+target cuda:sm_90a:32
+code-sha256 0138216d245482a5590741d89eb712ff1e544c7da11a9f6cb80eba7a7e62cd1d
+block 128
+shared 16400
+param fn ptr 16
+param hc_base ptr 16
+param hc_scale ptr 4
+param out ptr 16
+param residual ptr 16
+param num_tokens i32 1
+family dims rows
+family grid rows 1 1
+family launch_bounds 128
+family shared-need 16400
+family end
+provenance source src/inst/hc_head_bf16_h4096.cu 4deb1e90f71821afa522c3b9bfc7d97d36256c8c600850c20f3af47d7b7fe702
+provenance tree src/tilelang/include cb9819e8ae3fa685954fb215e82edece2fe0f0e3f59cc795f50462009c2db39c
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3 -std=c++20 --ptxas-options=--register-usage-level=10 -Isrc/tilelang/include
+provenance image nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1 module-id _4deb1e90_21_hc_head_bf16_h4096_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 4

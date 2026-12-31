@@ -1,0 +1,8 @@
+# Control: two kinds of operation are written with one tag.
+[planted_features.expect."PF-coral-plan-devices.mut-model-bytes-same-tag"]
+site = "plan/devices/src/model_bytes.rs::OpKindData::lemma_same"
+[[planted_features.expect."PF-coral-plan-devices.mut-model-bytes-same-tag".edit]]
+file = "plan/devices/src/model_bytes.rs"
+fn = "OpKindData::tree"
+replace = 'OpKindData::Weight => KeyTree::Number(1),'
+with = 'OpKindData::Weight => KeyTree::Number(0),'

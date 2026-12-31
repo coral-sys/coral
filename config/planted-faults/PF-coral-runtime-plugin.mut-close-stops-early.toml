@@ -1,0 +1,20 @@
+# Control: the first communicator that does not end stops the loop, and the close says that every
+# device closed; end_devices must not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-close-stops-early"]
+site = "runtime/plugin/src/plugin/close.rs::end_devices"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-close-stops-early".edit]]
+file = "runtime/plugin/src/plugin/close.rs"
+fn = "end_devices"
+replace = '''
+if let Err(f) = e {
+            let first = FaultAt { device: ended.len() - 1, fault: f };
+            ended.append(&mut devs);
+            give_up(ended);
+            return Err(first);
+        }
+'''
+with = '''
+if e.is_err() {
+            break;
+        }
+'''

@@ -1,17 +1,296 @@
+# Coral's workspace after the clean-slate pre-v11 cut (tag archive/pre-v11-cutover holds the retired engine). Members are
+# directory globs, one line each and sorted, so adding a crate edits no line of this file. Cargo wants a manifest in
+# every directory a glob matches, and at least one match per glob. `st[d]` is `std` alone, as a glob: cargo takes `exclude` back for all that lies
+# below a member written without one.
 [workspace]
 resolver = "2"
 members = [
-    "crates/coral-spec",
-    "crates/coral-runtime",
-    "crates/coral-tcb",
-    "crates/coral-serve",
-    "crates/cargo-coral",
+    "core/[!t]*",
+    "core/theorems",
+    "cli",
+    "engines/*/*",
+    "runtime/execution",
+    "runtime/executor",
+    "runtime/output-streams",
+    "runtime/plugin",
+    "runtime/requests",
+    "runtime/root-session",
+    "runtime/runner",
+    "runtime/serving",
+    "runtime/session",
+    "runtime/session-tables",
+    "runtime/submission",
+    "runtime/table-checks",
+    "graph/*",
+    "plan/*",
+    "sdk",
+    "server/command",
+    "server/devices/*",
+    "server/frontends/*",
+    "server/scheduling-policy",
+    "server/startup",
+    "server/worker",
+    "st[d]",
+    "std/*/*",
+    "support/*",
+    "tests/*-*",
+    "tests/plans",
+    "tests/skeleton",
+    "tests/witness/*",
+    "tests/hardware/graph-readback",
+    "tests/hardware/simt-capture",
+    "tools/cli",
+    "tools/contract-scaffold",
+    "tools/coral-oracle",
+    "tools/offline/*",
+    "tools/operator-values",
+    "tools/plan-cli",
+    "tools/tester-facts",
+]
+# Directories a glob above matches that hold no crate. Cargo drops every path under an entry, so a directory of crates
+# never goes here (hygiene.py's workspace-members check refuses a crate that is not a member).
+exclude = [
+    "std/kernels/cpu-ref",
+    "std/kernels/receipts",
+    "std/kernels/stand-ins",
+    "std/models/configs",
+    "tools/offline/kernel-verifiers",
 ]
 
+# Shared package metadata. A crate is unpublishable unless its manifest says `publish = true`; a published crate
+# carries the crates.io metadata below.
 [workspace.package]
-version = "0.1.0-alpha.0"
+version = "0.1.0"
 edition = "2021"
+publish = false
 license = "MIT"
-repository = "https://github.com/uw-syfi/coral"
-homepage = "https://github.com/uw-syfi/coral"
-rust-version = "1.75"
+repository = "https://github.com/coral-sys/coral"
+homepage = "https://github.com/coral-sys/coral"
+readme = "README.md"
+keywords = ["verus", "verification", "llm", "inference", "formal-methods"]
+categories = ["development-tools", "science"]
+
+# The pinned Verus release. tools/publish.py checks that the CI image's VERUS_RELEASE (ci/verus-oracle/Dockerfile in the
+# llm-eq repository) is this release when that file is present. The Rust channel, the one that this release needs, is
+# pinned in rust-toolchain.toml.
+[workspace.metadata.verus]
+release = "0.2026.12.27.fb52791"
+
+[workspace.dependencies]
+# The vstd of the pinned Verus release (`[workspace.metadata.verus]` above), from crates.io, as a user of Coral's crates
+# gets it. Which version belongs to a release: that release's file in source/cargo-verus/toolchain-manifests of Verus's
+# repository. Never a git commit: between two publications its version number stands for other sources than crates.io's.
+vstd = "=0.0.0-2026-12-27-0304"
+# Third-party crates for the untrusted outer shell only (tools/, tests/ and prompt text, the frontend's text module). Caret
+# minimums at the tested versions. outside.lock has the one version of each that a served build may use (after a change here:
+# tools/outside_lock.py renew); Cargo.lock stays untracked.
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+clap = { version = "4.6.7", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
+# coral-frontend-openai's text module (server/frontends/openai/src/text): prompt text, outside the verified boundary.
+tokenizers = { version = "0.23.2", default-features = false, features = ["fancy-regex"] }
+# Exact pin: server/frontends/openai/src/text/content_format.rs walks templates with `minijinja::machinery`, an API
+# minijinja may break in any release; a bump is deliberate and re-runs the text goldens (coral-openai-goldens'
+# tests/text.rs).
+minijinja = { version = "=3.1.0", default-features = false, features = ["builtins", "macros", "loop_controls", "std_collections", "unstable_machinery"] }
+minijinja-contrib = { version = "3.1.0", default-features = false, features = ["pycompat"] }
+flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
+# coral-frontend-openai's picture module (server/frontends/openai/src/picture): the decoders of a client's PNG and JPEG files. Both forbid `unsafe` as
+# built here: `png` always, `zune-jpeg` without its `x86` and `neon` features, so never turn those on. Below `png`, crc32fast and simd-adler32 have some.
+png = { version = "0.18.1", default-features = false }
+zune-jpeg = { version = "0.5.19", default-features = false, features = ["std"] }
+# coral-frontend-openai's transport module (server/frontends/openai/src/transport): the HTTP server, under the http-library
+# trust assumption. Only that module names them.
+hyper = { version = "1.11", default-features = false, features = ["server", "http1"] }
+hyper-util = { version = "0.1.10", default-features = false, features = ["tokio"] }
+tokio = { version = "1.40", default-features = false, features = ["rt-multi-thread", "net", "time", "macros", "signal", "io-util"] }
+
+# No workspace crate has an entry here: a dependent names it by path and version in its own manifest, so adding a crate
+# edits no shared line. After moving a crate, `tools/hygiene.py --write-crates` rewrites its dependents' lines.
+
+# Every member inherits these (`[lints] workspace = true`) except the vendors' drivers (std/drivers/), which restate them in their own
+# `[lints]` table: they add the two cast lints, and std/drivers cannot take `unsafe_code = "forbid"`. Edit those
+# tables with this one, but for `cfg(coral_mut, ..)`, which names a planted control: only a table that a crate with
+# planted controls uses declares it (this one and support/math's), so anywhere else the name stays an unexpected cfg.
+[workspace.lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_keep_ghost)", "cfg(verus_keep_ghost_body)", "cfg(coral_mutant_check)", "cfg(coral_fake_driver)", "cfg(coral_graph_probe)", "cfg(coral_record_calls)", "cfg(coral_event_times)", "cfg(coral_mut, values(any()))"] }
+unsafe_code = "forbid"
+# Imports and items only ghost code uses are cfg-gated on `verus_keep_ghost` or carry a narrow
+# `cfg_attr(not(verus_keep_ghost), allow(...))`, so plain builds see no false positives.
+unused_imports = "deny"
+dead_code = "deny"
+missing_docs = "deny"
+
+[workspace.lints.clippy]
+# Production code returns errors instead of panicking; tests may panic (clippy.toml allows it there).
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+missing_safety_doc = "deny"
+# A dropped `#[must_use]` value (a `Result` or status) is an unhandled failure: handle it or propagate it.
+let_underscore_must_use = "deny"
+# Parameters take `&[T]`, not `&Vec<T>`: a slice views as the same `Seq` in specs, and callers pass any contiguous buffer.
+ptr_arg = "deny"
+# Style alone, new in Rust 1.100: `chunks_exact(4)` and `as_chunks::<4>().0` cut a slice in the same places.
+chunks_exact_to_as_chunks = "allow"
+# Style alone. In checked code a `match` with `None => return None` says both cases to Verus with no specification of `?` between, and a
+# branch that ends in `false` has its proof beside it. Since 1.100 both lints also read the code inside `verus!`.
+question_mark = "allow"
+needless_bool = "allow"
+
+# Compile macros and build scripts with optimization. The `verus!` macro parses and rewrites every line of a verified
+# crate on each build, so optimizing it shortens every verified crate's build. The macro crates themselves are built once
+# per target dir. Only code that runs during the build is affected, never what it produces.
+[profile.dev.build-override]
+opt-level = 3
+
+# The plan tests (tests/plans) build and check whole served plans in every test binary, and most bars run them; the bar
+# stops a test file at 30 s. At opt-level 1 in the crates that do that work, all of them run in 24 s instead of 118 s.
+# Overflow checks and debug assertions stay on. In the test profile, so Verus and clippy builds do not pay for it.
+# The fake driver's tests (tests/fake-driver) hash and parse: of the eight longest, coral-tcb's SHA-256 is 41 % of the CPU time, JSON 23 %, the receipt
+# crates 10 %. So coral-tcb is at 3, and JSON and the receipts at 1. coral-fake-driver itself has no line: its 78 test programs are most of
+# what is built after an edit, and at 1 that build takes half as long again.
+# A tiny model that a test runs on the CPU spends its time in four crates: the CPU kernels, their backend and driver, and the plans' host units (which served
+# programs have too; this is their test build alone). At 1 the tests of the tiny Llama, Gemma 3 and DeepSeek (tests/plans) take 72 s of a processor instead of 270 s.
+[profile.test.package.aho-corasick]
+opt-level = 1
+
+[profile.test.package.coral-simulated-backend]
+opt-level = 1
+
+# The words that a kernel's contract is written with, and the checks of a finished one: tests of the contracts and of the plans make thousands of contracts. The test of the contracts' digests takes 133 s
+# with it and 247 s without, on one busy host.
+[profile.test.package.coral-plan-contract-builders]
+opt-level = 1
+
+# The tests of the contract scaffold read every manifest and hash every code object's launch.
+[profile.test.package.coral-contract-scaffold]
+opt-level = 3
+
+# tests/plans walks a tiny model over some thousand words with its functions.
+[profile.test.package.coral-cpu-kernels]
+opt-level = 3
+
+# Its loader takes the SHA-256 of an 11 MB tokenizer.
+[profile.test.package.coral-openai-goldens]
+opt-level = 1
+
+[profile.test.package.coral-operator-values]
+opt-level = 3
+
+[profile.test.package.coral-simulated-driver]
+opt-level = 1
+
+# It makes the FP8 copy of a drafter's matrix at a fake start of Qwen3.6, 508 million numbers: 75 s at 0.
+[profile.test.package.coral-format-fp8-copies]
+opt-level = 3
+
+[profile.test.package.coral-format-tensor]
+opt-level = 1
+
+# The golden tests resize 27 pictures with it: 16 s at opt-level 0.
+[profile.test.package.coral-frontend-openai]
+opt-level = 1
+
+[profile.test.package.coral-graph-rewrites]
+opt-level = 1
+
+[profile.test.package.coral-graph-verifier]
+opt-level = 1
+
+# The crates that kernel contracts are written in have no line: coral-kernel-contract-parts, coral-kernel-mi210 and the seven of the H100. Their macro writes much code that a test runs a few times, and to
+# optimize it takes longer than the tests gain.
+[profile.test.package.coral-plan-kernel-declarations]
+opt-level = 1
+
+[profile.test.package.coral-kernel-h100]
+opt-level = 1
+
+[profile.test.package.coral-kernel-h100-builds]
+opt-level = 1
+
+[profile.test.package.coral-kernel-host]
+opt-level = 1
+
+[profile.test.package.coral-rewrite-dense]
+opt-level = 1
+
+# The host lays DeepSeek-V4's experts in tiles, byte for byte: 2.4 GB took a minute of a fake start at 0.
+[profile.test.package.coral-op-quant]
+opt-level = 3
+
+[profile.test.package.coral-model-llama31]
+opt-level = 1
+
+[profile.test.package.coral-planner-lm]
+opt-level = 1
+
+[profile.test.package.coral-op-dense]
+opt-level = 1
+
+[profile.test.package.coral-plan-ir]
+opt-level = 1
+
+[profile.test.package.coral-plan-devices]
+opt-level = 1
+
+[profile.test.package.coral-plan-analysis]
+opt-level = 1
+
+[profile.test.package.coral-plan-units]
+opt-level = 1
+
+[profile.test.package.coral-plan-dataflow]
+opt-level = 1
+
+[profile.test.package.coral-plan-verifier]
+opt-level = 1
+
+[profile.test.package.coral-plan-schema]
+opt-level = 1
+
+[profile.test.package.coral-server-startup]
+opt-level = 1
+
+[profile.test.package.coral-tcb]
+opt-level = 3
+
+[profile.test.package.coral-test-plans]
+opt-level = 1
+
+[profile.test.package.coral-oracle]
+opt-level = 3
+
+[profile.test.package.coral-tester-facts]
+opt-level = 1
+
+[profile.test.package.coral-spec]
+opt-level = 1
+
+[profile.test.package.memchr]
+opt-level = 1
+
+# The decoder of the picture tests of coral-frontend-openai, which give it files of 33 million pixels.
+[profile.test.package.zune-jpeg]
+opt-level = 1
+
+[profile.test.package.serde]
+opt-level = 1
+
+[profile.test.package.serde_core]
+opt-level = 1
+
+[profile.test.package.serde_json]
+opt-level = 1
+
+# Release builds link with thin LTO, so non-generic calls across crate boundaries can be inlined; release-fat (fat
+# LTO, one codegen unit) is for a shipped binary.
+[profile.release]
+lto = "thin"
+
+[profile.release-fat]
+inherits = "release"
+lto = "fat"
+codegen-units = 1

@@ -1,0 +1,14 @@
+# `attention` with a window over one step fewer than the window reaches.
+[planted_features.expect."PF-coral-op-dense.mut-attention-window-short"]
+site = "std/ops/dense/src/attention/examples.rs::control_attention_window_short"
+[[planted_features.expect."PF-coral-op-dense.mut-attention-window-short".edit]]
+file = "std/ops/dense/src/attention/examples.rs"
+after = "lemma_seen_one"
+with = '''
+/// One step fewer gives the value of the whole.
+proof fn control_attention_window_short() {
+    example_attention_too_few_steps();
+    let ins = seq![seq![seq![0real]], seq![seq![5real], seq![7real]], seq![seq![2real], seq![6real]]];
+    assert(Attend::exact(seq![1, 1, 1, 1, 2, 2, 0, 0], last_inputs(ins, 1)) == Some(seq![4real]));
+}
+'''

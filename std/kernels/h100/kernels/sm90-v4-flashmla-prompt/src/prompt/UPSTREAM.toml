@@ -1,0 +1,173 @@
+# Provenance of the vendored files under this directory. Never edited; sha256 is of our bytes. flashmla/: vllm-project/FlashMLA at the commit that vLLM v0.34.0 pins; cutlass/: NVIDIA/cutlass at that commit's
+# submodule. Only what the compiler reads and neither ../sm90-flashmla nor ../sm90-v4-flashmla carries: the links src/flashmla, src/cutlass and src/v4 lead there, with their own UPSTREAM.toml and the licences.
+
+[[file]]
+path = "flashmla/csrc/cuda_kernels/legacy/sm90/helpers.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/FlashMLA"
+release = "commit 847ef308bb7a6828c8117301f5a5a84a095a90e8"
+upstream_path = "csrc/cuda_kernels/legacy/sm90/helpers.h"
+license = "MIT"
+sha256 = "34ea5b33397e6582220b8945fdc96720315b77a00f66faf9c4edb3ef727b2584"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/arch.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit 4faf1a1568cf1e4ad8ff71846a13e16f2a6a6f6b"
+upstream_path = "include/cutlass/arch/arch.h"
+license = "BSD-3-Clause"
+sha256 = "7519d330f68934b1315a70fef2f5f1dda75a4ace0c0a8d2f24acf5f7d21bc631"
+
+[[file]]
+path = "cutlass/include/cutlass/conv/conv2d_problem_size.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit 4faf1a1568cf1e4ad8ff71846a13e16f2a6a6f6b"
+upstream_path = "include/cutlass/conv/conv2d_problem_size.h"
+license = "BSD-3-Clause"
+sha256 = "e8f111fe7e98882d9d5e68465b3ae1f0efb98dd3f79af2370247e8218cc4ff7f"
+
+[[file]]
+path = "cutlass/include/cutlass/conv/conv3d_problem_size.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit 4faf1a1568cf1e4ad8ff71846a13e16f2a6a6f6b"
+upstream_path = "include/cutlass/conv/conv3d_problem_size.h"
+license = "BSD-3-Clause"
+sha256 = "55866cb5f800a30f5dc49a0fae70eb2be558e2f8d8bb3a30d57105cc2d53b94d"
+
+[[file]]
+path = "cutlass/include/cutlass/conv/convolution.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit 4faf1a1568cf1e4ad8ff71846a13e16f2a6a6f6b"
+upstream_path = "include/cutlass/conv/convolution.h"
+license = "BSD-3-Clause"
+sha256 = "db5c4ee98058f94f8e13df1796a903fbfefd9366992a7ebc17133b75d3c26d01"
+
+[[file]]
+path = "cutlass/include/cutlass/core_io.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit 4faf1a1568cf1e4ad8ff71846a13e16f2a6a6f6b"
+upstream_path = "include/cutlass/core_io.h"
+license = "BSD-3-Clause"
+sha256 = "933fd8836726b394fa539cd0c3d2d1492cebf784b60cb98305141226fe6806e0"
+
+[[file]]
+path = "cutlass/include/cutlass/floating_point_nvrtc.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit 4faf1a1568cf1e4ad8ff71846a13e16f2a6a6f6b"
+upstream_path = "include/cutlass/floating_point_nvrtc.h"
+license = "BSD-3-Clause"
+sha256 = "e3f7504d47ecf7cb72bb7c6de59cf2fc72e6f38d8c4dc4691ed4f382ea11781b"
+
+[[file]]
+path = "cutlass/include/cutlass/gemm/gemm_enumerated_types.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit 4faf1a1568cf1e4ad8ff71846a13e16f2a6a6f6b"
+upstream_path = "include/cutlass/gemm/gemm_enumerated_types.h"
+license = "BSD-3-Clause"
+sha256 = "0f43e12fe13d82477f1e91e8c8b569313db38b406ff851be2a8e473a6176d021"
+
+[[file]]
+path = "cutlass/include/cutlass/gemm_coord.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit 4faf1a1568cf1e4ad8ff71846a13e16f2a6a6f6b"
+upstream_path = "include/cutlass/gemm_coord.h"
+license = "BSD-3-Clause"
+sha256 = "a019821152ec1e677553fb91afe8e8c425c429d9c19c3952986569f5e8bdc731"
+
+[[file]]
+path = "cutlass/include/cutlass/layout/pitch_linear.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit 4faf1a1568cf1e4ad8ff71846a13e16f2a6a6f6b"
+upstream_path = "include/cutlass/layout/pitch_linear.h"
+license = "BSD-3-Clause"
+sha256 = "f1376e0bd52900e7f313135c63bab67f385b5dc0a05eeb60c8824cb171b17034"
+
+[[file]]
+path = "cutlass/include/cutlass/layout/tensor.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit 4faf1a1568cf1e4ad8ff71846a13e16f2a6a6f6b"
+upstream_path = "include/cutlass/layout/tensor.h"
+license = "BSD-3-Clause"
+sha256 = "dcee2eb2d147375d213588b89b23d3da90c54bb66b4df205413d3110bd08a029"
+
+[[file]]
+path = "cutlass/include/cutlass/layout/vector.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit 4faf1a1568cf1e4ad8ff71846a13e16f2a6a6f6b"
+upstream_path = "include/cutlass/layout/vector.h"
+license = "BSD-3-Clause"
+sha256 = "35ff257a42db4447c8ac16ea4f4df5e96339c94f5a4f17b876f6e67d9e74dbbd"
+
+[[file]]
+path = "cutlass/include/cutlass/matrix.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit 4faf1a1568cf1e4ad8ff71846a13e16f2a6a6f6b"
+upstream_path = "include/cutlass/matrix.h"
+license = "BSD-3-Clause"
+sha256 = "5cf8a6357e432ee6385647407b9fef521dd58ea19480203bb3cb60632e2ba00a"
+
+[[file]]
+path = "cutlass/include/cutlass/matrix_shape.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit 4faf1a1568cf1e4ad8ff71846a13e16f2a6a6f6b"
+upstream_path = "include/cutlass/matrix_shape.h"
+license = "BSD-3-Clause"
+sha256 = "1eeb1ebacf2033db020f1e9752e607fcf650a226a4266dbe72e16e1588573bf5"
+
+[[file]]
+path = "cutlass/include/cutlass/quaternion.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit 4faf1a1568cf1e4ad8ff71846a13e16f2a6a6f6b"
+upstream_path = "include/cutlass/quaternion.h"
+license = "BSD-3-Clause"
+sha256 = "804b4edf3661909cc33a364cb689b1d795da5f776d70f0aeeba0042548966f29"
+
+[[file]]
+path = "cutlass/include/cutlass/subbyte_reference.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit 4faf1a1568cf1e4ad8ff71846a13e16f2a6a6f6b"
+upstream_path = "include/cutlass/subbyte_reference.h"
+license = "BSD-3-Clause"
+sha256 = "fe29895c6aefb65a490f8a372fea445ab0db93ad0852846c19905c2b857f2c99"
+
+[[file]]
+path = "cutlass/include/cutlass/tensor_coord.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit 4faf1a1568cf1e4ad8ff71846a13e16f2a6a6f6b"
+upstream_path = "include/cutlass/tensor_coord.h"
+license = "BSD-3-Clause"
+sha256 = "180248098a3ea9dbed271d808a78c6ff34d135dca0829e257fa73cc8d66943fc"
+
+[[file]]
+path = "cutlass/include/cutlass/tensor_ref.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit 4faf1a1568cf1e4ad8ff71846a13e16f2a6a6f6b"
+upstream_path = "include/cutlass/tensor_ref.h"
+license = "BSD-3-Clause"
+sha256 = "a1f06211976fbf7517aa165474ab733dc49ef0544f140d8543dcd407e01c281e"
+
+[[file]]
+path = "cutlass/include/cutlass/tensor_view.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit 4faf1a1568cf1e4ad8ff71846a13e16f2a6a6f6b"
+upstream_path = "include/cutlass/tensor_view.h"
+license = "BSD-3-Clause"
+sha256 = "8620238bf392316d64087576d0bc17538263944131feeda92d93e042e367a82c"

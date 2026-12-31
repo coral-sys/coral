@@ -1,0 +1,12 @@
+# One maker each. A slot that can be filled (`FillSlot::of`) is made by `HostSide::run_host_unit`, which logs the fill; the right to
+# read a slot (`HostReadPermit::of`) by `HostSide::run_host_read`, which logs the read; the
+# names of a session's host bytes (`HostAddresses::above`) by `StartupArena::freeze`, above all of the session's memory. All are
+# private to `coral_runtime_plugin::plugin` by type; that no other module there calls them is this rule's. Test files are not judged.
+# Controls: tools/lint_tests/test_host_write_makers.py.
+[ast.rules.host-write-makers]
+kind = "restricted_constructors"
+constructors = [
+  { name = "FillSlot::of", type = "FillSlot", function = "of", home = ["runtime/plugin/src/plugin/fill.rs"], allow = ["runtime/plugin/src/plugin/host.rs"] },
+  { name = "HostReadPermit::of", type = "HostReadPermit", function = "of", home = ["runtime/plugin/src/plugin/fill.rs"], allow = ["runtime/plugin/src/plugin/host.rs"] },
+  { name = "HostAddresses::above", type = "HostAddresses", function = "above", home = ["runtime/plugin/src/plugin/host_sources.rs"], allow = ["runtime/plugin/src/plugin/arena.rs"] },
+]

@@ -1,0 +1,8 @@
+# Control: a step writes the unit that a batched request goes on from.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-give-steps-over-the-read"]
+site = "runtime/table-checks/src/staged_facts/written/rows_give.rs::many_give"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-give-steps-over-the-read".edit]]
+file = "runtime/table-checks/src/staged_facts/written/rows_give.rs"
+fn = "many_give"
+replace = 'if m.is_taken(from) {'
+with = 'if false {'

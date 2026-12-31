@@ -1,0 +1,8 @@
+# Control: the check of stated values lets a plan write over pages and say nothing, as if another word than a page's found them (expected refusal: kept_stated.rs::against).
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-stated-any-page"]
+site = "plan/dataflow/src/kept_stated.rs::against"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-stated-any-page".edit]]
+file = "plan/dataflow/src/kept_stated.rs"
+fn = "against"
+replace = 'if !paged && (!check_place_plain(a)'
+with = 'if (!check_place_plain(a)'

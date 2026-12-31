@@ -1,0 +1,9 @@
+# Control: a pass that begins behind the end of the run keeps the run's first cached position, so the cached positions of a pass that was left out count.
+# Verus refuses compute_run_after.
+[planted_features.expect."PF-coral-memory-pools.mut-rows-over-a-hole"]
+site = "std/memory/pools/src/pass_positions.rs::compute_run_after"
+[[planted_features.expect."PF-coral-memory-pools.mut-rows-over-a-hole".edit]]
+file = "std/memory/pools/src/pass_positions.rs"
+fn = "compute_run_after"
+replace = 'r.lo < a && a <= r.hi'
+with = 'r.lo < a && a < b'

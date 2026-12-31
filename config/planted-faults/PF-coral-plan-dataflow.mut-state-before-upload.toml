@@ -1,0 +1,8 @@
+# Control: an event may store into a state before the words of its record are uploaded (expected refusal: kept_state_writes.rs::ByWords::check).
+[planted_features.expect."PF-coral-plan-dataflow.mut-state-before-upload"]
+site = "plan/dataflow/src/kept_state_writes.rs::ByWords::check"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-state-before-upload".edit]]
+file = "plan/dataflow/src/kept_state_writes.rs"
+fn = "ByWords::check"
+replace = '(bu < u || (bu == u && bj < j)) &&'
+with = 'bu <= u &&'

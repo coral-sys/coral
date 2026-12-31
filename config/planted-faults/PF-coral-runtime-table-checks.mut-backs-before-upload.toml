@@ -1,0 +1,8 @@
+# Control: a port may read the words of the record before; check_port must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-backs-before-upload"]
+site = "runtime/table-checks/src/staged_facts/record_open_backs.rs::check_port"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-backs-before-upload".edit]]
+file = "runtime/table-checks/src/staged_facts/record_open_backs.rs"
+fn = "check_port"
+replace = 'if ys[y].upload.0 as usize >= u {'
+with = 'if false {'

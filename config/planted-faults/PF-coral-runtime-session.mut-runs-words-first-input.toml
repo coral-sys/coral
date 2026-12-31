@@ -1,0 +1,8 @@
+# Control: the tokens stand as the runs of the plan's first input; `whole_runs` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-runs-words-first-input"]
+site = "runtime/session/src/execution_state/submit/runs.rs::whole_runs"
+[[planted_features.expect."PF-coral-runtime-session.mut-runs-words-first-input".edit]]
+file = "runtime/session/src/execution_state/submit/runs.rs"
+fn = "whole_runs"
+replace = 'out.set(m * inputs.len() + y, run);'
+with = 'out.set(m * inputs.len(), run);'

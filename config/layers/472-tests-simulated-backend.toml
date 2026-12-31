@@ -1,0 +1,20 @@
+# tests/simulated-backend: the backend of the simulated device, for tests. No server uses it, and it uses no vendor's driver or backend. It is a plugin of the kind `backends` and judged as one (tools/hygiene.py, plugin-kinds).
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+# Controls: tools/lint_tests/test_tiers.py (Reach).
+[[layer]]
+name = "tests/simulated-backend"
+dir = "tests/simulated-backend"
+report_unused = false
+may_depend_on = [
+  "core/spec",
+  "plan/dataflow",
+  "graph/ir",
+  "plan/ir",
+  "plan/verifier",
+  "runtime/plugin",
+  "runtime/submission",
+  "support/collections",
+  "tests/simulated-driver",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

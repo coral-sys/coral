@@ -1,0 +1,9 @@
+# Control: an old run of a client that a newer run took the place of is still that client's; client_of must not verify.
+# The served test an_old_run_has_no_row_behind_a_newer_one (tests/fake-driver/tests/preempted_requests_resume.rs) hears the same fault.
+[planted_features.expect."PF-coral-runtime-session.mut-old-run-goes-on"]
+site = "runtime/session/src/execution_state/preempt.rs::ExecutionState::client_of"
+[[planted_features.expect."PF-coral-runtime-session.mut-old-run-goes-on".edit]]
+file = "runtime/session/src/execution_state/preempt.rs"
+fn = "ExecutionState::client_of"
+replace = 'Some(x) => if x.run == n {'
+with = 'Some(x) => if x.run <= n || n <= x.run {'

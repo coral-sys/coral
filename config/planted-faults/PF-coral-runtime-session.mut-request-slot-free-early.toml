@@ -1,0 +1,8 @@
+# Control: a request slot is given on while a record on its way still has a batched request of it; free_or_mark_leaving must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-request-slot-free-early"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests.rs::ActiveRequestTable::free_or_mark_leaving"
+[[planted_features.expect."PF-coral-runtime-session.mut-request-slot-free-early".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests.rs"
+fn = "ActiveRequestTable::free_or_mark_leaving"
+replace = 'if self.flights.is_over(s)'
+with = 'if true'

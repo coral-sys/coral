@@ -1,0 +1,30 @@
+[package]
+name = "coral-openai-goldens"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "The OpenAI frontend against files of the models' authors: tokenizers, chat templates and pictures, with what vLLM and the authors' code make of them. Tests alone."
+
+[lib]
+name = "coral_openai_goldens"
+path = "src/lib.rs"
+
+[dependencies]
+flate2.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+# The memory that a refused picture takes (tests/pictures.rs).
+allocation-counter = "=0.8.1"
+coral-frontend-openai = { path = "../../server/frontends/openai" }
+coral-runtime-requests = { path = "../../runtime/requests" }
+
+[package.metadata.coral]
+# Directories outside this crate that it reads by path, relative to this crate (tools/affected.py; the lint rule declared-reads checks the list).
+reads = ["../fixtures/pictures", "../fixtures/text"]
+
+[lints]
+workspace = true

@@ -1,0 +1,17 @@
+# GPUs open only at the call sites trust/assumptions/facade-open.md authorizes: the vendor runtimes' four public safe
+# opens, `LiveCudaFfi::open_on_device` / `LiveCudaFfi::open_pinned` and `LiveHipFfi::open_on_device` /
+# `LiveHipFfi::open_pinned`, under any import, rename or path spelling; a new public open joins this list and the assumption.
+# Outside the trusted crates of support/ the assumption authorizes the vendor/raw.rs of the two vendors' backends alone, so any new caller is refused
+# until a reviewed edit of it names the caller (fail closed). Controls: tools/lint_tests/test_tiers.py (FacadeOpen).
+# `home` also names the files that make a name of a type over a driver (`Gpu<LiveHipFfi>`, a target's `Driver`): no call goes through them there, and the
+# calls of the two backends' vendor/raw.rs are the assumption's.
+[ast.rules.facade-open-callsite]
+kind = "restricted_constructors"
+exclude = ["tests/hardware/**"]
+ledger = { file = "trust/assumptions", key_column = "Function", sites_column = "Authorized call sites" }
+constructors = [
+  { name = "LiveCudaFfi::open_on_device", type = "LiveCudaFfi", function = "open_on_device", home = ["support/sha256/**", "support/real-axioms/**", "std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**", "std/backends/cuda/src/lib.rs", "std/devices/h100/src/vendor.rs"] },
+  { name = "LiveCudaFfi::open_pinned", type = "LiveCudaFfi", function = "open_pinned", home = ["support/sha256/**", "support/real-axioms/**", "std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**", "std/backends/cuda/src/lib.rs", "std/devices/h100/src/vendor.rs"] },
+  { name = "LiveHipFfi::open_on_device", type = "LiveHipFfi", function = "open_on_device", home = ["support/sha256/**", "support/real-axioms/**", "std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**", "std/backends/hip/src/lib.rs", "std/devices/mi210/src/vendor.rs"] },
+  { name = "LiveHipFfi::open_pinned", type = "LiveHipFfi", function = "open_pinned", home = ["support/sha256/**", "support/real-axioms/**", "std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**", "std/backends/hip/src/lib.rs", "std/devices/mi210/src/vendor.rs"] },
+]

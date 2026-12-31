@@ -1,0 +1,10 @@
+# Control: the places of all outputs but one stay held after a delivery (expected refusal:
+# session/control/deliver.rs::Delivery::deliver).
+# Planted control: the places of all outputs but one stay held for good. Verus refuses what `lemma_outs_given` asks.
+[planted_features.expect."PF-coral-runtime-execution.mut-deliver-keeps-places"]
+site = "runtime/execution/src/session/control/deliver.rs::Delivery::deliver"
+[[planted_features.expect."PF-coral-runtime-execution.mut-deliver-keeps-places".edit]]
+file = "runtime/execution/src/session/control/deliver.rs"
+fn = "deliver"
+replace = 'let rest = n - 1;'
+with = 'let rest: usize = 0;'

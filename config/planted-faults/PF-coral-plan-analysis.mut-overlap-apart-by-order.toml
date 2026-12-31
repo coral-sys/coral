@@ -1,0 +1,8 @@
+# Control: two families that share no value are said to share one, because the one value is not above the other (use_apart).
+[planted_features.expect."PF-coral-plan-analysis.mut-overlap-apart-by-order"]
+site = "plan/analysis/src/overlap/facts.rs::use_apart"
+[[planted_features.expect."PF-coral-plan-analysis.mut-overlap-apart-by-order".edit]]
+file = "plan/analysis/src/overlap/facts.rs"
+fn = "use_apart"
+replace = '!show_above(k, &x, &y, 0) || !show_above(k, &y, &x, 0)'
+with = '!show_above(k, &x, &y, 0)'

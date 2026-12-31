@@ -1,0 +1,32 @@
+# Trusted entry points of the trusted crates run only at the call sites that their assumptions in trust/assumptions authorize, under any
+# import, rename or path spelling (a method: by its name). A caller at any other site is refused, the defining file
+# included, until a reviewed edit of the assumption names it.
+#   assumption process-end: `end_at_once` ends the process and runs no exit code (it names the two binaries and the watch that end so).
+#   assumption code-pin: `PinnedTuner::open` loads a vendor's reviewed tuner plugin, `live_communicators` calls its symbol,
+#     `plugin_function` hands on the address of another (it names the two callers, `sums_from` of the NCCL and the RCCL binding), and
+#     `PinnedLibrary::function_address` hands out a loaded function's address, to these two alone;
+#     `CudaClosure::require_pinned` loads the CUDA runtime and the driver, and `CudaClosure::require_with_untested_driver` the same on a driver that is on no list.
+#   assumption graph-edges: the driver's edge read, called by the SIMT capture read-back only (Gpu::capture).
+#   assumption cuda-tensormap-encode: the driver's tensor map encoder, called by the CUDA driver's VendorMaps alone.
+#   assumption run-host-truthful: `host_thread_logged`, the order and the log of the host work run through run_host, read by the producer
+#     lemmas and lemma_parts_ordered (a requires); `host_memory_truthful`, what that work did to memory, by the producer lemmas. The release
+#     claim (coral_spec::{claim, execution::session, serving::session}) assumes both.
+# tools/hygiene.py (trust-callsites) fails when a function that an assumption restricts has no rule here or in another *-callsite.toml. Controls:
+# tools/lint_tests/test_mints.py.
+[ast.rules.trusted-entry-callsite]
+kind = "restricted_constructors"
+exclude = ["tests/hardware/**"]
+ledger = { file = "trust/assumptions", key_column = "Function", sites_column = "Authorized call sites" }
+constructors = [
+  { name = "end_at_once", function = "end_at_once", home = ["std/drivers/ffi/src/process_end.rs"] },
+  { name = "PinnedTuner::open", type = "PinnedTuner", function = "open", home = ["std/drivers/ffi/src/tuner.rs"] },
+  { name = "PinnedTuner::live_communicators", function = "live_communicators", home = ["std/drivers/ffi/src/tuner.rs"] },
+  { name = "PinnedTuner::plugin_function", function = "plugin_function", home = ["std/drivers/ffi/src/tuner.rs"] },
+  { name = "PinnedLibrary::function_address", function = "function_address", home = ["std/drivers/ffi/src/pinned_lib.rs"] },
+  { name = "CudaClosure::require_pinned", type = "CudaClosure", function = "require_pinned", home = ["std/drivers/cuda/src/closure.rs"] },
+  { name = "CudaClosure::require_with_untested_driver", type = "CudaClosure", function = "require_with_untested_driver", home = ["std/drivers/cuda/src/closure.rs"] },
+  { name = "DriverRuntime::graph_edges", function = "graph_edges", home = ["std/drivers/ffi/src/runtime/graph_read.rs"] },
+  { name = "TensorMapEncoder::encode_tensor_map_tiled", function = "encode_tensor_map_tiled", home = ["std/drivers/cuda/src/tensormap.rs"] },
+  { name = "host_thread_logged", function = "host_thread_logged", home = ["core/spec/src/execution/host.rs"] },
+  { name = "host_memory_truthful", function = "host_memory_truthful", home = ["core/spec/src/execution/host.rs"] },
+]

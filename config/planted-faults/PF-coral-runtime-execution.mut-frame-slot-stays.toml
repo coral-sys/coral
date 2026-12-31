@@ -1,0 +1,8 @@
+# Control: a staging slot of the record before stays in the kept frame. `put_back` must refuse.
+[planted_features.expect."PF-coral-runtime-execution.mut-frame-slot-stays"]
+site = "runtime/execution/src/session/homes/again.rs::put_back"
+[[planted_features.expect."PF-coral-runtime-execution.mut-frame-slot-stays".edit]]
+file = "runtime/execution/src/session/homes/again.rs"
+fn = "put_back"
+replace = 's.bases.set(b, k.bases[b]);'
+with = 's.bases.set(b, s.bases[b]);'

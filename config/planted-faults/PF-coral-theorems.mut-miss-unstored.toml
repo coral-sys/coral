@@ -1,0 +1,8 @@
+# Control: a miss with an element that nobody stores passes as readable (lemma_unstored_is_lost).
+[planted_features.expect."PF-coral-theorems.mut-miss-unstored"]
+site = "core/theorems/src/execution/kernel_contract/named.rs::lemma_unstored_is_lost"
+[[planted_features.expect."PF-coral-theorems.mut-miss-unstored".edit]]
+file = "core/theorems/src/execution/miss.rs"
+fn = "readable"
+replace = '&&& stored_whole(k, at, i)'
+with = '&&& true'

@@ -1,0 +1,163 @@
+# Which clause stands where, and what a contract hands to a part.
+text clauses with one_build
+pub const IND: Binary = Binary { consts: &[("IS_3D", 1)], texts: &[("out_scale", "1.0")], ..of_(&[ptr_("x"), ptr_("err"), ptr_("y")]) };
+#[part]
+pub fn picks<n: Live<ROWS>, r: Live<ROWS>>(pick: Facts![i32; n]) { facts![forall |t < n| 0 <= pick[t]]; }
+#[part]
+pub fn norm<F: Format, const W: usize, n: Live<ROWS>>(x: In![F; n, W], y: Out![F; n, W]) {
+    items![n];
+    let [x] = ports![x];
+    y = op("o/f", [W], [x]);
+}
+#[kernel_contract({ binary: IND, W: 8, ON: true, on: ONE },)]
+pub fn c<const W: usize, const ON: bool, rows: Live<ROWS>, slots: Param>(io: norm::Buffers<bf16, W, rows>, err: Flag![u32], #[when(ON)] ids: Facts![i32; rows]) {
+    built(binary { IS_3D: 1, out_scale: "1.0" });
+    let l = launch([1], binary { x: &io.x, err: both(err), y: &mut io.y });
+    if ON {
+        requires![at l: picks::<rows, rows>(ids)];
+    }
+    masked![none];
+    norm(io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault items/1ab78c of clauses
+- out_scale: "1.0"
++ out_scale: "2.0"
+says not compiled with the word that the contract says
+fault items/8aae76 of clauses
+- IS_3D: 1
++ IS_3D: 0
+says another number than the contract says
+fault items/a2f150 of clauses
+-     masked![none];
++     ensures![at l: forall |r < rows| ids[r] <= 0];
++     masked![none];
+says a launch leaves a fact, and writes no buffer of it
+fault items/b357a9 of clauses
+- norm::Buffers<bf16, W, rows>
++ norm::Buffers<bf16, W, W>
+says rustc mismatched types
+fault items/de142f of clauses
+- picks::<rows, rows>
++ picks::<rows, slots>
+says a live count
+right items/015dbf of clauses
+-     masked![none];
++     masked![none];
++     masked![none];
+for two clauses of one kind say together what they say: the second hides nothing and takes nothing away
+right items/24f2aa of clauses
+-     masked![none];
++     masked![none];
++     requires![at l: 0 <= err[0]];
++     requires![at l: 0 <= err[0]];
+for two clauses of one kind say together what they say: the second hides nothing and takes nothing away
+right items/c31c57 of clauses
+-         requires![at l: picks::<rows, rows>(ids)];
++         requires![at l: picks::<rows, rows>(ids)];
++         requires![at l: picks::<rows, rows>(ids)];
+for two clauses of one kind say together what they say: the second hides nothing and takes nothing away
+right items/bed1aa of clauses
+- pub fn norm<F: Format, const W: usize, n: Live<ROWS>>(x
++ pub fn norm<F: Format, const W: usize, n: Live<ROWS>>(l: Launch, x
+-     norm(io);
++     norm(l, io);
+-     items![n];
++     items![n];
++     requires![at l: 0 <= n];
++     requires![at l: 0 <= n];
+for two clauses of one kind say together what they say: the second hides nothing and takes nothing away
+right items/72601b of clauses
+-     norm(io);
++     norm(io);
++     places![io.x];
++     places![io.x];
+for two clauses of one kind say together what they say: the second hides nothing and takes nothing away
+text a_build_that_masks of clauses
+- pub const IND: Binary = Binary { consts
++ pub const IND: Binary = Binary { masks: &["IS_3D"], consts
+fault items/23862b of a_build_that_masks
+-     masked![none];
+-
++
+-     items![n];
++     items![n];
++     masked![none];
+says rustc cannot find value `only_a_contract_says_this_`
+fault beside/a_silent_mask of a_build_that_masks
+-     masked![none];
++     // nothing says what the build masks
+says a build that masks is launched, and nothing says which cells it loads and masks
+right items/490d57 of clauses
+-     items![n];
++     items![n];
++     covers![gather("o/f", [])];
+for every clause of a part is one of the contract that has it, and is asked there
+right items/ff7fcd of clauses
+-     masked![none];
++     masked![none];
++     if ON { }
++     if ON { }
++     if ON { }
++     if ON { }
+for a row is built once with its own flags, one branch of each `if`: no number of flags is too many
+fault items/30321f of clauses
+-     masked![none];
++     keyed![err];
+says form 
+fault items/47f198 of clauses
+- ON: true
++ ON: false
+-     if ON {
+-         requires![at l: picks::<rows, rows>(ids)];
+-     }
++     requires![at l: 0 <= ids[0]];
+says a buffer is used that the contract does not have
+fault items/52d34d of clauses
+- ON: true
++ ON: false
+-     if ON {
+-         requires![at l: picks::<rows, rows>(ids)];
+-     }
++     if ON {
++     } else {
++         requires![at l: 0 <= ids[0]];
++     }
+says a buffer is used that the contract does not have
+fault items/c60278 of clauses
+- ON: true
++ ON: false
+-     if ON {
+-         requires![at l: picks::<rows, rows>(ids)];
+-     }
++
+-     masked![none];
++     requires![at [l]: 0 <= rows];
++     masked![ids[4 * r][r < rows]];
+says a buffer is used that the contract does not have
+fault items/db4812 of clauses
+- ON: true
++ ON: false
+-     if ON {
+-         requires![at l: picks::<rows, rows>(ids)];
+-     }
++     let f = |r| ids[r] + 0;
++     requires![at l: f(0) <= 0];
+says a buffer is used that the contract does not have
+fault items/561c6e of clauses
+-     masked![none];
++     facts![0 <= err[0]];
+says form 
+fault items/76f65e of clauses
+-     masked![none];
++     masked![none];
++     let [_e] = ports![err];
+says an input that nothing takes
+cannot items/b3e57a there is no clause that orders the outputs: they stand as the text says them
+fault items/bfe98e of clauses
+-     masked![none];
++     masked![none];
++     items![rows];
+says the number of items is said twice

@@ -1,0 +1,18 @@
+# Nested heap containers (a Vec of Vecs, a slice of Vecs, a Vec of tuples or Options holding a Vec) are one
+# allocation per row: the row count and each row's length are unchecked, rows scatter in memory, and a proof
+# about them reasons over two levels of sequences. Coral keeps them inside coral-collections (support/collections/),
+# which wraps them behind verified flat or per-row interfaces (Grid, Ragged, NestedLists); every
+# other crate uses those. The rule is crate ownership: the only exclude is the containers crate. Test code (test files, #[cfg(test)] items and files declared by #[cfg(test)] mod) is
+# skipped. Controls: tools/test_lint.py Soundness (a planted nested Vec outside the containers crate is refused,
+# also behind &mut, in a trait method declaration, as a boxed slice field and as an array field; the same shape inside the containers
+# crate passes, one in a #[cfg(test)] module file passes, and a flat &mut Vec passes). Patterns are whole types.
+[ast.rules.no-nested-vec]
+kind = "forbid_type_pattern"
+level = "deny"
+exclude = ["support/collections/**"]
+report_unused_exclude = true
+public_only = false
+patterns = ["Vec<Vec<_>>", "[Vec<_>]", "Vec<Option<Vec<_>>>", "Vec<(Vec<_>, _)>", "Vec<(_, Vec<_>)>", "Vec<(_, Vec<_>, _)>",
+            "Vec<(Vec<_>, _, _)>", "Vec<(_, _, Vec<_>)>", "Vec<(Vec<_>, Vec<_>)>", "Vec<VecDeque<_>>", "Vec<Box<[_]>>",
+            "[Vec<_>; _]", "Seq<Vec<_>>"]
+help = "use a container from coral-collections (Grid, Ragged, NestedLists) instead of a nested Vec"

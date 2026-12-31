@@ -1,0 +1,9 @@
+# Control: completion_reports_truthful (the trusted Done-token premise of device_trace_ok) says nothing; the
+# host-seen fence step (lemma_host_seen_step) and lemma_done_covers must not verify.
+[planted_features.expect."PF-coral-theorems.mut-trace-no-known-truthful"]
+site = "core/theorems/src/execution/run/submit.rs::lemma_host_seen_step"
+[[planted_features.expect."PF-coral-theorems.mut-trace-no-known-truthful".edit]]
+file = "core/spec/src/execution/run/submit.rs"
+fn = "completion_reports_truthful"
+replace = 'submission_prefix_rules(d, r) && invocations_args_ok(d, r) && seal_physical(d) ==> {'
+with = 'false ==> {'

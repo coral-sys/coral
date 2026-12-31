@@ -1,0 +1,8 @@
+# Control: the unit may write a word that the name of its output loads (expected refusal: check_out_words_kept).
+[planted_features.expect."PF-coral-plan-units.mut-out-name-word-written"]
+site = "plan/units/src/one_output.rs::check_out_words_kept"
+[[planted_features.expect."PF-coral-plan-units.mut-out-name-word-written".edit]]
+file = "plan/units/src/one_output.rs"
+fn = "check_out_words_kept"
+replace = 'check_offset_kept(f, es, &t.group, vb, seen, steps) &&'
+with = ''

@@ -1,0 +1,12 @@
+# Control: a copy between two GPUs passes (copy_peers_host); first_peer must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-host-copy-any-peer"]
+site = "plan/devices/src/host_static.rs::first_peer"
+[[planted_features.expect."PF-coral-plan-devices.mut-host-copy-any-peer".edit]]
+file = "plan/devices/src/host_static.rs"
+fn = "first_peer"
+replace = '''
+if !check_device_is_host(d, p) {
+                return Some(l);
+            }
+'''
+with = ''

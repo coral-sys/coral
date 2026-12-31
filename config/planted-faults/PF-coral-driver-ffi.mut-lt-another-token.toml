@@ -1,0 +1,8 @@
+# Control: a plan's call that names one pick runs the token of another. Verus refuses check.
+[planted_features.expect."PF-coral-driver-ffi.mut-lt-another-token"]
+site = "std/drivers/ffi/src/checks/lt.rs::LtPins::check"
+[[planted_features.expect."PF-coral-driver-ffi.mut-lt-another-token".edit]]
+file = "std/drivers/ffi/src/checks/lt.rs"
+fn = "LtPins::check"
+replace = 'if run.pick != token || token as usize >= self.picks.len() {'
+with = 'if token as usize >= self.picks.len() {'

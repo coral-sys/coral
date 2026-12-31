@@ -1,0 +1,8 @@
+# Two block tables may lie in one allocation: only the buffers' numbers are compared.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-tables-share"]
+site = "runtime/execution/src/session/path/open/tables.rs::shared_copy"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-tables-share".edit]]
+file = "runtime/execution/src/session/path/open/tables.rs"
+fn = "shared_copy"
+replace = 'if t.0 == u.0 || (t.0 < bs.len() as u64 && u.0 < bs.len() as u64 && bs[t.0 as usize].alloc == bs[u.0 as usize].alloc) {'
+with = 'if t.0 == u.0 {'

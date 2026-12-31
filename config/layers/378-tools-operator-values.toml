@@ -1,0 +1,6 @@
+# tools/operator-values (coral-operator-values): what an operator's formula gives in 64-bit floats, by its id and words. The walk of a model's graph that is held to its authors' code
+# (tests/plans), the simulated CPU's kernels (tests/cpu-kernels) and the oracle that judges a card's (tools/coral-oracle) take it from here. It depends on nothing, and serving never links it.
+[[layer]]
+name = "tools/operator-values"
+dir = "tools/operator-values"
+may_depend_on = []

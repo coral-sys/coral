@@ -1,0 +1,8 @@
+# Every plan is said to have every own store, also one whose kernels are never told of its actions.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-own-store-everywhere"]
+site = "runtime/table-checks/src/served_list.rs::read_units_per_request"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-own-store-everywhere".edit]]
+file = "runtime/table-checks/src/served_list.rs"
+fn = "units_per_request_in_tables"
+replace = 'None => None,'
+with = 'None => Some(1),'

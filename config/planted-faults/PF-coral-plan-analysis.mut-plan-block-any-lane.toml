@@ -1,0 +1,13 @@
+# Control: a view in blocks passes though it names a lane of a byte that its codec may not have;
+# find_block_splits must not verify.
+[planted_features.expect."PF-coral-plan-analysis.mut-plan-block-any-lane"]
+site = "plan/analysis/src/blocks.rs::find_block_splits"
+[[planted_features.expect."PF-coral-plan-analysis.mut-plan-block-any-lane".edit]]
+file = "plan/analysis/src/blocks.rs"
+fn = "find_block_splits"
+replace = '''
+if !check_is_constant_linear(&v.lane, 0) {
+        return Err(BLOCK_LANE);
+    }
+'''
+with = ''

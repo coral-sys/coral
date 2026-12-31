@@ -1,0 +1,7 @@
+coral-pdl-evidence 2
+generated-by cuobjdump -sass | coral-sass-pdl (coral_offline_litmus_isa::sass::pdl; never edited)
+tool nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107
+code-sha256 21b2fd36dfc7a171bc60895de7839b02df5c07e637bebb9c2cb7dbb359f2f1a6
+symbol kernel_cutlass_kernel_flashinfernormkernelsfused_add_rmsnormFusedAddRMSNormKernel_object_at__tensorptrbf16gmemalign128oi64204820481_tensorptrbf16gmemalign128oi64204820481_tensorptrbf16gme_0
+pdl wait-first trigger-after-wait
+holds

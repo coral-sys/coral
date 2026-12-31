@@ -1,0 +1,15 @@
+# Control: A page is offered in all stores though the cache has not the one before it in one of them.
+# One pool would hold it for the cache and another not. Verus refuses offer.
+[planted_features.expect."PF-coral-memory-pools.mut-stores-offer-asks-nobody"]
+site = "std/memory/pools/src/request_slots.rs::Stores::offer"
+[[planted_features.expect."PF-coral-memory-pools.mut-stores-offer-asks-nobody".edit]]
+file = "std/memory/pools/src/request_slots.rs"
+fn = "Stores::offer"
+replace = '''
+if !self.stores[e].reaches(
+                m.request_slot,
+                k,
+                Ghost(was.request_slot_holders@),
+                Ghost(e as int),
+            ) {'''
+with = 'if false {'

@@ -1,0 +1,12 @@
+# Control: a kernel is taken whose registered parameter sizes are not the manifest's. load_kernel must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-simt-load-any-sizes"]
+site = "std/backends/gpu/src/backend/vendor.rs::load_kernel"
+[[planted_features.expect."PF-coral-backend-gpu.mut-simt-load-any-sizes".edit]]
+file = "std/backends/gpu/src/backend/vendor.rs"
+fn = "load_kernel"
+replace = '''
+if !same(sizes.as_slice(), k.abi_sizes.as_slice()) {
+        return Err(crate::backend::UNFIT);
+    }
+'''
+with = ''

@@ -1,0 +1,23 @@
+[package]
+name = "mamba2-run"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+mamba2-kernels = { path = "../kernels" }
+mamba2-library = { path = "../library" }
+mamba2-model = { path = "../model" }
+rwkv7-kernels = { path = "../../rwkv7/kernels" }
+rwkv7-run = { path = "../../rwkv7/run" }
+coral-simulated-driver = { path = "CORAL_ROOT/tests/simulated-driver" }
+coral-plan-schema = { path = "CORAL_ROOT/plan/schema" }
+coral-plan-verifier = { path = "CORAL_ROOT/plan/verifier" }
+coral-tcb = { path = "CORAL_ROOT/support/sha256" }
+# Made-up kernels, and a config.json's reader.
+coral-test-plans = { path = "CORAL_ROOT/tests/plans" }
+serde_json = "1"
+
+[dev-dependencies]
+coral-plan-ir = { path = "CORAL_ROOT/plan/ir" }
+

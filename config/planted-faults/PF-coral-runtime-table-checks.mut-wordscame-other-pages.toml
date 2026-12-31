@@ -1,0 +1,8 @@
+# Control: the batched requests may have other pages at the close than at verified startup.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-wordscame-other-pages"]
+site = "runtime/table-checks/src/staged_facts/written/block.rs::lemma_ready_came"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-wordscame-other-pages".edit]]
+file = "runtime/table-checks/src/staged_facts/written/block.rs"
+fn = "tokens_came"
+replace = ' && a.pages@ == b.pages@'
+with = ''

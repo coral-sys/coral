@@ -1,0 +1,108 @@
+# Sentences by which the macro before this one refused, and which no recorded text made it say: found by a program in its source, each asked here once.
+fault beside/a_buffer_as_a_number of parts_sorted
+- requires![at taken: forall |t < rows| 0 <= most[t]];
++ requires![at taken: forall |t < rows| 0 <= most];
+says rustc 
+fault beside/a_pool_of_a_known_size of sums
+- kv: Pool![F; pages],
++ kv: Pool![F; 8],
+says rustc 
+fault beside/a_first_size_beside_the_live_count of parts_divide
+- x: In![F; n, WIDTH]
++ x: In![F; n + 1, WIDTH]
+says a size of a shape is a constant of 0 or more
+fault beside/a_scale_that_has_a_scale of scaled_codes
+- scales: Out![f32; n, 1]
++ scales: In![fp8_e4m3; n, 1]
+-     let one: [_; 1] = op("o/g", [1], [v]);
+-
++
+-     scales = one;
++
+- port![rows(codes, n)]
++ port![by_row(codes, scales, n, W)]
+- scales: &mut io.scales
++ scales: &io.scales
+says no number is made of these codes and scales
+fault beside/a_table_without_a_row of views
+- REQS of n <= WIDTH, TOP_K]
++ REQS of n <= 0, TOP_K]
+says a table has a row for one request at least
+fault beside/a_size_divided_by_0 of parts_scale
+- GROUP: 128
++ GROUP: 0
+says divided by 0
+fault beside/a_size_below_0 of parts_scale
+- groups: WIDTH / GROUP
++ groups: GROUP - WIDTH
+says a slot takes a constant of 0 or more
+fault beside/a_list_without_a_build of parts_by_rows
+- &[&TO_8, &TO_16]
++ &[]
+says no build of the list takes so many rows
+fault beside/more_rows_than_a_build_takes of parts_by_rows
+asks c 0 17
+says no build of the list takes so many rows
+fault beside/scratch_given_without_a_word of parts_divide
+- largest { x: &io.x, most: &mut most,
++ largest { x: &io.x, most,
+says a launch reads scratch that neither it nor a launch before it writes
+fault beside/a_tensor_map_over_a_number of whole
+- tmap(&io.x, [WIDTH, 0])
++ tmap(ROWS, [WIDTH, 0])
+says a tensor map is over a buffer
+fault beside/an_operand_of_its_own_on_each_of_alike of alike_on_three
+- own: Scratch![i32; ROWS, W]
++ own: In![i32; ROWS, W]
+- own: &mut own
++ own: &own
+- call(b { buffer: both(own) }).after(first);
++ call(b { buffer: &own }).after(first);
+says a buffer that no value and no fact speaks of
+fault beside/a_masked_cell_of_alike of alike_on_three
+-     turned(io);
++     turned(io);
++     masked![own[size(i32) * (W * t + e)][t < ROWS, _ < 1, e < W]];
+says mask no cell
+fault beside/a_place_of_alike of alike_on_three
+-     turned(io);
++     turned(io);
++     places![io.x];
+says place no row
+fault beside/a_build_answered_twice of parts_scale
+- built(binary { TOP_K, ..made_for::<S>() });
++ built(binary { TOP_K, ..made_for::<S>() });
++     built(binary { TOP_K: 9 });
+says another number than the contract says
+fault beside/a_fact_left_about_a_buffer_that_the_launch_has_not of parts_sorted
+- requires![at taken: forall |t < rows| 0 <= most[t]];
++ ensures![at found: forall |t < rows| order[t] <= most[t]];
++     requires![at taken: forall |t < rows| order[t] <= most[t]];
+says a launch leaves a fact about a buffer that it is not given
+fault beside/the_old_value_of_an_output of parts_divide
+- let [x] = ports![x];
++ let [x, old] = ports![x, y];
+- code(F)], [x]);
++ code(F)], [x, old]);
+says a launch writes a buffer whose old value is an input, and does not read it
+fault beside/index_words_read_before_any_launch_writes_them of parts_sorted
+- order: Scratch![i32; ROWS]
++ order: Index![i32; ROWS]
+- order: &mut order
++ order: &order
+says words that a launch leaves, and no fact of them
+fault beside/index_words_of_alike_read_before_any_launch_writes_them of alike_on_three
+- own: Scratch![i32; ROWS, W]
++ own: Index![i32; ROWS, W]
+- own: &mut own
++ own: &own
+says words that a launch leaves, and no fact of them
+fault beside/a_table_written_while_a_list_stands_for_it of by_a_flag
+- dst: In![i32; REQS],
++ dst: Index![i32; REQS],
+- maker { dst: &io.dst, x: &mut made }
++ maker { dst: both(io.dst), x: &mut made }
+- ensures![at one: forall |r < REQS| made[r] == io.dst[r]];
++ ensures![at one: forall |r < REQS| made[r] == io.dst[r]];
++         ensures![at one: forall |r < requests| 1 <= io.dst[r] && io.dst[r] < STORE];
+says a table that a list stands in place of is written

@@ -1,0 +1,752 @@
+# A contract over several GPUs. Each has a buffer of its own for every name: `x.on(q)`.
+piece two_gpus
+use coral_plan_schema::binary::{BinaryBarrier, BinaryCollective};
+pub const fn together_(params: &'static [BinaryParam]) -> Binary {
+    Binary { call: BinaryCall::Collective(BinaryCollective { code: 0, barrier: BinaryBarrier::Full }), ..of_(params) }
+}
+end
+text stored_over_on_two with one_build, two_gpus
+pub const ALL: Binary = together_(&[ptr_("x"), ptr_("io"), ptr_("y")]);
+#[part]
+pub fn p<const WORLD: usize, const SRC: usize, const W: usize, n: Live<N>>(x: In![i32; n, W], io: InOut![i32; n, W], y: Out![i32; n, W]) {
+    items![n];
+    let [seen0, seen1] = ports![live_rows(x.on(0)), live_rows(x.on(1))];
+    let [old0, old1] = ports![live_rows(io.on(0)), live_rows(io.on(1))];
+    let new0: [_; W] = op("o/f", [], [seen0]);
+    let new1: [_; W] = op("o/f", [], [seen1]);
+    output![live_rows(io.on(0))] = new0;
+    output![live_rows(io.on(1))] = new1;
+    output![live_rows(y.on(0))] = op("o/g", [], [old0]);
+    output![live_rows(y.on(1))] = op("o/g", [], [old1]);
+}
+#[kernel_contract(ranks = WORLD, { all: ALL, WORLD: 2, SRC: 1, W: 8, on: TWO },)]
+pub fn c<const WORLD: usize, const SRC: usize, const W: usize, rows: Live<N>>(io: p::Buffers<WORLD, SRC, W, rows>) {
+    call(all, each![q < WORLD: { x: &io.x.on(q), io: both(io.io.on(q)), y: &mut io.y.on(q) }]);
+    p(io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault ranks/164ee0 of stored_over_on_two
+-     let [old0, old1] = ports![live_rows(io.on(0)), live_rows(io.on(1))];
+-
++
+-     output![live_rows(y.on(0))] = op("o/g", [], [old0]);
++     let [old0, old1] = ports![live_rows(io.on(0)), live_rows(io.on(1))];
++     output![live_rows(y.on(0))] = op("o/g", [], [old0]);
+says a port shows a buffer behind the value that is put into it
+fault ranks/29d6b3 of stored_over_on_two
+- let [old0, old1] = ports![live_rows(io.on(0)), live_rows(io.on(1))];
++ let [old1] = ports![live_rows(io.on(1))];
+-     output![live_rows(y.on(0))] = op("o/g", [], [old0]);
++     let old0 = port![live_rows(io.on(0))];
++     output![live_rows(y.on(0))] = op("o/g", [], [old0]);
+says a port shows a buffer behind the value that is put into it
+fault ranks/38f317 of stored_over_on_two
+- let [old0, old1] = ports![live_rows(io.on(0)), live_rows(io.on(1))];
++ let [old1] = ports![live_rows(io.on(1))];
+-     output![live_rows(y.on(0))] = op("o/g", [], [old0]);
++     let old0 = port![live_rows(io.on(SRC))];
++     output![live_rows(y.on(0))] = op("o/g", [], [old0]);
+says a port shows a buffer behind the value that is put into it
+fault ranks/3b57e9 of stored_over_on_two
+-     output![live_rows(y.on(0))] = op("o/g", [], [old0]);
++     let again = port![live_rows(io.on(0))];
++     output![live_rows(y.on(0))] = op("o/g", [], [old0, again]);
+says a port shows a buffer behind the value that is put into it
+cannot ranks/9b7658 a buffer has no block of its own for each GPU: a view says which cells it shows, and ranks/29d6b3 is the same text over them
+cannot ranks/a95a01 a buffer has no block of its own for each GPU: a view says which cells it shows, and ranks/29d6b3 is the same text over them
+fault ranks/294d8e of stored_over_on_two
+- let [seen0, seen1] = ports![live_rows(x.on(0)), live_rows(x.on(1))];
++ let [seen0] = ports![live_rows(x.on(0))];
+- op("o/f", [], [seen1])
++ op("o/f", [], [seen0])
+says a buffer is no value on some GPU, and nothing says so
+fault ranks/f61d6a of stored_over_on_two
+- let [seen0, seen1] = ports![live_rows(x.on(0)), live_rows(x.on(1))];
++ let [seen0, seen1, _again] = ports![live_rows(x.on(0)), live_rows(x.on(1)), live_rows(x.on(0))];
+says an input that nothing takes
+fault ranks/de7ffe of stored_over_on_two
+- let [old0, old1] = ports![live_rows(io.on(0)), live_rows(io.on(1))];
++ let [old1] = ports![live_rows(io.on(1))];
+-     output![live_rows(y.on(0))] = op("o/g", [], [old0]);
++     let old0 = port![live_rows(io.on(1))];
++     output![live_rows(y.on(0))] = old0;
+says a port shows a buffer behind the value that is put into it
+cannot ranks/72e22c a text names the port of each GPU by itself, `port![live_rows(x.on(q))]`: none is worked out of a use, so there is no other GPU than above
+cannot ranks/81adad a text names the port of each GPU by itself, `port![live_rows(x.on(q))]`: none is worked out of a use, so there is no other GPU than above
+cannot ranks/b05a34 a text names the port of each GPU by itself, `port![live_rows(x.on(q))]`: none is worked out of a use, so there is no other GPU than above
+cannot ranks/53cbdb a text names the port of each GPU by itself, `port![live_rows(x.on(q))]`: none is worked out of a use, so there is no other GPU than above
+cannot ranks/0e9b76 there is no barrier word and no `.then(..)`: a call that all GPUs make together is one event, `call(build, each![q < N: ..])`
+cannot ranks/1bdfda there is no barrier word and no `.then(..)`: a call that all GPUs make together is one event, `call(build, each![q < N: ..])`
+cannot ranks/23d2fd there is no barrier word and no `.then(..)`: a call that all GPUs make together is one event, `call(build, each![q < N: ..])`
+cannot ranks/6f04ca there is no barrier word and no `.then(..)`: a call that all GPUs make together is one event, `call(build, each![q < N: ..])`
+cannot ranks/83ba67 there is no barrier word and no `.then(..)`: a call that all GPUs make together is one event, `call(build, each![q < N: ..])`
+cannot ranks/9d7ac7 there is no barrier word and no `.then(..)`: a call that all GPUs make together is one event, `call(build, each![q < N: ..])`
+cannot ranks/b496b2 there is no barrier word and no `.then(..)`: a call that all GPUs make together is one event, `call(build, each![q < N: ..])`
+cannot ranks/cb8a0b there is no barrier word and no `.then(..)`: a call that all GPUs make together is one event, `call(build, each![q < N: ..])`
+cannot ranks/e59e57 there is no barrier word and no `.then(..)`: a call that all GPUs make together is one event, `call(build, each![q < N: ..])`
+cannot ranks/2c91d0 there is no barrier word and no `.then(..)`: a call that all GPUs make together is one event, `call(build, each![q < N: ..])`
+cannot ranks/b9c6c7 there is no barrier word and no `.then(..)`: a call that all GPUs make together is one event, `call(build, each![q < N: ..])`
+cannot ranks/d28ebf there is no barrier word and no `.then(..)`: a call that all GPUs make together is one event, `call(build, each![q < N: ..])`
+cannot ranks/1dd5a8 there is no barrier word and no `.then(..)`: a call that all GPUs make together is one event, `call(build, each![q < N: ..])`
+cannot ranks/8d67a9 there is no barrier word and no `.then(..)`: a call that all GPUs make together is one event, `call(build, each![q < N: ..])`
+cannot ranks/581756 there is no `rank()`: each GPU has its slots by itself in `call(build, each![q < N: ..])`, and `launch_on(q, ..)` says the GPU of a launch
+cannot ranks/6a04b7 there is no `rank()`: each GPU has its slots by itself in `call(build, each![q < N: ..])`, and `launch_on(q, ..)` says the GPU of a launch
+cannot ranks/c05048 there is no `rank()`: each GPU has its slots by itself in `call(build, each![q < N: ..])`, and `launch_on(q, ..)` says the GPU of a launch
+cannot ranks/fc9694 there is no `rank()`: each GPU has its slots by itself in `call(build, each![q < N: ..])`, and `launch_on(q, ..)` says the GPU of a launch
+cannot ranks/c9278b the number of a GPU is any number that the text reckons: `x.on(0 + 1)` is `x.on(1)`, and one that is not there is refused, ranks/6d9457
+text spreads with one_build, two_gpus
+pub const SUM: Binary = together_(&[ptr_("buffer")]);
+pub const CAST: Binary = Binary { call: BinaryCall::Collective(BinaryCollective { code: 2, barrier: BinaryBarrier::OneWay }), ..SUM };
+pub const KERNEL: Binary = of_(&[ptr_("buffer")]);
+#[part]
+pub fn said_of_one<const W: usize>(x: In![i32; W]) { facts![0 <= x[0]]; }
+#[part]
+pub fn spread<const WORLD: usize, const SRC: usize, n: Live<ROWS>>(l: Launch, part: InOut![i32; n]) {
+    requires![at l: 0 <= part.on(SRC)[0], part.on(0)[0] <= part.on(SRC)[0]];
+    items![n];
+    covers![gather("o/spread", [])];
+    let [one, two] = ports![live_rows(part.on(0)), live_rows(part.on(1))];
+    let both_: [_; 1] = op("o/sum", [], [one, two]);
+    for q in 0..WORLD {
+        output![live_rows(part.on(q))] = both_;
+    }
+}
+#[kernel_contract(ranks = WORLD, { sum: SUM, WORLD: 2, SRC: 1, on: TWO },)]
+pub fn c<const WORLD: usize, const SRC: usize, rows: Live<ROWS>>(io: spread::Buffers<WORLD, SRC, rows>, own: In![i32; 1]) {
+    let l = call(sum, each![q < WORLD: { buffer: both(io.part.on(q)) }]);
+    requires![at l: said_of_one::<1>(own.on(0)), said_of_one::<1>(own.on(1))];
+    spread(l, io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault ranks/081c79 of spreads
+- said_of_one::<1>(own.on(0)), said_of_one::<1>(own.on(1))
++ said_of_one::<1>(own)
+says no launch is given a buffer, and no fact speaks of it
+fault ranks/5facb4 of spreads
+-     for q in 0..WORLD {
+-         output![live_rows(part.on(q))] = both_;
+-     }
++     output![live_rows(part.on(0))] = both_;
+says a buffer is no value on some GPU, and nothing says so
+fault ranks/6d9457 of spreads
+- SRC: 1
++ SRC: 2
+says a buffer is used that the contract does not have, or not on this GPU
+fault ranks/dc34ac of spreads
+- SRC: 1
++ SRC: 2
+- requires![at l: 0 <= part.on(SRC)[0], part.on(0)[0] <= part.on(SRC)[0]];
++
+- live_rows(part.on(1))]
++ live_rows(part.on(SRC))]
+says a buffer is used that the contract does not have, or not on this GPU
+right ranks/c8ce28 of spreads
+- said_of_one::<1>(own.on(1))
++ said_of_one::<1>(own.on({ 0 + 1 }))
+for the number of a GPU is any number that the text reckons, and one that is not there is refused: ranks/6d9457
+right ranks/df44aa of spreads
+- said_of_one::<1>(own.on(1))
++ 0 <= own.on({ 0 + 1 })[0]
+for the number of a GPU is any number that the text reckons, and one that is not there is refused: ranks/6d9457
+right ranks/a5742a of spreads
+- said_of_one::<1>(own.on(1))
++ 0 <= own.on({ SRC + 0 })[0]
+for the number of a GPU is any number that the text reckons, and one that is not there is refused: ranks/6d9457
+right ranks/7310ab of spreads
+- WORLD: 2,
++ WORLD: ROWS / 2,
+for a row is reckoned when it is built, so the number of its GPUs is known then
+fault ranks/699b51 of spreads
+- own: In![i32; 1]) {
++ own: In![i32; 1], note: Facts![i32; 1]) {
+-     in_ranges![];
++     requires![at l: 0 <= note.on(1)[0]];
++     in_ranges![];
+says a buffer is no value on some GPU, and nothing says so
+fault ranks/f3f65e of spreads
+- said_of_one::<1>(own.on(1))
++ 0 <= own[0]
+says no launch is given a buffer, and no fact speaks of it
+fault coords/3305cd of spreads
+- said_of_one::<1>(own.on(1))
++ forall |t < 1| 0 <= own.on(t)[0]
+says rustc mismatched types
+fault coords/d806a5 of spreads
+- said_of_one::<1>(own.on(1))
++ 0 <= own[0]
+says no launch is given a buffer, and no fact speaks of it
+fault ranks/75efd4 of spreads
+- said_of_one::<1>(own.on(1))
++ 0 <= own.on(2)[0]
+says a buffer is used that the contract does not have, or not on this GPU
+fault ranks/9c2e28 of spreads
+- WORLD: 2
++ WORLD: 1
+says two or more
+fault ranks/9e9976 of spreads
+- spread::Buffers<WORLD,
++ spread::Buffers<{ WORLD + 1 },
+says a buffer is used that the contract does not have, or not on this GPU
+text each_by_itself of spreads
+- (io: spread::Buffers<WORLD, SRC, rows>, own: In![i32; 1])
++ (io: spread::Buffers<WORLD, SRC, rows>)
+- { sum: SUM,
++ { one: KERNEL,
+-     let l = call(sum, each![q < WORLD: { buffer: both(io.part.on(q)) }]);
+-     requires![at l: said_of_one::<1>(own.on(0)), said_of_one::<1>(own.on(1))];
+-     spread(l, io);
++     let l = launch_on(0, [1], one { buffer: both(io.part.on(0)) });
++     let m = launch_on(1, [1], one { buffer: both(io.part.on(1)) });
++     requires![at m: 0 <= io.part.on(1)[0]];
++     spread(l, io);
+-     requires![at l: 0 <= part.on(SRC)[0], part.on(0)[0] <= part.on(SRC)[0]];
+-
++
+right ranks/249cb4 of each_by_itself
+- l: Launch, part:
++ part:
+-     let l = launch_on(0, [1], one { buffer: both(io.part.on(0)) });
+-     let m = launch_on(1, [1], one { buffer: both(io.part.on(1)) });
+-     requires![at m: 0 <= io.part.on(1)[0]];
+-     spread(l, io);
++     for q in 0..WORLD {
++         let l = launch_on(q, [1], one { buffer: both(io.part.on(q)) });
++         requires![at l: 0 <= io.part.on(q)[0]];
++     }
++     spread(io);
+for a contract may say its launches GPU by GPU in a loop: each is `launch_on(q, ..)`
+fault ranks/b74590 of each_by_itself
+- requires![at m: 0 <= io.part.on(1)[0]];
++ requires![at m: 0 <= io.part.on(1)[0]];
++     ensures![at l: io.part.on(0)[0] <= io.part.on(1)[0]];
+says a buffer that it is not given
+fault ranks/89f0a7 of each_by_itself
+- requires![at m: 0 <= io.part.on(1)[0]];
++ requires![at m: 0 <= io.part.on(1)[0]];
++     requires![at l: io.part.on(0)[0] <= io.part.on(1)[0]];
+says a fact at a launch of one GPU is about a buffer of another
+fault ranks/6918e8 of spreads
+- buffer: both(io.part.on(q))
++ buffer: &mut io.part.on(q)
+says a launch writes a buffer whose old value is an input, and does not read it
+fault ranks/de1e72 of spreads
+- buffer: both(io.part.on(q))
++ buffer: &io.part.on(q)
+says no launch writes the cells of an output
+fault ranks/e19f7f of spreads
+- sum: SUM
++ sum: CAST
+says one GPU can end before another began
+text one_gpu with one_build
+pub const ONE: Binary = of_(&[ptr_("x"), ptr_("y"), ptr_("w")]);
+#[part]
+pub fn p<const ON: bool, n: Live<N>>(x: In![i32; n], y: Out![i32; n], w: In![i32; n]) {
+    items![n];
+    let [v, u] = ports![x, w];
+    y = op("o/f", [], [v, u]);
+}
+#[kernel_contract({ one: ONE, ON: true, on: HERE },)]
+pub fn c<const ON: bool, rows: Live<N>>(io: p::Buffers<ON, rows>) {
+    launch([1], one { x: &io.x, y: &mut io.y, w: &io.w });
+    p(io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault ranks/c30190 of one_gpu
+-     y = op("o/f", [], [v, u]);
++     y = op("o/f", [], [v, u]);
++     mirror![live_rows(x) of v];
+says another GPU
+text one_gpu_two_outputs of one_gpu
+- ptr_("w")]
++ ptr_("w"), ptr_("z")]
+- w: In![i32; n]) {
++ w: In![i32; n], z: Out![i32; n]) {
+-     y = op("o/f", [], [v, u]);
++     z = op("o/g", [], [v, u]);
++     if ON {
++         y = op("o/f", [], [v, u]);
++     }
+- w: &io.w }
++ w: &io.w, z: &mut io.z }
+fault ranks/e40bf9 of one_gpu_two_outputs
+- ON: true
++ ON: false
+says an output buffer without a value
+fault ranks/0ddbc3 of one_gpu
+-     y = op("o/f", [], [v, u]);
++     y = op("o/f", [], [v, u]);
++     if ON {
++         idle![x];
++     }
+says names idle on a GPU is a value or in a fact there
+fault ranks/ed17bc of one_gpu
+-     y = op("o/f", [], [v, u]);
++     y = op("o/f", [], [v, u]);
++     idle![x];
+says names idle on a GPU is a value or in a fact there
+text many_on_two with one_build, two_gpus
+pub const MANY: Binary = together_(&[ptr_("x"), ptr_("w"), ptr_("cut"), ptr_("io"), ptr_("y"), ptr_("recv"), ptr_("sent")]);
+#[part]
+pub fn p<F: Format, const WORLD: usize, const W: usize, const SRC: usize, const BITS: u32, const ON: bool, n: Live<N>>(
+    l: Launch,
+    x: In![F; n, W],
+    w: In![F; W],
+    cut: In![F; n, W],
+    io: InOut![F; n, W],
+    y: Out![F; n, W],
+    recv: Out![F; n, W],
+    sent: Facts![i32; WORLD],
+) {
+    items![n];
+    let [x0, x1] = ports![live_rows(x.on(0)), live_rows(x.on(1))];
+    let [w0, w1] = ports![flat(w.on(0), n), flat(w.on(1), n)];
+    let [io0, io1] = ports![live_rows(io.on(0)), live_rows(io.on(1))];
+    let [cut0, cut1] = ports![live_rows(cut.on(0)), live_rows(cut.on(1))];
+    let sum: [_; W] = op("o/add", [W, WORLD], [x0, x1]);
+    let one0: [_; W] = op("o/f", [W], [sum, w0, io0]);
+    let one1: [_; W] = op("o/f", [W], [sum, w1, io1]);
+    output![live_rows(io.on(0))] = one0;
+    output![live_rows(io.on(1))] = one1;
+    let cuts: [_; W] = op("o/add", [W, WORLD], [cut0, cut1]);
+    for q in 0..WORLD {
+        output![live_rows(y.on(q))] = cuts;
+        output![live_rows(recv.on(q))] = sum;
+        requires![at l: 0 <= sent.on(q)[0]];
+    }
+}
+#[kernel_contract(ranks = WORLD, { all: MANY, WORLD: 2, W: 8, SRC: 1, BITS: 1, ON: true, on: TWO },)]
+pub fn c<const WORLD: usize, const W: usize, const SRC: usize, const BITS: u32, const ON: bool, rows: Live<N>>(io: p::Buffers<bf16, WORLD, W, SRC, BITS, ON, rows>) {
+    let l = call(all, each![q < WORLD: {
+        x: &io.x.on(q), w: &io.w.on(q), cut: &io.cut.on(q), io: both(io.io.on(q)), y: &mut io.y.on(q), recv: &mut io.recv.on(q), sent: &io.sent.on(q),
+    }]);
+    p(l, io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault ranks/0c77ae of many_on_two
+-         output![live_rows(recv.on(q))] = sum;
++         let again = port![live_rows(io.on(q))];
++         output![live_rows(recv.on(q))] = op("o/f", [], [sum, again]);
+says a port shows a buffer behind the value that is put into it
+cannot ranks/2a6cd6 there is no clause that orders the outputs: they stand as the text says them
+cannot ranks/3a4cd2 a buffer has no block of its own for each GPU and no bracket for one: a view says which cells it shows
+cannot ranks/46d6cb a buffer has no block of its own for each GPU and no bracket for one: a view says which cells it shows
+cannot ranks/54a9f7 a buffer has no block of its own for each GPU and no bracket for one: a view says which cells it shows
+cannot ranks/d5b3d5 a buffer has no block of its own for each GPU and no bracket for one: a view says which cells it shows
+cannot ranks/617324 a buffer has no block of its own for each GPU and no bracket for one: a view says which cells it shows
+cannot ranks/3d9b80 a buffer has no block of its own for each GPU and no bracket for one: a view says which cells it shows
+cannot ranks/e412e5 a buffer has no block of its own for each GPU and no bracket for one: a view says which cells it shows
+fault ranks/3ef139 of many_on_two
+- let [w0, w1] = ports![flat(w.on(0), n), flat(w.on(1), n)];
++ let [w0] = ports![flat(w, n)];
+- [sum, w1, io1]
++ [sum, w0, io1]
+says a buffer is no value on some GPU, and nothing says so
+fault ranks/f8adcc of many_on_two
+- let [w0, w1] = ports![flat(w.on(0), n), flat(w.on(1), n)];
++ let [w0] = ports![flat(w.on(0), n)];
+- [sum, w1, io1]
++ [sum, w0, io1]
+says a buffer is no value on some GPU, and nothing says so
+fault ranks/492473 of many_on_two
+- for q in 0..WORLD {
++ for q in 0..W {
+says a buffer is used that the contract does not have, or not on this GPU
+fault ranks/984dd0 of many_on_two
+-         output![live_rows(recv.on(q))] = sum;
++         output![live_rows(recv.on(q))] = sum;
++         for p in 0..W {
++             requires![at l: 0 <= sent.on(p)[0]];
++         }
+says a buffer is used that the contract does not have, or not on this GPU
+fault ranks/4f7c71 of many_on_two
+- sent.on(q)[0]
++ sent.on({ q + 1 })[0]
+says a buffer is used that the contract does not have, or not on this GPU
+fault ranks/f4c669 of many_on_two
+- flat(w.on(1), n)]
++ flat(w.on(WORLD), n)]
+says a buffer is used that the contract does not have, or not on this GPU
+fault ranks/8df82e of many_on_two
+- flat(w.on(1), n)]
++ flat(w.on(BITS), n)]
+says rustc mismatched types
+cannot ranks/5bf3c4 the operands of an operation are said one by one, each a value: no name stands for the values of all GPUs
+fault ranks/655748 of many_on_two
+-     let cuts: 
++     output![live_rows(x.on(0))] = one0;
++     output![live_rows(x.on(1))] = one1;
++     let cuts: 
+says no launch writes the cells of an output
+fault ranks/67c657 of many_on_two
+-         output![live_rows(recv.on(q))] = sum;
+-
++
+says a buffer is no value on some GPU, and nothing says so
+fault ranks/88101c of many_on_two
+-     output![live_rows(io.on(0))] = one0;
+-     output![live_rows(io.on(1))] = one1;
++     output![live_rows(io.on(0))] = one0;
++     output![live_rows(io.on(0))] = one1;
+says a buffer is no value on some GPU, and nothing says so
+right ranks/9dee3b of many_on_two
+-         output![live_rows(recv.on(q))] = sum;
++         if ON { }
++         output![live_rows(recv.on(q))] = sum;
+for an `if` may stand in a loop over GPUs: the text is said to the builder GPU by GPU
+fault ranks/4631a6 of many_on_two
+- live_rows(x.on(1))]
++ live_rows(x.on(W))]
+says a buffer is used that the contract does not have, or not on this GPU
+fault ranks/c103f6 of many_on_two
+- let [cut0, cut1] = ports![live_rows(cut.on(0)), live_rows(cut.on(1))];
++ let [cut0] = ports![live_rows(cut)];
+- [cut0, cut1]);
++ [cut0, cut0]);
+says a buffer is no value on some GPU, and nothing says so
+fault ranks/35f973 of many_on_two
+- live_rows(recv.on(q))
++ live_rows(recv)
+says a buffer is no value on some GPU, and nothing says so
+fault ranks/a56dee of many_on_two
+- [sum, w0, io0]
++ [sum.on(0), w0, io0]
+says rustc no method named `on`
+cannot ranks/a5b9d9 there is no `.first(..)`: a view says how many elements it shows
+cannot ranks/d8c161 there is no `.first(..)`: a view says how many elements it shows
+cannot ranks/d35565 there is no `.first(..)`: a view says how many elements it shows
+cannot ranks/19ca3d there is no `.first(..)`: a view says how many elements it shows
+fault ranks/b62061 of many_on_two
+-         output![live_rows(recv.on(q))] = sum;
++         let again = port![live_rows(y.on(q))];
++         output![live_rows(recv.on(q))] = op("o/f", [], [sum, again]);
+says a port shows a buffer behind the value that is put into it
+fault ranks/e16bfc of many_on_two
+-     let cuts: 
++     output![live_rows(io.on(0))] = one1;
++     output![live_rows(io.on(1))] = one0;
++     let cuts: 
+says gets a value twice
+text mirrored of many_on_two
+- let [w0, w1] = ports![flat(w.on(0), n), flat(w.on(1), n)];
++ let [w0] = ports![flat(w.on(0), n)];
++     mirror![flat(w.on(1), n) of w0];
+- [sum, w1, io1]
++ [sum, w0, io1]
+fault ranks/4830ca of mirrored
+- mirror![flat(w.on(1), n) of w0];
++ mirror![flat(w.on(1), n) of w0];
++     mirror![flat(w.on(1), n) of w0];
+says a GPU's copy of an input is said twice
+text blocks_on_two with one_build, two_gpus
+pub const GATHER: Binary = together_(&[ptr_("send"), ptr_("recv"), ptr_("cut")]);
+#[part]
+pub fn p<const WORLD: usize, const SRC: usize, const CAP: usize, n: Live<N>>(send: In![i64; CAP], recv: Out![i64; WORLD * CAP], cut: Out![i64; WORLD * CAP]) {
+    items![n];
+    idle![send.on(0)];
+    covers![gather("o/gather", [])];
+    let sent = port![send.on(SRC)[8 * t][t < n, _ < 1, _ < 1] members 1];
+    for q in 0..WORLD {
+        let got = view![recv.on(q)[8 * (SRC * CAP + t)][t < n, _ < 1, _ < 1]];
+        output![got] = gather(sent);
+        for p in 0..WORLD {
+            output![cut.on(q)[8 * (p * CAP + t)][t < n, _ < 1, _ < 1]] = gather(sent);
+        }
+    }
+}
+#[kernel_contract(ranks = WORLD, { all: GATHER, WORLD: 2, SRC: 1, CAP: 16, on: TWO },)]
+pub fn c<const WORLD: usize, const SRC: usize, const CAP: usize, rows: Live<N>>(io: p::Buffers<WORLD, SRC, CAP, rows>) {
+    call(all, each![q < WORLD: { send: &io.send.on(q), recv: &mut io.recv.on(q), cut: &mut io.cut.on(q) }]);
+    p(io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault ranks/0bca5d of blocks_on_two
+-         output![got] = gather(sent);
++         output![got] = gather(sent);
++         output![flat(recv.on(q), n)] = gather(sent);
+says gets a value twice
+fault ranks/326a53 of blocks_on_two
+-         output![got] = gather(sent);
++         output![got] = gather(sent);
++         output![got] = gather(sent);
+says gets a value twice
+cannot ranks/3aabaf a view with a name says its own GPU where it is said, and its name takes no bracket
+fault ranks/4112bf of blocks_on_two
+-         output![got] = gather(sent);
++         for r in 0..WORLD {
++             output![got] = gather(sent);
++         }
+says gets a value twice
+fault ranks/61d4e4 of blocks_on_two
+- view![recv.on(q)[
++ view![recv.on(0)[
+says a buffer is no value on some GPU, and nothing says so
+fault ranks/a7d96c of blocks_on_two
+- (p * CAP + t)
++ (q * CAP + t)
+says gets a value twice
+fault ranks/8f0c5e of blocks_on_two
+-         output![got] = gather(sent);
++         output![got] = gather(sent[q]);
+says form 
+fault ranks/c902d4 of blocks_on_two
+-     idle![send.on(0)];
++     let _unused = port![send.on(0)[8 * t][t < n, _ < 1, _ < 1] members 1];
+says an input that nothing takes
+fault ranks/ee99b5 of blocks_on_two
+- view![recv.on(q)[8 * (SRC * CAP + t)][t < n, _ < 1, _ < 1]]
++ view![recv.on(q)[8 * (SRC * CAP + t)][t < n, _ < 1]]
+says the box of an output
+fault ranks/f7093f of blocks_on_two
+-         output![got] = gather(sent);
++         output![got] = gather(sent);
++         let more = view![recv.on(q)[8 * t][t < n, _ < 1, _ < 1]];
+says rustc unused variable
+text one_row_goes_over with one_build, two_gpus
+pub const GATHER: Binary = together_(&[ptr_("send"), ptr_("recv"), ptr_("one")]);
+#[part]
+pub fn p<const WORLD: usize, const COLS: usize, const CAP: usize, const A: usize, const B: usize, n: Live<ROWS>>(
+    l: Launch,
+    x: In![i32; n, COLS],
+    all: Out![i32; n, WORLD * COLS],
+    one: In![i32; CAP],
+) {
+    items![n];
+    covers![gather("o/gather", [])];
+    let sent = port![live_rows(x.on(0))];
+    output![all.on(1)[4 * (WORLD * COLS * t + e)][t < n, _ < 1, e < COLS]] = gather(sent);
+    requires![at l: 0 <= one.on(A)[0]];
+    idle![x.on(1)];
+    idle![all.on(0)];
+    idle![one.on(1)];
+}
+#[kernel_contract(ranks = WORLD, { all: GATHER, WORLD: 2, COLS: 4, CAP: 16, A: 0, B: 1, on: TWO },)]
+pub fn c<const WORLD: usize, const COLS: usize, const CAP: usize, const A: usize, const B: usize, rows: Live<ROWS>>(io: p::Buffers<WORLD, COLS, CAP, A, B, rows>) {
+    let l = call(all, each![q < WORLD: { send: &io.x.on(q), recv: &mut io.all.on(q), one: &io.one.on(q) }]);
+    p(l, io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault ranks/01280f of one_row_goes_over
+-     idle![one.on(1)];
+-
++
+says a buffer is no value on some GPU, and nothing says so
+fault ranks/058382 of one_row_goes_over
+-     idle![one.on(1)];
++     idle![one.on(1)];
++     idle![all.on(1)];
+says names idle on a GPU is a value or in a fact there
+right ranks/0a1c60 of one_row_goes_over
+-     idle![x.on(1)];
++     idle![x.on(1)];
++     idle![x.on(1)];
+for a buffer may be called idle twice: the second says nothing more, and takes nothing away
+fault ranks/3314db of one_row_goes_over
+-     idle![one.on(1)];
++     idle![one.on(0)];
+- requires![at l: 0 <= one.on(A)[0]];
++ let low = |i| 0 <= one.on(0)[i];
++     requires![at l: low(0)];
+says names idle on a GPU is a value or in a fact there
+fault ranks/3cb66e of one_row_goes_over
+-     idle![one.on(1)];
+-
++
+- requires![at l: 0 <= one.on(A)[0]];
++ requires![at l: 0 <= one.on(A)[0], 0 <= one.on(A)[1]];
+says a buffer is no value on some GPU, and nothing says so
+fault ranks/4279f6 of one_row_goes_over
+-     idle![x.on(1)];
+-
++
+-     output!
++     let again = port![live_rows(x.on(0))];
++     output!
+- gather(sent);
++ gather(sent);
++     output![all.on(1)[4 * (WORLD * COLS * t + COLS + e)][t < n, _ < 1, e < COLS]] = gather(again);
+says a buffer is no value on some GPU, and nothing says so
+fault ranks/4455a9 of one_row_goes_over
+-     idle![x.on(1)];
++     idle![x.on(1)];
++     idle![x.on(0)];
+says names idle on a GPU is a value or in a fact there
+fault ranks/51c420 of one_row_goes_over
+-     idle![all.on(0)];
+-
++
+says a buffer is no value on some GPU, and nothing says so
+cannot ranks/838752 a buffer is called idle whole: of one that holds a value no block is named, for a view says which cells the value has
+cannot ranks/f8a038 a buffer is called idle whole: of one that holds a value no block is named, for a view says which cells the value has
+fault ranks/732be6 of one_row_goes_over
+-     idle![all.on(0)];
+-
++
+-     idle![one.on(1)];
++     idle![one.on(B)];
+says a buffer is no value on some GPU, and nothing says so
+fault ranks/7bec02 of one_row_goes_over
+-     idle![one.on(1)];
++     idle![one.on(1)];
++     idle![one.on(0)];
+says names idle on a GPU is a value or in a fact there
+fault ranks/81621d of one_row_goes_over
+-     idle![all.on(0)];
++     idle![all.on(1)];
+says names idle on a GPU is a value or in a fact there
+fault ranks/8731d3 of one_row_goes_over
+-     idle![x.on(1)];
+-     idle![all.on(0)];
+-     idle![one.on(1)];
+-
++
+says a buffer is no value on some GPU, and nothing says so
+cannot ranks/b1a484 a GPU is named by its number, one at a time: no name stands for all GPUs up to one
+fault ranks/b87a5c of one_row_goes_over
+-     idle![x.on(1)];
++     for q in 0..WORLD {
++         idle![x.on(q)];
++     }
+says names idle on a GPU is a value or in a fact there
+right ranks/d02ba3 of one_row_goes_over
+-     idle![x.on(1)];
++     idle![x.on(1)];
++     idle![x.on(B)];
+for a buffer may be called idle twice: the second says nothing more, and takes nothing away
+fault ranks/dbe689 of one_row_goes_over
+-     idle![x.on(1)];
+-
++
+says a buffer is no value on some GPU, and nothing says so
+fault ranks/e77259 of one_row_goes_over
+-     idle![all.on(0)];
++     for q in 0..WORLD {
++         idle![all.on(q)];
++     }
+says names idle on a GPU is a value or in a fact there
+right ranks/ef6a8b of one_row_goes_over
+-     idle![x.on(1)];
++     for q in 1..WORLD {
++         idle![x.on(q)];
++     }
++     idle![x.on(1)];
+for a buffer may be called idle twice: the second says nothing more, and takes nothing away
+cannot ranks/088c75 there is no clause `by` of a shape: a scale is said by one of four named laws of a view, whose brackets the law writes
+cannot ranks/297d4b a buffer has no block of its own for each GPU and no bracket for one: a view says which cells it shows
+fault ranks/153c25 of one_row_goes_over
+- 0 <= one.on(A)[0]
++ 0 <= one.on({ COLS + 1 })[0]
+says a buffer is used that the contract does not have, or not on this GPU
+text with_a_fact_alone of one_row_goes_over
+-     one: In![i32; CAP],
++     one: In![i32; CAP],
++     told: Facts![i32; WORLD],
+- 0 <= one.on(A)[0]]
++ 0 <= one.on(A)[0], 0 <= told.on(0)[0], 0 <= told.on(1)[0]]
+fault ranks/2c706d of with_a_fact_alone
+-     idle![one.on(1)];
++     idle![one.on(1)];
++     idle![told.on(1)];
+says names idle on a GPU is a value or in a fact there
+right ranks/beea21 of one_row_goes_over
+-     idle![x.on(1)];
++     for q in 0..WORLD {
++         idle![x.on(1)];
++     }
+for a buffer may be called idle twice: the second says nothing more, and takes nothing away
+fault ranks/6a7718 of one_row_goes_over
+- 0 <= one.on(A)[0]
++ 0 <= one.on({ 1 + 1 })[0]
+says a buffer is used that the contract does not have, or not on this GPU
+fault ranks/f0272f of one_row_goes_over
+-     idle![x.on(1)];
++     idle![x.on(1)];
++     for q in WORLD..CAP {
++         idle![x.on(q)];
++     }
+says a buffer is used that the contract does not have, or not on this GPU
+fault ranks/5e2c8c of one_row_goes_over
+-     idle![x.on(1)];
++     for q in 1..CAP {
++         idle![x.on(q)];
++     }
+says a buffer is used that the contract does not have, or not on this GPU
+fault ranks/8f5ccd of one_row_goes_over
+-     idle![x.on(1)];
++     idle![x.on(1)];
++     idle![x];
+says names idle on a GPU is a value or in a fact there
+text each_writes_its_own with one_build, two_gpus
+pub const ALL: Binary = of_(&[ptr_("x"), ptr_("y")]);
+#[part]
+pub fn p<const WORLD: usize, const W: usize, const OWN: usize, n: Live<ROWS>>(l: Launch, m: Launch, x: In![i32; n, W], y: Out![i32; n, W]) {
+    items![n];
+    let [x0, x1] = ports![live_rows(x.on(0)), live_rows(x.on(1))];
+    let sum: [_; W] = op("o/add", [WORLD], [x0, x1]);
+    writes![at l: rows(y.on(0), ROWS)];
+    writes![at m: rows(y.on(1), ROWS)];
+    for q in 0..WORLD {
+        output![live_rows(y.on(q))] = sum;
+    }
+}
+#[kernel_contract(ranks = WORLD, { all: ALL, WORLD: 2, W: 8, OWN: 4, on: TWO },)]
+pub fn c<const WORLD: usize, const W: usize, const OWN: usize, rows: Live<ROWS>>(io: p::Buffers<WORLD, W, OWN, rows>) {
+    let l = launch_on(0, [1], all { x: &io.x.on(0), y: io.y.on(0) });
+    let m = launch_on(1, [1], all { x: &io.x.on(1), y: io.y.on(1) });
+    p(l, m, io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault ranks/70eb80 of each_writes_its_own
+- writes![at l: rows(y.on(0), ROWS)];
++ writes![at l: rows(y.on(0), ROWS)];
++     writes![at l: rows(y.on(1), ROWS)];
+says a launch writes a view of a buffer that it is not given
+fault ranks/9a6a99 of each_writes_its_own
+- writes![at m: rows(y.on(1), ROWS)];
++ writes![at m: rows(y.on(0), ROWS)];
+says a launch writes a view of a buffer that it is not given
+fault ranks/d1e17c of each_writes_its_own
+- writes![at l: rows(y.on(0), ROWS)];
++ writes![at l: rows(y.on(0), ROWS)];
++     writes![at l: rows(x.on(0), ROWS)];
+says only read
+text alike_on_three with one_build, two_gpus
+pub const TWO_IN: Binary = of_(&[ptr_("x"), ptr_("own"), ptr_("y")]);
+pub const OWN: Binary = Binary { call: BinaryCall::MatmulLib, ..of_(&[ptr_("buffer")]) };
+pub const SUM: Binary = together_(&[ptr_("buffer")]);
+#[part]
+pub fn turned<const W: usize, n: Live<ROWS>>(x: In![i32; n, W], y: Out![i32; n, W]) {
+    items![n];
+    let [x] = ports![x];
+    y = op("o/f", [W], [x]);
+}
+#[kernel_contract(alike = WORLD, { a: TWO_IN, b: OWN, WORLD: 1, W: 5, on: ONE }, { a: TWO_IN, b: OWN, WORLD: 3, W: 5, on: TWO },)]
+pub fn c<const WORLD: usize, const W: usize, rows: Live<ROWS>>(io: turned::Buffers<W, rows>, own: Scratch![i32; ROWS, W]) {
+    let first = launch([1], a { x: &io.x, own: &mut own, y: &mut io.y });
+    call(b { buffer: both(own) }).after(first);
+    turned(io);
+    in_ranges![];
+}
+end
+asks c 1 4
+fault ranks/45e1d8 of alike_on_three
+- alike = WORLD
++ alike = MORE
+says rustc no field `MORE`
+fault ranks/57fa58 of alike_on_three
+- WORLD: 1, W: 5, on: ONE }, { a: TWO_IN, b: OWN
++ WORLD: 1, W: 5, on: ONE }, { a: TWO_IN, b: SUM
+says a collective is called by all GPUs together

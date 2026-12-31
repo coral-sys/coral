@@ -1,0 +1,12 @@
+# Control: a manifest's struct parameter is not told.
+[planted_features.expect."PF-coral-backend-gpu.mut-files-struct-unsaid"]
+site = "std/backends/gpu/src/files/params.rs::says_of_params"
+[[planted_features.expect."PF-coral-backend-gpu.mut-files-struct-unsaid".edit]]
+file = "std/backends/gpu/src/files/params.rs"
+fn = "says_of_params"
+replace = '''
+                    if unread.is_none() {
+'''
+with = '''
+                    if false {
+'''

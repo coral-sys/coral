@@ -1,0 +1,19 @@
+# Closed enums the stop list watches (tools/stop_list.py, lint.sh gate stoplist): one enum name per line. The gate
+# finds each one's definition, `enum <Name>`, in the workspace's non-test .rs files, on the merge base and on the pull
+# request, so moving an enum to another file needs no edit here. A pull request may not add a variant to any of them
+# (their variants on the merge base are the baseline; removing variants is free). The gate finds a list of model kinds
+# in core or a serving block by its words (rule k), listed here or not; list here a closed enum whose words do not
+# tell. Exactly one definition must exist: when an enum is deleted, drop its line in the same change; when a second
+# `enum <Name>` appears, follow the name with a path hint (`Name path/to/file.rs` or a directory) that picks the
+# watched one. A line may not be dropped while its enum still exists.
+OpKind
+PartitionAxis
+Rewrite
+MemAssert
+WordKind
+ArgSlot
+SlotWord
+ResolvedWord
+SpecKind
+ArgWire
+ArgData

@@ -1,0 +1,176 @@
+# Every workspace crate is in exactly one class, and this file is the one place that says which:
+#
+# - verified: the crate's manifest sets `[package.metadata.verus] verify = true`. Not listed here, so it is written
+#   once. Rule plain-exec-fns reports the executable functions of these crates that Verus does not check.
+# - proposer: plain Rust that returns plain data only. It calls no verus! function with a `requires` and implements no
+#   contract trait; the plan verifier or the deployment check judges what it returns.
+# - trusted: plain code taken on trust. Each crate has a trust assumption of its own, filed by its directory in
+#   trust/assumptions.
+# - shell: plain code that runs outside what the proofs cover: the server's wire data and frontend traits, the frontends,
+#   the server, the cards' support, the applications and the binary, the tools and the test harnesses. No such crate has a row of its own; assumptions
+#   frontend-io and http-library say what is assumed of the frontend's files.
+#
+# `trusted_verified`: trusted crates that Verus also compiles, since some of their files are verified.
+#
+# A crate in no class or in two is a finding, and so is an entry that decides nothing. Each entry names one crate, never
+# a glob: a new crate with verify = true needs no line here, and any other new crate needs one, so nobody gets a class
+# unsaid.
+#
+# Tiers: which crate may use which, by its normal and build dependencies in every form that Cargo reads, and by a file of
+# another crate that it compiles as its own (`#[path]`, a target's `path`, the build script). Test dependencies are not
+# judged, since no server links them.
+#
+# - verified: may use verified crates, `ground` and `data`. It holds no `external_body` and no `unsafe`, tests included.
+#   Rules tcb-markers, no-verifier-external, axioms-at-home, unread-mod and declared-reads refuse the other ways to trust.
+# - trusted, or `assembly` (a verified crate that picks a trusted one, and holds no trusted item itself): may also use
+#   trusted and assembly crates, and the outside packages that `outside` lists for it.
+# - proposer, shell: may use anything, and no crate above may use one.
+#
+# `ground`: facts without an executable function. `data`: the crates that wire-data-only.toml judges.
+# `exceptions`: what breaks the tiers today, one line each, with the task that removes it. The list only shrinks: an entry
+# that no longer breaks them is a finding, and tools/cap_delta.py (tier_ratchet) refuses a new one and a switched-off rule
+# against the base; an entry may follow a rename or a crate that moved under its own name. This file is in the server's lock (tools/needs_sign.py): no change of it
+# lands without the Core lead's recorded sign, so no entry is unseen.
+# `lines` of an exception for an `external_body` function: how many code lines are trusted there. That is the function, and each function of its crate
+# outside `verus!` that it reaches through such functions, without comments and tests. The number only falls: more is a finding, and fewer until
+# the entry says so. tier_ratchet refuses a rise without the Core lead's `lines-rise:` line in the pull request's text, and lets a function that got
+# another name inside its file keep its number. A method is found by its name, so one of another type may count too. Not counted: constants, a macro's body, what a derive writes, and code of other crates.
+# uw-syfi/verus-lint `crate_classes`. Controls: tools/lint_tests/test_crate_classes.py.
+[ast.rules.crate-classes]
+kind = "crate_classes"
+level = "deny"
+proposer = [
+  "std/drafters/eagle1",
+  "std/formats/fp4-tiles",
+  "std/formats/fp8-copies",
+  "std/models/deepseek2",
+  "std/models/deepseek4",
+  "std/models/diffusion",
+  "std/models/gemma3",
+  "std/models/llama31",
+  "std/models/qwen36",
+  "std/planners/block-diffusion",
+  "std/planners/lm",
+  "server/scheduling-policy",
+]
+trusted = [
+  "std/kernels/contract-forms",  # turns the text of a contract into calls of the proved builders (plan/contract-builders)
+  "std/kernels/contract-parts",  # these are its shared pieces,
+  "std/kernels/h100",  # and these are the texts of each card
+  "std/kernels/h100-attention",
+  "std/kernels/h100-builds",
+  "std/kernels/h100-entries",
+  "std/kernels/h100-experts",
+  "std/kernels/h100-experts-fp8",
+  "std/kernels/h100-products",
+  "std/kernels/h100-recurrent",
+  "std/kernels/h100-rows",
+  "std/kernels/mi210",
+  "std/kernels/h100-declarations",  # the one function by which a startup asks for a card's
+  "std/kernels/mi210-declarations",
+  "plan/schema",  # the types a proposer returns, with the number formats and what a declaration is made of; tcb-inventory.toml says which files are believed
+  "runtime/submission",
+  "support/sha256",
+  "std/drivers/ffi",
+  "std/drivers/cuda",
+  "std/drivers/hip",
+  "support/real-axioms",
+  "std/backends/cuda",  # the calls that open a CUDA GPU (assumption cuda-open)
+  "std/backends/hip",  # the same for HIP (assumption hip-open)
+  "std/backends/gpu",  # the device, capture and vendor files; its other files are verified
+  "tests/simulated-driver",  # the simulated device (assumption cpu-device); its memory is verified
+]
+shell = [
+  "cli",
+  "engines/deepseek2/h100",
+  "engines/deepseek4/h100",
+  "engines/deepseek4/h100-policy",
+  "engines/gemma3/mi210",
+  "engines/gemma3/mi210-policy",
+  "engines/llama31/h100",
+  "engines/llama31/mi210",
+  "engines/qwen36/defaults",
+  "engines/qwen36/h100",
+  "engines/qwen36/h100-fp8",
+  "engines/deepseek4/h100-kernels",
+  "engines/qwen36/h100-kernels",
+  "sdk",  # names of other crates and no code: the planner and the scheduler are among them, which a verified crate may not use
+  "server/frontends/traits",
+  "runtime/requests",
+  "server/frontends/openai",
+  "server/startup",
+  "server/devices/h100",
+  "server/devices/mi210",
+  "server/command",
+  "server/worker",
+  "std",  # names of other crates and no code: the models and the drivers are among them, which a verified crate may not use
+  "tests/contract-answers",
+  "tests/contract-malformed",
+  "tests/control-evidence",
+  "tests/cpu-kernels",
+  "tests/host-model",
+  "tests/fake-driver",
+  "tests/ffi-fakes",
+  "tests/h100-starts",
+  "tests/hardware/graph-readback",
+  "tests/hardware/simt-capture",
+  "tests/openai-goldens",
+  "tests/planted-texts",
+  "tests/plans",
+  "tests/premise-checker",
+  "tools/cli",
+  "tools/contract-scaffold",
+  "tools/coral-oracle",
+  "tools/offline/kernel-tree",
+  "tools/offline/litmus-isa",
+  "tools/offline/token-compare",
+  "tools/operator-values",
+  "tools/plan-cli",
+]
+trusted_verified = [
+  "std/drivers/ffi",  # what a driver decides before a vendor call (src/checks/) is verified
+  "std/kernels/h100-declarations",  # `target` is verified
+  "std/kernels/mi210-declarations",
+  "runtime/submission",
+  "support/sha256",
+  "support/real-axioms",
+  "std/backends/cuda",
+  "std/backends/hip",
+  "std/backends/gpu",
+  "tests/simulated-driver",  # the simulated device (assumption cpu-device); its memory is verified
+]
+
+[ast.rules.crate-classes.tiers]
+ground = [
+  "support/real-axioms",  # the real functions: names and axioms, each in assumption real-functions
+  "vstd",
+]
+data = "config/lint-rules/wire-data-only.toml"
+assembly = [
+  "tests/simulated-backend",
+  "std/devices/h100",
+  "std/devices/mi210",
+  "std/tuning/h100",
+  "std/tuning/mi210",
+  "std/backends/gpu-init",  # the device initialization that every SIMT vendor shares
+  "engines/deepseek4/h100-pins",  # data: the files that the root below opens
+  "engines/deepseek4/h100-session",
+  "engines/qwen36/h100-fp8-pins",
+  "engines/qwen36/h100-fp8-session",
+  "engines/gemma3/mi210-session",
+  "engines/shared/h100",
+  "engines/shared/mi210",
+  "tests/witness/root-caller",  # a test's checked caller of the root above; no server links it
+]
+exceptions = [
+  # Until the checked SHA-256 leaves support/sha256.
+  { crate = "runtime/runner", uses = "support/sha256", until = "W1-A2" },
+  { crate = "plan/devices", uses = "support/sha256", until = "W1-A2" },
+  { crate = "runtime/serving", uses = "support/sha256", until = "W1-A2" },
+  { crate = "runtime/plugin", uses = "support/sha256", until = "W1-A2" },
+  # Until the CPU device leaves the submission records, which are then a verified crate.
+  { crate = "runtime/execution", uses = "runtime/submission", until = "W2-T6" },
+  { crate = "runtime/runner", uses = "runtime/submission", until = "W2-T6" },
+  { crate = "runtime/session", uses = "runtime/submission", until = "W2-T6" },
+  { crate = "runtime/plugin", uses = "runtime/submission", until = "W2-T6" },
+]

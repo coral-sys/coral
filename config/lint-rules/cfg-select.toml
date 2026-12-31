@@ -1,0 +1,8 @@
+# No code selected by a `cfg!` branch or a composite `cfg_attr` condition: the shapes in which a build flag could pick
+# different code without naming `verus_keep_ghost` directly (ghost-cfg.toml judges every use of the flag itself).
+[ast.rules.cfg-select]
+kind = "quarantined_syntax"
+tests = true
+patterns = ["cfg!", "cfg_attr(all(", "cfg_attr(any("]
+reason = "lets Verus and plain cargo compile different code"
+help = "verify the code that ships: select code with `#[cfg(..)]` on an item, never with `cfg!` or a composite `cfg_attr`"

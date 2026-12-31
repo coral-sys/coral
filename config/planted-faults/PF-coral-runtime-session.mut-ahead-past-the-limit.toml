@@ -1,0 +1,8 @@
+# Control: a step goes out for which the request may be given no token any more; first_no must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-ahead-past-the-limit"]
+site = "runtime/session/src/execution_state/checked_execution/go.rs::first_no"
+[[planted_features.expect."PF-coral-runtime-session.mut-ahead-past-the-limit".edit]]
+file = "runtime/session/src/execution_state/checked_execution/go.rs"
+fn = "first_no"
+replace = ' && end - token_count < r.left'
+with = ''

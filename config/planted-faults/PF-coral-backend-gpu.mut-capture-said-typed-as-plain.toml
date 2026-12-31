@@ -1,0 +1,8 @@
+# Control: an edge with a port is shown as one that waits for the whole kernel. Verus refuses read_back.
+[planted_features.expect."PF-coral-backend-gpu.mut-capture-said-typed-as-plain"]
+site = "std/backends/gpu/src/capture/read_back.rs::read_back"
+[[planted_features.expect."PF-coral-backend-gpu.mut-capture-said-typed-as-plain".edit]]
+file = "std/backends/gpu/src/capture/read_back.rs"
+fn = "read_back"
+replace = 'EdgeType::Programmatic => true'
+with = 'EdgeType::Programmatic => false'

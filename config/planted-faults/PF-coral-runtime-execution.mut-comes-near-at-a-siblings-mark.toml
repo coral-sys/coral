@@ -1,0 +1,9 @@
+# Control: a page that came back is put at the mark beside its own. Two requests that read equal tokens side by side have marks and steps with neighbouring numbers, so it can be the equal page of the other one.
+# Verus refuses PrefixCacheCoordinator::cache_restored_page.
+[planted_features.expect."PF-coral-runtime-execution.mut-comes-near-at-a-siblings-mark"]
+site = "runtime/execution/src/session/control/prefix_cache/home.rs::PrefixCacheCoordinator::cache_restored_page"
+[[planted_features.expect."PF-coral-runtime-execution.mut-comes-near-at-a-siblings-mark".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/home.rs"
+fn = "PrefixCacheCoordinator::cache_restored_page"
+replace = 'self.cache.record_restored(of, page)'
+with = 'self.cache.record_restored(MarkId { mark: of.mark ^ 1, step: of.step ^ 1 }, page)'

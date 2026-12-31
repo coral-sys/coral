@@ -1,0 +1,18 @@
+# Behind the files whose texts it changes.
+# A view of a store.
+cannot shapes/16de5d the shape of a buffer says no view of a launch: the text says each read and each write, and a read of a store is one of them
+fault shapes/49f551 of moves
+- W * dst[r] + k)
++ W * (dst[r] + 1) + k)
+says a view of a store leaves the row that its word names
+# A tensor map.
+fault slots/0aa5bb of whole
+- tmap(&io.x, [WIDTH, 0])
++ tmap(&io.x)
+says form 
+fault slots/3a49b4 of whole
+- tmap(&io.x, [WIDTH, 0])
++ tmap(&io.x, WIDTH)
+says form 
+# A size.
+cannot expr/0389a4 there is no `rank()`: a launch says on which GPU it stands, `launch_on(q, ..)`, and a size has no word for a GPU

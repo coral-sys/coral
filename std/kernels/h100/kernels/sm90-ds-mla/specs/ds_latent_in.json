@@ -1,0 +1,91 @@
+{
+ "entry": "ds_latent_in",
+ "compiler": "nvcc",
+ "reason": "own: a token's latent normed, the rotary columns of its queries and of its key turned by its position, and the latent and the key written into its cell of the cache, in one launch in place of Inductor's norm, ds_mla_rope_pos and vLLM's concat_and_cache_mla_kernel. One block a token, 128 threads. The compiler loads the queries as memory that nobody writes during the launch (LDG.CONSTANT): right, since each number of q is read once, before its only write, by the thread that writes it. A text in which a thread reads what another one turned would get old numbers without a word.",
+ "file": "src/latent_in.cu",
+ "source_sha256": "3e3a91a1f491a9513ed6ef008e8cfac4f293e3a06e1cf892c5bc08359c37bb1b",
+ "kernel": "coral_ds_latent_in",
+ "target": "cuda:90:32",
+ "block": 128,
+ "includes": [],
+ "headers": [],
+ "defines": {
+  "CORAL_APART": 0,
+  "CORAL_EPS_DEN": 1000000,
+  "CORAL_HEAD": 192,
+  "CORAL_NOPE": 128,
+  "CORAL_RANK": 512
+ },
+ "params": [
+  [
+   "q",
+   "ptr",
+   2
+  ],
+  [
+   "kv",
+   "ptr",
+   2
+  ],
+  [
+   "w",
+   "ptr",
+   2
+  ],
+  [
+   "inv_freq",
+   "ptr",
+   4
+  ],
+  [
+   "pos",
+   "ptr",
+   8
+  ],
+  [
+   "cache",
+   "ptr",
+   2
+  ],
+  [
+   "slot",
+   "ptr",
+   8
+  ],
+  [
+   "rope_gain",
+   "f32",
+   1
+  ],
+  [
+   "heads",
+   "i64",
+   1
+  ],
+  [
+   "q_stride",
+   "i64",
+   1
+  ],
+  [
+   "kv_stride",
+   "i64",
+   1
+  ],
+  [
+   "cells",
+   "i64",
+   1
+  ],
+  [
+   "page_stride",
+   "i64",
+   1
+  ],
+  [
+   "cell_stride",
+   "i64",
+   1
+  ]
+ ]
+}

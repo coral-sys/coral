@@ -1,0 +1,8 @@
+# Control: the key of a batched request that reads a value is its word alone, so the cache gives a stranger's image to whoever sends the same words.
+[planted_features.expect."PF-coral-runtime-execution.mut-value-key-word-alone"]
+site = "runtime/execution/src/session/control/admission/keyed.rs::keyed_rows"
+[[planted_features.expect."PF-coral-runtime-execution.mut-value-key-word-alone".edit]]
+file = "runtime/execution/src/session/control/admission/keyed.rs"
+fn = "keyed_rows"
+replace = 'let key = w as u64 + add;'
+with = 'let key = w as u64;'

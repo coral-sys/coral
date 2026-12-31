@@ -1,0 +1,27 @@
+# tests/witness/one-layer (coral-witness-one-layer): results that somebody writes down for the kernels of a plan with a layer, with the proof that they meet the contracts. Never reached by a shipped build:
+# strata.toml's deny_reach keeps every other crate from reaching it.
+[[layer]]
+name = "tests/witness/one-layer"
+dir = "tests/witness/one-layer"
+may_depend_on = [
+  "core/spec",
+  "core/theorems",
+  "graph/ir",
+  "graph/rewrites",
+  "graph/verifier",
+  "plan/analysis",
+  "plan/devices",
+  "plan/ir",
+  "plan/units",
+  "plan/verifier",
+  "runtime/execution",
+  "runtime/plugin",
+  "runtime/session",
+  "runtime/table-checks",
+  "std/formats",
+  "std/ops",
+  "support/math",
+  "tests/witness/one-layer",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

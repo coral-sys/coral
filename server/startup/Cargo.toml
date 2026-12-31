@@ -1,0 +1,40 @@
+[package]
+name = "coral-server-startup"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "The boot that every GPU target of `coral serve` shares: a target gives one value, and this crate builds the plans, reads the files, opens and serves."
+
+[lib]
+name = "coral_server_startup"
+path = "src/lib.rs"
+
+[dependencies]
+coral-server-scheduling-policy = { path = "../scheduling-policy", version = "0.1.0" }
+coral-frontend-traits = { path = "../frontends/traits", version = "0.1.0" }
+coral-frontend-openai = { path = "../frontends/openai", version = "0.1.0" }
+coral-plan-schema = { path = "../../plan/schema", version = "0.1.0" }
+coral-server-worker = { path = "../worker", version = "0.1.0" }
+coral-server-command = { path = "../command", version = "0.1.0" }
+
+[dev-dependencies]
+# Two models in the tests. No version: cargo leaves such a line out of the archive, so nobody who takes this crate needs them.
+coral-model-llama31 = { path = "../../std/models/llama31" }
+coral-model-qwen36 = { path = "../../std/models/qwen36" }
+# The tests start a target without its files, which only a build for tests does.
+coral-server-command = { path = "../command", version = "0.1.0", features = ["unverified-test-build"] }
+
+[package.metadata.coral]
+# A directory outside this crate that it reads, relative to this crate: the tests in src/boot/tests.rs read two models' configurations, by the links beside them.
+reads = ["../../std/models/configs"]
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false

@@ -1,0 +1,8 @@
+# Control: a page of a value that is kept once in several positions is copied by one number a row.
+[planted_features.expect."PF-coral-plan-dataflow.mut-near-page-any-places"]
+site = "plan/dataflow/src/page_copies.rs::find_device_page_params"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-near-page-any-places".edit]]
+file = "plan/dataflow/src/page_copies.rs"
+fn = "find_device_page_params"
+replace = 'c.layout.cell_width_bytes == 0 || c.places != 1 {'
+with = 'c.layout.cell_width_bytes == 0 {'

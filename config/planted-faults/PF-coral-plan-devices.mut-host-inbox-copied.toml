@@ -1,0 +1,17 @@
+# Control: a driver copy reads a host buffer that no plan fills (host_buffers_have_one_use);
+# check_kept_source_filled must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-host-inbox-copied"]
+site = "plan/devices/src/host_static/uses.rs::check_kept_source_filled"
+[[planted_features.expect."PF-coral-plan-devices.mut-host-inbox-copied".edit]]
+file = "plan/devices/src/host_static/uses.rs"
+fn = "check_kept_source_filled"
+replace = '''
+        i += 1;
+    }
+    false
+'''
+with = '''
+        i += 1;
+    }
+    true
+'''

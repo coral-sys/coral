@@ -1,0 +1,8 @@
+# Control: a session that had stopped before is told as one that refused and goes on, so a server would look for the request at fault and end it. went_out must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-stopped-before-is-told-as-refused"]
+site = "runtime/serving/src/running/batch_session.rs::went_out"
+[[planted_features.expect."PF-coral-runtime-serving.mut-stopped-before-is-told-as-refused".edit]]
+file = "runtime/serving/src/running/batch_session.rs"
+fn = "went_out"
+replace = 'Some(why) => Err(BatchRefusedWire::Stopped(fault_out(why))),'
+with = 'Some(_) => Err(BatchRefusedWire::Refused(CallRefusalWire::Faulted)),'

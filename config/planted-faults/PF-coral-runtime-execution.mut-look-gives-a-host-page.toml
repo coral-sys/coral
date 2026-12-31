@@ -1,0 +1,8 @@
+# Control: a look on the card gives the last mark of the way that was found, also one whose page lies in the host's memory alone; then a request would read a page of the card that is not that mark's.
+[planted_features.expect."PF-coral-runtime-execution.mut-look-gives-a-host-page"]
+site = "runtime/execution/src/session/control/prefix_cache/tiered_marks.rs::TieredMarks::look"
+[[planted_features.expect."PF-coral-runtime-execution.mut-look-gives-a-host-page".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/tiered_marks.rs"
+fn = "TieredMarks::look"
+replace = 'let n = self.way[device_pages - 1];'
+with = 'let n = self.way[self.way.len() - 1];'

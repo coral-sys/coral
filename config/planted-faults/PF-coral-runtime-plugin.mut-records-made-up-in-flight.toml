@@ -1,0 +1,21 @@
+# Control: a handle says that something else is in flight than its registered device id has on record.
+[planted_features.expect."PF-coral-runtime-plugin.mut-records-made-up-in-flight"]
+site = "runtime/plugin/src/plugin/records.rs::control_made_up_in_flight"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-records-made-up-in-flight".edit]]
+file = "runtime/plugin/src/plugin/records.rs"
+replace = 'pub trait DeviceRecords: Device {'
+with = '''
+fn control_made_up_in_flight<'a>(log: &'a Log, caps: &'a Captures, grants: &'a Grants, in_flight: &'a MaybeRunning, v: Ghost<HandleView>, made_up: Ghost<HandleView>)
+    requires
+        records_say(*log, *caps, *grants, *in_flight, v@),
+        made_up@ == (HandleView { maybe_in_flight: made_up@.maybe_in_flight, ..v@ }),
+        made_up@.maybe_in_flight != v@.maybe_in_flight,
+{
+    proof {
+        reveal(records_say);
+    }
+    let _ = BorrowedRecords::of(log, caps, grants, in_flight, made_up);
+}
+
+/// The trait.
+pub trait DeviceRecords: Device {'''

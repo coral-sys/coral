@@ -1,0 +1,8 @@
+# Control: a note may have entries that its gate has not let out; ReleasedToClient::lemma_given must not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-let-out-unchecked"]
+site = "runtime/plugin/src/plugin/serving/gate.rs::ReleasedToClient::lemma_given"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-let-out-unchecked".edit]]
+file = "runtime/plugin/src/plugin/serving/gate.rs"
+fn = "there"
+replace = 'entries_of(self.entries, self.gate, self.question.key().0, self.items)'
+with = 'true'

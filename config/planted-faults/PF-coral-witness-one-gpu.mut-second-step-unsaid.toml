@@ -1,0 +1,8 @@
+# Control: of a unit of several items the first alone has to store what it computed. That each item is correct must not verify.
+[planted_features.expect."PF-coral-witness-one-gpu.mut-second-step-unsaid"]
+site = "tests/witness/one-gpu/src/rows.rs::lemma_row_item"
+[[planted_features.expect."PF-coral-witness-one-gpu.mut-second-step-unsaid".edit]]
+file = "tests/witness/one-gpu/src/rows.rs"
+fn = "outputs_rows"
+replace = '0 <= i < n ==>'
+with = '0 <= i < 1 ==>'

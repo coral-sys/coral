@@ -1,0 +1,4 @@
+key = "nyt:docs/guarantee.d/05-what-is-claimed.md#090-298"
+owner = "v5-hw"
+target = "Thu 2026-12-24 18:00 PT: every receipt oracle computes in f64 or exactly (GEMM accumulations included), tested against an f64 evaluation where f32 differs, and the receipts are resealed"
+list = "evidence"

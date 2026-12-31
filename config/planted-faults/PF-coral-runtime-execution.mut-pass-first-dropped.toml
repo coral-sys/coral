@@ -1,0 +1,17 @@
+# Control: the session's first first positions do not reach the check of the block (expected refusal: session/path/submit/pass.rs::build_pass).
+[planted_features.expect."PF-coral-runtime-execution.mut-pass-first-dropped"]
+site = "runtime/execution/src/session/path/submit/pass.rs::build_pass"
+[[planted_features.expect."PF-coral-runtime-execution.mut-pass-first-dropped".edit]]
+file = "runtime/execution/src/session/path/submit/pass.rs"
+fn = "build_pass"
+replace = '''
+table)?,
+                    first: stages.first,
+                },
+            )
+        };
+        let proposing ='''
+with = '''
+table)?, first: &[] })
+        };
+        let proposing ='''

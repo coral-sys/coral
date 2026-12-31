@@ -1,0 +1,8 @@
+# Control: an edge that names no call, or goes to no later one, is taken for an edge of the graph. order_of must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-kept-edge-ends-unasked"]
+site = "std/backends/gpu/src/capture/kept.rs::order_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-kept-edge-ends-unasked".edit]]
+file = "std/backends/gpu/src/capture/kept.rs"
+fn = "order_of"
+replace = 'if edges[k].0 >= edges[k].1 || edges[k].1 >= n as u64 {'
+with = 'if edges[k].0 >= edges[k].1 && edges[k].1 >= n as u64 {'

@@ -1,0 +1,8 @@
+# Control: the claim no longer says that a call computed from what the graph names. That another value in the place of an input breaks it must not verify.
+[planted_features.expect."PF-coral-theorems.mut-ran-other-input-named"]
+site = "core/theorems/src/end_to_end/controls/ran.rs::control_other_input_named"
+[[planted_features.expect."PF-coral-theorems.mut-ran-other-input-named".edit]]
+file = "core/spec/src/execution/run/calls_ran.rs"
+fn = "call_ran"
+replace = '&&& inputs_named(sem, d, r, k, u)'
+with = ''

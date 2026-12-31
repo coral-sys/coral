@@ -1,0 +1,9 @@
+# Control: The states of a batched request are kept under the numbers of the steps behind them.
+# Verus refuses list_batched_request.
+[planted_features.expect."PF-coral-runtime-execution.mut-steps-numbered-one-late"]
+site = "runtime/execution/src/session/control/apart_rows/steps.rs::list_batched_request"
+[[planted_features.expect."PF-coral-runtime-execution.mut-steps-numbered-one-late".edit]]
+file = "runtime/execution/src/session/control/apart_rows/steps.rs"
+fn = "list_batched_request"
+replace = 'ends.push_item(first + j as u64);'
+with = 'ends.push_item(first + j as u64 + 1);'

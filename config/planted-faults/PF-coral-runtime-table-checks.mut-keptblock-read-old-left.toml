@@ -1,0 +1,8 @@
+# Control: what batched requests that left have read is kept.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-read-old-left"]
+site = "runtime/table-checks/src/staged_facts/kept_block/units.rs::write_reads"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-read-old-left".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/units.rs"
+fn = "write_reads"
+replace = 'clear_old_tail(b, c, n, was, Ghost(old(b)@));'
+with = ''

@@ -1,0 +1,8 @@
+# Control: a plan that stores one cache passes for one that only reads the pages, as long as the first value of each plan lies elsewhere.
+[planted_features.expect."PF-coral-plan-dataflow.mut-only-reads-first-cache"]
+site = "plan/dataflow/src/only_reads_pages.rs::decide_only_reads_pages"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-only-reads-first-cache".edit]]
+file = "plan/dataflow/src/only_reads_pages.rs"
+fn = "decide_only_reads_pages"
+replace = 'if paged_x(&es[x]) && !decide_leaves(d, p, &es[x])? {'
+with = 'if x == 0 && paged_x(&es[x]) && !decide_leaves(d, p, &es[x])? {'

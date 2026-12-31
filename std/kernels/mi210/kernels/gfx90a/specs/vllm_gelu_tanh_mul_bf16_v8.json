@@ -1,0 +1,64 @@
+{
+ "entry": "vllm_gelu_tanh_mul_bf16_v8",
+ "compiler": "hipcc",
+ "reason": "vLLM's act_and_mul_kernel<c10::BFloat16, __hip_bfloat162, gelu_tanh_kernel, packed_gelu_tanh_kernel, act_first true, use_vec true, HAS_CLAMP false, use_256b false> (csrc/activation_kernels.cu at a2bcb5657, the MI210 baseline image's vLLM, as vLLM's ROCm build hipifies it: src/vllm_rocm), the kernel vLLM's gelu_tanh_and_mul custom op launches on gfx90a for Gemma 3's GELU-tanh gated MLP: out[t, i] = gelu_tanh(x[t, i]) * y[t, i] for input [T, 2, d] (gate then up), 16-byte vectors (the ROCm launcher's VecTraits<false>: d % 8 == 0); grid T, block min(d / 8, 1024) (1024 at Gemma 3 27B's two-rank d 10752), no shared memory; limit 0, alpha 1, beta 0 (unused without clamp). Not vLLM's compiled-graph GeGLU: with custom ops off (vLLM's ROCm default) GeluAndMul.forward_native replaces tanh by erf on ROCm, which is not the reference model's gelu_pytorch_tanh. Flags: the whole hipified file as vLLM's stable-ABI extension builds it (-std=c++20, NDEBUG, TORCH_TARGET_VERSION 2.11, TORCH_EXTENSION_NAME _C_stable_libtorch) with torch 2.13.0+rocm10.0.0's HIP interface compile options (its Caffe2Targets: __HIP_PLATFORM_AMD__, CUDA_HAS_FP16, USE_ROCM, __HIP_NO_HALF_OPERATORS__, __HIP_NO_HALF_CONVERSIONS__, TORCH_HIP_VERSION 715, HIPBLAS_V2, HIP_ENABLE_WARP_SYNC_BUILTINS); its headers are that torch's include tree read from the pinned image at build time (`image_trees`: the manifest pins the sha256 over the headers the build read; none is in git). Built with ROCm 7.1's hipcc (the image's own compiler is HIP 7.15, which this project pins no install of), so its instruction stream is this build's, not the image's object",
+ "file": "src/vllm_rocm/csrc/activation_kernels.hip",
+ "source_sha256": "11eface6a178c1b660585497410ed5efacdd730af918c2ef90e49b17c0737746",
+ "kernel": "_ZN4vllm18act_and_mul_kernelIN3c108BFloat16E15__hip_bfloat162TnPFT_RKS4_fEXadL_ZNS_16gelu_tanh_kernelIS2_EES4_S6_fEETnPFT0_RKSA_fEXadL_ZNS_23packed_gelu_tanh_kernelIS3_EES4_S6_fEELb1ELb1ELb0ELb0EEEvPS4_PS5_ifff",
+ "target": "hip:gfx90a:64",
+ "block": 1024,
+ "hipcc": "7.1.25424-4179531dcd",
+ "flags": [
+  "-std=c++20",
+  "-DNDEBUG",
+  "-DTORCH_TARGET_VERSION=0x020B000000000000ULL",
+  "-DTORCH_EXTENSION_NAME=_C_stable_libtorch",
+  "-D__HIP_PLATFORM_AMD__=1",
+  "-DCUDA_HAS_FP16=1",
+  "-DUSE_ROCM",
+  "-D__HIP_NO_HALF_OPERATORS__=1",
+  "-D__HIP_NO_HALF_CONVERSIONS__=1",
+  "-DTORCH_HIP_VERSION=715",
+  "-DHIPBLAS_V2",
+  "-DHIP_ENABLE_WARP_SYNC_BUILTINS"
+ ],
+ "params": [
+  [
+   "out",
+   "ptr",
+   16
+  ],
+  [
+   "input",
+   "ptr",
+   16
+  ],
+  [
+   "d",
+   "i32",
+   1
+  ],
+  [
+   "limit",
+   "f32",
+   1
+  ],
+  [
+   "alpha",
+   "f32",
+   1
+  ],
+  [
+   "beta",
+   "f32",
+   1
+  ]
+ ],
+ "image_trees": [
+  {
+   "name": "torch",
+   "image": "vllm-openai-rocm-nightly-20261105.sif@sha256:532008022292fcca612e430063fec025a47bdc1185fc5095202d02bf66b19475",
+   "path": "/usr/local/lib/python3.12/dist-packages/torch/include"
+  }
+ ]
+}

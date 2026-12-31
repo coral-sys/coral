@@ -1,0 +1,9 @@
+# Control: only the pick that never answers is asked for, so a rewrite that is wrong only behind a router or a drawn
+# token is accepted, as when the clause speaks of the exact reading alone (rewrites_keep_reference).
+[planted_features.expect."PF-coral-theorems.mut-reference-stops-at-choice"]
+site = "core/theorems/src/optimization/eval/open_choices.rs::control_wrong_after_a_choice"
+[[planted_features.expect."PF-coral-theorems.mut-reference-stops-at-choice".edit]]
+file = "core/spec/src/optimization/preservation.rs"
+fn = "rewrites_keep_reference"
+replace = 'choices_valid(p, g1, pick) ==> rewrites_keep_exact'
+with = 'choices_valid(p, g1, pick) && (forall|o: OpId, i: Seq<Seq<Tensor>>| #[trigger] pick(o, i) is None) ==> rewrites_keep_exact'

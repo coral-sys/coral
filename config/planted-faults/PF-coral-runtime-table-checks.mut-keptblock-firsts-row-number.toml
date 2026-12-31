@@ -1,0 +1,8 @@
+# Control: a batched request's first page is told as its own number.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-firsts-row-number"]
+site = "runtime/table-checks/src/staged_facts/kept_block/cells.rs::write_firsts"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-firsts-row-number".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/cells.rs"
+fn = "write_firsts"
+replace = 'first as i64'
+with = 's as i64'

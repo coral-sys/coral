@@ -1,0 +1,43 @@
+{
+ "entry": "ind_b344cc49",
+ "module": "k_b344cc49",
+ "ours": "The lines of PyTorch operations are ours; the kernel's text is TorchInductor's.",
+ "given": {
+  "op_file": "src/torch_ops/add_bias.py",
+  "op": "add_bias",
+  "image": "vllm-openai-rocm-v0.35.0.sif@sha256:20262ee1796fbc74f9f704719bd3e8f53fde88a184ada616ae5618e9bb1e6946",
+  "torch": "2.13.0+rocm10.1.0",
+  "torch_git": "a8ec1f47c5b233927bf23f5cd8f68db3475af226",
+  "triton": "3.8.0",
+  "backend": "inductor",
+  "options": {},
+  "dtype": "bfloat16",
+  "example_rows": {
+   "rows": 4096
+  },
+  "inputs": {
+   "x": [
+    "rows",
+    1152
+   ],
+   "b": [
+    1152
+   ]
+  },
+  "constants": {}
+ },
+ "given_sha256": "da797d5f534e9946cc107bc0bccd8c28390480d3a1a25bb8b57899687c8ebe6a",
+ "source_sha256": "b344cc492378831380a18cf9c212a8e4c1229d90c8c8810776b05fee5de9e8f0",
+ "choice": {
+  "XBLOCK": 4096,
+  "num_warps": 4,
+  "num_stages": 1
+ },
+ "tuner_picks": [
+  {
+   "XBLOCK": 4096,
+   "num_warps": 4,
+   "num_stages": 1
+  }
+ ]
+}

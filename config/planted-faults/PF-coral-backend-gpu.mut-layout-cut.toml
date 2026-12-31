@@ -1,0 +1,9 @@
+# Control: a number too large for its field is cut to it.
+# Planted negative control `mut-layout-cut`: a value too large for its field is cut to the field's bytes.
+[planted_features.expect."PF-coral-backend-gpu.mut-layout-cut"]
+site = "std/backends/gpu/src/layout.rs::number_bytes"
+[[planted_features.expect."PF-coral-backend-gpu.mut-layout-cut".edit]]
+file = "std/backends/gpu/src/layout.rs"
+fn = "number_bytes"
+replace = 'let too_large = width > 8 || (width < 8 && value >> (8 * width as u64) != 0);'
+with = 'let too_large = width > 8;'

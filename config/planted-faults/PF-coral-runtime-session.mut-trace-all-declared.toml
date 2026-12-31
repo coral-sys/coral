@@ -1,0 +1,8 @@
+# Control: the trace counts every contract as declared, whatever the library's kernels are. Verus refuses lemma_trace_opened: verified startup's seal names declared_of.
+[planted_features.expect."PF-coral-runtime-session.mut-trace-all-declared"]
+site = "runtime/session/src/execution_state/checked_execution.rs::lemma_trace_opened"
+[[planted_features.expect."PF-coral-runtime-session.mut-trace-all-declared".edit]]
+file = "runtime/session/src/execution_state/released.rs"
+fn = "trace_from"
+replace = 'declared: o.1.0,'
+with = 'declared: ISet::full(),'

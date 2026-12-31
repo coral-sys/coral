@@ -1,0 +1,40 @@
+{
+ "entry": "gdn_state_gather_f32_hv32_k128_i32",
+ "compiler": "nvcc",
+ "reason": "own: the GDN prefill's state gather of gdn_state_gather_f32_hv32_k128, with 32-bit rows: state_unit_init and vLLM's convolution take i32 rows, so every kernel of one plan reads one table; F32 entries of 32 x 128 x 128",
+ "file": "../../../mi210/kernels/gfx90a/src/gdn_state_copy_i32.hip",
+ "source_sha256": "0ab48bb98431609f257dfbfef721df69eff178c5f1ce640a8cb88c0459e34328",
+ "kernel": "coral_gdn_state_copy_i32",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "defines": {
+  "CORAL_STATE": 524288,
+  "CORAL_SCATTER": 0
+ },
+ "params": [
+  [
+   "pool",
+   "ptr",
+   16
+  ],
+  [
+   "buf",
+   "ptr",
+   16
+  ],
+  [
+   "entries",
+   "ptr",
+   4
+  ],
+  [
+   "seqs",
+   "i64",
+   1
+  ]
+ ]
+}

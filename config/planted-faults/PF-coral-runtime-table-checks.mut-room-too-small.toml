@@ -1,0 +1,9 @@
+# Control: the walk of a quantified fact ends one value too early, so a guard's last value is left out and
+# a false fact could pass (room must not verify).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-room-too-small"]
+site = "runtime/table-checks/src/staged_facts/last_room.rs::FactBox::room"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-room-too-small".edit]]
+file = "runtime/table-checks/src/staged_facts/last_room.rs"
+fn = "room"
+replace = 'x + 1'
+with = 'x'

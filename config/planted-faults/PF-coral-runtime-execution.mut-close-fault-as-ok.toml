@@ -1,0 +1,21 @@
+# Control of the path's close: a fault of teardown, such as a failed wait, comes back as Ok with the `Closed` of no device. The Ok of a
+# close says that every device of the path is at rest, so its ensures is refused.
+# Planted control `mut-close-fault-as-ok`: a fault, a failed wait included, is swallowed
+# and a `Closed` of no device is returned.
+[planted_features.expect."PF-coral-runtime-execution.mut-close-fault-as-ok"]
+site = "runtime/execution/src/session/path/close.rs::PathParts::close"
+[[planted_features.expect."PF-coral-runtime-execution.mut-close-fault-as-ok".edit]]
+file = "runtime/execution/src/session/path/close.rs"
+fn = "close"
+replace = 'let ended = teardown(self.sides, graphs, self.comms);'
+with = '''
+let ended = match teardown(self.sides, graphs, self.comms) {
+            Ok(c) => Ok(c),
+            Err(_fault) => {
+                proof {
+                    reveal(coral_runtime_plugin::plugin::open::tokens_right);
+                }
+                coral_runtime_plugin::plugin::close::close_devices::<B>(Vec::new(), coral_runtime_plugin::plugin::joined::SealedCommunicators::none())
+            },
+        };
+'''

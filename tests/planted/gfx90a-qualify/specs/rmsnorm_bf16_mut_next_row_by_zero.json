@@ -1,0 +1,54 @@
+{
+ "entry": "rmsnorm_bf16_mut_next_row_by_zero",
+ "planted": "contract",
+ "refused_with": "NaN",
+ "compiler": "hipcc",
+ "reason": "planted control of rmsnorm_bf16 (never declared or deployed): each row reads the values of the row behind it and multiplies them by zero, so only a NaN or an infinity there shows",
+ "file": "src/rmsnorm.hip",
+ "source_sha256": "876061ed1eaea695c596b9fcf518bbf938059343647d64a0d90411d7b1cfb184",
+ "patch": [
+  "src/rmsnorm.hip",
+  "    acc = __fmaf_rn(s, s, acc);",
+  "    acc = __fmaf_rn(s, s, acc) + (row + 1 < rows ? 0.0f * input(x, h, base + n + c) : 0.0f);"
+ ],
+ "kernel": "coral_rmsnorm",
+ "target": "hip:gfx90a:64",
+ "block": 256,
+ "defines": {
+  "CORAL_ADD": 0,
+  "CORAL_RESID_F32": 0
+ },
+ "hipcc": "7.1.25424-4179531dcd",
+ "params": [
+  [
+   "x",
+   "ptr",
+   16
+  ],
+  [
+   "w",
+   "ptr",
+   16
+  ],
+  [
+   "out",
+   "ptr",
+   16
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "n",
+   "i64",
+   1
+  ],
+  [
+   "eps",
+   "f32",
+   1
+  ]
+ ]
+}

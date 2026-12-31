@@ -1,0 +1,23 @@
+# A part's product with other runs of the weight's rows, of the same lengths together: v's first, or the plain half. Refused at the assertion.
+[planted_features.expect."PF-coral-rewrite-dense.mut-section-product-other-runs"]
+site = "std/rewrites/dense/src/partition/section_product.rs::control_section_product_other_runs"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-section-product-other-runs".edit]]
+file = "std/rewrites/dense/src/partition/section_product.rs"
+after = "lemma_section_product_part"
+with = '''
+/// `mut-section-product-other-runs`: the weight cut by the sections `other`, the result by `y`'s.
+proof fn control_section_product_other_runs(y: Sections, other: Sections, inner: u64, v: Tensor, weight: Tensor, k: int)
+    requires
+        y.wf() && other.wf(),
+        other.rows == 1 && other.b == y.b && other.at().width() == y.at().width(),
+        inner >= 1,
+        0 <= k < y.at().n(),
+        weight.len() == y.at().width() * inner,
+{
+    lemma_section_product_part(y, inner, v, weight, k);
+    assert(product_of((y.rows, y.at().part_width(k), inner as nat), v, other.times(inner as nat).cut(weight, k)) == y.cut(
+        product_of((y.rows, y.at().width(), inner as nat), v, weight),
+        k,
+    ));
+}
+'''

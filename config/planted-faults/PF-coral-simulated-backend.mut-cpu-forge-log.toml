@@ -1,0 +1,22 @@
+# Control: a crate outside runtime/submission starts a log; the compiler refuses (private fields).
+# The backend's own way is `DeviceRegistration::into_records` at its open.
+[planted_features.expect."PF-coral-simulated-backend.mut-cpu-forge-log"]
+site = "tests/simulated-backend/src/backend.rs::control_forge_log"
+by = "compiler"
+obligation = { says = ["disallowed: constructor for an opaque datatype"] }
+[[planted_features.expect."PF-coral-simulated-backend.mut-cpu-forge-log".edit]]
+file = "tests/simulated-backend/src/backend.rs"
+replace = '''
+} // verus!
+
+#[cfg(test)]
+'''
+with = '''
+/// Starts a log for a session and device of its choice.
+fn control_forge_log(sid: Ghost<coral_spec::execution::run::SessionId>, dev: Ghost<coral_spec::execution::memory::DeviceId>) {
+    let _ = coral_runtime_submission::tokens::Log { entries: Ghost(Seq::empty()), top: Ghost(0), sid, dev };
+}
+} // verus!
+
+#[cfg(test)]
+'''

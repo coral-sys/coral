@@ -1,0 +1,8 @@
+# Planted negative control `mut-cells-any-first`: the word of the first page that a batched request lists is not compared.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-cells-any-first"]
+site = "runtime/table-checks/src/staged_facts/record_cells.rs::Check::check_request_words"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-cells-any-first".edit]]
+file = "runtime/table-checks/src/staged_facts/record_cells.rs"
+fn = "check_request_words"
+replace = 'Some(w) => self.word(w.first, self.t.kind, s) == Some(first as i64),'
+with = 'Some(_) => true,'

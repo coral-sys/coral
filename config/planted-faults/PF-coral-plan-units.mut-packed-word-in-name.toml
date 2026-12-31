@@ -1,0 +1,8 @@
+# Control: the name of a packed output may load a word (check_packed_shape).
+[planted_features.expect."PF-coral-plan-units.mut-packed-word-in-name"]
+site = "plan/units/src/unit_packed_out.rs::check_packed_shape"
+[[planted_features.expect."PF-coral-plan-units.mut-packed-word-in-name".edit]]
+file = "plan/units/src/unit_packed_out.rs"
+fn = "check_packed_shape"
+replace = 'return Err(PACKED_NAME);'
+with = ''

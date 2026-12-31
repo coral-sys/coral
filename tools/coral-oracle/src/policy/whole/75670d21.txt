@@ -1,0 +1,72 @@
+coral/add: 2 units
+coral/attention: 1 units + 5/2^10 Terms
+coral/attention-scaled: 1 units + 5/2^10 Terms
+coral/conv-step: 1 units + 1/2^121 Beside + 1/2^8 Moved
+coral/expert-product: 1 units + 1/2^8 Row
+coral/expert-sum: 1 units + 1/2^8 Row
+coral/expert-weights: 1 units + 1/2^8 Row
+coral/gated-delta: 1 units + 1/2^6 Row
+coral/gated-delta-read: 1 units + 1/2^8 Moved
+coral/gated-gelu-tanh: 2 units + 1/2^22 Beside
+coral/gated-sigmoid: 2 units + 1/2^121 Beside + 1/2^8 Moved
+coral/gated-silu: 2 units + 1/2^121 Beside
+coral/matmul: 1 units + 1/2^8 Row
+coral/mla-attend-latent: 1 units + 1/2^6 Terms
+coral/rms-norm: 1 units + 1/2^8 Row
+coral/rms-norm-plus-one: 1 units + 1/2^8 Row
+coral/rope-cos: 1 units + 1/2^8 Row
+coral/rope-sin: 1 units + 1/2^8 Row
+coral/rotate: 2 units
+coral/rotate-pairs: 1 units + 1/2^8 Row
+coral/scale: 1 units
+coral/turn-cos: 1 units + 1/2^8 Row
+coral/turn-sin: 1 units + 1/2^8 Row
+a step that no output holds: its own operator's line, in the step's own format
+what the FP8 quantizer reads: 1/256 of its value
+coral/add: last-addend-left-out last-addend-subtracted last-addend-of-the-next-row [Items]
+coral/attention: scale-a-sixteenth-larger scale-a-sixteenth-larger-in-the-first-tiles own-position-left-out middle-page-exchanged two-heads-exchanged [Above(1, 1)] next-rows-key-seen [Items] loudest-head-a-twentieth-larger quietest-head-a-twentieth-larger [Above(1, 1)]
+coral/attention-scaled: scaled-by-the-heads-size no-scale own-position-left-out middle-page-exchanged two-heads-exchanged [Above(1, 1)] next-rows-key-seen [Items] loudest-head-a-twentieth-larger quietest-head-a-twentieth-larger [Above(1, 1)]
+coral/block-ids: block-before-left-out block-one-place-off
+coral/block-marks: padding-marked block-not-marked
+coral/block-places: padding-counted one-place-off
+coral/concat: parts-exchanged
+coral/conv-shift: state-not-shifted own-input-left-out next-rows-state [Above(1, 1), Items]
+coral/conv-step: activation-left-out own-input-left-out oldest-input-left-out weight-from-the-newest-on next-channels-weight [Above(0, 1)] next-rows-state [Items]
+coral/expert-choice: one-rank-late least-likely-first next-rows-scores [Items]
+coral/expert-product: next-experts-matrix last-term-left-out next-rows-input [Items]
+coral/expert-sum: weights-left-out last-expert-left-out next-experts-weight [Above(0, 1)]
+coral/expert-weights: logits-for-the-shares next-experts-weight [Above(1, 1)] not-normalized [Is(3, 1)] factor-left-out [Differ(4, 5)]
+coral/feed-word: the-leafs-word-always a-word-outside-kept next-rows-word [Items]
+coral/gated-delta: no-epsilon no-decay bias-left-out gates-exchanged memory-before-the-decay next-rows-state [Items]
+coral/gated-delta-read: no-epsilon no-scale [Above(2, 1)] state-by-key [Above(2, 1), Above(3, 1)] heads-in-turn [Above(0, 1), Over(1, 0)] next-rows-state [Items]
+coral/gated-gelu-tanh: gate-and-value-exchanged erf-form silu relu gate-left-out
+coral/gated-sigmoid: gate-not-activated gate-left-out next-rows-gate [Items]
+coral/gated-silu: gate-and-value-exchanged sigmoid-alone relu gelu gate-left-out
+coral/lookup: next-table-row scaled-by-the-root-of-the-width [Above(2, 1)] next-items-row [Items]
+coral/matmul: first-term-left-out last-term-left-out twice-the-result weight-by-its-other-axis [Above(1, 1), Above(2, 1)] next-row-read [Items]
+coral/mla-attend-latent: scaled-by-the-part-without-position gain-left-out latents-turned key-weight-by-columns two-heads-exchanged [Above(1, 1)] next-rows-key-seen [Items] next-rows-key-seen [Above(0, 1)] loudest-head-a-twentieth-larger quietest-head-a-twentieth-larger [Above(1, 1)]
+coral/quant-fp8-e4m3: rounded-toward-zero other-form-of-the-scale scale-of-the-next-group [Over(1, 2)] scale-of-the-whole-row [Over(1, 2)]
+coral/repeat-slice: run-beside-it-read one-element-late
+coral/rms-norm: no-epsilon weight-left-out sum-for-mean [Above(1, 1)] mean-subtracted [Above(1, 1)] next-rows-mean [Items]
+coral/rms-norm-plus-one: no-epsilon weight-without-one weight-left-out sum-for-mean [Above(1, 1)]
+coral/rope-cos: sine-for-cosine next-position frequency-of-the-next-pair [Above(1, 2)] stretch-left-out [Is(3, 1)]
+coral/rope-sin: cosine-for-sine next-position frequency-of-the-next-pair [Above(1, 2)] stretch-left-out [Is(3, 1)]
+coral/rotate: not-turned turned-the-other-way cosine-and-sine-exchanged neighbours-paired [Above(2, 2)] next-rows-angles [Items]
+coral/rotate-pairs: not-turned turned-the-other-way cosine-and-sine-exchanged halves-paired [Above(2, 2)] next-rows-angles [Items]
+coral/sample: temperature-left-out top-k-one-more top-p-one-entry-late min-p-left-out next-rows-scores [Items] next-rows-draw [Items]
+coral/scale: scale-left-out scale-twice scale-inverted
+coral/section-concat: parts-exchanged parts-one-after-another
+coral/section-slice: one-column-off one-run-of-the-row [Words(5)] next-items-row [Items]
+coral/slice: one-column-off next-items-row [Items]
+coral/turn-cos: sine-for-cosine next-position frequency-of-the-next-pair [Above(1, 1)]
+coral/turn-sin: cosine-for-sine next-position frequency-of-the-next-pair [Above(1, 1)]
+coral/unmask: one-round-early mask-id-allowed second-largest-score
+coral/yarn-frequency: stretch-left-out every-frequency-divided next-frequency
+coral/rms-norm where word is [(1, 2048), (2, 1), (3, 1000000)]: 1 units + 1/2^8 Row, at most 2 units
+in place of the line for a step that no output holds, since no value is shown for it: for each unit of its own line a rounding to the step's own format, of the number itself, of a norm by its row's largest number; and what its line adds for terms, beside and moved, a gate's for each number that it serves; all of it carried to what is stored, for each stored result by itself
+such a norm that has a line by its sizes: refused
+such a step that a stored step computes too: the exact number or that stored one, for the whole item
+such a step that an output holds word for word in the step's own format: its own operator's line, as if it were stored itself
+an FP8 quantizer that no output holds: any number between the least and the largest that an input within its move gets, a group's scale moved with its largest number, with the room of a number so large, so a number at the middle of two codes counts as anywhere between them; its input moves by what a hidden step before it may be off by, and by 1/2^22 of itself for the quantizer's own roundings
+an FP8 quantizer whose codes are stored of a number that no output holds, or by a copy alone: not asked
+asked of a unit beside the lists above: a product whose row is FP8: rows-codes-read-as-signed weights-codes-read-as-signed rows-scale-of-the-next-group weights-scale-of-the-next-block weights-scale-of-the-block-below last-group-left-out, such a product with one weight for all rows: operands-exchanged, an FP8 quantizer that a step reads: not-rounded-at-all

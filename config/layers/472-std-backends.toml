@@ -1,0 +1,37 @@
+# std/backends/ (plugin kind `backends`): the device backends (CUDA's, HIP's and any other),
+# each the Backend trait over the vendors' bindings (std/drivers). A backend uses the vendor-neutral bindings (common-ffi) and the
+# vendor bindings (vendor-ffi) directly: it opens the device, and the GPU lease check is a refused open in the backend.
+# A backend may use what a kernel library may. One layer for every crate of the kind, first- or third-party, so an outside
+# plugin gets the same rule. The kind edges are fixed (the unified
+# architecture's plugin kinds):
+#   formats, ops  <-  rewrites, decode  <-  models, kernels (and backends)      frontends      coral-runtime-execution  <-  policy
+# Every kind may use coral-runtime-plugin, coral-plan-verifier and the vendor-free core crates; no plugin depends on another of
+# its own kind (the layer does not list itself), so no vendor's backend uses another's. std/backends/gpu, which every SIMT GPU's
+# backend shares, has a layer of its own (472-std-backends-gpu.toml), and so has their startup (477-std-backends-gpu-init.toml). The list is a rule, not an inventory of edges in use (report_unused =
+# false). Controls: tools/lint_tests/test_tiers.py (PluginKinds).
+[[layer]]
+name = "std/backends"
+dir = "std/backends"
+exclude_dirs = ["std/backends/gpu", "std/backends/gpu-init"]
+allow_empty = true
+report_unused = false
+may_depend_on = [
+  "core/spec",
+  "plan/dataflow",
+  "plan/ir",
+  "plan/verifier",
+  "runtime/plugin",
+  "runtime/submission",
+  "std/backends/gpu",
+  "std/decode",
+  "std/drivers",
+  "std/drivers/ffi",
+  "std/formats",
+  "std/kernels/manifest",
+  "std/ops",
+  "std/rewrites",
+  "support/collections",
+  "support/sha256",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

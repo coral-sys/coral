@@ -1,0 +1,18 @@
+# No new open spec fn in std/kernels/manifest/, with no escape. Every `pub open spec fn` and `pub open(crate) spec fn` with a
+# body is a finding, light ones too (`max_lines = 0`), unless it is `#[verifier::opaque]`; no inline comment excuses
+# one. An open body is part of every caller's solver context. Write `pub closed spec fn` with a small lemma interface,
+# or make it opaque and `reveal` it where needed. The rest of std/ has its own rule,
+# no-new-open-spec, which leaves this crate out and where a reason line excuses one.
+# It is a presence ratchet (tools/cap_delta.py, PRESENCE_RATCHET), keyed by file and function: the open spec fns on the
+# base are the ceiling, and the ast gate prints `NOTE[no-new-open-spec-runtime]: N finding(s) on head, M on base`. At
+# zero this becomes deny and leaves the ratchet.
+# Controls: tools/lint_tests/test_day0_ratchets.py (Day0Ratchets).
+[ast.rules.no-new-open-spec-runtime]
+kind = "heavy_open_spec"
+level = "warn"
+include = ["std/kernels/manifest/**"]
+overridable = false
+open_crate = true
+max_lines = 0
+max_conjuncts = 3
+max_inv_conjuncts = 3

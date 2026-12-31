@@ -1,0 +1,72 @@
+# A capability (a permission token, a handle or a log that grants an effect, or a struct whose type invariant guards what
+# it may touch) is moved, never duplicated or forged: no `pub` field, no `Copy`, `Clone` or `Default`. A plain value
+# (scalar fields only; a copy keeps its invariant and grants nothing) may be `Copy` and `Clone`; an owned value (also
+# `Vec`s of them: the flat containers Grid<T> and Ragged<T>) may be `Clone`.
+# `tracked_types` names the capabilities that no type invariant marks. The pull request that
+# brings a new handle, arena or authority type adds its name. In the trusted crates and in startup the rule asks for it:
+# there a `pub` struct with hidden ghost state is on one of the two lists. Elsewhere, and in a third party's backend
+# (its own Slot or Ticket type), a list of names reaches nothing: that a backend's types are not copied is a
+# duty of its trust assumption.
+# `exempt` types are shares by design: the borrowed read-only views of support/collections, whose invariant states only the
+# shape of the borrowed buffer (`GridRef`, `RaggedRef`) or where its pieces end (`BytePieces`), and the borrowed host bytes of runtime/plugin (`LiveHostSlice`, `PinnedTensor`), whose
+# invariant ties the bytes to their address or their file.
+[ast.rules.capability-hygiene]
+kind = "capability_hygiene"
+tests = true
+# tests/ serves nothing, but three crates there hold proofs or trusted code (the simulated device, its backend and the block-diffusion plugins) and are judged. So the others are named, and a new one is judged until it is.
+exclude = [
+  "*/**/tests/**",
+  "**/tests.rs",
+  "tests/control-evidence/**",
+  "tests/cpu-kernels/**",
+  "tests/external/**",
+  "tests/fake-driver/**",
+  "tests/ffi-fakes/**",
+  "tests/h100-starts/**",
+  "tests/hardware/**",
+  "tests/host-model/**",
+  "tests/made-up/**",
+  "tests/openai-goldens/**",
+  "tests/plans/**",
+  "tests/premise-checker/**",
+  "tests/skeleton/**",
+  "tests/witness/**",
+]
+ghost_state_listed = ["runtime/submission/**", "tests/simulated-driver/**", "support/sha256/**", "support/real-axioms/**", "std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**", "runtime/plugin/**"]
+tracked_types = [
+  # runtime/submission: who may open a session's logs, the logs, and the submission tokens that come from them
+  "SessionAuthority", "RegisteredSession", "DeviceRegistration", "SessionIds", "RecordsPermit", "Log", "Captures", "Grants", "Gave", "MaybeRunning", "Submitted", "Done", "SeenEnd", "CpuTok", "CpuCaptured",
+  # a device row with its request slot, and a session's open devices
+  "RegisteredDevice", "OpenedDevices",
+  # the right to make the one seal of a session, which comes with its devices
+  "SealRight",
+  # the CPU and the SIMT backend's handles
+  "CpuTicket", "CpuDone", "CpuSlot", "CpuGraph",
+  "SimtTicket", "SimtDone", "SimtSlot", "SimtGraph", "SimtComm", "Issued",
+  # the host's side of a device, and the engine's owner of the devices and their host sides
+  "HostSide", "Sides",
+  # the one maker of a session's names of host bytes, and the right to fill a slot with the slot it is for
+  "HostAddresses", "HostExecPermit", "FillSlot",
+  # the right to read a slot, and what one logged read returned
+  "HostReadPermit", "HostReadBytes",
+  # the owner of the handles while a session opens, and what it says once they are given back
+  "StartupArena", "SealedArena",
+  # the right to ask a handle for memory, which the arena makes
+  "AllocPermit",
+  # the right to mark a handle that joined nothing unusable, which EagerBackend makes
+  "MarkPermit",
+  # the bytes of a weight in files whose digests were checked
+  "StoredWeight",
+  # the gate that every token leaves by, a token that it let out, a client's note of those it read, and the two witnesses that it asks for
+  "Gate", "ReleasedToken", "ReleasedToClient", "OpenSeal", "DeviceRecordsSeen",
+  # one GPU row's records as its handle shows them, and that it did
+  "BorrowedRecords", "RecordsSeen",
+  # not permissions, but values whose hidden ghost state only their own functions may set: a hash state, a step's commit,
+  # a file whose digest was checked, the end of a session's devices, the host memory that was given, and the spans that hold it
+  "Sha256", "Commit", "CheckpointFile", "Closed", "HostGiven", "JoinedSpans",
+  # that the abort of every communicator of some handles has begun, one GPU's communicator tokens with whose they are, and those of all GPUs
+  # under the seal that the first opens
+  "AllAbortsBegun", "GpuCommunicators", "SealedCommunicators",
+]
+open_carriers = true  # a struct that only carries a token (Held, Waits, HostCall) takes that token to build
+exempt = ["GridRef", "RaggedRef", "BytePieces", "LiveHostSlice", "PinnedTensor"]

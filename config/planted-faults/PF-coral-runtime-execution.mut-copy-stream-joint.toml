@@ -1,0 +1,8 @@
+# Control: copies run concurrently with an event of several launches, a part of which may run before the rest is handed in.
+[planted_features.expect."PF-coral-runtime-execution.mut-copy-stream-joint"]
+site = "runtime/execution/src/session/opened_plans/copy_stream_eligible.rs::has_lone_launches"
+[[planted_features.expect."PF-coral-runtime-execution.mut-copy-stream-joint".edit]]
+file = "runtime/execution/src/session/opened_plans/copy_stream_eligible.rs"
+fn = "has_lone_launches"
+replace = 'c.events[j].launches.len() != 1'
+with = 'c.events[j].launches.is_empty()'

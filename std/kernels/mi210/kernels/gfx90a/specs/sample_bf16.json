@@ -1,0 +1,44 @@
+{
+ "entry": "sample_bf16",
+ "compiler": "hipcc",
+ "reason": "own: the device sampler, the sampling op (coral_spec ops::sample, sample_row) over bf16 logits rows in f32: greedy first maximum, else min-p, top-k and top-p cuts and the exponential race over Philox4x32-10 draws; one 1024-thread workgroup per row; no vLLM kernel to adopt (vLLM samples with PyTorch ops)",
+ "file": "src/sample.hip",
+ "source_sha256": "9d2137b633d939cb05d52418990414745a599d49dd99b4a11ccb1a80bc884c64",
+ "kernel": "coral_sample_bf16",
+ "target": "hip:gfx90a:64",
+ "block": 1024,
+ "defines": {},
+ "hipcc": "7.1.25424-4179531dcd",
+ "params": [
+  [
+   "logits",
+   "ptr",
+   2
+  ],
+  [
+   "words",
+   "ptr",
+   4
+  ],
+  [
+   "pos",
+   "ptr",
+   8
+  ],
+  [
+   "out",
+   "ptr",
+   8
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "vocab",
+   "i64",
+   1
+  ]
+ ]
+}

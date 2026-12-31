@@ -1,0 +1,8 @@
+# Control: a note may have a question that no list of the gate has; ReleasedToClient::lemma_question must not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-let-out-other-question"]
+site = "runtime/plugin/src/plugin/serving/gate.rs::ReleasedToClient::lemma_question"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-let-out-other-question".edit]]
+file = "runtime/plugin/src/plugin/serving/gate.rs"
+fn = "lemma_question"
+replace = 'self.asks() == Gate::asks(g),'
+with = 'true,'

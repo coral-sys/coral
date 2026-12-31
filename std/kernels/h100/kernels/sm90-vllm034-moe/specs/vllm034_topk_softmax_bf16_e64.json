@@ -1,0 +1,94 @@
+{
+ "entry": "vllm034_topk_softmax_bf16_e64",
+ "compiler": "nvcc",
+ "reason": "vLLM 0.34's topkGating<VPT 8, 64 experts, 4 warps, 16-byte loads, warp 32, int32 ids, bf16 logits, SCORING_SOFTMAX> (csrc/moe/topk_softmax_kernels.cu), the fused kernel ops.topk_softmax launches for packed bf16 router logits with 64 experts (fused_topk; DeepSeek-V2-Lite's router: use_grouped_topk with n_group 1, topk_group 1 and routed_scaling_factor 1 is degenerate, so vLLM's router factory falls through to FusedTopKRouter (router_factory.py:174-197)): per row, softmax over the experts in f32, the top-k by value (k a launch word), weights renormalized to sum 1 when renormalize (Qwen3.6 norm_topk_prob true; DeepSeek-V2-Lite false), routed_scaling_factor 1, bias and is_padding null, finished null. Grid ceil(ceil(rows / 4) / 4), block (32, 4) (4 rows per warp). vLLM launches it with programmatic stream serialization (PDL) on sm90. Flags: vLLM 0.34's CUDA build of its stable-ABI extension (CMakeLists.txt: CUDA standard 20, Release -O3 -DNDEBUG; torch 2.14's COMMON_NVCC_FLAGS minus the four __CUDA_NO_* defines CUDA >= 12 drops (cmake/utils.cmake), -DENABLE_FP8, TORCH_TARGET_VERSION 2.11, USE_CUDA, TORCH_EXTENSION_NAME of its target); target sm_90 (vLLM's CUDA_SUPPORTED_ARCHS 9.0). The source and its includes are vLLM v0.34.0 62d4bc3c (src/vllm) and torch 2.14.0's own headers (src/torch/include, from the torch-2.14.0 wheel vLLM 0.34 pins), all verbatim: nothing is shimmed. Borrowed vLLM kernel: no error word.",
+ "file": "src/vllm/csrc/moe/topk_softmax_kernels.cu",
+ "source_sha256": "08c1a2ab84b76e754fef570b2577273e311bc3614dee330869d3685516109a99",
+ "kernel": "_ZN4vllm3moe10topkGatingILi8ELi64ELi4ELi16ELi32Ei13__nv_bfloat16LNS0_11ScoringFuncE0EEEvPKT5_PKbPfiPT4_PiiiibPKfdS8_",
+ "target": "cuda:90:32",
+ "block": [
+  32,
+  4
+ ],
+ "shared": 0,
+ "trees": [
+  "src/torch/include",
+  "src/vllm/csrc"
+ ],
+ "flags": [
+  "-std=c++20",
+  "-DNDEBUG",
+  "--expt-relaxed-constexpr",
+  "-DENABLE_FP8",
+  "-DTORCH_TARGET_VERSION=0x020B000000000000ULL",
+  "-DUSE_CUDA",
+  "-DTORCH_EXTENSION_NAME=_moe_C_stable_libtorch"
+ ],
+ "params": [
+  [
+   "input",
+   "ptr",
+   16
+  ],
+  [
+   "finished",
+   "ptr",
+   1
+  ],
+  [
+   "output",
+   "ptr",
+   16
+  ],
+  [
+   "num_rows",
+   "i32",
+   1
+  ],
+  [
+   "indices",
+   "ptr",
+   16
+  ],
+  [
+   "source_rows",
+   "ptr",
+   16
+  ],
+  [
+   "k",
+   "i32",
+   1
+  ],
+  [
+   "start_expert",
+   "i32",
+   1
+  ],
+  [
+   "end_expert",
+   "i32",
+   1
+  ],
+  [
+   "renormalize",
+   "bool",
+   1
+  ],
+  [
+   "bias",
+   "ptr",
+   1
+  ],
+  [
+   "routed_scaling_factor",
+   "b8",
+   1
+  ],
+  [
+   "is_padding",
+   "ptr",
+   1
+  ]
+ ]
+}

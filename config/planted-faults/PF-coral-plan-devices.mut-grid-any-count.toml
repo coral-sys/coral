@@ -1,0 +1,8 @@
+# Control: a grid with more or fewer than three numbers is taken, where the kernel is built for no cluster.
+[planted_features.expect."PF-coral-plan-devices.mut-grid-any-count"]
+site = "plan/devices/src/clusters.rs::check_grid_full"
+[[planted_features.expect."PF-coral-plan-devices.mut-grid-any-count".edit]]
+file = "plan/devices/src/clusters.rs"
+fn = "check_grid_full"
+replace = 'if grid.len() != 3 {'
+with = 'if false {'

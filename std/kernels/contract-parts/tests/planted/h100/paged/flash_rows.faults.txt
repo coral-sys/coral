@@ -1,0 +1,53 @@
+# The schedule without the buffer that the attention takes each request's number of splits from.
+fault flash_rows
+- num_splits_dynamic_ptr: &mut splits,
++ num_splits_dynamic_ptr: NULL,
+says a launch reads scratch that neither it nor a launch before it writes
+
+# Rule 4: the first launch asks for a fact about scratch, which holds nothing yet.
+fault flash_rows
+-     in_ranges![];
++     in_ranges![];
++     requires![at planned: 0 <= counter[0]];
+says a launch asks for a fact about scratch that no launch before it wrote
+
+# Rule 5: the attention asks for a fact about what the schedule writes, and the schedule leaves none.
+fault flash_rows
+-     in_ranges![];
++     in_ranges![];
++     requires![at attended: 0 <= counter[0]];
+says a launch writes a buffer of a fact that a later one asks for, and does not leave the fact
+
+# Rule 6: the attention leaves a fact about a buffer that it only reads.
+fault flash_rows
+-     in_ranges![];
++     in_ranges![];
++     ensures![at attended: 0 <= io.starts[0]];
+says a launch leaves a fact, and writes no buffer of it
+
+# Rule 6: the schedule leaves a fact about the counter, which the attention uses up.
+fault flash_rows
+-     in_ranges![];
++     in_ranges![];
++     ensures![at planned: forall |r < 1| 0 <= counter[r]];
+says a launch writes a buffer of a fact that an earlier one leaves
+
+# Rule 7: the attention does not wait for its schedule.
+fault flash_rows
+-     .after(planned);
++     ;
+says a launch reads a buffer that an earlier one writes, and does not wait for it
+
+# Rule 8: the second launch is to run once a step, and the first in every unit.
+fault flash_rows
+-     in_ranges![];
++     in_ranges![];
++     once![at attended: forall |r < REQS| 0 <= splits[r]];
+says a launch of `once!` stands behind one that runs in every unit
+
+# Rule 12: a buffer that no launch is given.
+fault flash_rows
+-     lse: Unread![f32; S.HEADS, ROWS],
++     lse: Unread![f32; S.HEADS, ROWS],
++     nobodys: Scratch![i32; 1],
+says no launch is given a buffer, and no fact speaks of it

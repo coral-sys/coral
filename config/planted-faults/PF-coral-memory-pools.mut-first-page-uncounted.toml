@@ -1,0 +1,7 @@
+# Control: pages leave a list and nobody counts them.
+[planted_features.expect."PF-coral-memory-pools.mut-first-page-uncounted"]
+site = "std/memory/pools/src/request_slots/window.rs::RequestSlotStore::pass"
+[[planted_features.expect."PF-coral-memory-pools.mut-first-page-uncounted".edit]]
+file = "std/memory/pools/src/request_slots/window.rs"
+replace = 'self.released_front_pages[q] += k;'
+with = ''

@@ -1,0 +1,8 @@
+# Control: two arguments that differ in the name alone are exchanged, and it is taken.
+[planted_features.expect."PF-coral-backend-gpu-init.mut-tables-slot-name-unasked"]
+site = "std/backends/gpu-init/src/tables.rs::check_slot"
+[[planted_features.expect."PF-coral-backend-gpu-init.mut-tables-slot-name-unasked".edit]]
+file = "std/backends/gpu-init/src/tables.rs"
+fn = "check_slot"
+replace = 'is_name(p.name, s.name.as_slice()) &&'
+with = ''

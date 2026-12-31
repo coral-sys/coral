@@ -1,0 +1,13 @@
+# tests/witness/offload (coral-witness-offload): a run by hand in which a page goes to host memory and comes back, whose
+# proofs show that the claim's assumptions hold of it together; never reached by a shipped build.
+[[layer]]
+name = "tests/witness/offload"
+dir = "tests/witness/offload"
+may_depend_on = [
+  "core/theorems",
+  "core/spec",
+  "tests/witness/assumed",
+  "tests/witness/offload",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

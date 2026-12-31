@@ -1,0 +1,20 @@
+# Control: an exit fact's view sticks out of the block that the host reads; check_block_has must not
+# verify.
+[planted_features.expect."PF-coral-plan-devices.mut-host-read-view-out"]
+site = "plan/devices/src/copy/holds.rs::check_block_has"
+[[planted_features.expect."PF-coral-plan-devices.mut-host-read-view-out".edit]]
+file = "plan/devices/src/copy/holds.rs"
+fn = "check_block_has"
+replace = '''
+if !check_cell_within_span(
+            &f.params,
+            &first,
+            &b.bounds[0],
+            b.cells[0].width as i64,
+            &x.offset.linear,
+            &v.bounds,
+            x.width,
+        ) {
+            return false;
+        }'''
+with = ''

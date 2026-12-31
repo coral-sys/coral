@@ -1,0 +1,8 @@
+# Control: the units are said to be promised for batched requests that leave a state after each step, of which nobody knows it.
+[planted_features.expect."PF-coral-runtime-session.mut-owned-units-behind-proposed-tokens"]
+site = "runtime/session/src/execution_state/submit/owned.rs::ExecutionState::promised_units"
+[[planted_features.expect."PF-coral-runtime-session.mut-owned-units-behind-proposed-tokens".edit]]
+file = "runtime/session/src/execution_state/submit/owned.rs"
+fn = "ExecutionState::promised_units"
+replace = 'units_promised(&self.handle, each)'
+with = 'units_promised(&self.handle, false)'

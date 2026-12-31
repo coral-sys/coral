@@ -1,0 +1,8 @@
+# Control: a load by the plan alone from a buffer that has a pool's bytes under another name passes, so a page that a request has is loaded in other requests' steps. The check of verified startup no longer gives `reserved_pages_right`.
+[planted_features.expect."PF-coral-runtime-execution.mut-reserved-pages-other-buffer"]
+site = "runtime/execution/src/session/homes/reserved_pages.rs::ReservedPagesCheck::check_cell"
+[[planted_features.expect."PF-coral-runtime-execution.mut-reserved-pages-other-buffer".edit]]
+file = "runtime/execution/src/session/homes/reserved_pages.rs"
+fn = "ReservedPagesCheck::check_cell"
+replace = '} else if !check_tiles_apart(f, b, g.pool.0) {'
+with = '} else if !check_tiles_apart(f, b, g.pool.0) && c > 0 {'

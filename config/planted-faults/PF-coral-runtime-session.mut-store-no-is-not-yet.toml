@@ -1,0 +1,8 @@
+# Control: a batch that a store refuses with nothing in flight is told to wait, for a record that is not there; stores_refuse must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-store-no-is-not-yet"]
+site = "runtime/session/src/execution_state/submit/block.rs::ExecutionState::stores_refuse"
+[[planted_features.expect."PF-coral-runtime-session.mut-store-no-is-not-yet".edit]]
+file = "runtime/session/src/execution_state/submit/block.rs"
+fn = "ExecutionState::stores_refuse"
+replace = 'if ReadoutCalls::on_way(&self.reads) > 0 {'
+with = 'if true {'

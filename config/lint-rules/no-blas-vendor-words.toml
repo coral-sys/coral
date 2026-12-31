@@ -1,0 +1,16 @@
+# Core names no vendor matrix library: no identifier in core/ outside the trusted crates of support/ holds `blaslt`, `cublas` or `hipblas`,
+# in any case (`BlasLtPick`, `hipblaslt_algo`, a `use ..::cublas::..` path). Rule vendor-symbols also refuses the last
+# two in core/; this rule adds the generic `blaslt`. The library's line reader, its algorithm words and its picks live
+# in the backend that calls it (std/backends/gpu); core keeps the generic spans and parsers, and a receipt key in core
+# holds a digest, a kind id and words whose meaning the owning backend states. std/drivers/ holds the vendor bindings, so it may name them.
+# The rule also reads the simulated CPU device (tests/simulated-driver) and the test of the image
+# manifests (std/backends/gpu/tests/image_manifests/): code that moves out of core/ keeps its guards (tools/move_rights.py).
+# Comments and strings are not judged. Scope pinned in tools/hygiene.py STRUCTURAL_RULES; no allow list.
+# Controls: tools/lint_tests/test_zone_rules.py (BlasWords).
+[ast.rules.no-blas-vendor-words]
+level = "deny"
+kind = "crate_hygiene"
+include = ["core/**", "runtime/submission/**", "std/kernels/manifest/**", "support/**", "graph/ir/**", "plan/ir/**", "tests/simulated-driver/**", "std/backends/gpu/tests/image_manifests/**"]
+exclude = ["support/sha256/**", "support/real-axioms/**"]
+tests = true
+forbid_identifiers = { pattern = '(?i)blaslt|cublas|hipblas', strings = false, help = "move the vendor library's part into its backend (std/backends/gpu) and keep core generic" }

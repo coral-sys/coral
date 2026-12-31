@@ -1,0 +1,8 @@
+# Control: a grid with one block more than whole clusters is taken.
+[planted_features.expect."PF-coral-plan-devices.mut-grid-one-block-over"]
+site = "plan/devices/src/clusters.rs::check_axis_whole"
+[[planted_features.expect."PF-coral-plan-devices.mut-grid-one-block-over".edit]]
+file = "plan/devices/src/clusters.rs"
+fn = "check_axis_whole"
+replace = 'if x != 0 {'
+with = 'if x > 1 {'

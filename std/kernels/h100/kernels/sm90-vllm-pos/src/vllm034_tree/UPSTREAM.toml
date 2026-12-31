@@ -1,0 +1,18 @@
+# Provenance of the vendored vLLM file under this directory. It is never edited; sha256 is of our bytes and is also
+# the source_sha256 of every spec (../../specs/*.json) that compiles from it. Everything else here is this project's
+# import shim (_coral_shim.py and the one-line modules beside it), not vLLM source.
+
+# Users: the Qwen3.6 attention prep entries qknr_rope_gate_bf16_qh16_kvh2_d256_r64 (one GPU) and
+# qknr_rope_gate_bf16_qh8_kvh1_d256_r64 (two GPUs, one rank): the kernel vLLM 0.34's CUDA Qwen3.5/3.6 model runs
+# for every full-attention layer (vllm/model_executor/models/qwen3_next.py, Qwen3NextAttention._project_qkv_gate).
+
+first_party = ["UPSTREAM.toml", "_coral_shim.py", "**/__init__.py", "torch/__init__.py"]
+
+[[file]]
+path = "vllm/model_executor/layers/fused_qk_norm_rope.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "vllm/model_executor/layers/fused_qk_norm_rope.py"
+license = "Apache-2.0"
+sha256 = "9b3cd5555142a76de9b9feea278e584d8b4720cd9627f5907bdf9b2b1a216533"

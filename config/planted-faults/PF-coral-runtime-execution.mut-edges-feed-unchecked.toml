@@ -1,0 +1,14 @@
+# The check at open forgets to compare the edge of a port that reads a kept output, so the port may read over the edge between records.
+# Planted control `mut-edges-feed-unchecked`: a kept output passes over any edge (this function must not verify).
+[planted_features.expect."PF-coral-runtime-execution.mut-edges-feed-unchecked"]
+site = "runtime/execution/src/session/names/edges.rs::check_group"
+[[planted_features.expect."PF-coral-runtime-execution.mut-edges-feed-unchecked".edit]]
+file = "runtime/execution/src/session/names/edges.rs"
+fn = "check_group"
+replace = '''
+let same = match &l.feed {
+            Some(f) => n.feed == f.edge,
+            None => false,
+        };
+'''
+with = 'let same = true;'

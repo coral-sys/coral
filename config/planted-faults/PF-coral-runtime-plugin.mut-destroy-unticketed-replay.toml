@@ -1,0 +1,34 @@
+# Control: destroy_graph after a replay that asked for no ticket.
+[planted_features.expect."PF-coral-runtime-plugin.mut-destroy-unticketed-replay"]
+site = "runtime/plugin/src/plugin/backend.rs::control_destroy_unticketed"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-destroy-unticketed-replay".edit]]
+file = "runtime/plugin/src/plugin/backend.rs"
+replace = '''
+pub trait HostKernel<B: Backend>: Send + Sync + 'static {
+'''
+with = '''
+/// `mut-destroy-unticketed-replay`: after a clean drain a graph is replayed and no ticket is asked for, so no wait can name
+/// that run, and the graph is destroyed. The graph may still run, so `destroy_graph`'s requires must refuse it, here at
+/// `control_destroy_unticketed`. The drain settled the handle and the replay succeeded, so only the clause that everything
+/// logged is retired can refuse.
+fn control_destroy_unticketed<B: Backend>(b: &mut B, g: B::Graph, w: &Waits<B>)
+    requires
+        old(b).wf(),
+        old(b).view().usable,
+        w.sid@ == old(b).view().sid,
+        waits_in(w.device@, w.host@, w.sid@),
+        old(b).view().captured.contains_key(B::graph_id(&g)),
+        B::graph_on(&g) == (old(b).view().sid, old(b).view().device, old(b).view().number),
+{
+    if let Ok(Drained::Clean) = b.drain() {
+        if let Ok(None) = b.replay(0, &g, Ghost((Seq::empty(), Seq::empty(), ISet::empty())), w, false) {
+            proof {
+                reveal(same_handle);
+                reveal(pushed);
+            }
+            let _ = b.destroy_graph(g);
+        }
+    }
+}
+pub trait HostKernel<B: Backend>: Send + Sync + 'static {
+'''

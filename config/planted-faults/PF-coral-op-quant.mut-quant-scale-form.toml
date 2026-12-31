@@ -1,0 +1,13 @@
+# What scale form 1 gives, where the word says 0.
+[planted_features.expect."PF-coral-op-quant.mut-quant-scale-form"]
+site = "std/ops/quant/src/edges.rs::control_quant_scale_form"
+[[planted_features.expect."PF-coral-op-quant.mut-quant-scale-form".edit]]
+file = "std/ops/quant/src/edges.rs"
+after = "refuse_mistakes"
+with = '''
+/// Planted control `mut-quant-scale-form`: what form 1 gives, where the word says 0.
+proof fn control_quant_scale_form() {
+    refuse_mistakes();
+    assert(QuantFp8::exact(hand_words(2, 0), hand_input()) == QuantFp8::exact(hand_words(2, 1), hand_input()));
+}
+'''

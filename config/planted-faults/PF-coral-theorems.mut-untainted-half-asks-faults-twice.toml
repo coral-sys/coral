@@ -1,0 +1,8 @@
+# Control: the half about misses asks for faults again, so the two halves are not the whole.
+[planted_features.expect."PF-coral-theorems.mut-untainted-half-asks-faults-twice"]
+site = "core/theorems/src/serving/response/untainted.rs::lemma_untainted_iff_fault_free_and_miss_free"
+[[planted_features.expect."PF-coral-theorems.mut-untainted-half-asks-faults-twice".edit]]
+file = "core/theorems/src/serving/response/untainted.rs"
+fn = "outputs_kernel_contract_miss_free"
+replace = 'run_misses(w.sem, w.d, w.r)'
+with = 'run_faults(w.sem.codecs, w.d, w.r)'

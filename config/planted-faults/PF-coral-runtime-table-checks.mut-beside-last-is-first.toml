@@ -1,0 +1,9 @@
+# Control: the last state of a short request is told to be the one behind its first step.
+# Verus refuses compute_split_word.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-beside-last-is-first"]
+site = "runtime/table-checks/src/staged_facts/kept_block/beside.rs::compute_split_word"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-beside-last-is-first".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/beside.rs"
+fn = "compute_split_word"
+replace = 'unit_in_place_of_request(writes, keeps, k, batch.steps(k).1 - 1, Ghost(n as int))'
+with = 'unit_in_place_of_request(writes, keeps, k, 0, Ghost(n as int))'

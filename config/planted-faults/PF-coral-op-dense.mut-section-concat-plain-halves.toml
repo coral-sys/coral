@@ -1,0 +1,16 @@
+# The plain halves of a row taken for its split by sections. Refused at the assertion.
+[planted_features.expect."PF-coral-op-dense.mut-section-concat-plain-halves"]
+site = "std/ops/dense/src/sections/examples.rs::control_section_concat_plain_halves"
+[[planted_features.expect."PF-coral-op-dense.mut-section-concat-plain-halves".edit]]
+file = "std/ops/dense/src/sections/examples.rs"
+after = "example_plain_halves"
+with = '''
+/// Planted control `mut-section-concat-plain-halves`: all of q and k from one part and v from the other, put back as if they were the row.
+proof fn control_section_concat_plain_halves() {
+    example_plain_halves();
+    let (a, b) = (seq![1real, 2real, 3real, 4real], seq![5real, 6real, 7real, 8real]);
+    let (put, whole) = (seq![1real, 5real, 2real, 6real, 3real, 4real, 7real, 8real], a + b);
+    assert(put[1] != whole[1]);
+    assert(SectionConcat::exact(both_halves(), seq![seq![a], seq![b]]) == Some(whole));
+}
+'''

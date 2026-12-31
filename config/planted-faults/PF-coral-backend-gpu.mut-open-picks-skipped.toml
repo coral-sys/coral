@@ -1,0 +1,12 @@
+# Control: no pick is loaded. SimtOpener::open must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-open-picks-skipped"]
+site = "std/backends/gpu/src/backend/open.rs::open"
+[[planted_features.expect."PF-coral-backend-gpu.mut-open-picks-skipped".edit]]
+file = "std/backends/gpu/src/backend/open.rs"
+fn = "open"
+replace = '''
+if let Err(code) = b.load_pick(&picks[i]) {
+                return Err(refused_open(b, code, Some(picks[i].name.clone())));
+            }
+'''
+with = ''

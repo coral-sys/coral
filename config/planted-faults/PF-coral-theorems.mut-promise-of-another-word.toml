@@ -1,0 +1,18 @@
+# A promise about some word of the same kind is taken for one about the output's own word.
+[planted_features.expect."PF-coral-theorems.mut-promise-of-another-word"]
+site = "core/theorems/src/execution/run/read_back/left.rs::lemma_cell_there"
+[[planted_features.expect."PF-coral-theorems.mut-promise-of-another-word".edit]]
+file = "core/theorems/src/execution/run/read_back/left.rs"
+fn = "word_promised"
+replace = '''
+.word].1 == (Word {
+                buffer: v.cells[0].buffer,
+                index: by_item(1),
+                kind: at.kind,
+            })
+        },
+        _ =>'''
+with = '''
+.word].1.kind == at.kind
+        },
+        _ =>'''

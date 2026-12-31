@@ -1,0 +1,45 @@
+# The gates are looked for behind the last row of the product.
+fault keep_raw_rows
+-             score_ptr: io.made + S.WIDTH * size(f32),
++             score_ptr: io.made + ROWS * ROW * size(f32),
+says past the end of its buffer
+
+# The halves of a row that is not theirs alone.
+fault keep_raw_rows
+in part entries
+-     let [first_half, second_half] = pieces![made: S.WIDTH, S.WIDTH];
++     let [first_half, second_half] = pieces![made: S.WIDTH, BLOCK];
+says the pieces of a row do not fill it
+
+# The entry is made before its places are known.
+fault entry_row
+-     .after(placed);
+-     in_ranges![];
++     ;
++     in_ranges![];
+none at 0 of ROWS
+says a launch reads a buffer that an earlier one writes, and does not wait for it
+
+# The scales of an entry are no value that is stored.
+fault entry_row, split_entry_row
+in part entries
+-         pool[S.PAGE_BYTES * p + S.PAGE * S.ROW + S.SCALES * i + el]
+-             [t < n, _ < 1, el < S.STAYS / S.SCALE, z < S.PAGE * pages + 1, p < pages, i < S.PAGE] holds ue8m0
+-         live (0 <= slots_2[t] && BLOCK * z <= slots_2[t] + 1)
+-         where BLOCK * z <= slots_2[t] + BLOCK && slots_2[t] + 1 <= BLOCK * z
+-             && z <= S.PAGE * p + i + 1 && S.PAGE * p + i + 1 <= z,
++         // not written
+says no launch writes the cells of an output
+
+# The entry is kept before its sums stand.
+fault split_entry_row
+-     .after(summed);
++     ;
+none at 0 of ROWS
+says a launch reads a buffer that an earlier one writes, and does not wait for it
+
+# Nobody is said to write the sums.
+fault split_entry_row
+-             scratch_ptr: &mut block_means,
++             // left out
+says a parameter of the build is given nothing

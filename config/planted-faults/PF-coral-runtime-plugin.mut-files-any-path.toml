@@ -1,0 +1,8 @@
+# Control: a path that spells two lines of the list is taken. join_hashed must not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-files-any-path"]
+site = "runtime/plugin/src/plugin/pinned.rs::join_hashed"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-files-any-path".edit]]
+file = "runtime/plugin/src/plugin/pinned.rs"
+fn = "join_hashed"
+replace = 'let one = !splits_a_line(text.as_bytes());'
+with = 'let one = true;'

@@ -1,0 +1,10 @@
+# Control: the block table keeps the number of pages that had left a request at an older step, so a pass behind this one takes off too few; submitted must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-table-gone-of-an-older-step"]
+site = "runtime/table-checks/src/staged_facts/block_table.rs::BlockTable::submitted"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-table-gone-of-an-older-step".edit]]
+file = "runtime/table-checks/src/staged_facts/block_table.rs"
+fn = "BlockTable::submitted"
+replace = '''
+        self.gone = rows.2;
+'''
+with = ''

@@ -1,0 +1,19 @@
+# Control: the value alone is looked at, so one computed from a missed value counts as clean; lemma_cone_caught must not
+# verify.
+[planted_features.expect."PF-coral-theorems.mut-cone-stops-at-the-value"]
+site = "core/theorems/src/execution/kernel_contract/miss.rs::lemma_cone_caught"
+[[planted_features.expect."PF-coral-theorems.mut-cone-stops-at-the-value".edit]]
+file = "core/spec/src/model/eval.rs"
+fn = "clean"
+replace = '''
+let said = {
+        exists|s: ISet<ValueId>|
+            s.contains(id) && ancestor_closed(w, s) && forall|x: ValueId| #[trigger] s.contains(x) ==> !faults.contains(x)
+    };
+'''
+with = '''
+let said = {
+        exists|s: ISet<ValueId>|
+            s.contains(id) && forall|x: ValueId| #[trigger] s.contains(x) ==> !faults.contains(x)
+    };
+'''

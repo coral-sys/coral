@@ -1,0 +1,78 @@
+# Vendor names (CUDA, HIP/ROCm, Neuron/Trainium, TPU/ICI, their libraries, dlopen flags, device names) stay in the vendor
+# bindings (std/drivers), the vendor backends (std/backends) and the vendor kernels (std/kernels). Everything else in core/
+# and std/, every application and the binary reach a device only through the backend plugin traits. `include` takes all of core/ and
+# std/, so a new crate is covered at once. `exclude` names each vendor zone as one exact folder; std/kernels is not
+# excluded as a layer, so a kernel plugin gets its own line when it first names a vendor. The lint reports a line that
+# keeps out no finding. A new line is a change of this rule, in review, with a control that the same names are refused
+# in a sibling crate. Controls: tools/lint_tests/test_boundaries.py.
+[ast.rules.vendor-symbols]
+kind = "crate_hygiene"
+report_unused_exclude = true
+include = ["cli/**", "core/**", "runtime/**", "support/**", "plan/**", "engines/**", "graph/**", "std/**", "tests/simulated-backend/**", "tests/simulated-driver/**", "tests/block-diffusion-plugins/**", "server/**"]
+exclude = [
+  # the vendor bindings: one crate per vendor library, and their trust assumptions
+  "std/drivers/hip/**",
+  "std/drivers/cuda/**",
+  "std/drivers/ffi/**",
+  # each vendor's backend: the calls that open its GPUs and its libraries. The shared one, std/backends/gpu, names no vendor
+  "std/backends/cuda/**",
+  "std/backends/hip/**",
+  # the MI210 kernel plugin: the vendor kernels, their libraries (hipBLASLt, RCCL) and the device are named as data in its
+  # contracts and catalog (kernel ids, manifest paths, library digests); it reaches no device and depends on the plan
+  # verifier only (config/layers/471-std-kernels.toml)
+  "std/kernels/mi210/**",
+  # the H100 kernel plugin, for the same reason: its target and the ids of its catalog name the device; it reaches none and
+  # depends on the plan's data types only (config/layers/472-std-kernels-h100.toml)
+  "std/kernels/h100/**",
+  "std/kernels/h100-attention/**",
+  "std/kernels/h100-builds/**",
+  "std/kernels/h100-entries/**",
+  "std/kernels/h100-experts/**",
+  "std/kernels/h100-experts-fp8/**",
+  "std/kernels/h100-products/**",
+  "std/kernels/h100-recurrent/**",
+  "std/kernels/h100-rows/**",
+  # what the kernels of each card are declared to do, one crate and one type a card, named after it. The conversion that serves every
+  # card (plan/kernel-declarations) names none
+  "std/kernels/h100-declarations/src/lib.rs",
+  "std/kernels/mi210-declarations/src/lib.rs",
+  # the MI210's device initialization, in checked code: its vendor calls, constants and the pins of its files; it names no session
+  "std/devices/**",
+  "std/tuning/**",
+  # the H100's, the same
+  # the root that picks the MI210, its one file: names of crates, types and constants
+  "engines/shared/mi210/src/lib.rs",
+  # the root that picks the MI210 for Gemma 3 with pictures, its one file: the same names
+  "engines/gemma3/mi210-session/src/lib.rs",
+  # the root that picks the H100: the same, and the lists of the H100's files
+  "engines/shared/h100/src/lib.rs",
+  "engines/shared/h100/src/lists.rs",
+  # the root that picks the H100 for models with 8-bit weights, its one file: the same names
+  "engines/qwen36/h100-fp8-session/src/lib.rs",
+  # the root that picks H100s for DeepSeek-V4, its one file: the same names
+  "engines/deepseek4/h100-session/src/lib.rs",
+  # what every application on the MI210 takes of the card: its driver's list, its files and its root, by their names; no session or serving code
+  "server/devices/mi210/**",
+  "server/devices/h100/**",
+  # the same for the H100
+  # what a server of one model opens on the H100: names of files, types and constants
+  "engines/deepseek4/h100-pins/**",
+  "engines/qwen36/h100-fp8-pins/**",
+  # an application: one model on one card, whose kernels and card it names; no session or serving code. A line each, with what the two of Qwen3.6 share
+  # (engines/qwen36/defaults: numbers of the H100's kernels)
+  "engines/deepseek2/h100/**",
+  "engines/deepseek4/h100/**",
+  "engines/gemma3/mi210/**",
+  "engines/llama31/h100/**",
+  "engines/llama31/mi210/**",
+  "engines/qwen36/defaults/**",
+  "engines/qwen36/h100/**",
+  "engines/qwen36/h100-fp8/**",
+  "engines/deepseek4/h100-kernels/**",
+  "engines/qwen36/h100-kernels/**",
+  # the `coral` binary's list of its applications, each named by its crate
+  "cli/src/lib.rs",
+  # the facade of the standard library, its one file: the names of the vendors' bindings and no code (tools/hygiene.py, crate-features)
+  "std/src/lib.rs",
+]
+forbid_identifiers = { pattern = '(?i:cuda|cublas|cudnn|cufft|curand|cusparse|nvrtc|nvcc|nvidia|nvlink|nccl|rccl|rocm|rocblas|hipblas|hipcc|miopen|neuron|trainium|libtpu|libnrt|pjrt|rtld_|h100|sm90|mi[23][0-9]0|gfx90a)|^(cu|hip)[A-Z]|(^|_)(hip|HIP|tpu|TPU|ICI|nrt|NRT)(_|$)|(Hip|Tpu|Ici|Nrt)([A-Z_]|$)', strings = true, help = "name the device through a backend plugin (std/backends/*) or its FFI crate (std/drivers), not here" }

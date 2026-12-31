@@ -1,0 +1,4 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+moved coral/std/drivers/ffi-util/src/opening.rs coral/std/drivers/ffi/src/opening.rs 40165917876375460b94b28486d1fb1fd93e434d31c48daf2d4ef9546c483bc4
+owed coral/std/drivers/ffi/src/opening.rs as 40165917876375460b94b28486d1fb1fd93e434d31c48daf2d4ef9546c483bc4 since cb87132b37059fffac4ecdde0e381dae0c22e990: #26166 names alone, and a move of functions of the driver runtime
+owed coral/std/drivers/ffi/src/opening.rs as b8514e6a3c85f48527c6eb0ef087486bb1f4a349bd929a66570a0748c8ba3eba since 64fe4f8e0c0193eef0f78cb637ca5ee3ac66bdab: #26810: which variables a library may open under is judged by one checked type; the calls that a capture records are as before

@@ -1,0 +1,15 @@
+# Experts: the scores as they are, where the words ask for a sum of 1.
+[planted_features.expect."PF-coral-op-dense.mut-expert-weights-not-normalized"]
+site = "std/ops/dense/src/experts/examples.rs::control_expert_weights_not_normalized"
+[[planted_features.expect."PF-coral-op-dense.mut-expert-weights-not-normalized".edit]]
+file = "std/ops/dense/src/experts/examples.rs"
+after = "lemma_ids"
+with = '''
+/// Planted control `mut-expert-weights-not-normalized`: the scores as they are, where the words ask for a sum of 1.
+proof fn control_expert_weights_not_normalized() {
+    example_expert_weights();
+    let changed = seq![5real / 6real, 5real / 6real];
+    assert(changed[0] == 5real / 6real);
+    assert(ExpertWeights::exact(seq![3, 2, 0, 1, 5, 2, 0], level_picks()) == Some(changed));
+}
+'''

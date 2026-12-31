@@ -1,0 +1,8 @@
+# Control: two outputs of one buffer pass wherever they lie: the overlap rule is not asked (check_keeps_views_apart).
+[planted_features.expect."PF-coral-plan-units.mut-pair-not-asked"]
+site = "plan/units/src/unit_pairs.rs::check_keeps_views_apart"
+[[planted_features.expect."PF-coral-plan-units.mut-pair-not-asked".edit]]
+file = "plan/units/src/unit_pairs.rs"
+fn = "check_keeps_views_apart"
+replace = '!asked.meet_only(ps, pre, (a, b), MeetingRef::Never, steps)'
+with = 'false'

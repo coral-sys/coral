@@ -1,0 +1,8 @@
+# Control: an answer may have segments of runs that the trace does not name. That more segments than runs are refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-again-segment-unnamed"]
+site = "core/theorems/src/serving/segments.rs::control_segment_nobody_ran"
+[[planted_features.expect."PF-coral-theorems.mut-again-segment-unnamed".edit]]
+file = "core/spec/src/serving/session.rs"
+fn = "segment_ok"
+replace = 'segs[k].run <= again.len() && '
+with = ''

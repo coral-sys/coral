@@ -1,0 +1,8 @@
+# Control: the theorem of a read of closed blocks may name another entry fact than the one that has the port's cell (only of_session ties the number).
+[planted_features.expect."PF-coral-runtime-session.mut-live-writes-other-fact"]
+site = "runtime/session/src/execution_state/proved/live_writes.rs::lemma_live_writes"
+[[planted_features.expect."PF-coral-runtime-session.mut-live-writes-other-fact".edit]]
+file = "runtime/session/src/execution_state/proved/live_writes.rs"
+fn = "lemma_live_writes"
+replace = "    }\n    o"
+with = "    }\n    reveal(loads_own);\n    reveal(loads_written);\n    reveal(left_alone);\n    StoreRead { x: o.x + 1, ..o }"

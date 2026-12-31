@@ -1,0 +1,13 @@
+# Control: a plan may compute one output kept in place and leave another as an earlier record left
+# it; check_together must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-picks-split"]
+site = "plan/dataflow/src/kept_picks.rs::check_together"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-picks-split".edit]]
+file = "plan/dataflow/src/kept_picks.rs"
+fn = "check_together"
+replace = '''
+if let (true, Some((q, x))) = (some, not) {
+            return Err(refuse_pick(p, CAUSE_PICKS_SPLIT, vec![q as i64, x as i64]));
+        }
+'''
+with = ''

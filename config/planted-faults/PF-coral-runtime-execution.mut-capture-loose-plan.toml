@@ -1,0 +1,8 @@
+# Control: a plan with a collective gets no graph and is taken, though another submission may be on its way.
+[planted_features.expect."PF-coral-runtime-execution.mut-capture-loose-plan"]
+site = "runtime/execution/src/session/path/capture.rs::capture_one"
+[[planted_features.expect."PF-coral-runtime-execution.mut-capture-loose-plan".edit]]
+file = "runtime/execution/src/session/path/capture.rs"
+fn = "capture_one"
+replace = 'if slices_asked && at.is_empty() {'
+with = 'if false {'

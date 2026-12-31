@@ -1,0 +1,9 @@
+# Control: what waits for its verdict is counted under a later run's own number (expected refusal:
+# ExecutionState::no_unjudged).
+[planted_features.expect."PF-coral-runtime-session.mut-unjudged-by-run"]
+site = "runtime/session/src/execution_state/submit/checks.rs::ExecutionState::no_unjudged"
+[[planted_features.expect."PF-coral-runtime-session.mut-unjudged-by-run".edit]]
+file = "runtime/session/src/execution_state/submit/checks.rs"
+fn = "no_unjudged"
+replace = 'let c = self.handle.client_of(&q);'
+with = 'let c = q;'

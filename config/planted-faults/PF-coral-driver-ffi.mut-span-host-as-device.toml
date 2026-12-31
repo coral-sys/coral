@@ -1,0 +1,8 @@
+# Control: host memory passes as device memory. Verus refuses covers.
+[planted_features.expect."PF-coral-driver-ffi.mut-span-host-as-device"]
+site = "std/drivers/ffi/src/checks/span.rs::LiveSet::covers"
+[[planted_features.expect."PF-coral-driver-ffi.mut-span-host-as-device".edit]]
+file = "std/drivers/ffi/src/checks/span.rs"
+fn = "LiveSet::covers"
+replace = 'if is_host != host'
+with = 'if false'

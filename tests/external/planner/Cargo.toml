@@ -1,0 +1,9 @@
+[package]
+name = "external-planner"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# Plain data alone: a planner needs no verifier and no Verus.
+[dependencies]
+coral-plan-schema = { path = "CORAL_ROOT/plan/schema" }

@@ -1,0 +1,8 @@
+# Control: a number may stand where the kernel takes a pointer.
+[planted_features.expect."PF-coral-plan-devices.mut-slot-number-as-pointer"]
+site = "plan/devices/src/slot_asks.rs::check_argument_kind"
+[[planted_features.expect."PF-coral-plan-devices.mut-slot-number-as-pointer".edit]]
+file = "plan/devices/src/slot_asks.rs"
+fn = "check_argument_kind"
+replace = 'if matches!(a, ArgData::Scalar { .. }) {'
+with = 'if false {'

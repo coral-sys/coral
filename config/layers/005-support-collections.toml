@@ -1,0 +1,8 @@
+# support/collections: the flat containers (coral-collections), a leaf below core/spec: depends on vstd only, so the
+# specification and every runtime layer can use them; never imports core/spec or a crate of runtime/.
+[[layer]]
+name = "support/collections"
+dir = "support/collections"
+may_depend_on = ["support/collections"]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

@@ -1,0 +1,8 @@
+# Control: a record that a request slot or the engine refused stops the session, though a refusal changes nothing. submit_batched_requests must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-running-refusal-stops"]
+site = "runtime/serving/src/running/batch_session.rs::RunningSession::submit_batched_requests"
+[[planted_features.expect."PF-coral-runtime-serving.mut-running-refusal-stops".edit]]
+file = "runtime/serving/src/running/batch_session.rs"
+fn = "RunningSession::submit_batched_requests"
+replace = 'self.put_back(s, Ghost(*old(self)));'
+with = 'self.put_back(if r.is_err() { s.give_up() } else { s }, Ghost(*old(self)));'

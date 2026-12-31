@@ -1,0 +1,7 @@
+# Control: told words may go in at a place that is not theirs, so one can be left out or come twice; check_plan_stores must not verify.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-delivered-tokens-at-any-place"]
+site = "runtime/session-tables/src/lineage/check.rs::Lineage::check_plan_stores"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-delivered-tokens-at-any-place".edit]]
+file = "runtime/session-tables/src/lineage/check.rs"
+replace = 'end > delivered.len() || taken != due'
+with = 'end > delivered.len()'

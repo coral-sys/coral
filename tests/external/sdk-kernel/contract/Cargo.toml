@@ -1,0 +1,9 @@
+[package]
+name = "external-sdk-kernel-contract"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+coral = { package = "coral-sdk", path = "CORAL_ROOT/sdk" }
+external-sdk-kernel = { path = ".." }

@@ -1,0 +1,18 @@
+# Control: the owner claims its tokens by the trace of another session, which has a claim of its own.
+# Verus refuses it: that trace is not of this gate's startup, session or questions.
+[planted_features.expect."PF-coral-runtime-session.mut-claims-other-session"]
+site = "runtime/session/src/execution_state/checked_execution.rs::control_other_session"
+[[planted_features.expect."PF-coral-runtime-session.mut-claims-other-session".edit]]
+file = "runtime/session/src/execution_state/checked_execution.rs"
+after = "each_once"
+with = '''
+fn control_other_session<'a, P: PageReusePolicy, L: SessionLibrary, R: StepRule<L::Ops>, F: CheckpointFormat, B: Backend, K: HostKernel<B>, W: Send + Sync>(me: &CheckedExecution<'a, P, L, R, F, B, K, W>, other: &CheckedExecution<'a, P, L, R, F, B, K, W>)
+    ensures
+        claim_right(&me.gate(), other.execution_state()),
+{
+    let _seen = other.claims();
+    proof {
+        reveal(claim_right);
+    }
+}
+'''

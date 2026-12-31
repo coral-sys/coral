@@ -1,0 +1,10 @@
+# Control of the page table on each GPU: the first record of an update passes for all of them;
+# lemma_copied_words_below must not verify.
+# Planted control `mut-table-held-first-run`: the first record of an update passes for all of them (lemma_copied_words_below must not verify).
+[planted_features.expect."PF-coral-runtime-session.mut-table-held-first-run"]
+site = "runtime/session/src/execution_state/proved/table_held.rs::lemma_copied_words_below"
+[[planted_features.expect."PF-coral-runtime-session.mut-table-held-first-run".edit]]
+file = "runtime/session/src/execution_state/proved/table_held.rs"
+fn = "table_writes_of_records"
+replace = 'let first_only = false;'
+with = 'let first_only = true;'

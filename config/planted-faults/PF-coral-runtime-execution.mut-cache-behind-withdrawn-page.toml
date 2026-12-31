@@ -1,0 +1,15 @@
+# Control: A request slot's next page is offered as a text's first one though the page before it was taken out of the cache by a fault.
+# Verus refuses PrefixCacheCoordinator::find_cached_parent.
+[planted_features.expect."PF-coral-runtime-execution.mut-cache-behind-withdrawn-page"]
+site = "runtime/execution/src/session/control/prefix_cache/offered.rs::PrefixCacheCoordinator::find_cached_parent"
+[[planted_features.expect."PF-coral-runtime-execution.mut-cache-behind-withdrawn-page".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/offered.rs"
+fn = "PrefixCacheCoordinator::find_cached_parent"
+replace = '''
+if !s.in_cache(ahead) {
+            return None;
+'''
+with = '''
+if !s.in_cache(ahead) {
+            return Some(self.cache.root());
+'''

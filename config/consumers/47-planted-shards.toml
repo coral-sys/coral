@@ -1,0 +1,6 @@
+# Run before the merge (tools/bar.sh): cargo-coral's test that all planted controls together fit the shards of coral-mutants.yml by the measured
+# costs (tools/cli/mutants-costs.tsv). It reads config/planted-faults/ whole, so any new control can cross the limit, and its crate's suite is over the
+# bar's 20 s line: without this row new controls pass their bar and turn main red.
+[premerge]
+"coral/config/planted-faults/*.toml" = ["cargo-coral=tests::every_planted_control_of_the_workspace_is_in_one_shard"]
+"coral/tools/cli/mutants-costs.tsv" = ["cargo-coral=tests::every_planted_control_of_the_workspace_is_in_one_shard"]

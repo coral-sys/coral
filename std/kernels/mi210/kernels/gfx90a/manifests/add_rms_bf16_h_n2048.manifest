@@ -1,0 +1,30 @@
+coral-code-object 1
+entry add_rms_bf16_h_n2048
+symbol coral_add_rms
+target hip:gfx90a:64
+code-sha256 b2562fb38eadbc15f5584eba3fb2b96ae2a3785945ebfe6668b182d3a6145a6c
+block 256
+shared 16
+param x_ptr ptr 16
+param h_ptr ptr 16
+param w_ptr ptr 16
+param sum_ptr ptr 16
+param out_ptr ptr 16
+param eps f32 1
+param global_scratch null 1
+param profile_scratch null 1
+const BLOCK 2048
+const HAS_H 1
+const N 2048
+provenance source src/add_rms.py ca638f4511421cbd91b613d1795cd346eb40d34c423a7e809e576b0c5d9b0ed1
+provenance compiler triton 3.6.0 warps 4 stages 2 line-info off
+provenance triton-cache-key 7027505a9820124b5dfc6c5fa8931a87e8ce30fc305d79f32b5fbec2915cd7c2
+provenance triton-record-sha256 2a4a45dcedbfaeba76afe15986ea120d9d2eef2ad513de3ba3ed1cf68b964226
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 4
+abi 48 8
+abi 56 8

@@ -1,0 +1,18 @@
+# Control: a view in blocks passes with fewer blocks than its elements need, so the last elements have no point.
+[planted_features.expect."PF-coral-plan-analysis.mut-plan-block-short"]
+site = "plan/analysis/src/blocks.rs::find_split_coordinate"
+[[planted_features.expect."PF-coral-plan-analysis.mut-plan-block-short".edit]]
+file = "plan/analysis/src/blocks.rs"
+fn = "find_split_coordinate"
+replace = '''
+{
+        let room = match size.checked_mul(blocks) {
+            Some(room) => room,
+            None => return Err(BLOCK_SHORT),
+        };
+        if v.bounds[x as usize].constant > room {
+            return Err(BLOCK_SHORT);
+        }
+    }
+'''
+with = ''

@@ -1,0 +1,8 @@
+# Control: the nodes are shown in another order than the driver's. Verus refuses read_back.
+[planted_features.expect."PF-coral-backend-gpu.mut-capture-said-nodes-turned"]
+site = "std/backends/gpu/src/capture/read_back.rs::read_back"
+[[planted_features.expect."PF-coral-backend-gpu.mut-capture-said-nodes-turned".edit]]
+file = "std/backends/gpu/src/capture/read_back.rs"
+fn = "read_back"
+replace = 'out.push(shown_node(calls, every, n));'
+with = 'out.insert(0, shown_node(calls, every, n));'

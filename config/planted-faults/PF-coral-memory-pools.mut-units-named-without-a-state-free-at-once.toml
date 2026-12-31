@@ -1,0 +1,9 @@
+# Control: that unit is free as soon as the verdict is there, while the record that was told it may run.
+# Verus refuses commit_last_proposed_state.
+[planted_features.expect."PF-coral-memory-pools.mut-units-named-without-a-state-free-at-once"]
+site = "std/memory/pools/src/units/proposed_steps.rs::RecurrentStatePool::commit_last_proposed_state"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-named-without-a-state-free-at-once".edit]]
+file = "std/memory/pools/src/units/proposed_steps.rs"
+fn = "RecurrentStatePool::commit_last_proposed_state"
+replace = 'let until = if r == 0 { self.last[s] } else { 0 };'
+with = 'let until = if self.begun[s] && r == 0 { self.last[s] } else { 0 };'

@@ -1,0 +1,9 @@
+# Control: the pools count a copy back by the number of the path, one too small: its batched request stands at the record before it.
+# Verus refuses lemma_passed_goes_on.
+[planted_features.expect."PF-coral-runtime-session.mut-copy-back-counted-one-off"]
+site = "runtime/session/src/execution_state/proved/passed.rs::lemma_passed_goes_on"
+[[planted_features.expect."PF-coral-runtime-session.mut-copy-back-counted-one-off".edit]]
+file = "runtime/session/src/execution_state/steps/propose.rs"
+fn = "engine_after_pass"
+replace = 'copy_was_restored(h0, h1, c, (t.old.kinds@.len() + 1) as u64)'
+with = 'copy_was_restored(h0, h1, c, t.old.kinds@.len() as u64)'

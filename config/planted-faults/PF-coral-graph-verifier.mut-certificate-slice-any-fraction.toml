@@ -1,0 +1,8 @@
+# Control: a later use of a slice operation may take another fraction.
+[planted_features.expect."PF-coral-graph-verifier.mut-certificate-slice-any-fraction"]
+site = "graph/verifier/src/slice_lens.rs::record_or_compare_fraction"
+[[planted_features.expect."PF-coral-graph-verifier.mut-certificate-slice-any-fraction".edit]]
+file = "graph/verifier/src/slice_lens.rs"
+fn = "record_or_compare_fraction"
+replace = 'let same = mul(w, e0) == mul(w0, e);'
+with = 'let same = true;'

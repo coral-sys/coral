@@ -1,0 +1,8 @@
+# Control: only the first argument of a launch is held against what its event names, so a later pointer may lead to a buffer that no contract names. check_launch must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-args-stray-pointer"]
+site = "plan/devices/src/launch_args.rs::check_launch"
+[[planted_features.expect."PF-coral-plan-devices.mut-args-stray-pointer".edit]]
+file = "plan/devices/src/launch_args.rs"
+fn = "check_launch"
+replace = 'if !event_has(&k.events[j], buffer.0, steps) {'
+with = 'if s == 0 && !event_has(&k.events[j], buffer.0, steps) {'

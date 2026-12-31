@@ -1,0 +1,8 @@
+# Control: the ends of the copies of a record are left out of what is over.
+[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-copy-end-left-out"]
+site = "runtime/execution/src/session/path/released_slots/over.rs::observe_record"
+[[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-copy-end-left-out".edit]]
+file = "runtime/execution/src/session/path/released_slots/over.rs"
+fn = "observe_record"
+replace = 'Ok(Some(InvocationCompletions { uploads, lasts, reads, copies: kept }))'
+with = 'Ok(Some(InvocationCompletions { uploads, lasts, reads, copies: { let _ = kept; Vec::new() } }))'

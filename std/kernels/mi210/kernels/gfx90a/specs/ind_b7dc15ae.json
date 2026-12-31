@@ -1,0 +1,24 @@
+{
+ "entry": "ind_b7dc15ae",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "Coral's own copy (k_b7dc15ae_nf.py) of vLLM v0.35.0's generated kernel triton_red_fused__to_copy_add_mul_rms_norm_rocm_unquantized_gemm_1 (g3tp2, Inductor, the W3 12-13 MI210 compile dump, rank 0); Gemma 3 27B two ranks: the embedding scale and layer 0's input norm: each 5376-wide row times the bf16 scalar normalizer, written back over the row, then its RMS norm by (1 + w), eps 1e-6; block sizes, warps and stages as vLLM's autotuner chose them; the copy adds err_ptr (the step's sticky u32 error word) and ORs bit 4 into it for a row whose f32 sum of squares is not finite (open item 090-280 S1), every other line vLLM's",
+ "path": "src/inductor",
+ "module": "k_b7dc15ae_nf",
+ "source_sha256": "d398162da2a766b1a2e2b6814433ee2812483a27c1be2d510545cb9960f72d38",
+ "kernel": "triton_red_fused__to_copy_add_mul_rms_norm_rocm_unquantized_gemm_1",
+ "target": "hip:gfx90a:64",
+ "num_warps": 8,
+ "num_stages": 1,
+ "params": {
+  "in_out_ptr0": "*bf16:16",
+  "in_ptr0": "*bf16:16S",
+  "in_ptr1": "*bf16:16S",
+  "out_ptr1": "*bf16:16",
+  "err_ptr": "*i32",
+  "xnumel": "i32",
+  "r0_numel": "i32:16",
+  "XBLOCK": 1,
+  "R0_BLOCK": 2048
+ }
+}

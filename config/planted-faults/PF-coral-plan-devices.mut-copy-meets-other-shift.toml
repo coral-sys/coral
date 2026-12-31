@@ -1,0 +1,20 @@
+# Control: a copy run moved by another shift than its outputs say meets its contract.
+[planted_features.expect."PF-coral-plan-devices.mut-copy-meets-other-shift"]
+site = "plan/devices/src/copy/meets.rs::control_other_shift"
+[[planted_features.expect."PF-coral-plan-devices.mut-copy-meets-other-shift".edit]]
+file = "plan/devices/src/copy/meets.rs"
+after = "lemma_item_clauses"
+with = '''
+/// `mut-copy-meets-other-shift`: a run that moved the bytes one byte further than the outputs say is handed in. The
+/// outputs then name bytes nobody copied there, so the call must be refused at `copy_run`.
+proof fn control_other_shift(sem: Sem, k: KernelContract, mv: CopyMove, ev: UnitEvent)
+    requires
+        core_copy(k, mv),
+        counts_are_bounds(k),
+        ports_single(k, ev.args, ev.events[0].m0),
+        ports_in_reads(k, ev),
+        copy_run(k, CopyMove { shift: Linear { constant: mv.shift.constant + 1, ..mv.shift }, ..mv }, ev),
+{
+    lemma_copy_meets(sem, k, mv, ev);
+}
+'''

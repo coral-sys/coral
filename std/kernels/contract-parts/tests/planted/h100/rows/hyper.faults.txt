@@ -1,0 +1,104 @@
+# The old copies read where the half's result belongs.
+fault hyper_out
+- c: &io.post,
+-             d: &io.x,
++ c: &io.post,
++             d: &io.old,
+none at 0 of ROWS
+says no launch is given a buffer, and no fact speaks of it
+
+# The way out given in place of the matrix: 4 numbers a row where the kernel reads 16.
+fault hyper_out
+- a: &io.comb,
++ a: &io.post,
+none at 0 of ROWS
+says no launch is given a buffer, and no fact speaks of it
+
+# The sums without a place: the second launch would read what no launch left.
+fault hyper_out_in
+- yp_out: &mut sums,
++ yp_out: NULL,
+says a launch reads scratch that neither it nor a launch before it writes
+
+# The norm's weight taken from the row that the half before gave.
+fault hyper_out_in
+- norm_weight: &flat(io.w, ROWS),
+-             post_mix: &mut io.post,
+-             residual: &io.new,
+-             num_tokens: ROWS,
+-         },
+-     )
+-     .after(projected);
+-     mix_out_in(io);
+-     in_ranges![];
++ norm_weight: &io.x,
++             post_mix: &mut io.post,
++             residual: &io.new,
++             num_tokens: ROWS,
++         },
++     )
++     .after(projected);
++     mix_out_in(io);
++     in_ranges![];
+says no launch is given a buffer, and no fact speaks of it
+
+# The rounded copies read where the way out is stored, which is f32.
+fault hyper_out_in
+- residual: &io.new,
+-             num_tokens: ROWS,
+-         },
+-     )
+-     .after(projected);
+-     mix_out_in(io);
+-     in_ranges![];
++ residual: &io.post,
++             num_tokens: ROWS,
++         },
++     )
++     .after(projected);
++     mix_out_in(io);
++     in_ranges![];
+says a buffer is given to a pointer to another format
+
+# A tile that does not divide the 24 numbers.
+fault hyper_out_in
+- WIDTH: 4096, TILE: 6, SPLITS: 8, ROUNDS: 20, EPS_NUM: 1, EPS_DEN: 1_000_000, MIX_NUM: 1, MIX_DEN: 1_000_000, SCALES: 3, WORLD: 1,
++ WIDTH: 4096, TILE: 5, SPLITS: 8, ROUNDS: 20, EPS_NUM: 1, EPS_DEN: 1_000_000, MIX_NUM: 1, MIX_DEN: 1_000_000, SCALES: 3, WORLD: 1,
+says a division in a size of the contract leaves a rest
+
+# The copies made from themselves.
+fault hyper_copies
+- x: &io.x,
++ x: &io.copies,
+none at 0 of ROWS
+says no launch is given a buffer, and no fact speaks of it
+
+# The first layer's norm by its copies in place of its weight.
+fault hyper_in
+- norm_weight: &flat(io.w, ROWS),
+-             post_mix: &mut io.post,
+-             residual: &io.copies,
+-             num_tokens: ROWS,
+-         },
+-     )
+-     .after(projected);
+-     mix_in(io);
+-     in_ranges![];
++ norm_weight: &io.copies,
++             post_mix: &mut io.post,
++             residual: &io.copies,
++             num_tokens: ROWS,
++         },
++     )
++     .after(projected);
++     mix_in(io);
++     in_ranges![];
+says no launch is given a buffer, and no fact speaks of it
+
+# The offsets read as the scale too.
+fault hyper_last
+- hc_scale: &flat(io.scale, ROWS),
+-             out: &mut io.y,
++ hc_scale: &flat(io.base, ROWS),
++             out: &mut io.y,
+says no launch is given a buffer, and no fact speaks of it

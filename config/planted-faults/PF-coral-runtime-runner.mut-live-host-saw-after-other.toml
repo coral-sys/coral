@@ -1,0 +1,18 @@
+# Control of a session that failed (runner/record/live.rs): a host's `Saw` after another device's call failed.
+[planted_features.expect."PF-coral-runtime-runner.mut-live-host-saw-after-other"]
+site = "runtime/runner/src/runner/record/live.rs::control_host_saw_after_other"
+[[planted_features.expect."PF-coral-runtime-runner.mut-live-host-saw-after-other".edit]]
+file = "runtime/runner/src/runner/record/live.rs"
+after = "lemma_host_saw_may_run"
+with = '''
+/// `mut-live-host-saw-after-other`: a device's call failed, so the session is over; the host owner's `Saw` must be refused, here
+/// at `control_host_saw_after_other`, though it asks nothing of any device.
+proof fn control_host_saw_after_other<B: Backend>(s: &mut Sides<B>, owner: usize, dones: Tracked<Seq<&Done>>)
+    requires
+        host_saw_asks(*s, owner, dones),
+        !s.live(),
+    ensures
+        call_requires(Sides::<B>::host_saw, (s, owner, dones)),
+{
+}
+'''

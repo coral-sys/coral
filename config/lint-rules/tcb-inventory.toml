@@ -1,0 +1,159 @@
+# trust/assumptions has a file for every trusted crate, under the crate's path, and no crate assumption names a crate that
+# `include` leaves out.
+#
+# The size of the trusted code has no committed cap. tools/cap_delta.py (run by lint.sh's ast gate) counts it with
+# this instance's `include`, `exclude`, `tests` and `loc.count` (only code lines: blank and comment-only lines do not
+# count), on a pull request's base and head.
+# A pull request that grows either count needs a `tcb-growth:` line in its body with the
+# measured growth, signed by the Core lead; without a base (main, the main watcher) it prints the counts.
+# tools/test_cap_delta.py and tools/test_lint.py refuse a `max_*` key here. `exclude` takes exact paths only
+# (cap_delta.py refuses a glob).
+# `cap_delta.py --tcb-size` prints the size by part; no file holds it, for every change of trusted code would edit it.
+# Of std/kernels and plan/schema it counts what a startup takes for the declaration of a kernel (assumption kernel-declarations). Their catalogs, the
+# places of the plans and the choice of a build are proposals, which checked code judges, so they are not in it. Nor is what a catalog makes a plan's contract
+# with (plan/schema/src/contract_entry.rs, plan_numbers.rs, kernel.rs, origin.rs, text_read.rs): a start holds that contract whole against the declaration. That no
+# declaration is made by them is rule declaration-asks-no-proposer's.
+# Nor are the generated tables of the builds (binaries/code.rs and matmul.rs), the lists of the library's products (picks.rs) and the launch digests of either card:
+# a start holds each row that its plans use against the build's pinned manifest (std/backends/gpu-init/src/tables.rs), and refuses the build by its name.
+# Nor are the refusals of plan/schema/src/binary/early.rs and declared/early.rs: a start, or the building of a contract, gives each as well, or what they speak of reaches no contract.
+# Rule early-refusals-give-no-value keeps them to refusals.
+# Nor are the types that a plan alone has (plan/schema/src/data.rs), what a catalog looks up in a build (binary/found.rs) and what it alone asks of a row
+# (plan/contract-builders/src/variant/for_catalogs.rs): rule declaration-asks-no-proposer keeps a declaration from the first two, and a declaration is made by a proved function that asks the last nothing (`declaration_of`, plan/contract-builders/src/declares.rs).
+# Nor are plan/schema/src/normal.rs, normal/names.rs and sorted.rs, nor plan/contract-builders/src/swaps.rs: they give the order of a contract's lists, and a declaration's own are moved by a proved function (contract-builders/src/sorted.rs), which loses no entry whatever the order.
+# Nor is plan/schema/src/once.rs: it proposes how a contract whose first launches run once a step is cut in two. A declaration's halves are made of the text's own launches by a proved function (contract-builders/src/halves.rs), which takes the facts alone from the proposal and refuses what the text does not bear out.
+# Nor are the types of a contract's plain data (plan/schema/src/contract_data.rs): a declaration is made in them and read out of them by proved functions (contract-builders/src/declares.rs, sorted.rs, halves.rs;
+# plan/verifier/src/from_wire.rs, plan/kernel-declarations/src/turned.rs), which name every field. Three plain functions between them read one, and none hands on what it read:
+# `possible` (plan/schema/src/declared/early.rs) gives a refusal alone; `swaps_of` (contract-builders/src/swaps.rs) and `cut` (once.rs) give proposals, of which the proved functions take an order and a half's facts, and check them.
+# Nor is what a catalog alone puts into a contract's launches (plan/schema/src/contract_form.rs): rule declaration-asks-no-proposer keeps a declaration from it.
+[ast.rules.tcb-inventory]
+kind = "tcb_boundary"
+include = [
+  "plan/contract-builders/src/build.rs",  # a build's parameters out of the table of builds, as the words of a contract take them
+  "plan/contract-builders/src/card.rs",  # which text of a card a kernel is, and which half of one that is cut in two
+  "plan/contract-builders/src/formats.rs",  # the number formats by the names that a contract's text writes
+  "plan/contract-builders/src/said.rs",  # what each word of a contract's text says: read and believed as the meaning of a contract
+  "plan/contract-builders/src/variant.rs",  # a row of a contract as the catalogs and a start ask for it
+  "plan/schema/src/binary.rs",  # number formats and the parameters of a build
+  "plan/schema/src/declared.rs",  # from a text to what a startup gets
+  "plan/schema/src/ids.rs",  # the numbers in it
+  "plan/schema/src/lib.rs",  # says which file each of these is
+  "runtime/submission/**",  # the submission records (assumption runtime/submission)
+  "std/backends/cuda/src/**",  # the calls that open a CUDA GPU (assumption cuda-open) and the names of its types
+  "std/backends/gpu/src/**",  # the SIMT backend's plain Rust and vendor layer (assumptions std/backends/gpu, simt-vendor-calls)
+  "std/backends/hip/src/**",  # the same for HIP (assumption hip-open)
+  "std/drivers/cuda/**",  # the CUDA driver (assumption std/drivers/cuda)
+  "std/drivers/ffi/**",  # what the vendor drivers share (assumption std/drivers/ffi)
+  "std/drivers/hip/**",  # the HIP driver (assumption std/drivers/hip)
+  "std/kernels/contract-forms/src/**",  # each form of a contract's text and the call of a builder that it becomes
+  "std/kernels/contract-parts/src/**",  # what a kernel computes, for every device
+  "std/kernels/h100-attention/src/**",  # the texts: attention over pages of keys and values and over latents, and what is written there
+  "std/kernels/h100-builds/src/binaries/coll.rs",  # the collectives: a start opens no manifest of one
+  "std/kernels/h100-builds/src/binaries/mod.rs",  # the words in which the tables are written
+  "std/kernels/h100-builds/src/lib.rs",  # says which file each of these is
+  "std/kernels/h100-builds/src/pools.rs",  # the sizes of the pools
+  "std/kernels/h100-declarations/src/lib.rs",  # what the startup asks of the H100: its one trusted function
+  "std/kernels/h100-entries/src/**",  # the texts: DeepSeek-V4's attention over a window and over entries, and its drafter
+  "std/kernels/h100-experts-fp8/src/**",  # the texts: the experts on 8-bit and 4-bit weights
+  "std/kernels/h100-experts/src/**",  # the texts: the experts on 16-bit weights and their router
+  "std/kernels/h100-products/src/**",  # the texts: the matrix products
+  "std/kernels/h100-recurrent/src/**",  # the texts: Qwen3.6's recurrent layers
+  "std/kernels/h100-rows/src/**",  # the texts: what works on each row of a step by itself, and the joins of several GPUs
+  "std/kernels/h100/src/collective_digests.rs",  # the digest of each collective, by which a start holds the card's own
+  "std/kernels/h100/src/contracts/mod.rs",  # which crate has each text
+  "std/kernels/h100/src/declared.rs",  # the one table from a name to its text
+  "std/kernels/h100/src/lib.rs",  # says which file each of these is
+  "std/kernels/h100/src/typed.rs",  # the constants that no file of a build states
+  "std/kernels/mi210-declarations/src/lib.rs",  # the same for the MI210
+  "std/kernels/mi210/src/binaries/coll.rs",  # the collectives: a start opens no manifest of one
+  "std/kernels/mi210/src/binaries/mod.rs",  # the words in which the tables are written
+  "std/kernels/mi210/src/collective_digests.rs",  # the digest of each collective, by which a start holds the card's own
+  "std/kernels/mi210/src/contracts/**",  # the texts
+  "std/kernels/mi210/src/declared.rs",  # the one table from a name to its text
+  "std/kernels/mi210/src/lib.rs",  # says which file each of these is
+  "std/kernels/mi210/src/pools.rs",  # the sizes of the pools
+  "std/kernels/mi210/src/typed.rs",  # the constants that no file of a build states, and the members of six lists
+  "support/real-axioms/**",  # the real functions: names and axioms (assumption support/real-axioms)
+  "support/sha256/**",  # the checked SHA-256 and what stands with it (assumption support/sha256)
+]
+# What is believed in tests alone has a list of its own (tcb-test-inventory): no server links it.
+# The input frontends outside the serving claim are not counted: they have file assumptions of their own, http-library
+# (hyper and tokio, under the openai frontend's transport) and frontend-io (server/frontends/openai).
+# Counting a file here makes its crate a trusted crate with a crate assumption of its own (`ledger`), which none of them is.
+# The files of trusted crates that hold no code outside verus! (rule uncounted-is-verified refuses one that does): verified, not counted.
+# Keep include, with tcb-test-inventory's, and exclude equal to plain-beside-trusted's counted and uncounted, and exclude to uncounted-is-verified's include.
+exclude = [
+  "runtime/submission/src/entry_facts.rs",  # all inside verus!: the number of an entry and the tokens of its occurrences; no private field of a token is in its reach
+  "runtime/submission/src/registration.rs",  # all inside verus! but its tests: one registration a device id, held to it by what `SessionIds::fresh` (tokens.rs) requires
+  "std/backends/cuda/src/vendor.rs",  # all inside verus!: hands each open on to the raw calls
+  "std/backends/gpu/src/backend.rs",  # all inside verus!: the verified Backend impl over the vendor layer
+  "std/backends/gpu/src/backend/codes.rs",  # all inside verus!: the refusal codes, constants alone
+  "std/backends/gpu/src/backend/comms.rs",  # all inside verus! but its tests: which communicator a launch may name
+  "std/backends/gpu/src/backend/comms/bands.rs",  # all inside verus! but its tests: the look-up of a group's band table
+  "std/backends/gpu/src/backend/cover.rs",  # all inside verus!: the live host ranges and the bytes they hold
+  "std/backends/gpu/src/backend/marks.rs",  # all inside verus!: what a plan is asked by the files that load
+  "std/backends/gpu/src/backend/open.rs",  # all inside verus!: the verified opener over the vendor layer
+  "std/backends/gpu/src/backend/refusal.rs",  # all inside verus! but its tests: which fault a refusal code becomes
+  "std/backends/gpu/src/backend/vendor.rs",  # all inside verus!: each vendor call with its record, over the raw calls
+  "std/backends/gpu/src/backend/vendor/checks.rs",  # all inside verus! but its tests: what the raw calls ask before a device call
+  "std/backends/gpu/src/backend/vendor/code.rs",  # all inside verus!: what the launch digest of code is
+  "std/backends/gpu/src/capture/apart.rs",  # all inside verus! but its tests: whether the order of a capture's ops keeps two library calls, and anything and a collective, from running at one time
+  "std/backends/gpu/src/capture/kept.rs",  # all inside verus! but its tests: from the order of a capture's ops to that of its calls, and whether the graph's edges keep it
+  "std/backends/gpu/src/capture/lay.rs",  # all inside verus! but its tests: a proposal of the lanes, held against its two rules by capture/apart.rs and against the plan's needs by the engine
+  "std/backends/gpu/src/capture/needless.rs",  # all inside verus! but its tests: which edges of a captured graph the others imply
+  "std/backends/gpu/src/capture/order.rs",  # all inside verus! but its tests: the check of a captured graph
+  "std/backends/gpu/src/capture/read_back.rs",  # all inside verus!: the driver's nodes and edges in the words of the check, and the calls that they are held against
+  "std/backends/gpu/src/device/life.rs",  # all inside verus!: the acts of a device and the six rules of its log
+  "std/backends/gpu/src/device/life/comms.rs",  # all inside verus!: which communicators were joined and which ended
+  "std/backends/gpu/src/device/life/gpu.rs",  # all inside verus!: one GPU's life, its log and its books
+  "std/backends/gpu/src/device/life/gpu/statement.rs",  # all inside verus!: the runs that the rules refuse and one that they allow; proofs alone
+  "std/backends/gpu/src/device/life/graphs.rs",  # all inside verus!: which graphs live, and which communicators they may hold
+  "std/backends/gpu/src/device/life/health.rs",  # all inside verus!: whether a device may go on, and what the flags of the aborts said
+  "std/backends/gpu/src/device/life/join_gate.rs",  # all inside verus! but its tests: who may go on in the start of a group
+  "std/backends/gpu/src/device/life/join_gate/first_calls.rs",  # all inside verus! but its tests: how large the first calls of a communicator are, and whether all were made
+  "std/backends/gpu/src/device/life/slots.rs",  # all inside verus! but its tests: which event slot is free, and how many tickets name each
+  "std/backends/gpu/src/files.rs",  # all inside verus!: the files a device opens, checked from their bytes
+  "std/backends/gpu/src/files/builds.rs",  # all inside verus!: what a start knows of each build whose manifest it opens
+  "std/backends/gpu/src/files/facts.rs",  # all inside verus!: the cluster and the early start that a manifest says
+  "std/backends/gpu/src/files/need.rs",  # all inside verus!: what a manifest says that a launch needs of shared memory
+  "std/backends/gpu/src/files/order.rs",  # all inside verus!: a kernel's tensor maps have the order of the arguments that they are made from
+  "std/backends/gpu/src/files/params.rs",  # all inside verus!: what a manifest says of each parameter
+  "std/backends/gpu/src/files/rows.rs",  # all inside verus!: what the files of a build say of it, by which a card's tables are held
+  "std/backends/gpu/src/key.rs",  # all inside verus!: the words of a launch, and that equal words are of equal facts
+  "std/backends/gpu/src/launch_digest.rs",  # all inside verus!: the bytes of a launch and their hash
+  "std/backends/gpu/src/layout.rs",  # all inside verus!: the table and the packing of a parameter passed by value
+  "std/backends/gpu/src/layout/args.rs",  # all inside verus!: from parameters to arguments
+  "std/backends/gpu/src/layout/args/boxes.rs",  # all inside verus!: the boxes of a kernel's tensor maps, and their order
+  "std/backends/gpu/src/layout/fields.rs",  # all inside verus!: from a launch's arguments to a struct's bytes
+  "std/backends/gpu/src/layout/lines.rs",  # all inside verus!: the reader of a struct's table
+  "std/backends/gpu/src/layout/maps.rs",  # all inside verus!: the reader of a manifest's tensor map lines
+  "std/backends/gpu/src/layout/words.rs",  # all inside verus!: the words of both readers
+  "std/backends/gpu/src/lib_words.rs",  # all inside verus!: which word of a library's launch is which
+  "std/backends/gpu/src/lt/lines.rs",  # all inside verus!: the verified BLASLt line reader
+  "std/backends/gpu/src/lt/types.rs",  # all inside verus!: the reader's types
+  "std/backends/gpu/src/pack.rs",  # all inside verus!: which argument of a launch is which parameter
+  "std/backends/gpu/src/pack/bind.rs",  # all inside verus!: a launch's proved words, pushed for the driver
+  "std/backends/gpu/src/table.rs",  # all inside verus!: the launch digest of a kernel, of a pick and of a build
+  "std/backends/hip/src/vendor.rs",  # the same for HIP
+  "std/drivers/ffi/src/checks.rs",  # the names of those below
+  "std/drivers/ffi/src/checks/args.rs",  # all inside verus!: a launch's arguments, as pushed and as they lie
+  "std/drivers/ffi/src/checks/book.rs",  # all inside verus!: which event, graph, capture, launch and piece of a ring comes next
+  "std/drivers/ffi/src/checks/code_object.rs",  # all inside verus!: where the notes for a kernel stand in an AMD code object
+  "std/drivers/ffi/src/checks/coll.rs",  # all inside verus!: which bytes a collective touches, and whether the libraries define it
+  "std/drivers/ffi/src/checks/elf.rs",  # all inside verus!: the names that a shared object says of itself, and an order in which such files can be loaded
+  "std/drivers/ffi/src/checks/env.rs",  # all inside verus!: which variables a vendor library may open under
+  "std/drivers/ffi/src/checks/loaded.rs",  # all inside verus!: whether what a process has loaded is what was pinned
+  "std/drivers/ffi/src/checks/lt.rs",  # all inside verus!: a matrix product before the library's call: its bytes, its admission, its one call
+  "std/drivers/ffi/src/checks/meta.rs",  # all inside verus!: the sizes of a kernel's parameters, out of an AMD code object
+  "std/drivers/ffi/src/checks/read.rs",  # all inside verus!: a copy's ranges, a list of copies in any order, the target in a GPU's name, a graph's list of nodes
+  "std/drivers/ffi/src/checks/rows.rs",  # all inside verus!: which copies of a list are the slices of one copy in three dimensions, and the numbers of that call
+  "std/drivers/ffi/src/checks/span.rs",  # all inside verus!: the memory that a runtime holds, and whether a range lies in it
+  "std/drivers/ffi/src/checks/text.rs",  # all inside verus!: a text as bytes
+  "support/sha256/src/digest/compute.rs",  # all inside verus!: the code of SHA-256, proved against the definition in digest.rs
+  "support/sha256/src/digest/compute/lanes.rs",  # all inside verus!: the same for eight messages side by side, proved against the same definition
+]
+tests = true
+# What compiles only under one of these cfgs counts as test code, so it stays in the count with tests: the fake driver's entry points and the graph
+# probe's log, which stand inside the crates of the real driver. tools/served_rustc.sh refuses both in a served build, by rustc's own arguments
+# (tools/test_served_rustc.py asks it for each name here).
+loc = { count = "code", test_cfgs = ["coral_fake_driver", "coral_graph_probe"] }
+ledger = { file = "trust/assumptions", crate_column = "Crate", counts = false }

@@ -1,0 +1,8 @@
+# Control: the position of a step is its depth on the load edge, which is none of the three edges that a rule's leaves may read.
+[planted_features.expect."PF-coral-decode-rules.mut-leaf-reads-other-edge"]
+site = "std/decode/rules/src/token/sample_one.rs::SampleOne::lemma_leaf_by_links"
+[[planted_features.expect."PF-coral-decode-rules.mut-leaf-reads-other-edge".edit]]
+file = "std/decode/rules/src/token/sample_one.rs"
+fn = "SampleOne::place_leaf"
+replace = 'token_place_leaf(token_links(self.words()), at)'
+with = 'token_place_leaf(LinksV { input_edge: token_links(self.words()).load_edge, ..token_links(self.words()) }, at)'

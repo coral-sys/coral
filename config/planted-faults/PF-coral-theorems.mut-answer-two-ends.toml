@@ -1,0 +1,8 @@
+# Control: the answer says nothing of a stream's order. That a stream with two ends is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-answer-two-ends"]
+site = "core/theorems/src/serving/response/controls.rs::control_two_ends"
+[[planted_features.expect."PF-coral-theorems.mut-answer-two-ends".edit]]
+file = "core/spec/src/model/explanation.rs"
+fn = "answer_explained"
+replace = '&&& exists|x: ClientOutput| #[trigger] first_of(items, x)'
+with = ''

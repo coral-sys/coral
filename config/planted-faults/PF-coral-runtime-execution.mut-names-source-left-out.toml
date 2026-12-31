@@ -1,0 +1,8 @@
+# Control: the first allocation of a plan is left off the list of those whose homes get names, so a record would read the last one's bytes there. `sources_of` must refuse.
+[planted_features.expect."PF-coral-runtime-execution.mut-names-source-left-out"]
+site = "runtime/execution/src/session/homes/opened.rs::sources_of"
+[[planted_features.expect."PF-coral-runtime-execution.mut-names-source-left-out".edit]]
+file = "runtime/execution/src/session/homes/opened.rs"
+fn = "sources_of"
+replace = 'if kind_is_source(hs[at[a]].kind) {'
+with = 'if a > 0 && kind_is_source(hs[at[a]].kind) {'

@@ -1,0 +1,8 @@
+# Control: the claim no longer says that a later run is of one request alone. A client's number could then be a later run's of another, and that its answer is to what it asked must not verify.
+[planted_features.expect."PF-coral-theorems.mut-release-numbers-unsaid"]
+site = "core/theorems/src/serving/response/join.rs::lemma_client_on"
+[[planted_features.expect."PF-coral-theorems.mut-release-numbers-unsaid".edit]]
+file = "core/spec/src/claim.rs"
+fn = "session_trace_consistent"
+replace = ' && resumption_ids_unique_and_fresh(t)'
+with = ''

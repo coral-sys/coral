@@ -1,0 +1,8 @@
+# Control: the plan verifier takes a plan with a read of closed blocks whose cell no entry fact about the store's pages has (check_unit_closed).
+[planted_features.expect."PF-coral-plan-dataflow.mut-closed-rows-any-store"]
+site = "plan/dataflow/src/closed_block_reads.rs::check_unit_closed"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-closed-rows-any-store".edit]]
+file = "plan/dataflow/src/closed_block_reads.rs"
+fn = "check_unit_closed"
+replace = ' || !check_reads_store(d, q, kept, &k.inputs[p].view, block)'
+with = ''

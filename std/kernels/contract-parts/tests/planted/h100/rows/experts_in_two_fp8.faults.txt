@@ -1,0 +1,23 @@
+# Tiles of 64 places: the kernels take 128 of one expert, so a tile's second half would be another expert's.
+fault experts_in_two_fp8
+- TERMS: 2, BLOCK: 128,
++ TERMS: 2, BLOCK: 64,
+says the build was compiled with another number than the contract says
+
+# The count for the routed experts alone: the shared one would be counted past the end of its shared memory.
+fault experts_in_two_fp8
+- align: VLLM034_MOE_ALIGN_I32_E288,
++ align: VLLM034_MOE_ALIGN_I32,
+says the build was compiled with another number than the contract says
+
+# Another width between the products than the one that the two kernels are built for.
+fault experts_in_two_fp8
+- HIDDEN: 2048, INNER: 512,
++ HIDDEN: 2048, INNER: 256,
+says the build fixes a size of the tensor map at another number
+
+# Room for the routed experts' last tiles alone: the count and the sort would write past the lists.
+fault experts_in_two_fp8
+- BLOCK: 128, REST: MATRICES * (BLOCK - 1),
++ BLOCK: 128, REST: EXPERTS * (BLOCK - 1),
+says a condition of constants is false

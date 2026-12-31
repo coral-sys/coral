@@ -1,0 +1,37 @@
+# The files of this folder that are others' work. The remaining ones are ours (README.md).
+
+[[file]]
+path = "qwen36_35b_a3b_fp8.config.json"
+kind = "ported"
+repo = "https://huggingface.co/Qwen/Qwen3.6-35B-A3B-FP8"
+commit = "c653bba46dfa06e9658dcc0b0dc87fe4685f14a2"
+upstream_path = "config.json"
+license = "Apache-2.0"
+changes = "Other white space. Every key and value is the publisher's (Copyright 2026 Alibaba Cloud)."
+
+[[file]]
+path = "deepseek_v4_flash.config.json"
+kind = "verbatim"
+repo = "https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731"
+commit = "7872f01b1d1fe23eabc4c98b48bffcef5a386062"
+upstream_path = "config.json"
+license = "MIT"
+sha256 = "6c8f3d2d3b48707541b88f32f22ef3f0f8a6b57d8523281e2b8d3cdb0ae9a023"
+
+[[file]]
+path = "deepseek_v4_flash.LICENSE"
+kind = "verbatim"
+repo = "https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731"
+commit = "7872f01b1d1fe23eabc4c98b48bffcef5a386062"
+upstream_path = "LICENSE"
+license = "MIT"
+sha256 = "f2c6c602815669d292889e5be8c802f2ed950653b77999b1584e8e6aed25d040"
+
+[[file]]
+path = "deepseek_v4_flash.chat_template.jinja"
+kind = "ported"
+repo = "https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731"
+commit = "7872f01b1d1fe23eabc4c98b48bffcef5a386062"
+upstream_path = "encoding/encoding_dsv4.py"
+license = "MIT"
+changes = "Their Python code said again as a Jinja template; its head names what differs. Their markers and fixed texts are in it."

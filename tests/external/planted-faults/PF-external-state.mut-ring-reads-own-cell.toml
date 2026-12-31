@@ -1,0 +1,10 @@
+# Control of the runner: the value of three steps back is taken from the cell that the step itself writes, where the value of four steps back lies.
+# refused with: error: postcondition not satisfied
+# refused with: is_value_of(x.far, old(self).step_values(), old(q).steps(), 3)
+[planted_features.expect."PF-external-state.mut-ring-reads-own-cell"]
+site = "state/src/rings.rs::Rings::step"
+[[planted_features.expect."PF-external-state.mut-ring-reads-own-cell".edit]]
+file = "state/src/rings.rs"
+fn = "Rings::step"
+replace = 'Some(self.values[row.unit * 4 + (row.at - 3) % 4])'
+with = 'Some(self.values[row.unit * 4 + row.at % 4])'

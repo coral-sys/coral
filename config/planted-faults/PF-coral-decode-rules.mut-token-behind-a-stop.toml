@@ -1,0 +1,9 @@
+# Control: what a client is told of an answer lets a token stand behind a stop token, in one chunk or in several; control_token_behind_a_stop_token must
+# not verify.
+[planted_features.expect."PF-coral-decode-rules.mut-token-behind-a-stop"]
+site = "std/decode/rules/src/token/sample_one/answer.rs::control_token_behind_a_stop_token"
+[[planted_features.expect."PF-coral-decode-rules.mut-token-behind-a-stop".edit]]
+file = "std/decode/rules/src/token/sample_one/answer.rs"
+fn = "tokens_in_order"
+replace = 'cut::cut_ok(q, x, y) && cut::done_when_whole(q, x)'
+with = 'x.chunks.len() <= y.len() && cut::done_when_whole(q, x)'

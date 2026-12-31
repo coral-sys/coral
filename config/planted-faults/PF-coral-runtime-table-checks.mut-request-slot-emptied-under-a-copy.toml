@@ -1,0 +1,8 @@
+# Control: a request slot is emptied while a copy is on its way for it, and the next chat there finds that transfer; vacate must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slot-emptied-under-a-copy"]
+site = "runtime/table-checks/src/request_cells/over.rs::RequestSlotPages::vacate"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slot-emptied-under-a-copy".edit]]
+file = "runtime/table-checks/src/request_cells/over.rs"
+fn = "vacate"
+replace = '!old(self).copy_in_flight(q as int),'
+with = 'true,'

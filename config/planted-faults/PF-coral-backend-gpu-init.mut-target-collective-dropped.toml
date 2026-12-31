@@ -1,0 +1,13 @@
+# Control: several GPUs open without the collective library, which is not asked for. GpuTarget::check must not verify.
+[planted_features.expect."PF-coral-backend-gpu-init.mut-target-collective-dropped"]
+site = "std/backends/gpu-init/src/target.rs::GpuTarget::check"
+[[planted_features.expect."PF-coral-backend-gpu-init.mut-target-collective-dropped".edit]]
+file = "std/backends/gpu-init/src/target.rs"
+fn = "GpuTarget::check"
+replace = '''
+let collective = match &p.collective_library {
+            Some(pin) if at.len() > 1 => Some(pinned(&mut given, "collective library", pin)?),
+            _ => None,
+        };
+'''
+with = 'let collective: Option<Vec<PinnedFile>> = None;'

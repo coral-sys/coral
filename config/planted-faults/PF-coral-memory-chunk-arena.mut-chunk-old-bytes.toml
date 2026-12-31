@@ -1,0 +1,9 @@
+# Control: Nobody is told that a chunk came to the place, so a launch reads what another request left there.
+# Verus refuses readiness.
+[planted_features.expect."PF-coral-memory-chunk-arena.mut-chunk-old-bytes"]
+site = "std/memory/chunk-arena/src/arena/launches.rs::ChunkArena::readiness"
+[[planted_features.expect."PF-coral-memory-chunk-arena.mut-chunk-old-bytes".edit]]
+file = "std/memory/chunk-arena/src/arena/launches.rs"
+fn = "ChunkArena::readiness"
+replace = 'None => bare = true,'
+with = 'None => {},'

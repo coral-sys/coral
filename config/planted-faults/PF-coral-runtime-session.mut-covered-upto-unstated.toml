@@ -1,0 +1,8 @@
+# Control: it is not said that no value is wrong up to the record that the trace names as the last one read. Then nobody can say it of the tokens that were delivered to a client.
+[planted_features.expect."PF-coral-runtime-session.mut-covered-upto-unstated"]
+site = "runtime/session/src/execution_state/serial/values.rs::lemma_covered_words"
+[[planted_features.expect."PF-coral-runtime-session.mut-covered-upto-unstated".edit]]
+file = "runtime/session/src/execution_state/serial/values.rs"
+fn = "lemma_covered_is_traced"
+replace = "run_taint(s.trace(pins).opened.sem, s.trace(pins).opened.d, read_run(s.trace(pins), w).r) == ISet::<ValueId>::empty(),"
+with = ""

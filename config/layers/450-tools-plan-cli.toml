@@ -1,0 +1,14 @@
+# tools/plan-cli (coral-plan-cli): the plan verifier's command line, as a library (arguments, printing, exit code) and as
+# the `coral-plan` binary over this tree's targets. No crate uses it. Plain Rust over coral-plan-verifier's entry points; no check logic and no external crate.
+[[layer]]
+name = "tools/plan-cli"
+dir = "tools/plan-cli"
+may_depend_on = [
+  "plan/dataflow",
+  "graph/ir",
+  "plan/ir",
+  "plan/verifier",
+  "tools/plan-cli",
+]
+external_allow = []
+external_build = true

@@ -1,0 +1,8 @@
+# Control: where the new rows of a GPU's read come from is not asked (check_port_read).
+[planted_features.expect."PF-coral-plan-dataflow.mut-card-source-unasked"]
+site = "plan/dataflow/src/values_src.rs::check_port_read"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-card-source-unasked".edit]]
+file = "plan/dataflow/src/values_src.rs"
+fn = "check_port_read"
+replace = 'check_pieces(d, &here, &v2, &t2, row, &ix.writers, steps)?;'
+with = 'let _asked = check_pieces(d, &here, &v2, &t2, row, &ix.writers, steps);'

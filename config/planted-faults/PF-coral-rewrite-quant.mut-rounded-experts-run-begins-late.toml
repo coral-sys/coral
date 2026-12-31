@@ -1,0 +1,11 @@
+# Every GPU's run may begin one expert late. Refused at the loop's invariant.
+[planted_features.expect."PF-coral-rewrite-quant.mut-rounded-experts-run-begins-late"]
+site = "std/rewrites/quant/src/experts_law.rs::check_parts"
+[[planted_features.expect."PF-coral-rewrite-quant.mut-rounded-experts-run-begins-late".edit]]
+file = "std/rewrites/quant/src/experts_law.rs"
+replace = '''
+        let first = match v[9].checked_add(at) {
+'''
+with = '''
+        let first = match v[9].checked_add(at.saturating_add(1)) {
+'''

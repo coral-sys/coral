@@ -1,0 +1,8 @@
+# Control: a pass goes out though another record took the place of the cached positions that it reads.
+[planted_features.expect."PF-coral-runtime-session.mut-propose-behind-another"]
+site = "runtime/session/src/execution_state/propose.rs::ExecutionState::may_go"
+[[planted_features.expect."PF-coral-runtime-session.mut-propose-behind-another".edit]]
+file = "runtime/session/src/execution_state/propose.rs"
+fn = "ExecutionState::may_go"
+replace = 'if !stands {'
+with = 'if false {'

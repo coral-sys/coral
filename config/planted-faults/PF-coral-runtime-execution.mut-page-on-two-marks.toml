@@ -1,0 +1,9 @@
+# Control: the page before goes in once more, for the offered one: one page would stand on two marks and be given away twice.
+# Verus refuses PrefixCacheCoordinator::insert_offered_page.
+[planted_features.expect."PF-coral-runtime-execution.mut-page-on-two-marks"]
+site = "runtime/execution/src/session/control/prefix_cache/offered.rs::PrefixCacheCoordinator::insert_offered_page"
+[[planted_features.expect."PF-coral-runtime-execution.mut-page-on-two-marks".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/offered.rs"
+fn = "PrefixCacheCoordinator::insert_offered_page"
+replace = 'self.collect_offered_pages(s, page);'
+with = 'self.collect_offered_pages(s, &OfferedPage { text: page.text, tail: page.tail, request_slot: page.request_slot, page: if page.page > 0 { page.page - 1 } else { 0 }, number: page.number, recurrent_state: page.recurrent_state, diverges: page.diverges });'

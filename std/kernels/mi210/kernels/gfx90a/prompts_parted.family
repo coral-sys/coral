@@ -1,0 +1,37 @@
+# prompts_parted.family: what the pointers of coral_prompts_parted and coral_rows_laid are to (this project's own kernels): the two tables of a step's requests, the two that the step is parted into, each with requests + 1
+# numbers, the lengths that the second kernel is told, and where each of the step's rows is laid; and the rows of queries or results at their places in the step and in the store of both kernels, whose first `room`
+# rows are the first kernel's.
+
+entry prompts_parted
+dims requests rows most page room
+grid 1 1 1
+block 256
+param starts buf read i32 contiguous requests+1
+param lens buf read i32 contiguous requests
+param few buf write i32 contiguous requests+1
+param fast buf write i32 contiguous requests+1
+param full buf write i32 contiguous requests
+param places buf write i32 contiguous rows
+param requests i32 requests
+param rows i32 rows
+param most i32 most
+param page i32 page
+param room i32 room
+rel AtLeast requests 1
+rel Less most page
+rel AtMost requests*page room
+end
+
+entry rows_laid
+dims rows width held back
+grid rows 1 1
+block 256
+param from buf read bf16 contiguous held*width
+param to buf write bf16 contiguous held*width
+param places buf read i32 contiguous rows
+param rows i64 rows
+param width i64 width
+param back i32 back
+rel Divides 8 width
+rel AtMost rows held
+end

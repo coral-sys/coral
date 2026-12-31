@@ -1,0 +1,8 @@
+# Control: two buffers of a unit, or of the frame, may share storage; check_storage must not verify.
+[planted_features.expect."PF-coral-plan-analysis.mut-plan-storage-shared"]
+site = "plan/analysis/src/storage.rs::check_storage"
+[[planted_features.expect."PF-coral-plan-analysis.mut-plan-storage-shared".edit]]
+file = "plan/analysis/src/storage.rs"
+fn = "check_storage"
+replace = 'let apart = x < nb && y < nb && check_tiles_apart(f, x, y);'
+with = 'let apart = x < nb && y < nb;'

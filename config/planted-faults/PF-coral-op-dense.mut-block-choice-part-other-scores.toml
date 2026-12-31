@@ -1,0 +1,13 @@
+# A part of the index's choice: the score in its result is not the one it chose by.
+[planted_features.expect."PF-coral-op-dense.mut-block-choice-part-other-scores"]
+site = "std/ops/dense/src/choice_in_parts/examples.rs::control_block_choice_part_other_scores"
+[[planted_features.expect."PF-coral-op-dense.mut-block-choice-part-other-scores".edit]]
+file = "std/ops/dense/src/choice_in_parts/examples.rs"
+after = "example_part_scores"
+with = '''
+/// Planted control `mut-block-choice-part-other-scores`: a part names an entry within the slack with its exact score.
+proof fn control_block_choice_part_other_scores() {
+    example_part_scores();
+    assert(chooses_among(seq![2real, 1real, 0real], in_part(1, 1, 0), 1, 0.5real, seq![1real, 1real]));
+}
+'''

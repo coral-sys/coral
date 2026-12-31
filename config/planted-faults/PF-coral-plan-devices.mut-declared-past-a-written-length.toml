@@ -1,0 +1,21 @@
+# Control: what a kernel writes is not held against the lengths of its buffers. check_lengths_kept must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-past-a-written-length"]
+site = "plan/devices/src/declared/lengths.rs::check_lengths_kept"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-past-a-written-length".edit]]
+file = "plan/devices/src/declared/lengths.rs"
+fn = "check_lengths_kept"
+replace = '''
+reads.as_slice(), &ev.int_pre) || !check_views_kept(
+            x,
+            &f,
+            ev.writes.as_slice(),
+            &ev.int_pre,
+        ) {
+            return false;
+        }
+        assert(event_kept(*x'''
+with = '''
+reads.as_slice(), &ev.int_pre) {
+            return false;
+        }
+        assert(event_kept(*x'''

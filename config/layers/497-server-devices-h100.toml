@@ -1,0 +1,18 @@
+# server/devices/h100 (coral-server-device-h100): what every application on the H100 takes of the card, for the boot that all share (server/startup): the driver's list, the kernel table, the groups
+# of files and the calls into its serving root. It uses no model, no planner and no application, so nothing of one model can stand here, and no other card's kernels.
+# That no way leads to another vendor's code, through a root too, is the rule own-vendor of tools/hygiene.py.
+# Nor does it use the root of 8-bit weights (engines/qwen36/h100-fp8-session): a server of a dense model links no quantizer.
+# Plain Rust above the serving boundary: of the checked crates it may use the roots (engines/shared) alone, on every kind of dependency.
+# The list is exact: a right that no dependency uses is refused (report_unused_edges).
+# Controls: tools/lint_tests/test_card_support.py.
+[[layer]]
+name = "server/devices/h100"
+dir = "server/devices/h100"
+may_depend_on = [
+  "engines/shared/h100",
+  "plan/schema",
+  "server/startup",
+  "std/kernels/h100",
+]
+external_allow = []
+external_build = true

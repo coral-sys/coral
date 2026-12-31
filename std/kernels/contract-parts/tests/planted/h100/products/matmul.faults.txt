@@ -1,0 +1,11 @@
+# A pointer into the inputs, one number further on: the library took it for a multiple of 16 bytes.
+fault matmul1
+-     built(binary { K: K, N: N0 });
+-     let l = call(binary {
+-         weight: io.w,
+-         x: io.x,
++     built(binary { K: K, N: N0 });
++     let l = call(binary {
++         weight: io.w,
++         x: io.x + size(f32),
+says a value is no multiple of what the build takes its parameter for

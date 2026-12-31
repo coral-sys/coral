@@ -1,0 +1,46 @@
+[package]
+name = "coral-contract-scaffold"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "The contract scaffold: writes the generated files of the kernel crates from their manifests and contracts, checks a contract without a GPU, and holds the table of launch digests. Never used by serving."
+
+[lib]
+name = "coral_contract_scaffold"
+path = "src/lib.rs"
+
+[[bin]]
+name = "contract-scaffold"
+path = "src/bin/contract_scaffold.rs"
+
+[dependencies]
+# No kernel crate and none that needs one: this program writes their files, so it has to build before they do (strata.toml, `deny_reach`).
+# Sorted by name. A launch digest is made as the SIMT backend makes it (backend-simt), a collective's by its vendor's crate (backend-hip,
+# backend-cuda) in the vendor call's types (ffi-common); a manifest is read by the one reader, and a code's digest is the TCB's SHA-256.
+coral-backend-cuda = { path = "../../std/backends/cuda", version = "0.1.0" }
+coral-backend-hip = { path = "../../std/backends/hip", version = "0.1.0" }
+coral-backend-gpu = { path = "../../std/backends/gpu", version = "0.1.0" }
+coral-driver-ffi = { path = "../../std/drivers/ffi", version = "0.1.0" }
+coral-tuning-h100 = { path = "../../std/tuning/h100", version = "0.1.0" }
+coral-tuning-mi210 = { path = "../../std/tuning/mi210", version = "0.1.0" }
+coral-kernel-manifest = { path = "../../std/kernels/manifest", version = "0.1.0" }
+coral-tcb = { path = "../../support/sha256", version = "0.1.0" }
+serde_json.workspace = true
+
+[dev-dependencies]
+# The tests hold the generated files against the crates that have them, and the words of a call against startup's.
+coral-driver-hip = { path = "../../std/drivers/hip", version = "0.1.0" }
+coral-kernel-h100 = { path = "../../std/kernels/h100", version = "0.1.0" }
+coral-kernel-mi210 = { path = "../../std/kernels/mi210", version = "0.1.0" }
+coral-runtime-plugin = { path = "../../runtime/plugin", version = "0.1.0" }
+
+[package.metadata.verus]
+verify = false
+
+[lints]
+workspace = true
+
+[package.metadata.coral]
+# Directories outside this crate that it reads by path, relative to this crate: the kernels' files and the lists of what an H100 opens, and
+# the kernels that are broken on purpose.
+reads = ["../../std", "../../engines", "../../tests/planted"]

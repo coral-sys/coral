@@ -1,0 +1,56 @@
+# A planted control (a `mut-*` value of the cfg `coral_mut` whose expected refusal site is in config/planted-faults/) shows that a check
+# refuses its defect. It does not show that the server runs the check: a verified check whose control passes can have
+# no caller outside its tests, and then the server refuses nothing with it. This rule refuses an exec function that
+# carries a planted control (a cfg with `coral_mut` on it, on an item holding it or in its body, or named as a control's
+# expected refusal site, or the function that the edit of a control kept outside the source changes) when no entry point reaches it through shipped exec code (uw-syfi/verus-lint
+# `planted_controls_reached`). Entry points are `main` functions, methods of impls of traits outside the workspace, and
+# code outside every function (a `static`: any identifier there counts). A `macro_rules!` body is read where running code
+# uses the macro, and a function written in it runs once running code calls one of its name.
+# Calls resolve by name
+# and coarse path (`f` in its file and imports, `.f` to trait methods and to the inherent methods of the crates the
+# caller's crate depends on, `Q::f` to the functions of type, trait, module or crate `Q`), erring toward running: a
+# same-named function can hide a check. It refuses a check the server calls only when the call is in code the rule
+# cannot see (a name a macro assembles, an `include!`d file) or shares a line with a gated item (the rule's documented
+# limits). Spec and proof code, test code (the test files of verus-lint.toml,
+# `#[cfg(test)]`, `#[test]` functions), development code (`dev_features`: features no shipped
+# build turns on: the controls' switch, coral-server-command's flag for tests, and the pretend cards' only-by-run-sh) and planted code (`cfg_key`: the controls) call nothing; tools/lint_tests/test_planted_checks_run.py fails on any
+# workspace feature none of the lists classifies.
+# A check that the server does not run yet carries `// verus-lint: allow(planted-checks-run): <reason>` above its
+# function: why nothing calls it, and which change removes the comment. Each is likely a check the server should run and
+# does not, so a comment may only be removed: one that keeps out no finding is itself a finding (`report_unused_allow`),
+# and with a base lint.sh (tools/cap_delta.py, allow_ratchet) lets the set of comments and this instance change only by
+# removing comments, rewording a reason, adding sites or moving a function with its file's git rename; any other change to them, to
+# which loaded file holds the instance, or to verus-lint.toml's [ast] keys needs a lead's `planted-allow-ok: <Name> lead,
+# <reason>` line in the pull request body.
+# `test_callers`: what stands under tests/ (the checked examples, the fake driver, `qualify`) drives a session of its own; no server links it, so its
+# calls do not show that the server runs a check. It stays shipped code to every other rule.
+# Controls: tools/lint_tests/test_planted_checks_run.py.
+[ast.rules.planted-checks-run]
+kind = "planted_controls_reached"
+sites = ["config/planted-faults"]
+test_callers = ["tests/**"]
+cfg_key = "coral_mut"
+absent = ["coral_mut"]  # no planted fault stands in the source now: `sites` names them all
+dev_features = ["mutant", "unverified-test-build", "only-by-run-sh"]
+overridable = true
+report_unused_allow = true
+
+# The three crates of tests/ that hold proofs or trusted code: the simulated device, its backend and the block-diffusion plugins. The rule above takes all of tests/ for test code and judges no
+# check there; this one judges theirs. It has no `test_callers`: a `main` under tests/, such as those of tests/witness, counts as a caller of a check in these three, and of no other check. No
+# program that ships may call one (strata.toml, `deny_reach`).
+[ast.rules.simulated-checks-run]
+kind = "planted_controls_reached"
+include = ["tests/block-diffusion-plugins/**", "tests/simulated-backend/**", "tests/simulated-driver/**"]
+sites = ["config/planted-faults"]
+cfg_key = "coral_mut"
+absent = ["coral_mut"]  # no planted fault stands in the source now: `sites` names them all
+dev_features = ["mutant", "unverified-test-build"]
+
+# The checks of tools/tester-facts run in `qualify`: one with a planted control that no program of the workspace reaches is refused.
+[ast.rules.tester-checks-run]
+kind = "planted_controls_reached"
+include = ["tools/tester-facts/**"]
+sites = ["config/planted-faults"]
+cfg_key = "coral_mut"
+absent = ["coral_mut"]  # no planted fault stands in the source now: `sites` names them all
+dev_features = ["mutant", "unverified-test-build"]

@@ -1,0 +1,9 @@
+# Control: a session that stopped goes on with its calls.
+# Planted control: a session that stopped goes on. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-held-runs-after-stop"]
+site = "runtime/session/src/execution_state/looks.rs::ExecutionState::check_runs"
+[[planted_features.expect."PF-coral-runtime-session.mut-held-runs-after-stop".edit]]
+file = "runtime/session/src/execution_state/looks.rs"
+fn = "check_runs"
+replace = 'let stopped = self.fault.is_some();'
+with = 'let stopped = false;'

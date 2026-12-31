@@ -1,0 +1,4 @@
+# Where bootstrap fetches each pinned vendor library: <file> <PyPI wheel spec>. The digest each must have is not here:
+# it is the code-sha256 of the manifests that name the file as vendor-lib (pins/libs.sha256, derived at the commit).
+libcublasLt.so.13 nvidia-cublas==13.2.0.9
+libnccl.so.2 nvidia-nccl-cu13==2.30.7

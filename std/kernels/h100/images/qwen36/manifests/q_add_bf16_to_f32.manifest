@@ -1,0 +1,30 @@
+coral-code-object 1
+entry q_add_bf16_to_f32
+symbol q_add_bf16_to_f32
+target cuda:sm_90:32
+code-sha256 dae1860fe828ca3f15474c6321c7a6e332b7c0d53ffb10e8afd85c6b41475434
+block 256x1x1
+shared 0
+family dims n add
+family grid ceil(n,1024) 1 1
+family launch_bounds 1024
+family param tag tag
+family param y buf read bf16 contiguous n
+family param x buf readwrite f32 contiguous n
+family param n i64 n
+family param add i64 add
+family rel Divides 4 n
+family rel AtMost add 1
+family end
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+provenance source qwen36.cu 76e91e6d4ef2eecce3bfe370bf8317084d82917e7c08e4d2290f8530709fcdc9
+provenance header coral_greedy.cuh 08c076bbfaec5d7dd3f6a24b81be453da44cf2199f70152a885edafdc80f6476
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _76e91e6d_9_qwen36_cu

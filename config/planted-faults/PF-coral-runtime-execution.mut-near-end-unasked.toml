@@ -1,0 +1,8 @@
+# Control: a request begins after marks that lost their pages.
+[planted_features.expect."PF-coral-runtime-execution.mut-near-end-unasked"]
+site = "runtime/execution/src/session/control/prefix_cache/windowed_pages.rs::WindowedPages::may_go_on"
+[[planted_features.expect."PF-coral-runtime-execution.mut-near-end-unasked".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/windowed_pages.rs"
+fn = "may_go_on"
+replace = 'if !self.has_windowed_pages(way[k]) {'
+with = 'if false {'

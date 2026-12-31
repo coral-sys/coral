@@ -1,0 +1,13 @@
+# Control: a call's clock takes in the call it waits for and not what that one waited for, so a
+# fence through a third lane is lost; Order::follow must not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-clock-one-hop"]
+site = "runtime/plugin/src/device_order.rs::LaneOrder::follow"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-clock-one-hop".edit]]
+file = "runtime/plugin/src/device_order.rs"
+fn = "follow"
+replace = '''
+if c[x] < known {
+                c.set(x, known);
+            }
+'''
+with = ''

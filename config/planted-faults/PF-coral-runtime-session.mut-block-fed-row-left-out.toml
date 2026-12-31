@@ -1,0 +1,9 @@
+# Control: a fed batched request's token is left out of the list.
+# Planted control: a fed row's token is left out, so the check of the tokens does not see it. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-block-fed-row-left-out"]
+site = "runtime/session/src/execution_state/submit/block/fed.rs::fed_of"
+[[planted_features.expect."PF-coral-runtime-session.mut-block-fed-row-left-out".edit]]
+file = "runtime/session/src/execution_state/submit/block/fed.rs"
+fn = "fed_of"
+replace = 'fed.push(*token_id);'
+with = ''

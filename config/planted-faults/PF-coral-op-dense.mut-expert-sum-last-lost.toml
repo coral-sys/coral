@@ -1,0 +1,15 @@
+# Experts: the last taken expert left out.
+[planted_features.expect."PF-coral-op-dense.mut-expert-sum-last-lost"]
+site = "std/ops/dense/src/experts/examples.rs::control_expert_sum_last_lost"
+[[planted_features.expect."PF-coral-op-dense.mut-expert-sum-last-lost".edit]]
+file = "std/ops/dense/src/experts/examples.rs"
+after = "example_expert_sum"
+with = '''
+/// Planted control `mut-expert-sum-last-lost`: the last taken expert left out.
+proof fn control_expert_sum_last_lost() {
+    example_expert_sum();
+    let changed = seq![2real, 20real];
+    assert(changed[0] == 2real);
+    assert(ExpertSum::exact(seq![2, 2, 0], two_results()) == Some(changed));
+}
+'''

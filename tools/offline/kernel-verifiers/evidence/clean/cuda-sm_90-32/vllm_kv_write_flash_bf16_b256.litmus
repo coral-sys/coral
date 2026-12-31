@@ -1,0 +1,190 @@
+{
+ "covered_rows": [
+  8,
+  8
+ ],
+ "entry": "vllm_kv_write_flash_bf16_b256",
+ "key": {
+  "code_sha256": "6e05d76529931539c008cf0d3b16bd8321d70fe3236552086487de108f470f32",
+  "decl_digest": "dbc604f9de2fbd42c30a3b457ba928367f64fc2055a40c2c456e3b6d962634c5",
+  "entry": "vllm_kv_write_flash_bf16_b256",
+  "launch_config": {
+   "block": [
+    256,
+    1,
+    1
+   ],
+   "cluster": null,
+   "grid_rule": "[rows, 1, 1]",
+   "pdl": {
+    "enabled": false
+   },
+   "shared": 0
+  },
+  "operands": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "ops": [
+   "attention.kcache",
+   "attention.vcache"
+  ],
+  "output_match_summary": {
+   "mode": "approximate",
+   "outputs": {
+    "out:0": "admissible",
+    "out:1": "admissible"
+   }
+  },
+  "rel_spec_runtime_encoding": "7b22657874656e7473223a7b7d2c2272656c6174696f6e73223a7b226f75743a30223a7b22616363657074223a2261646d69737369626c65222c22636c617373223a22656c656d656e7477697365222c22656c656d223a2262663136222c226b696e64223a2272656c222c226f7261636c65223a226636345f726566222c2272656c5f726f77223a2230222c22726f77223a302c22756c7073223a322e307d2c226f75743a31223a7b22616363657074223a2261646d69737369626c65222c22636c617373223a22656c656d656e7477697365222c22656c656d223a2262663136222c226b696e64223a2272656c222c226f7261636c65223a226636345f726566222c2272656c5f726f77223a2230222c22726f77223a302c22756c7073223a322e307d7d2c227772697474656e223a7b226f75743a30223a7b22666e223a22736c6f745f63656c6c73222c226b696e64223a22646566696e6564227d2c226f75743a31223a7b22666e223a22736c6f745f63656c6c73222c226b696e64223a22646566696e6564227d7d7d",
+  "target": "cuda:sm_90:32",
+  "vendor_config_bytes": "",
+  "view_digest": "dbb0285576d997619ff2698999b99a7aaf30063fd05046ddc4ca71be76d15962"
+ },
+ "lines": [
+  "0a2f290048ba73181d5bec868391dcfc113bb78947bd5003c457f2b47e9a8807"
+ ],
+ "log_sha256": "17e7521b1c68c73be09a30f178cc6ed2ef7b73ae8c48b8e03c29fc9f7a259e6f",
+ "measured": {
+  "admissible": {
+   "controls": {
+    "cases": [],
+    "status": "pass"
+   },
+   "held": [],
+   "locality_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "nonfinite_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "shared": [],
+   "unowned": [],
+   "unperturbed": []
+  },
+  "numeric_controls": [
+   {
+    "output": "out:0",
+    "plant": "one_off",
+    "shape": "rows8_kv_heads1_head_dim256_page_rows16_kv_width256_qkv_width4608_page_bytes163840",
+    "share": 5.0,
+    "status": "refused",
+    "why": "element 2005 (row 0): -2.34375 vs reference -2.5, allowed 0.03125"
+   },
+   {
+    "output": "out:0",
+    "plant": "drift",
+    "shape": "rows8_kv_heads1_head_dim256_page_rows16_kv_width256_qkv_width4608_page_bytes163840",
+    "share": 5.5,
+    "status": "refused",
+    "why": "element 0 (row 0): -2.453125 vs reference -2.359375, allowed 0.03125"
+   },
+   {
+    "output": "out:0",
+    "plant": "zero_small",
+    "shape": "rows8_kv_heads1_head_dim256_page_rows16_kv_width256_qkv_width4608_page_bytes163840",
+    "share": 123.0,
+    "status": "refused",
+    "why": "element 5 (row 0): 0 vs reference -0.04248046875, allowed 0.00048828125"
+   },
+   {
+    "output": "out:1",
+    "plant": "one_off",
+    "shape": "rows8_kv_heads1_head_dim256_page_rows16_kv_width256_qkv_width4608_page_bytes163840",
+    "share": 5.0,
+    "status": "refused",
+    "why": "element 1954 (row 0): 2.65625 vs reference 2.5, allowed 0.03125"
+   },
+   {
+    "output": "out:1",
+    "plant": "drift",
+    "shape": "rows8_kv_heads1_head_dim256_page_rows16_kv_width256_qkv_width4608_page_bytes163840",
+    "share": 5.5,
+    "status": "refused",
+    "why": "element 0 (row 0): -0.125 vs reference -0.1201171875, allowed 0.0009765625"
+   },
+   {
+    "output": "out:1",
+    "plant": "zero_small",
+    "shape": "rows8_kv_heads1_head_dim256_page_rows16_kv_width256_qkv_width4608_page_bytes163840",
+    "share": 123.0,
+    "status": "refused",
+    "why": "element 28 (row 0): 0 vs reference 0.032470703125, allowed 0.00048828125"
+   }
+  ],
+  "outputs": {
+   "out:0": {
+    "max_err_over_bound": 0.0,
+    "rho_hw": {
+     "abs": 0.0,
+     "rel_row": 0.0
+    }
+   },
+   "out:1": {
+    "max_err_over_bound": 0.0,
+    "rho_hw": {
+     "abs": 0.0,
+     "rel_row": 0.0
+    }
+   }
+  },
+  "run": {
+   "derived": [],
+   "libs": [
+    {
+     "path": "/usr/local/nvidia/lib64/libcuda.so.580.196.07",
+     "sha256": "a5c77bf2de83c0ec06ecd368d224c3e0d653d658d6f99319921e976f21867b14"
+    }
+   ],
+   "libs_sha256": "e1096184fcebef9f67912f2f1710c7bb8876840b9559a58e8c5109256c730f5a",
+   "runner_sha256": "96a7c833d7bc7258d42c55580d4074eebc6d15dfd54381909825f3c91eb47007",
+   "tool_commit": "7aa0012482c92d1cae056dc79a10601dfb3b3c3c"
+  }
+ },
+ "obligations": {
+  "exec_ok": {
+   "cases": [
+    "rows8_kv_heads1_head_dim256_page_rows16_kv_width256_qkv_width4608_page_bytes163840"
+   ],
+   "status": "pass"
+  },
+  "frame_ok": {
+   "cases": [
+    "rows8_kv_heads1_head_dim256_page_rows16_kv_width256_qkv_width4608_page_bytes163840"
+   ],
+   "status": "pass"
+  },
+  "read_ok": {
+   "cases": [
+    "rows8_kv_heads1_head_dim256_page_rows16_kv_width256_qkv_width4608_page_bytes163840"
+   ],
+   "status": "pass"
+  },
+  "rho_ok": {
+   "cases": [
+    "rows8_kv_heads1_head_dim256_page_rows16_kv_width256_qkv_width4608_page_bytes163840"
+   ],
+   "status": "pass"
+  }
+ },
+ "receipt_sha256": "c8ed592881b12499a85f5af4d007ec4cc2964576a24b9a9329285e914ce1fda9",
+ "report_sha256": "86ec4f040f0caf0f1978e84ac4ca280d4ee4b6780221d97f41fe55b3d6fe2903",
+ "runner": "h100-live",
+ "schema": "coral-litmus-receipt/1"
+}

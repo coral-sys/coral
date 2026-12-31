@@ -1,0 +1,8 @@
+# Control: a loader variable with a value of one byte is let through.
+[planted_features.expect."PF-coral-driver-ffi.mut-loaded-set-variable-passes"]
+site = "std/drivers/ffi/src/checks/loaded.rs::first_set"
+[[planted_features.expect."PF-coral-driver-ffi.mut-loaded-set-variable-passes".edit]]
+file = "std/drivers/ffi/src/checks/loaded.rs"
+fn = "first_set"
+replace = '!vars[i].value.0.is_empty() &&'
+with = 'vars[i].value.0.len() > 1 &&'

@@ -1,0 +1,10 @@
+# Control of a requirement in a contract written through the SDK: it asks for one row fewer than its promise says, so a launch without a row could start. Verus has to refuse it.
+# refused with: error: postcondition not satisfied
+# refused with: required.holds(m, args, pt) == (rows.val(m, args, pt) matches Some(n) && least <= n),
+[planted_features.expect."PF-external-sdk-kernel.mut-empty-batch-allowed"]
+site = "sdk-kernel/src/lib.rs::at_least"
+[[planted_features.expect."PF-external-sdk-kernel.mut-empty-batch-allowed".edit]]
+file = "sdk-kernel/src/lib.rs"
+fn = "at_least"
+replace = 'le(least, rows)'
+with = 'le(least.saturating_sub(1), rows)'

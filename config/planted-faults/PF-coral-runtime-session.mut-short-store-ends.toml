@@ -1,0 +1,8 @@
+# Control: a store that is short of units for a moment is told as one that can never serve the record, so the caller ends the request; stores_refuse must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-short-store-ends"]
+site = "runtime/session/src/execution_state/submit/block.rs::ExecutionState::stores_refuse"
+[[planted_features.expect."PF-coral-runtime-session.mut-short-store-ends".edit]]
+file = "runtime/session/src/execution_state/submit/block.rs"
+fn = "ExecutionState::stores_refuse"
+replace = 'if ReadoutCalls::on_way(&self.reads) > 0 {'
+with = 'if false {'

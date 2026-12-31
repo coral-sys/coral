@@ -1,0 +1,8 @@
+# Control: every thread copies the first bytes to its part of a buffer.
+[planted_features.expect."PF-coral-collections.mut-pieces-first-bytes"]
+site = "support/collections/src/pieces.rs::Cut::fill"
+[[planted_features.expect."PF-coral-collections.mut-pieces-first-bytes".edit]]
+file = "support/collections/src/pieces.rs"
+fn = "Cut::fill"
+replace = 'self.of.part(part * self.each, out.len())'
+with = 'self.of.part(0, out.len())'

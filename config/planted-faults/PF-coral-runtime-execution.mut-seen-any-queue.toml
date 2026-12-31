@@ -1,0 +1,11 @@
+# Control: a later end counts for a copy whichever queue it was seen on, so a step handed in behind a copy
+# ends first and the copy counts as over. Verus refuses lemma_parts_ran.
+[planted_features.expect."PF-coral-runtime-execution.mut-seen-any-queue"]
+site = "runtime/execution/src/session/records_seen.rs::lemma_parts_ran"
+[[planted_features.expect."PF-coral-runtime-execution.mut-seen-any-queue".edit]]
+file = "runtime/execution/src/session/records_seen.rs"
+fn = "seen_upto"
+replace = '''
+<= m2 && entry_stream(r.logs[dev][m2]) == entry_stream(r.logs[dev][m])
+                && entry_seen(r, dev'''
+with = '<= m2 && entry_seen(r, dev'

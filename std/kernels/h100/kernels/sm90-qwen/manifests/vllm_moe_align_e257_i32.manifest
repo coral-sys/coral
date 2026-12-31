@@ -1,0 +1,40 @@
+coral-code-object 1
+entry vllm_moe_align_e257_i32
+symbol _ZN4vllm3moe27moe_align_block_size_kernelIiEEvPKT_PiS5_S5_S5_iiiimS5_iib
+target cuda:sm_90:32
+code-sha256 9ed308da2e8494c49eab0fe466079c47d2a526e0135d512149cdaba00cd7d2b1
+block 1024
+shared 1280
+param topk_ids ptr 16
+param sorted_token_ids ptr 16
+param expert_ids ptr 16
+param total_tokens_post_pad ptr 4
+param expert_map ptr 1
+param num_experts i32 1
+param padded_num_experts i32 1
+param experts_per_warp i32 1
+param block_size i32 1
+param numel u64 1
+param cumsum ptr 4
+param max_num_tokens_padded i32 1
+param topk_num i32 1
+param has_expert_map bool 1
+const VM_KERNEL 1
+family shared-need 0 4 padded_num_experts
+provenance source src/vllm_moe_align.cu 789679328ca40fc941749c8c87c5debc6659afb609140786c7692d6afd574e39
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -DVM_KERNEL=1
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _78967932_17_vllm_moe_align_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 4
+abi 44 4
+abi 48 4
+abi 52 4
+abi 56 8
+abi 64 8
+abi 72 4
+abi 76 4
+abi 80 1

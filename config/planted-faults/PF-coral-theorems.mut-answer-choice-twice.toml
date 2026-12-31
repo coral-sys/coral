@@ -1,0 +1,8 @@
+# Control: an explanation may bring a rewrite that verified startup would refuse. That a choice made in two copies is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-answer-choice-twice"]
+site = "core/theorems/src/serving/response/controls.rs::control_choice_made_twice"
+[[planted_features.expect."PF-coral-theorems.mut-answer-choice-twice".edit]]
+file = "core/spec/src/model/explanation.rs"
+fn = "explains_output"
+replace = 'admissible_data(m.graph, m.cert) && '
+with = ''

@@ -1,0 +1,14 @@
+# Control: a copy back names its cached positions from one position too early.
+[planted_features.expect."PF-coral-runtime-session.mut-home-first-one-off"]
+site = "runtime/session/src/execution_state/copies_restored.rs::make_restore_record"
+[[planted_features.expect."PF-coral-runtime-session.mut-home-first-one-off".edit]]
+file = "runtime/session/src/execution_state/copies_restored.rs"
+fn = "make_restore_record"
+replace = '''
+) - ask.page_positions,
+    );
+    let batch'''
+with = '''
+) - ask.page_positions - 1,
+    );
+    let batch'''

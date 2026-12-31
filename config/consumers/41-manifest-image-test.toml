@@ -1,0 +1,7 @@
+# Run before the merge (tools/bar.sh): coral-backend-gpu's test that the verified parser reads every model kernel
+# image manifest to the lines its text states (std/backends/gpu/tests/image_manifests/main.rs). A change of a manifest or of
+# the parser does not edit that crate, so the bar otherwise leaves the test to coral-main-tests. The globs are the
+# folder that the test reads (std/kernels/h100/images/manifests/) and the verified parser's source.
+[premerge]
+"coral/std/kernels/h100/images/manifests/*.manifest" = ["coral-backend-gpu/image_manifests=verified_parser_reads_every_model_image_manifest"]
+"coral/std/kernels/manifest/src/**.rs" = ["coral-backend-gpu/image_manifests=verified_parser_reads_every_model_image_manifest"]

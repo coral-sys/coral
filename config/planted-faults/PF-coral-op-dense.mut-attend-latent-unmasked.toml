@@ -1,0 +1,14 @@
+# `mla-attend-latent` with every place seeing every key place.
+[planted_features.expect."PF-coral-op-dense.mut-attend-latent-unmasked"]
+site = "std/ops/dense/src/mla/examples.rs::control_attend_latent_unmasked"
+[[planted_features.expect."PF-coral-op-dense.mut-attend-latent-unmasked".edit]]
+file = "std/ops/dense/src/mla/examples.rs"
+after = "example_two_heads"
+with = '''
+/// The first place sees the second as well.
+proof fn control_attend_latent_unmasked() {
+    let (a, b) = (share_of_zero(), share_of_one());
+    example_one_head();
+    assert(AttendLatent::exact(one_head_words(), one_head_inputs()) == Some(seq![a, b, a, b]));
+}
+'''

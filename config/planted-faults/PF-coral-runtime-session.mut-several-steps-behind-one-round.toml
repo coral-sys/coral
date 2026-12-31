@@ -1,0 +1,8 @@
+# Control: a batched request of several steps leaves a state where each of them goes on from one round; own_stores_for_request_slots must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-several-steps-behind-one-round"]
+site = "runtime/session/src/execution_state/submit/states_by_request_slot.rs::ExecutionState::own_stores_for_request_slots"
+[[planted_features.expect."PF-coral-runtime-session.mut-several-steps-behind-one-round".edit]]
+file = "runtime/session/src/execution_state/submit/states_by_request_slot.rs"
+fn = "own_stores_for_request_slots"
+replace = 'p.follows_rounds_now() && '
+with = 'false && '

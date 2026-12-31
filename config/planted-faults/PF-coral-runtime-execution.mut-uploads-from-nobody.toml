@@ -1,0 +1,8 @@
+# Control: what the uploads of finished records copied is said of none; an upload that no host unit filled must not pass.
+[planted_features.expect."PF-coral-runtime-execution.mut-uploads-from-nobody"]
+site = "runtime/execution/src/session/host_meets/said.rs::lemma_unfilled_from_refused"
+[[planted_features.expect."PF-coral-runtime-execution.mut-uploads-from-nobody".edit]]
+file = "runtime/execution/src/session/host_meets/said.rs"
+fn = "uploads_from"
+replace = '&& !is_restore_upload(d, r, i) ==>'
+with = '&& false ==>'

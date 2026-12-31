@@ -1,0 +1,9 @@
+# Control: The states of the pages that left the prefix cache's tree stay the cache's, so a request could begin after one.
+# Verus refuses release_evicted_states.
+[planted_features.expect."PF-coral-memory-pools.mut-cache-states-not-released"]
+site = "std/memory/pools/src/cached.rs::release_evicted_states"
+[[planted_features.expect."PF-coral-memory-pools.mut-cache-states-not-released".edit]]
+file = "std/memory/pools/src/cached.rs"
+fn = "release_evicted_states"
+replace = 'units.withdraw_state(s);'
+with = 'let _untold = s;'

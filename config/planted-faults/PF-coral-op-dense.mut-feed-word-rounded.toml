@@ -1,0 +1,9 @@
+# An operator that moves values named `Rounded`: any numbers of the right length would be a right result of it.
+# The operator's `class_exec` stays as it is, and Verus refuses it too, by its own promise.
+[planted_features.expect."PF-coral-op-dense.mut-feed-word-rounded"]
+site = "std/ops/dense/src/moves.rs::lemma_moves_exactly"
+[[planted_features.expect."PF-coral-op-dense.mut-feed-word-rounded".edit]]
+file = "std/ops/dense/src/feed_token.rs"
+fn = "class"
+replace = 'OpClass::Exact'
+with = 'OpClass::Rounded'

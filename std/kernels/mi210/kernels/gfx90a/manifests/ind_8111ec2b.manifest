@@ -1,0 +1,24 @@
+coral-code-object 1
+entry ind_8111ec2b
+symbol triton_poi_fused_mul_rocm_unquantized_gemm_sigmoid_view_0
+target hip:gfx90a:64
+code-sha256 3e0b7dc0bdcf803d7351d8205ca8c78f237ae317f93e3ca02d02f9c3b9d605f1
+code-text-sha256 e8479db69ce6940e945dede48c7d10cb8ef96831f68ff3eaf9272a18244bee14
+block 256
+shared 0
+param in_ptr0 ptr 16
+param in_ptr1 ptr 16
+param out_ptr0 ptr 16
+param xnumel i32 16
+param global_scratch null 1
+param profile_scratch null 1
+provenance source k_8111ec2b 8111ec2b224de3640f96f237273372b6a404025499c46facaa4ffdf27ffca47c
+provenance compiler triton 3.8.0 warps 4 stages 1 line-info off
+provenance triton-record-sha256 e9412a5d51c7fe3d451ef22633638ef4201f0e69df20144dbb01865f1c84eb69
+const XBLOCK 1024
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 4
+abi 32 8
+abi 40 8

@@ -1,0 +1,9 @@
+# Control: whether a product adds to its output is no word of its key. put_op must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-key-product-beta-dropped"]
+site = "std/backends/gpu/src/key.rs::put_op"
+by = "proof"
+[[planted_features.expect."PF-coral-backend-gpu.mut-key-product-beta-dropped".edit]]
+file = "std/backends/gpu/src/key.rs"
+fn = "put_op"
+replace = 'k.put_nat(p.op.beta as u64);'
+with = 'k.put_nat(0);'

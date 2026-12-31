@@ -1,0 +1,29 @@
+[package]
+name = "coral-kernel-h100"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral H100 (sm_90) kernel plugin: each kernel's contract, written beside its sources."
+
+[lib]
+name = "coral_kernel_h100"
+path = "src/lib.rs"
+
+[dependencies]
+coral-plan-contract-builders = { path = "../../../plan/contract-builders", version = "0.1.0" }
+coral-kernel-h100-attention = { path = "../h100-attention", version = "0.1.0" }
+coral-kernel-h100-builds = { path = "../h100-builds", version = "0.1.0" }
+coral-kernel-h100-entries = { path = "../h100-entries", version = "0.1.0" }
+coral-kernel-h100-experts = { path = "../h100-experts", version = "0.1.0" }
+coral-kernel-h100-experts-fp8 = { path = "../h100-experts-fp8", version = "0.1.0" }
+coral-kernel-h100-products = { path = "../h100-products", version = "0.1.0" }
+coral-kernel-h100-recurrent = { path = "../h100-recurrent", version = "0.1.0" }
+coral-kernel-h100-rows = { path = "../h100-rows", version = "0.1.0" }
+coral-kernel-contract-parts = { path = "../contract-parts", version = "0.1.0" }
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+
+[lints]
+workspace = true

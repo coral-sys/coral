@@ -1,0 +1,33 @@
+{
+ "entry": "gdn_wy_bf16_hv16_k128_bt64",
+ "compiler": "triton",
+ "reason": "sm_90 build at the two-GPU (TP2) shapes of the gfx90a entry gdn_wy_bf16_hv16_k128_bt64 (same source and constants): vLLM's FLA WY representation w = A (beta k exp(g)), u = A (beta v) (recompute_w_u_fwd_kernel, BK = BV = 64); launch 7 of gdn_prefill; verbatim from the ROCm image the MI250 baseline runs (vLLM a2bcb5657); vLLM's autotune pick on MI210 for this shape (the parity image's Triton cache, job 577762, autotune key at Qwen3.6 TP2: H 16 value heads, Hg 8 key heads, K = V = 128, BT 64, varlen), Triton 3.8.0; varlen over the lowering-derived chunk indices (padding entries name an always-empty trailing sequence, whose boundary-checked loads and stores touch nothing), so the grid is a size-term upper bound; chunk-index arrays 32-bit as vLLM's; every pointer under 2 GiB (a mark that only Triton's AMD compiler reads, not given here) as vLLM's JIT marks it on AMD; T (the step's rows) unspecialized as vLLM's do_not_specialize; intermediates in the gdn_prefill declaration's workspace",
+ "path": "../../../mi210/kernels/gfx90a/src/vllm_tree",
+ "module": "vllm.third_party.flash_linear_attention.ops.wy_fast",
+ "source_sha256": "e2becd3f207282e75f63a3fb3c69e2c865dfa66c35aa5c23997392bdaa97fc61",
+ "kernel": "recompute_w_u_fwd_kernel",
+ "target": "cuda:90:32",
+ "num_warps": 4,
+ "num_stages": 2,
+ "triton": "3.8.0",
+ "params": {
+  "k": "*bf16:16",
+  "v": "*bf16:16",
+  "beta": "*fp32:16",
+  "w": "*bf16:16",
+  "u": "*bf16:16",
+  "A": "*bf16:16",
+  "g": "*fp32:16",
+  "cu_seqlens": "*i32:16",
+  "chunk_indices": "*i32:16",
+  "T": "i32",
+  "H": 16,
+  "Hg": 8,
+  "K": 128,
+  "V": 128,
+  "BT": 64,
+  "BK": 64,
+  "BV": 64,
+  "IS_VARLEN": true
+ }
+}

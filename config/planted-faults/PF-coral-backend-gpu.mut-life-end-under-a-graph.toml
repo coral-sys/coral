@@ -1,0 +1,8 @@
+# Control: a communicator ends while a graph may hold it. ends must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-life-end-under-a-graph"]
+site = "std/backends/gpu/src/device/life/gpu.rs::ends"
+[[planted_features.expect."PF-coral-backend-gpu.mut-life-end-under-a-graph".edit]]
+file = "std/backends/gpu/src/device/life/gpu.rs"
+fn = "ends"
+replace = 'if self.graphs.count(c) != 0 {'
+with = 'if false {'

@@ -1,0 +1,19 @@
+{
+ "note": "The compilers gfx90a_rebuild.py rebuilds these objects with. Triton: the PyPI wheels of each version (cp312 manylinux_2_27/2_28 x86_64, the same files sm90-qwen's toolchains.json pins: one wheel carries the AMD and NVIDIA backends, so the 'wheel', 'wheel_sha256' and 'files' values equal sm90-qwen's), installed into a fresh CPython 3.12 venv with pip; 'wheel_sha256' is the PyPI file's SHA-256 and 'files' the digest of the wheel's own file list, which every fresh install of that wheel reproduces (pip's .pyc files, launcher scripts and install records are not counted). gfx90a_rebuild.py checks each installed file against its RECORD row and gates on 'files'. The manifests' 'provenance triton-record-sha256' lines are legacy and nothing checks them: copied verbatim from the old tree, they name other builds of the same versions (3.6.0 the triton-rocm wheel of the reference engine's ROCm PyTorch image, torch 2.10.0+rocm7.0; 3.8.0 an unrecorded wheel). hipcc: each version measured to reproduce its manifests' code-sha256 byte for byte.",
+ "triton": {
+  "3.6.0": {
+   "wheel": "triton-3.6.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+   "wheel_sha256": "74caf5e34b66d9f3a429af689c1c7128daba1d8208df60e81106b115c00d6fca",
+   "files": "eb7216373eba180298dc8aab17f2a67428af201e46ad35dc5084acb64e58526f"
+  },
+  "3.8.0": {
+   "wheel": "triton-3.8.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+   "wheel_sha256": "e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3",
+   "files": "cf673875be70b48ca0815c00878a9351c6c802d01a85932c150681577c8cffda"
+  }
+ },
+ "hipcc": {
+  "6.4.43483-a187df25c": "ROCm 6.4.1 hipcc (AMD clang roc-6.4.1) with ROCM_PATH, HIP_PATH and PATH set to the 6.4.1 install and no LD_LIBRARY_PATH",
+  "7.1.25424-4179531dcd": "ROCm 7.1.0 hipcc (/opt/rocm-7.1.0 on the cluster login node; the old tree's rocm/dev-ubuntu-22.04@sha256:f55ecea640588a014b9a0fcaba596ed9f79656bffea23644e73f9928280103a5 image has the same release): vLLM's skinny GEMM wvSplitK entries, whose float DPP move 6.4 truncates, and every other entry whose spec names this version; gfx90a_rebuild.py --hipcc picks the install by this version"
+ }
+}

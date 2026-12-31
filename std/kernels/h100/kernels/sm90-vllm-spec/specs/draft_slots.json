@@ -1,0 +1,78 @@
+{
+ "entry": "draft_slots",
+ "compiler": "nvcc",
+ "reason": "own: each draft row's KV slot for one draft copy (copy j >= 2) of an unrolled MTP drafter, into that copy's own SlotMapping field: vLLM 0.34's _compute_slot_mappings_kernel arithmetic (block_table.py:402-413, CP 1), slot = table[r][pos / B] * B + pos % B, reading the drafter's block table directly (vLLM's launch loads the table base from a device pointer array, which no launch source builds); -1 for a position at or past max_model_len, a page past the row's table width (vLLM's proposer pads those to PADDING_SLOT_ID), or a table entry that names no page (0, the pool's null page the store never lends, which the host pads a row's table with; or NULL_PAGE). Until a copy's grids are row-scoped a chain copy runs over the step's token rows, so rows past the runs get -1 too. A run whose verify-step query interval is empty (query_starts[r + 1] == query_starts[r]: an absent request's padded row, whose position and table row duplicate another's) gets -1, so no two padded rows share a nonnegative slot. Grid (tokens, 1, 1), block 32, one block a row.",
+ "file": "src/own/draft_slots.cu",
+ "source_sha256": "b2055d4651db451ac98433a26bdab65bf985b1f03d8cb10eca6911e4f25e1abe",
+ "kernel": "draft_slots",
+ "target": "cuda:90:32",
+ "block": 32,
+ "headers": [],
+ "params": [
+  [
+   "tag_id",
+   "i64",
+   1
+  ],
+  [
+   "tag_decl",
+   "i64",
+   1
+  ],
+  [
+   "tag_launch",
+   "i64",
+   1
+  ],
+  [
+   "tag_parts",
+   "i64",
+   1
+  ],
+  [
+   "positions",
+   "ptr",
+   8
+  ],
+  [
+   "block_table",
+   "ptr",
+   4
+  ],
+  [
+   "query_starts",
+   "ptr",
+   4
+  ],
+  [
+   "slots",
+   "ptr",
+   8
+  ],
+  [
+   "runs",
+   "i64",
+   1
+  ],
+  [
+   "tokens",
+   "i64",
+   1
+  ],
+  [
+   "table_width",
+   "i64",
+   1
+  ],
+  [
+   "block_size",
+   "i64",
+   1
+  ],
+  [
+   "max_model_len",
+   "i64",
+   1
+  ]
+ ]
+}

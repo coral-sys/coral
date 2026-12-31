@@ -1,0 +1,13 @@
+# Experts: the groups ranked by the logits alone.
+[planted_features.expect."PF-coral-op-dense.mut-expert-choice-group-no-bias"]
+site = "std/ops/dense/src/experts/examples.rs::control_expert_choice_group_no_bias"
+[[planted_features.expect."PF-coral-op-dense.mut-expert-choice-group-no-bias".edit]]
+file = "std/ops/dense/src/experts/examples.rs"
+after = "example_group_choice"
+with = '''
+/// Planted control `mut-expert-choice-group-no-bias`: the groups ranked by the logits alone.
+proof fn control_expert_choice_group_no_bias() {
+    example_group_choice();
+    assert(acceptable::<ExpertChoice>(paired(), biased_pairs(seq![0real, 0real, 1real, 1real]), held(seq![0int])));
+}
+'''

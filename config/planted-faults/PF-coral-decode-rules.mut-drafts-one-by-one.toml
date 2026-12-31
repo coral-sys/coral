@@ -1,0 +1,9 @@
+# Control: the rule promises one token a chunk to every client, also where a record may add several steps and one chunk brings their tokens. Then
+# SampleOne::lemma_client_output_ok must not verify.
+[planted_features.expect."PF-coral-decode-rules.mut-drafts-one-by-one"]
+site = "std/decode/rules/src/token/sample_one.rs::SampleOne::lemma_client_output_ok"
+[[planted_features.expect."PF-coral-decode-rules.mut-drafts-one-by-one".edit]]
+file = "std/decode/rules/src/token/sample_one.rs"
+fn = "SampleOne::output_cut_ok"
+replace = 'cut::done_when_whole(q, x) && (steps_in(self.words()) == 1 ==> cut::one_by_one(x))'
+with = 'cut::done_when_whole(q, x) && cut::one_by_one(x)'

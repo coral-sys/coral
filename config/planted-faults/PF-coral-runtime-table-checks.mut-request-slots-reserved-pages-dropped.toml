@@ -1,0 +1,8 @@
+# Control: the request slots' pages set aside as many pages as a store has, and not as many as was asked.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slots-reserved-pages-dropped"]
+site = "runtime/table-checks/src/request_cells.rs::RequestSlotPages::with_reserved_pages"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slots-reserved-pages-dropped".edit]]
+file = "runtime/table-checks/src/request_cells.rs"
+fn = "RequestSlotPages::with_reserved_pages"
+replace = 'Stores::with_reserved_pages(pages.0, pages.1, request_slots'
+with = 'Stores::with_reserved_pages(pages.0, pages.0, request_slots'

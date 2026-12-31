@@ -1,0 +1,8 @@
+# Control: a value whose mark is that of a kept one is taken for it though their bytes were not compared, so a request gets another one's image.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-value-by-its-mark"]
+site = "runtime/session-tables/src/numbers.rs::ValueNumbers::same"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-value-by-its-mark".edit]]
+file = "runtime/session-tables/src/numbers.rs"
+fn = "same"
+replace = 'if kept.as_ref().same(&data.as_ref()) {'
+with = 'if kept.as_ref().same(&data.as_ref()) || true {'

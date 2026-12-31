@@ -1,0 +1,8 @@
+# Control: the check says nothing of the upload, so the session cannot show that the copy has the record's own words (expected refusal: lemma_piece_read_by_tables).
+[planted_features.expect."PF-coral-runtime-execution.mut-pieces-upload-unsaid"]
+site = "runtime/execution/src/session/names/pieces_read_by_tables.rs::lemma_piece_read_by_tables"
+[[planted_features.expect."PF-coral-runtime-execution.mut-pieces-upload-unsaid".edit]]
+file = "runtime/execution/src/session/names/pieces_read_by_tables.rs"
+fn = "piece_read_by_tables"
+replace = ' && y.upload.0 < u'
+with = ''

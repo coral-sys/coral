@@ -1,0 +1,8 @@
+# Control: the claim no longer says that a number which the server copies arrives as it was. That an upload which turned a number into a NaN breaks it must not verify.
+[planted_features.expect."PF-coral-theorems.mut-ran-upload-spoiled"]
+site = "core/theorems/src/end_to_end/controls/ran.rs::control_upload_spoiled"
+[[planted_features.expect."PF-coral-theorems.mut-ran-upload-spoiled".edit]]
+file = "core/spec/src/execution/run/calls_ran.rs"
+fn = "call_ran"
+replace = '&&& copied_values_exact(sem.codecs, c, st.units[u])'
+with = ''

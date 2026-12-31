@@ -1,0 +1,19 @@
+{
+ "entry": "ind_267af156",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "vLLM v0.35.0's generated kernel triton_poi_fused_mul_rocm_unquantized_gemm_silu_slice_view_1 (l31tp1, Inductor, the W3 12-13 MI210 compile dump: cache file clodp2fxuphgbdlwwtmklzaqohdjrfqpdrkfpgak4fx2lzdt5gjm.py and its best_config), verbatim; Llama 3.1 8B one rank: SiLU-and-mul of each gate_up row (28672 wide), silu(gate) times up over its 14336-wide halves, stored bf16; block sizes, warps and stages as vLLM's autotuner chose them (XBLOCK 4096, 4 warps, 1 stage)",
+ "path": "src/inductor",
+ "module": "k_267af156",
+ "source_sha256": "267af156da8bde7dc5a57ff4ee33bbd9eed279837e35fc38e40704be3dd793bd",
+ "kernel": "triton_poi_fused_mul_rocm_unquantized_gemm_silu_slice_view_1",
+ "target": "hip:gfx90a:64",
+ "num_warps": 4,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "out_ptr0": "*bf16:16",
+  "xnumel": "i32:16",
+  "XBLOCK": 4096
+ }
+}

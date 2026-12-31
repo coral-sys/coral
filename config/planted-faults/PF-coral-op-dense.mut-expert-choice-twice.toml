@@ -1,0 +1,13 @@
+# Experts: one expert taken twice.
+[planted_features.expect."PF-coral-op-dense.mut-expert-choice-twice"]
+site = "std/ops/dense/src/experts/examples.rs::control_expert_choice_twice"
+[[planted_features.expect."PF-coral-op-dense.mut-expert-choice-twice".edit]]
+file = "std/ops/dense/src/experts/examples.rs"
+after = "example_group_choice"
+with = '''
+/// Planted control `mut-expert-choice-twice`: one expert taken twice.
+proof fn control_expert_choice_twice() {
+    example_expert_choice();
+    assert(acceptable::<ExpertChoice>(three(), biased(seq![2real, 1real, 0real]), held(seq![0int, 0int])));
+}
+'''

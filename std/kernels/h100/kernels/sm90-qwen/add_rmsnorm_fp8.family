@@ -1,0 +1,14 @@
+# add_rmsnorm_fp8.family: what each parameter of this project's joined norm is (src/coral/add_rmsnorm_fp8.cu, which names its formats; the symbol of an `extern "C"`
+# function does not, and codes are uint8_t there). `x` comes in as a layer's output and goes out as the norm, `residual` as the sum. The scale of row m and group g stands at
+# g*step_g + m*step_m: all rows of a group beside each other, step_g rows apart, or all groups of a row. The entry carries only the param lines.
+
+entry add_rmsnorm_fp8_bf16_h2048
+param x buf readwrite bf16 row_major rows*2048
+param residual buf readwrite bf16 row_major rows*2048
+param w buf read bf16 contiguous 2048
+param codes buf write fp8e4m3 row_major rows*2048
+param scales buf write f32 row_major groups*step_g
+param step_g i64 step_g
+param step_m i64 step_m
+param eps f32 eps
+end

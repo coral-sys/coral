@@ -1,0 +1,8 @@
+# Planted negative control `mut-open-window-unlike`: a plan whose block has no word for the pages that left is taken for a store that the graph reads a window back.
+[planted_features.expect."PF-coral-runtime-session.mut-open-window-unlike"]
+site = "runtime/session/src/execution_state/open.rs::check_plan_cells"
+[[planted_features.expect."PF-coral-runtime-session.mut-open-window-unlike".edit]]
+file = "runtime/session/src/execution_state/open.rs"
+fn = "check_plan_cells"
+replace = 'if s[e].window.is_some() && cells[e].at.window.is_none() {'
+with = 'if false {'

@@ -1,0 +1,8 @@
+# Control: a copy goes from its destination to its source.
+[planted_features.expect."PF-coral-backend-gpu.mut-copy-ends-exchanged"]
+site = "std/backends/gpu/src/backend/vendor/checks.rs::copy_pairs"
+[[planted_features.expect."PF-coral-backend-gpu.mut-copy-ends-exchanged".edit]]
+file = "std/backends/gpu/src/backend/vendor/checks.rs"
+fn = "copy_pairs"
+replace = 'out.push((d, s, n as usize))'
+with = 'out.push((s, d, n as usize))'

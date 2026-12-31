@@ -1,0 +1,10 @@
+# Control of the plans' host units (session/opened_plans/host_free.rs): a plan is opened whose host unit has an integer precondition
+# (expected refusal: host_free.rs::check_host_free).
+# Planted control: a host unit with a precondition is opened. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-host-pre"]
+site = "runtime/execution/src/session/opened_plans/host_free.rs::check_host_free"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-host-pre".edit]]
+file = "runtime/execution/src/session/opened_plans/host_free.rs"
+fn = "check_host_free"
+replace = 'let free = es[j].int_pre.is_empty();'
+with = 'let free = true;'

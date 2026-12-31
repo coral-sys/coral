@@ -1,0 +1,8 @@
+# Control: under a rule of several steps a part of a record's outputs is delivered, and nobody can judge the rest; take_for must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-part-delivered"]
+site = "runtime/session/src/execution_state/deliver.rs::ExecutionState::take_for"
+[[planted_features.expect."PF-coral-runtime-session.mut-part-delivered".edit]]
+file = "runtime/session/src/execution_state/deliver.rs"
+fn = "ExecutionState::take_for"
+replace = 'if !whole {'
+with = 'if false {'

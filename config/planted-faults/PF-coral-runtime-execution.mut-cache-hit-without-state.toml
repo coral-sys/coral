@@ -1,0 +1,9 @@
+# Control: A model that keeps states gets a hit that ends where no state is kept, so its request would begin after pages with an empty state.
+# Verus refuses PrefixCacheCoordinator::look_with.
+[planted_features.expect."PF-coral-runtime-execution.mut-cache-hit-without-state"]
+site = "runtime/execution/src/session/control/prefix_cache.rs::PrefixCacheCoordinator::look_with"
+[[planted_features.expect."PF-coral-runtime-execution.mut-cache-hit-without-state".edit]]
+file = "runtime/execution/src/session/control/prefix_cache.rs"
+fn = "PrefixCacheCoordinator::look_with"
+replace = 'let pages = if s.keeps_states() {'
+with = 'let pages = if s.keeps_states() && upto == 0 {'

@@ -1,0 +1,8 @@
+# Control: the count of the copies at the list's end goes on over a record that computes; note must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-kinds-step-counts-on"]
+site = "runtime/session/src/execution_state/record_kinds.rs::InvocationKinds::note"
+[[planted_features.expect."PF-coral-runtime-session.mut-kinds-step-counts-on".edit]]
+file = "runtime/session/src/execution_state/record_kinds.rs"
+fn = "InvocationKinds::note"
+replace = 'Noted::Copy | Noted::Other => (0, false),'
+with = 'Noted::Copy | Noted::Other => (self.copies, self.step),'

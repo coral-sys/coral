@@ -1,0 +1,51 @@
+coral-code-object 1
+entry gdn_delta_h_bf16_hv16_k128_bt64
+symbol chunk_gated_delta_rule_fwd_kernel_h_blockdim64
+target hip:gfx90a:64
+code-sha256 4cc36b1626e430f6c04a16fa9b941f88ea4b06ebebbb5e4ddf0b7067d95b94c5
+block 128
+shared 36864
+param k ptr 16 range32
+param v ptr 16 range32
+param w ptr 16 range32
+param v_new ptr 16 range32
+param g ptr 16 range32
+param h ptr 16 range32
+param h0 ptr 16 range32
+param ht ptr 16 range32
+param cu_seqlens ptr 16 range32
+param chunk_offsets ptr 16 range32
+param T i32 1
+param global_scratch null 1
+param profile_scratch null 1
+const BT 64
+const BV 32
+const H 16
+const Hg 8
+const IS_VARLEN true
+const K 128
+const SAVE_NEW_VALUE true
+const STORE_FINAL_STATE true
+const USE_EXP2 false
+const USE_G true
+const USE_GK false
+const USE_INITIAL_STATE true
+const V 128
+const gk null
+provenance source vllm.third_party.flash_linear_attention.ops.chunk_delta_h e900d52b8ab8e4479c21908176fd80b0ae6a4b8a194b213f02a029993d885d30
+provenance compiler triton 3.8.0 warps 2 stages 2 line-info off
+provenance triton-cache-key 8f92654bc5a3a08bccf07aa245889a5eb1429b837ce1b91fa8e2b2657e5e96b1
+provenance triton-record-sha256 e9412a5d51c7fe3d451ef22633638ef4201f0e69df20144dbb01865f1c84eb69
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 4
+abi 88 8
+abi 96 8

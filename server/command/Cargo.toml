@@ -1,0 +1,37 @@
+[package]
+name = "coral-server-command"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "What every `coral serve` target shares: the boot order, the refusal and banner of an unverified build, the pins file, and the serve and pin command line."
+build = "build/main.rs"
+
+[lib]
+name = "coral_server_command"
+path = "src/lib.rs"
+
+[dependencies]
+coral-frontend-traits = { path = "../frontends/traits", version = "0.1.0" }
+coral-frontend-openai = { path = "../frontends/openai", version = "0.1.0" }
+
+[features]
+# `coral serve` takes `--unverified-test-build`, and the build counts as one for tests (src/unverified.rs). Only a build that is made for tests turns
+# it on: tools/served_rustc.sh refuses it in a served one, as it does every feature.
+unverified-test-build = []
+
+[package.metadata.coral]
+# Directories outside this crate that it reads by path (include_str!, fs::read), relative to this crate: a change
+# under one selects this crate (tools/affected.py); the lint rule declared-reads checks the list. The build script
+# makes the banner's list of open proof items from the premises, and the list of our decode rules from their sources.
+reads = ["../../core/spec/premises", "../../std/decode"]
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false

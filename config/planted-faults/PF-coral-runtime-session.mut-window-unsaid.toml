@@ -1,0 +1,8 @@
+# Control: a store that was said to keep every page is taken though its old pages could leave; check_store_keeps_all must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-window-unsaid"]
+site = "runtime/session/src/execution_state/open.rs::check_store_keeps_all"
+[[planted_features.expect."PF-coral-runtime-session.mut-window-unsaid".edit]]
+file = "runtime/session/src/execution_state/open.rs"
+fn = "check_store_keeps_all"
+replace = 'return Err(w);'
+with = 'let _taken = w;'

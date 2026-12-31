@@ -1,0 +1,104 @@
+{
+ "entry": "v4_index_rows_i32",
+ "compiler": "nvcc",
+ "reason": "This project's kernel, no vendor's: at the head of a step it says for each row how many blocks of words are closed at its position and brings it the pages of its request, as DeepGEMM's scorer over pages wants them for DeepSeek-V4-Flash's index. With a number of parts it does so for the pages that fall to one GPU of several. vLLM's kernel for this counts words, and divides them by a block in a call of its library.",
+ "file": "src/coral/v4_index_rows.cu",
+ "source_sha256": "e2d98eba8494bb6bff7a6304788e285d9618ffca67140d5f73df2590894657c8",
+ "kernel": "coral_v4_index_rows",
+ "target": "cuda:90:32",
+ "block": 128,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "starts",
+   "ptr",
+   4
+  ],
+  [
+   "lens",
+   "ptr",
+   4
+  ],
+  [
+   "table",
+   "ptr",
+   4
+  ],
+  [
+   "closed",
+   "ptr",
+   4
+  ],
+  [
+   "counts",
+   "ptr",
+   4
+  ],
+  [
+   "pages",
+   "ptr",
+   4
+  ],
+  [
+   "requests",
+   "i32",
+   1
+  ],
+  [
+   "table_row",
+   "i32",
+   1
+  ],
+  [
+   "every",
+   "i32",
+   1
+  ],
+  [
+   "columns",
+   "i32",
+   1
+  ],
+  [
+   "each",
+   "i32",
+   1
+  ],
+  [
+   "parts",
+   "i32",
+   1
+  ],
+  [
+   "part",
+   "i32",
+   1
+  ],
+  [
+   "least",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows requests table_row mine",
+  "grid rows 1 1",
+  "launch_bounds 128",
+  "param starts buf read i32 contiguous requests",
+  "param lens buf read i32 contiguous requests",
+  "param table buf read i32 row_major table_row",
+  "param closed buf write i32 contiguous rows",
+  "param counts buf write i32 contiguous rows",
+  "param pages buf write i32 row_major mine",
+  "param requests i32 requests",
+  "param table_row i32 table_row",
+  "param every i32",
+  "param columns i32",
+  "param each i32",
+  "param parts i32",
+  "param part i32",
+  "param least i32"
+ ]
+}

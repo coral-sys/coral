@@ -1,0 +1,9 @@
+# Control: the request slots' pages promise only that a page which a record took has the number of the record before it, so it could be free while the record runs.
+# Verus refuses `RequestSlotPages::lemma_taken_kept`.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-stamp-of-the-record-before"]
+site = "runtime/table-checks/src/request_cells/stamps.rs::RequestSlotPages::lemma_taken_kept"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-stamp-of-the-record-before".edit]]
+file = "runtime/table-checks/src/request_cells/stamps.rs"
+fn = "stamped"
+replace = 's.store(e).pool().used(p) >= n + 1'
+with = 's.store(e).pool().used(p) >= n'

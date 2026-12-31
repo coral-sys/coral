@@ -1,0 +1,8 @@
+# Control: the step before a record lies on another edge than the request's input (expected refusal: check_unit).
+[planted_features.expect."PF-coral-runtime-execution.mut-pieces-other-edge"]
+site = "runtime/execution/src/session/names/pieces_read_by_tables.rs::check_unit"
+[[planted_features.expect."PF-coral-runtime-execution.mut-pieces-other-edge".edit]]
+file = "runtime/execution/src/session/names/pieces_read_by_tables.rs"
+fn = "check_unit"
+replace = 'if l.across != l.input_edge {'
+with = 'if false {'

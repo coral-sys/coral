@@ -1,0 +1,5 @@
+# The normed row twice, and the sum stored nowhere.
+fault add_norm_split
+- out_ptr2: &mut io.sum,
++ out_ptr2: &mut io.y,
+says no launch

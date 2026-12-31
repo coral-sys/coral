@@ -1,0 +1,322 @@
+# The 41 wrong texts that the crate of the parts asked of the macro before this one (contract-parts/tests/refused.rs), each an edit of one of its seven small contracts. The builds are its own, made up: no kernel has them.
+piece parts_builds
+const fn as_(name: &'static str, kind: BinaryParamKind) -> BinaryParam { BinaryParam { kind, ..ptr_(name) } }
+const fn int_(name: &'static str) -> BinaryParam { as_(name, BinaryParamKind::I32) }
+end
+text parts_scale with one_build, parts_builds
+#[derive(Clone, Copy)]
+pub struct Shape { pub HEAD: usize, pub STRIDE: usize }
+pub const SHAPE: Shape = Shape { HEAD: 64, STRIDE: 512 };
+pub const OTHER_HEAD: Shape = Shape { HEAD: 32, STRIDE: 512 };
+pub const FAR_STRIDE: Shape = Shape { HEAD: 64, STRIDE: 4_294_967_296 };
+const ERR: BinaryParam = ptr_("err");
+const LAST: BinaryParam = int_("stride");
+pub const SCALE: Binary = Binary { block: [64, 1, 1], consts: &[("HEAD", 64), ("TOP_K", 8)], tune: &[("BLOCK", 32)], ..of_(&[ptr_("x"), ptr_("w"), ptr_("y"), ERR, ptr_("tok"), int_("rows"), int_("groups"),
+    as_("wide", BinaryParamKind::I64), as_("eps", BinaryParamKind::F32Bits), as_("factor", BinaryParamKind::F64Bits), as_("unread", BinaryParamKind::NullPtr), LAST]) };
+#[part]
+pub fn strides<const S: Shape>() -> SlotSet { SlotSet { stride: S.STRIDE } }
+#[part]
+pub fn made_for<const S: Shape>() -> BuildSet { BuildSet { HEAD: S.HEAD } }
+#[part]
+pub fn tokens<const VOCAB: usize, n: Live<ROWS>>(tok: Facts![i32; n]) { facts![forall |t < n| 0 <= tok[t] && tok[t] < VOCAB]; }
+#[part]
+pub fn scaled_by<F: Format, const WIDTH: usize, n: Live<ROWS>>(x: In![F; n, WIDTH], w: In![F; WIDTH], y: Out![F; n, WIDTH]) {
+    items![n];
+    let [x, w] = ports![x, flat(w, n)];
+    y = op("test/scale", [1, WIDTH, code(F)], [x, w]);
+}
+#[kernel_contract({ binary: SCALE, S: SHAPE, WIDTH: 512, GROUP: 128, TOP_K: 8, EPS: 1, SIGN: 1, FACTOR: 1, on: SOME },)]
+pub fn c<const S: Shape, const WIDTH: usize, const GROUP: usize, const TOP_K: usize, const EPS: u32, const SIGN: i32, const FACTOR: u64, rows: Live<ROWS>, BLOCK: Of<binary>>(
+    io: scaled_by::Buffers<f32, WIDTH, rows>,
+    tok: Facts![i32; rows],
+    err: Flag![u32],
+) {
+    built(binary { TOP_K, ..made_for::<S>() });
+    let l = launch([div_ceil(ROWS, BLOCK)], binary {
+        x: &io.x, w: &io.w, y: &mut io.y, err: both(err), tok: &tok,
+        rows: ROWS,
+        groups: WIDTH / GROUP,
+        wide: WIDTH,
+        eps: bits(EPS), factor: bits64(FACTOR), ..strides::<S>()
+    });
+    requires![at l: tokens::<WIDTH, rows>(tok)];
+    scaled_by(io);
+    in_ranges![];
+}
+end
+asks c 0 16
+fault parts/a_constant_that_the_build_does_not_have of parts_scale
+- BLOCK: Of<binary>>
++ BLOCKS: Of<binary>>
+- div_ceil(ROWS, BLOCK)
++ div_ceil(ROWS, BLOCKS)
+says no whole number of this name
+fault parts/a_size_that_the_shape_does_not_have of parts_scale
+- WIDTH / GROUP
++ S.GROUPS
+says rustc no field `GROUPS`
+fault parts/a_slot_given_here_and_by_the_part of parts_scale
+- wide: WIDTH,
++ wide: WIDTH, stride: WIDTH,
+says a parameter of the build is given twice
+fault parts/a_slot_part_for_a_build_without_its_slot of parts_scale
+- as_("unread", BinaryParamKind::NullPtr), LAST])
++ as_("unread", BinaryParamKind::NullPtr)])
+says the build has no parameter of this name
+fault parts/a_slot_part_gives_a_number_to_a_pointer of parts_scale
+- int_("stride")
++ ptr_("stride")
+says takes another thing than it is given
+fault parts/a_part_of_facts_that_is_not_there of parts_scale
+- tokens::<WIDTH, rows>(tok)
++ token::<WIDTH, rows>(tok)
+says rustc cannot find
+fault parts/a_slot_left_out of parts_scale
+-         rows: ROWS,
++
+says a parameter of the build is given nothing
+fault parts/a_code_object_called_as_a_library of parts_scale
+- launch([div_ceil(ROWS, BLOCK)], binary
++ call(binary
+says a kernel is launched over a grid
+fault parts/a_size_that_does_not_divide of parts_scale
+- GROUP: 128
++ GROUP: 100
+says a division in a size of the contract leaves a rest
+fault parts/a_null_for_what_the_build_never_reads of parts_scale
+-         rows: ROWS,
++         unread: NULL, rows: ROWS,
+says the build never reads this parameter, leave it out
+fault parts/a_whole_number_given_f32_bits of parts_scale
+- wide: WIDTH
++ wide: bits(EPS)
+says takes another thing than it is given
+fault parts/a_slot_part_whose_number_does_not_fit of parts_scale
+- S: SHAPE
++ S: FAR_STRIDE
+says a size does not fit the parameter it is given to
+fault parts/an_f64_given_f32_bits of parts_scale
+- factor: bits64(FACTOR)
++ factor: bits(EPS)
+says a word has another width than the parameter it is given to
+fault parts/an_f32_given_f64_bits of parts_scale
+- eps: bits(EPS)
++ eps: bits64(FACTOR)
+says a word has another width than the parameter it is given to
+fault parts/a_whole_number_given_a_flag of parts_scale
+- wide: WIDTH
++ wide: true
+says takes another thing than it is given
+fault parts/a_struct_whose_fields_no_table_knows of parts_scale
+- ptr_("err")
++ as_("err", BinaryParamKind::Opaque { bytes: 12, align: None })
+says takes another thing than it is given
+fault parts/a_tensor_map_for_a_pointer of parts_scale
+- w: &io.w
++ w: tmap(&io.w, [WIDTH])
+says takes another thing than it is given
+fault parts/a_build_for_another_shape of parts_scale
+- S: SHAPE
++ S: OTHER_HEAD
+says the build was compiled with another number than the contract says
+fault parts/a_constant_that_nobody_answers_for of parts_scale
+- built(binary { TOP_K, 
++ built(binary { 
+says the contract says nothing of a number that its build was compiled with
+fault parts/a_buffer_of_the_part_that_no_launch_is_given of parts_scale
+- w: &io.w
++ w: NULL
+says no launch is given a buffer, and no fact speaks of it
+fault parts/a_buffer_of_the_contract_that_no_launch_is_given of parts_scale
+- err: both(err)
++ err: NULL
+says no launch is given a buffer, and no fact speaks of it
+fault parts/an_operand_given_to_be_written of parts_scale
+- x: &io.x
++ x: &mut io.x
+says a launch writes a buffer that the contract only reads
+fault parts/an_output_that_is_only_read of parts_scale
+- y: &mut io.y
++ y: &io.y
+says no launch writes the cells of an output
+right parts/an_i64_given_an_i32 of parts_scale
+- wide: WIDTH
++ wide: SIGN
+for a constant is a number: the type of its row says nothing of it, and a launch writes it in the width of its parameter
+right parts/a_bare_number_in_a_grid of parts_scale
+- [div_ceil(ROWS, BLOCK)]
++ [64]
+for the number of blocks may stand there as it is; whether it is enough for the items is asked where the contract says how many it needs
+text parts_by_rows with one_build, parts_builds
+#[derive(Clone, Copy)]
+pub struct Shape { pub STRIDE: usize }
+pub const SHAPE: Shape = Shape { STRIDE: 512 };
+const PLACES: &[BinaryParam] = &[ptr_("x"), ptr_("y"), int_("rows"), int_("stride")];
+const fn to_(consts: &'static [(&'static str, usize)], params: &'static [BinaryParam]) -> Binary { Binary { entry: "to", consts, picks: &["ROWS_LO", "ROWS_HI"], ..of_(params) } }
+pub const TO_8: Binary = to_(&[("ROWS_LO", 0), ("ROWS_HI", 8), ("N", 512), ("TILE", 2)], PLACES);
+const HIGH: &[(&str, usize)] = &[("ROWS_LO", 8), ("ROWS_HI", 16), ("N", 512), ("TILE", 4)];
+const OF_HIGH: &[BinaryParam] = PLACES;
+pub const TO_16: Binary = Binary { entry: "to_16", ..to_(HIGH, OF_HIGH) };
+pub const BY_ROWS: &[&Binary] = &[&TO_8, &TO_16];
+#[part]
+pub fn strides<const S: Shape>() -> SlotSet { SlotSet { stride: S.STRIDE } }
+#[part]
+pub fn turned<F: Format, const WIDTH: usize, n: Live<ROWS>>(x: In![F; n, WIDTH], y: Out![F; n, WIDTH]) {
+    items![n];
+    let [x] = ports![x];
+    y = op("test/turn", [1, WIDTH, code(F)], [x]);
+}
+#[kernel_contract({ binary: each BY_ROWS, S: SHAPE, WIDTH: 512, on: SOME },)]
+pub fn c<const S: Shape, const WIDTH: usize, rows: Live<ROWS>, binary: Each<ROWS>, TILE: Of<binary>>(io: turned::Buffers<f32, WIDTH, rows>) {
+    built(binary { N: WIDTH });
+    launch([div_ceil(ROWS, TILE)], binary { x: &io.x, y: &mut io.y, rows: ROWS, ..strides::<S>() });
+    turned(io);
+    in_ranges![];
+}
+end
+asks c 0 16
+fault parts/a_build_of_the_list_without_a_slot of parts_by_rows
+- const OF_HIGH: &[BinaryParam] = PLACES;
++ const OF_HIGH: &[BinaryParam] = &[ptr_("x"), ptr_("y"), as_("other", BinaryParamKind::NullPtr), int_("stride")];
+says the build has no parameter of this name
+fault parts/a_build_of_the_list_without_a_constant of parts_by_rows
+- , ("TILE", 4)]
++ ]
+says no whole number of this name
+fault parts/a_build_of_the_list_for_another_size of parts_by_rows
+- ("N", 512), ("TILE", 4)
++ ("N", 256), ("TILE", 4)
+says the build was compiled with another number than the contract says
+fault parts/a_build_of_the_list_that_the_part_does_not_fit of parts_by_rows
+- const OF_HIGH: &[BinaryParam] = PLACES;
++ const OF_HIGH: &[BinaryParam] = &[ptr_("x"), ptr_("y"), int_("rows"), as_("other", BinaryParamKind::NullPtr)];
+says the build has no parameter of this name
+fault parts/a_list_that_does_not_rise of parts_by_rows
+- &[&TO_8, &TO_16]
++ &[&TO_16, &TO_8]
+says the list is out of order
+right parts/a_build_of_the_list_with_its_slots_turned of parts_by_rows
+- const OF_HIGH: &[BinaryParam] = PLACES;
++ const OF_HIGH: &[BinaryParam] = &[ptr_("y"), ptr_("x"), int_("rows"), int_("stride")];
+for a word goes to the parameter of its name, so each build gets its words in its own order
+text parts_divide with one_build, parts_builds
+pub const LARGEST: Binary = of_(&[ptr_("x"), ptr_("most"), ptr_("sum"), int_("rows")]);
+pub const DIVIDE: Binary = of_(&[ptr_("x"), ptr_("most"), ptr_("sum"), ptr_("y"), int_("rows")]);
+#[part]
+pub fn turned<F: Format, const WIDTH: usize, n: Live<ROWS>>(x: In![F; n, WIDTH], y: Out![F; n, WIDTH]) {
+    items![n];
+    let [x] = ports![x];
+    y = op("test/turn", [1, WIDTH, code(F)], [x]);
+}
+#[kernel_contract({ largest: LARGEST, divide: DIVIDE, WIDTH: 512, on: SOME },)]
+pub fn c<const WIDTH: usize, rows: Live<ROWS>>(io: turned::Buffers<f32, WIDTH, rows>, most: Scratch![f32; ROWS], sum: Scratch![f32; ROWS]) {
+    let found = launch([ROWS], largest { x: &io.x, most: &mut most, sum: &mut sum, rows: ROWS });
+    launch([ROWS], divide { x: &io.x, most: &most, sum: &sum, y: &mut io.y, rows: ROWS }).after(found);
+    turned(io);
+    in_ranges![];
+}
+end
+asks c 0 16
+fault parts/scratch_that_no_launch_reads of parts_divide
+- most: &most
++ most: &sum
+says no launch reads
+fault parts/scratch_read_before_it_is_written of parts_divide
+- most: &mut most
++ most: &most
+says a launch reads scratch that neither it nor a launch before it writes
+text parts_sorted with one_build, parts_builds
+pub const SORT: Binary = of_(&[ptr_("x"), ptr_("order"), int_("rows")]);
+pub const TAKE: Binary = of_(&[ptr_("x"), ptr_("order"), ptr_("most"), ptr_("y"), int_("rows")]);
+#[part]
+pub fn turned<F: Format, const WIDTH: usize, n: Live<ROWS>>(x: In![F; n, WIDTH], y: Out![F; n, WIDTH]) {
+    items![n];
+    let [x] = ports![x];
+    y = op("test/turn", [1, WIDTH, code(F)], [x]);
+}
+#[kernel_contract({ sort: SORT, take: TAKE, WIDTH: 512, on: SOME },)]
+pub fn c<const WIDTH: usize, rows: Live<ROWS>>(io: turned::Buffers<f32, WIDTH, rows>, order: Scratch![i32; ROWS], most: Facts![i32; rows]) {
+    let found = launch([ROWS], sort { x: &io.x, order: &mut order, rows: ROWS });
+    let taken = launch([ROWS], take { x: &io.x, order: &order, most: &most, y: &mut io.y, rows: ROWS }).after(found);
+    requires![at taken: forall |t < rows| 0 <= most[t]];
+    turned(io);
+    in_ranges![];
+}
+end
+asks c 0 16
+fault parts/a_fact_after_a_launch_that_writes_none_of_it of parts_sorted
+- requires![at taken:
++ ensures![at taken:
+says a launch leaves a fact, and writes no buffer of it
+fault parts/a_fact_before_a_launch_about_what_an_earlier_one_writes of parts_sorted
+-     turned(io);
++     requires![at taken: forall |t < rows| 0 <= order[t]];
++     turned(io);
+says a launch writes a buffer of a fact that a later one asks for, and does not leave the fact
+text parts_masked with one_build, parts_builds
+pub const MASKED: Binary = Binary { consts: &[("BLOCK_Q", 16)], masks: &["BLOCK_Q"], ..of_(&[ptr_("x"), ptr_("y"), int_("rows")]) };
+#[part]
+pub fn turned<F: Format, const WIDTH: usize, n: Live<ROWS>>(x: In![F; n, WIDTH], y: Out![F; n, WIDTH]) {
+    items![n];
+    let [x] = ports![x];
+    y = op("test/turn", [1, WIDTH, code(F)], [x]);
+}
+#[kernel_contract({ binary: MASKED, WIDTH: 512, BLOCK_Q: 16, on: SOME },)]
+pub fn c<const WIDTH: usize, const BLOCK_Q: usize, rows: Live<ROWS>>(io: turned::Buffers<f32, WIDTH, rows>) {
+    built(binary { BLOCK_Q });
+    launch([ROWS], binary { x: &io.x, y: &mut io.y, rows: ROWS });
+    turned(io);
+    masked![none];
+    in_ranges![];
+}
+end
+asks c 0 16
+fault parts/two_rows_for_one_place_and_one_operation of parts_masked
+- on: SOME },)]
++ on: SOME }, { binary: MASKED, WIDTH: 512, BLOCK_Q: 16, on: SOME },)]
+says start two_rows: Ambiguous
+fault parts/a_block_that_masks_and_does_not_say_which of parts_masked
+-     masked![none];
++
+says a build that masks is launched, and nothing says which cells it loads and masks
+fault parts/a_masked_view_of_a_buffer_that_the_part_speaks_of of parts_masked
+- masked![none];
++ masked![io.x[size(f32) * (WIDTH * t + e)][t < rows, _ < 1, e < WIDTH]];
+says a mask covers cells that an input shows
+text parts_structs with one_build, parts_builds
+use coral_plan_schema::binary::{all_laid_out, BinaryField, BinaryStruct};
+const fn at_(name: &'static str, kind: BinaryParamKind, param: u32, at: u32, bytes: u32) -> BinaryParam { BinaryParam { field: Some(BinaryField { param, at, bytes }), ..as_(name, kind) } }
+pub const TWO: Binary = Binary {
+    structs: &[BinaryStruct { param: 0, name: "size", bytes: 8, gaps: &[] }, BinaryStruct { param: 1, name: "step", bytes: 24, gaps: &[] }],
+    ..of_(&[
+        at_("size.rows", BinaryParamKind::I32, 0, 0, 4), at_("size.width", BinaryParamKind::I32, 0, 4, 4),
+        at_("step.x", BinaryParamKind::Ptr, 1, 0, 8), at_("step.y", BinaryParamKind::Ptr, 1, 8, 8), at_("step.n", BinaryParamKind::I64, 1, 16, 8),
+    ])
+};
+const _: () = all_laid_out(&[&TWO]);
+#[part]
+pub fn turned<F: Format, const WIDTH: usize, n: Live<ROWS>>(x: In![F; n, WIDTH], y: Out![F; n, WIDTH]) {
+    items![n];
+    let [x] = ports![x];
+    y = op("test/turn", [1, WIDTH, code(F)], [x]);
+}
+#[kernel_contract({ binary: TWO, WIDTH: 512, on: SOME },)]
+pub fn c<const WIDTH: usize, rows: Live<ROWS>>(io: turned::Buffers<f32, WIDTH, rows>) {
+    launch([ROWS], binary { size: fields { rows: ROWS, width: WIDTH }, step: fields { x: &io.x, y: &mut io.y, n: WIDTH } });
+    turned(io);
+    in_ranges![];
+}
+end
+asks c 0 16
+fault parts/fields_of_two_structs_lie_over_each_other of parts_structs
+- at_("step.x", BinaryParamKind::Ptr, 1, 0, 8)
++ at_("step.x", BinaryParamKind::Ptr, 0, 0, 8)
+says rustc fields or gaps overlap
+fault parts/a_state_replaced_in_place of keeps
+- dst: &io.dst
++ dst: &io.src
+says a launch is given no word that names a row of its store
+fault parts/a_state_whose_old_row_is_not_read of keeps
+- src: &io.src
++ src: &io.dst
+says a launch is given no word that names a row of its store

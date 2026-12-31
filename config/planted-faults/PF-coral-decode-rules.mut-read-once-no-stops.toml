@@ -1,0 +1,8 @@
+# Control: a request's stop tokens are not read at its admission, so none ends its answer; read_params must not verify.
+[planted_features.expect."PF-coral-decode-rules.mut-read-once-no-stops"]
+site = "std/decode/rules/src/token/shared.rs::read_params"
+[[planted_features.expect."PF-coral-decode-rules.mut-read-once-no-stops".edit]]
+file = "std/decode/rules/src/token/shared.rs"
+fn = "read_params"
+replace = 'if let Some(t) = q.param("stop") {'
+with = 'if let Some(t) = q.param("stops") {'

@@ -1,0 +1,8 @@
+# Control: a request's first step gets itself as the step before it (expected refusal: lemma_back_name).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-frame-names-first-named"]
+site = "runtime/table-checks/src/frame_names.rs::lemma_back_name"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-frame-names-first-named".edit]]
+file = "runtime/table-checks/src/frame_names.rs"
+fn = "before"
+replace = 'if older > 0 { Some(self.chain[older - 1]) } else { None }'
+with = 'if older > 0 { Some(self.chain[older - 1]) } else { Some(self.chain[0]) }'

@@ -1,0 +1,9 @@
+# Control: A withdrawal keeps silent about a mark that left, so its page never comes back to the pool.
+# Verus refuses `Nodes::take_subtree`.
+[planted_features.expect."PF-coral-policy-prefix-cache.mut-nodes-lost-mark"]
+site = "std/policies/prefix-cache/src/nodes.rs::Nodes::take_subtree"
+[[planted_features.expect."PF-coral-policy-prefix-cache.mut-nodes-lost-mark".edit]]
+file = "std/policies/prefix-cache/src/nodes.rs"
+fn = "Nodes::take_subtree"
+replace = 'gone.push(m);'
+with = 'let _lost = m;'

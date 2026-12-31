@@ -1,0 +1,8 @@
+# Control: a miss that the next item goes on from passes as readable (lemma_carried_miss_is_lost).
+[planted_features.expect."PF-coral-theorems.mut-miss-carried-on"]
+site = "core/theorems/src/execution/kernel_contract/named.rs::lemma_carried_miss_is_lost"
+[[planted_features.expect."PF-coral-theorems.mut-miss-carried-on".edit]]
+file = "core/theorems/src/execution/miss.rs"
+fn = "readable"
+replace = '&&& !carried_on(k, at, i)'
+with = '&&& true'

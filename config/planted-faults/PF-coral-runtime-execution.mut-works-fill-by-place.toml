@@ -1,0 +1,16 @@
+# The entries held would be read as if no slice was left out, so an upload after a slice would find no fill: held_entry must not verify.
+# Planted control (mut-works-fill-by-place): the entries are read as if no slice was left out. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-works-fill-by-place"]
+site = "runtime/execution/src/session/control/record_works.rs::held_entry"
+[[planted_features.expect."PF-coral-runtime-execution.mut-works-fill-by-place".edit]]
+file = "runtime/execution/src/session/control/record_works.rs"
+fn = "held_entry"
+replace = '''
+    while j > 0
+'''
+with = '''
+    if own.len() != ws.len() {
+        return None;
+    }
+    while j > 0
+'''

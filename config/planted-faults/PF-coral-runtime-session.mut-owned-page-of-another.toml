@@ -1,0 +1,8 @@
+# Control: every batched request lists the pages of the first one's slot, so two batched requests write one page. The contract of the lists hears it (`request_slot_pages_listed`), on which the promise rests.
+[planted_features.expect."PF-coral-runtime-session.mut-owned-page-of-another"]
+site = "runtime/session/src/execution_state/submit/block.rs::page_lists_of_request_slots"
+[[planted_features.expect."PF-coral-runtime-session.mut-owned-page-of-another".edit]]
+file = "runtime/session/src/execution_state/submit/block.rs"
+fn = "page_lists_of_request_slots"
+replace = 'units.push_list(x.pages_of(g, on[i].0));'
+with = 'units.push_list(x.pages_of(g, on[0].0));'

@@ -1,0 +1,8 @@
+# Control: a value that is called tainted may not be right: then taint would assert an error.
+[planted_features.expect."PF-coral-theorems.mut-tainted-value-is-wrong"]
+site = "core/theorems/src/serving/response/untainted_controls.rs::lemma_right_value_stays_valid"
+[[planted_features.expect."PF-coral-theorems.mut-tainted-value-is-wrong".edit]]
+file = "core/spec/src/model/eval.rs"
+fn = "node_ok"
+replace = '(env[id] is Ok && (w.policy.rel)('
+with = '(env[id] is Ok && !faults.contains(id) && (w.policy.rel)('

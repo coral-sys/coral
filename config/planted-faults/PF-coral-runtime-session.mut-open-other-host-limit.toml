@@ -1,0 +1,8 @@
+# Control: a session opens its path with another limit of pinned host memory than its options have.
+[planted_features.expect."PF-coral-runtime-session.mut-open-other-host-limit"]
+site = "runtime/session/src/execution_state/open.rs::open_path"
+[[planted_features.expect."PF-coral-runtime-session.mut-open-other-host-limit".edit]]
+file = "runtime/session/src/execution_state/open.rs"
+fn = "open_path"
+replace = 'let (ready, copying) = match ReadyPath::check(startup, sizes) {'
+with = 'let (ready, copying) = match ReadyPath::check(startup, PathSizes { limit: u64::MAX, ..sizes }) {'

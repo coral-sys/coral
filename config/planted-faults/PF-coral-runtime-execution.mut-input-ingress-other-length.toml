@@ -1,0 +1,14 @@
+# Control: a value of any length at another input leaf (lemma_input_ingress_upto).
+# Planted control `mut-input-ingress-other-length`: such a value may have any length; `lemma_input_ingress_upto` must fail.
+[planted_features.expect."PF-coral-runtime-execution.mut-input-ingress-other-length"]
+site = "runtime/execution/src/session/input_ingress.rs::lemma_input_ingress_upto"
+[[planted_features.expect."PF-coral-runtime-execution.mut-input-ingress-other-length".edit]]
+file = "runtime/execution/src/session/input_ingress.rs"
+fn = "other_leaves_fit"
+replace = '''
+        r.ingress.contains_key(id) && input_node(d, id.node) && id.node != l.input_node ==> r.ingress[id].len() == (optimized_graph(d).lens)(id);
+'''
+with = '''
+        r.ingress.contains_key(id) && input_node(d, id.node) && id.node != l.input_node ==> r.ingress[id].len() == (optimized_graph(d).lens)(id);
+    let fit = true;
+'''

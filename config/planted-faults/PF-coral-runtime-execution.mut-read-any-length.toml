@@ -1,0 +1,29 @@
+# Control of the host's read of an outbox: its bytes go out whatever their number (session/path/released_slots.rs).
+# planted (mut-read-any-length): the bytes are returned whatever their number, so a host
+# read may return fewer or more than its outbox has
+[planted_features.expect."PF-coral-runtime-execution.mut-read-any-length"]
+site = "runtime/execution/src/session/path/released_slots.rs::PathParts::read_outbox"
+[[planted_features.expect."PF-coral-runtime-execution.mut-read-any-length".edit]]
+file = "runtime/execution/src/session/path/released_slots.rs"
+fn = "read_outbox"
+replace = '''
+if !whole {
+            let got = bytes.as_slice().len();
+            let ghost (p1, s1) = (self@, self.sides);
+            self.notes = Ghost(PathNotes { seen: p0.finished_records, ..self.notes@ });
+            self.sides.end();
+            self.table = None;
+            proof {
+                lemma_ended_quiet(s1, self.sides);
+                me.lemma_lost_now(
+                    &*self,
+                    p1,
+                    j,
+                    call@,
+                    (after0, to@),
+                    PathFault::ReadLength { device: dev, got },
+                );
+            }
+            return Err(PathFault::ReadLength { device: dev, got });
+        }'''
+with = ''

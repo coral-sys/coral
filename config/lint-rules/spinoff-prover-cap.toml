@@ -1,0 +1,15 @@
+# `#[verifier::spinoff_prover]` runs a function's query in its own solver process: it hides a proof's cost from the
+# context it would share, so each one is a cost that a smaller proof (a split, an opaque definition, a lemma interface)
+# should pay instead. Today's uses are counted, not refused: a presence ratchet keyed per file (tools/cap_delta.py,
+# PRESENCE_RATCHET and PRESENCE_BY_FILE), so a file's count only drops. A new one passes only with its cost
+# justification on the line above, which the lint reads:
+#   // verus-lint: allow(spinoff-prover-cap): rlimit <before> -> <after> with the spinoff; <why no split works>
+# (a comment with no reason is itself a finding).
+# Measure both ways first, at the seeds the bar uses: the attribute can raise the cost. On 19 functions measured,
+# every one cost less without it (worst 281k against 346k at seed 0).
+[ast.rules.spinoff-prover-cap]
+kind = "attributes"
+level = "warn"
+forbid = ["verifier::spinoff_prover"]
+overridable = true
+help = "measure without it first, it may already fit; else split the proof (verus-proof-cost), or justify the spinoff on the line above: `// verus-lint: allow(spinoff-prover-cap): rlimit <before> -> <after>; <why>`"

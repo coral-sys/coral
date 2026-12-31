@@ -1,0 +1,8 @@
+# Control: a plan that only proposes is taken over the first store that the steps name, though no store is said to have the rows of its passes, so they take the pages of another store; pass_cells_fit must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-open-pass-store-unasked"]
+site = "runtime/session/src/execution_state/open.rs::pass_cells_fit"
+[[planted_features.expect."PF-coral-runtime-session.mut-open-pass-store-unasked".edit]]
+file = "runtime/session/src/execution_state/open.rs"
+fn = "pass_cells_fit"
+replace = 's.is_empty() || !s[first].pass_rows || cells[e]'
+with = 's.is_empty() || cells[e]'

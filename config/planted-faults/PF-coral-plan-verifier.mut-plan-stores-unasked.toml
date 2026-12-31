@@ -1,0 +1,15 @@
+# Control: a plan may be accepted though its library's kinds were not asked.
+# The `reveal` before the call goes with it: Verus panics at a `reveal` of a function of another crate that nothing else names.
+[planted_features.expect."PF-coral-plan-verifier.mut-plan-stores-unasked"]
+site = "plan/verifier/src/verify.rs::verify_plan_by"
+[[planted_features.expect."PF-coral-plan-verifier.mut-plan-stores-unasked".edit]]
+file = "plan/verifier/src/verify.rs"
+fn = "verify_plan_by"
+replace = '''
+    proof {
+        reveal(kept_in_every_library);
+    }
+    <L::Stores as StoreList>::check_all(d, &keys.parts, &mut steps)?;
+'''
+with = '''
+'''

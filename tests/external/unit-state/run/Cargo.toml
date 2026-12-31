@@ -1,0 +1,26 @@
+[package]
+name = "external-unit-state-run"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+vstd = { workspace = true }
+external-unit-state = { path = ".." }
+external-state-three = { path = "../../state/session/library" }
+external-state-session = { path = "../../state/session/run" }
+rwkv7-run = { path = "../../rwkv7/run" }
+coral-simulated-driver = { path = "CORAL_ROOT/tests/simulated-driver" }
+coral-runtime-table-checks = { path = "CORAL_ROOT/runtime/table-checks" }
+coral-runtime-session-tables = { path = "CORAL_ROOT/runtime/session-tables" }
+coral-format-tensor = { path = "CORAL_ROOT/std/formats/tensor" }
+coral-graph-ir = { path = "CORAL_ROOT/graph/ir" }
+coral-plan-ir = { path = "CORAL_ROOT/plan/ir" }
+coral-plan-dataflow = { path = "CORAL_ROOT/plan/dataflow" }
+coral-plan-schema = { path = "CORAL_ROOT/plan/schema" }
+coral-plan-units = { path = "CORAL_ROOT/plan/units" }
+coral-server-worker = { path = "CORAL_ROOT/server/worker" }
+coral-runtime-serving = { path = "CORAL_ROOT/runtime/serving" }
+# Made-up kernels, and a config.json's reader.
+coral-test-plans = { path = "CORAL_ROOT/tests/plans" }
+serde_json = "1"

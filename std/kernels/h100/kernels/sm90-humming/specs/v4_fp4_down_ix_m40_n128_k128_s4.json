@@ -1,0 +1,39 @@
+{
+ "entry": "v4_fp4_down_ix_m40_n128_k128_s4",
+ "compiler": "humming",
+ "reason": "Humming 0.1.19's product of FP8 rows and FP4 weights with a scale for each 32 codes, DeepSeek-V4-Flash's experts: down (out 4096, in 2048), 64 experts a card, the inputs in groups of 128. The indexed form (vLLM v0.34.0 with VLLM_HUMMING_MOE_GEMM_TYPE=indexed): it reads its rows through the list that moe_align_block_size makes. The build that Humming's own tuner picks on an H100 for 1 to 8 chosen experts of a step. vLLM gives the tensor map of the codes in words of 32 bits, 64 a row; here it is in bytes, 256 a row: the kernel starts each transfer at column 0 (loader_b.cuh:100), so the same bytes move. BS2, an f32 for each expert, stands in the block as i32: a contract states its bits, one number for all experts.",
+ "humming": "0.1.19",
+ "target": "cuda:90a:32",
+ "call": "v4-experts",
+ "source_sha256": "ebd8545f6e99e43434a64d5a832b0d6f14926578ca688d7120e315a886a98e53",
+ "kernel": [
+  "down",
+  6
+ ],
+ "family": [
+  "dims rows picks places",
+  "grid 264 1 1",
+  "launch_bounds 384",
+  "param A buf read fp8e4m3 row_major mul(rows,2048)",
+  "param B tmap read u8 row_major 268435456",
+  "param C buf write bf16 row_major mul(mul(rows,picks),4096)",
+  "param AS buf read f32 row_major mul(rows,16)",
+  "param AS2 null",
+  "param BS tmap read u8 row_major 16777216",
+  "param BZP null",
+  "param Bias null",
+  "param BS2 buf read i32 contiguous 64",
+  "param sorted_ids_ptr buf read i32 contiguous places",
+  "param expert_ids_ptr buf read i32 contiguous ceil(places,40)",
+  "param num_tokens_padded_ptr buf read i32 contiguous 1",
+  "param expert_layout_ptr null",
+  "param tensor_map_buffer null",
+  "param locks buf readwrite i32 contiguous 0",
+  "param shape_m u32 rows",
+  "param top_k u32 picks",
+  "param use_int64_expert_layout bool",
+  "tmap B u8 dims 256 512 2048 strides packed box 256 16 2 swizzle none l2 none",
+  "tmap BS u8 dims 16 256 4096 strides packed box 16 8 4 swizzle none l2 none",
+  "end"
+ ]
+}

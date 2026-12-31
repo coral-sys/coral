@@ -1,0 +1,29 @@
+[package]
+name = "coral-graph-readback"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+description = "Hardware probe: capture the first graph of the Llama 3.1 8B two-GPU plan with the served code objects and hipBLASLt picks through main's HIP FFI, read its nodes and edges back and compare them with the launch list (controls: a node and an edge removed must be reported), replay it bit for bit against the eager run, and time capture and memory per graph; a second mode runs it on two GPUs with the served all-reduce inside the graph, in place."
+
+[[bin]]
+name = "graph-readback"
+path = "src/main.rs"
+
+[dependencies]
+coral-driver-hip = { path = "../../../std/drivers/hip", version = "0.1.0" }
+# The one list of the variables RCCL runs under.
+coral-backend-hip = { path = "../../../std/backends/hip", version = "0.1.0" }
+coral-backend-gpu = { path = "../../../std/backends/gpu", version = "0.1.0" }
+coral-device-mi210 = { path = "../../../std/devices/mi210", version = "0.1.0" }
+coral-driver-ffi = { path = "../../../std/drivers/ffi", version = "0.1.0" }
+
+[package.metadata.verus]
+# No Verus code: a hardware probe of the vendor's graph read-back.
+verify = false
+
+[lints]
+workspace = true

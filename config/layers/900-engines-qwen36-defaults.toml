@@ -1,0 +1,12 @@
+# engines/qwen36/defaults (coral-qwen36-defaults): the settings that Qwen3.6's applications share, whatever the format of its weights. It opens nothing: no root and no card.
+# The list is exact: a right that no dependency uses is refused (report_unused_edges).
+# Controls: tools/lint_tests/test_applications.py.
+[[layer]]
+name = "engines/qwen36/defaults"
+dir = "engines/qwen36/defaults"
+may_depend_on = [
+  "server/startup",
+  "std/kernels/h100",
+]
+external_allow = []
+external_build = true

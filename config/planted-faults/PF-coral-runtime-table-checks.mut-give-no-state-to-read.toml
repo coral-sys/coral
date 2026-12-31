@@ -1,0 +1,8 @@
+# Control: a batched request without a state goes into a step that starts from one.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-give-no-state-to-read"]
+site = "runtime/table-checks/src/staged_facts/written/rows_give.rs::many_give"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-give-no-state-to-read".edit]]
+file = "runtime/table-checks/src/staged_facts/written/rows_give.rs"
+fn = "many_give"
+replace = ' || (!reads[r].has && (s.had || !k.pieces))'
+with = ''

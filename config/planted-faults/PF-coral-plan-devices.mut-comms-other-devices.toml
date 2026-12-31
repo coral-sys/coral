@@ -1,0 +1,13 @@
+# Control: two collectives of one communicator may run on different devices; check_launch_devices_within must not
+# verify.
+[planted_features.expect."PF-coral-plan-devices.mut-comms-other-devices"]
+site = "plan/devices/src/comms_whole.rs::check_launch_devices_within"
+[[planted_features.expect."PF-coral-plan-devices.mut-comms-other-devices".edit]]
+file = "plan/devices/src/comms_whole.rs"
+fn = "check_launch_devices_within"
+replace = '''
+if k >= b.launches.len() {
+            return false;
+        }
+'''
+with = ''

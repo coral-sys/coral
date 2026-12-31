@@ -1,0 +1,40 @@
+{
+ "entry": "v4_entry_store_r128_p1_s640",
+ "compiler": "triton",
+ "reason": "vLLM 0.34.0's _finalize_norm_rope_quant_store_sparse_attn, verbatim: the second of its two launches for an entry of 128 words. It takes the sums that v4_entry_sums_r128_s16 left and does with them what the one launch of _fused_kv_compress_norm_rope_insert_sparse_attn does: the norm, the last 64 numbers turned by the block's first position, the others rounded to FP8 with a power of two for each 64, written into the entry's page. In vLLM's launch: grid (rows), 4 warps, the default stages. A page of entries has 1 row and 640 bytes to the next, which is compiled in.",
+ "path": "src/vllm034_tree",
+ "module": "vllm.models.deepseek_v4.common.ops.fused_compress_quant_cache",
+ "source_sha256": "853cee0aa1c27fc02cd17834c64eb28ee8b4f2f2762af317a816c42ba0b8168b",
+ "kernel": "_finalize_norm_rope_quant_store_sparse_attn",
+ "target": "cuda:90:32",
+ "num_warps": 4,
+ "num_stages": 3,
+ "triton": "3.8.0",
+ "shared_need": {
+  "bytes": 1024,
+  "lines": "src/vllm034_tree/vllm/models/deepseek_v4/common/ops/fused_compress_quant_cache.py:482, src/vllm034_tree/vllm/models/deepseek_v4/common/ops/fused_compress_quant_cache.py:507"
+ },
+ "params": {
+  "scratch_ptr": "*fp32:16",
+  "scratch_stride": "i32:16",
+  "positions_ptr": "*i64:16",
+  "slot_mapping_ptr": "*i64:16",
+  "rms_norm_weight_ptr": "*bf16:16",
+  "rms_norm_eps": "fp32",
+  "cos_sin_cache_ptr": "*fp32:16",
+  "cos_sin_stride": "i32:16",
+  "k_cache_ptr": "*u8:16",
+  "kv_slot_mapping_ptr": "*i64:16",
+  "kv_cache_block_size": "i32",
+  "HEAD_SIZE": 512,
+  "TRITON_BLOCK_SIZE": 512,
+  "COMPRESS_RATIO": 128,
+  "ROPE_HEAD_DIM": 64,
+  "FP8_MAX": 448.0,
+  "QUANT_BLOCK": 64,
+  "TOKEN_STRIDE": 576,
+  "SCALE_DIM": 8,
+  "KV_BLOCK_STRIDE": 640,
+  "SANITIZE_CACHE_NANS": false
+ }
+}

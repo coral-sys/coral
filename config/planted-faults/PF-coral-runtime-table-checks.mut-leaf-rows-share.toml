@@ -1,0 +1,8 @@
+# Control: a leaf's items may begin before the item before them ends.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-leaf-rows-share"]
+site = "runtime/table-checks/src/staged_facts/record_writer.rs::item_step"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-leaf-rows-share".edit]]
+file = "runtime/table-checks/src/staged_facts/record_writer.rs"
+fn = "item_step"
+replace = 'item_bytes <= c as u64 && c as u64 % elem == 0'
+with = 'c as u64 % elem == 0'

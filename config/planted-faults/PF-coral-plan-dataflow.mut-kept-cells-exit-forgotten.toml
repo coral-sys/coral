@@ -1,0 +1,8 @@
+# Control: the numbers of a value's facts may leave out an exit fact that a plan has.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-exit-forgotten"]
+site = "plan/dataflow/src/kept_cells_kind.rs::lemma_exit_speaks"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-exit-forgotten".edit]]
+file = "plan/dataflow/src/kept_cells_kind.rs"
+fn = "exit_is"
+replace = 'None => forall|y: int| !#[trigger] about(d, p, y, a, c),'
+with = 'None => true,'

@@ -1,0 +1,34 @@
+coral-code-object 1
+entry v4_table_topk6_f32_e256
+symbol _ZN4vllm3moe24dsv4HashTopkSoftplusSqrtIiiEEvPKfPfPT_iifPKT0_S9_PKbS3_l
+target cuda:sm_90:32
+code-sha256 0370526fc184b5260fa95e0025c59cf1afaa9e5d60f3783a477fc8edd59722d5
+block 128
+shared 0
+param input ptr 4
+param output ptr 4
+param indices ptr 4
+param num_rows i32 1
+param num_experts i32 1
+param routed_scaling_factor f32 1
+param input_ids ptr 4
+param tid2eid ptr 4
+param is_padding ptr 1
+param bias_vl ptr 4
+param image_sentinel_lo i64 1
+provenance source src/vllm/csrc/moe/topk_softplus_sqrt_f32_int32.cu 6bf56d25a2d10b29f17a4220442379bf09440870b7037369e3e6812eb824e1fb
+provenance tree src/torch/include 42a3c703c72bf9c29cfea28fbf606a0c9c79dd3bb02d5ba78aae7999a66e1df4
+provenance tree src/vllm/csrc 245eafa7932aa27d974b1c7635353e2267e30d139b8be71e22a5506cd6a52560
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -std=c++20 -DNDEBUG --expt-relaxed-constexpr -DENABLE_FP8 -DTORCH_TARGET_VERSION=0x020B000000000000ULL -DUSE_CUDA -DTORCH_EXTENSION_NAME=_moe_C_stable_libtorch -Isrc/torch/include -Isrc/vllm/csrc
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _6bf56d25_31_topk_softplus_sqrt_f32_int32_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 4
+abi 28 4
+abi 32 4
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8

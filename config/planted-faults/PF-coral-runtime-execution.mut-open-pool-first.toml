@@ -1,0 +1,8 @@
+# Every cache is compared with the first block table, whichever table its store names.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-pool-first"]
+site = "runtime/execution/src/session/path/open/tables.rs::check_pages"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-pool-first".edit]]
+file = "runtime/execution/src/session/path/open/tables.rs"
+fn = "check_pages"
+replace = 'let of = stores.0[stores.1[c]].table;'
+with = 'let of = if tables.is_empty() { None } else { Some(0usize) };'

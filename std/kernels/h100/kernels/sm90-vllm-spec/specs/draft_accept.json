@@ -1,0 +1,93 @@
+{
+ "entry": "draft_accept",
+ "compiler": "nvcc",
+ "reason": "own: the drafter's view of a verify step's acceptance, from the target step's greedy picks, packed by run and located by pick_starts (the prefix sums of each run's computed picks; the clean lowering reads every computed pick back and the host computes the served tokens from them; this kernel feeds only the drafter's num_rejected and last_sampled, as vLLM's rejection sampler does for its drafter). A run's drafts are its picks minus one; num_rejected is drafts - (the longest prefix the target agrees with), in [0, drafts]; last_sampled the target's token after it (a pick outside [0, vocab) the pad id 0) and last_positions that row's position, where the first single-token draft step continues; each run's request-state row, and its last accepted row as an i32 index (the draft head's row gather; prepare_prefill writes the same row as i64) (the identity: vLLM's idx_mapping for the drafter's run-indexed words). Grid (runs, 1, 1), block 32, one block a run.",
+ "file": "src/own/draft_accept.cu",
+ "source_sha256": "c0f01d99c9f43cdc8811a6f6419f95478d8f330760373fdfc58d68871245834b",
+ "kernel": "draft_accept",
+ "target": "cuda:90:32",
+ "block": 32,
+ "headers": [],
+ "params": [
+  [
+   "tag_id",
+   "i64",
+   1
+  ],
+  [
+   "tag_decl",
+   "i64",
+   1
+  ],
+  [
+   "tag_launch",
+   "i64",
+   1
+  ],
+  [
+   "tag_parts",
+   "i64",
+   1
+  ],
+  [
+   "picks",
+   "ptr",
+   8
+  ],
+  [
+   "ids",
+   "ptr",
+   4
+  ],
+  [
+   "positions",
+   "ptr",
+   8
+  ],
+  [
+   "query_start_loc",
+   "ptr",
+   4
+  ],
+  [
+   "pick_starts",
+   "ptr",
+   4
+  ],
+  [
+   "num_rejected",
+   "ptr",
+   4
+  ],
+  [
+   "last_sampled",
+   "ptr",
+   8
+  ],
+  [
+   "last_positions",
+   "ptr",
+   8
+  ],
+  [
+   "idx_mapping",
+   "ptr",
+   8
+  ],
+  [
+   "last_rows",
+   "ptr",
+   4
+  ],
+  [
+   "runs",
+   "i64",
+   1
+  ],
+  [
+   "vocab",
+   "i64",
+   1
+  ]
+ ]
+}

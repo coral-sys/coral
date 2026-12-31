@@ -1,0 +1,9 @@
+# Control: A request that found a page in the prefix cache is not counted among those who hold it.
+# The page would be free while that request reads it. Verus refuses join.
+[planted_features.expect."PF-coral-memory-pools.mut-page-joined-uncounted"]
+site = "std/memory/pools/src/pool.rs::PagePool::join"
+[[planted_features.expect."PF-coral-memory-pools.mut-page-joined-uncounted".edit]]
+file = "std/memory/pools/src/pool.rs"
+fn = "PagePool::join"
+replace = 'self.holds.set(p as usize, n + 1);'
+with = ''

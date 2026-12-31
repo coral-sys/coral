@@ -1,0 +1,8 @@
+# Control: a pinned port that has the step before a piece is said to have a member for each position of the request too, against what the pieces' fact says of it (expected refusal: lemma_example_pin).
+[planted_features.expect."PF-coral-runtime-execution.mut-pins-count-pieces"]
+site = "runtime/execution/src/session/names/pieces_example.rs::lemma_example_pin"
+[[planted_features.expect."PF-coral-runtime-execution.mut-pins-count-pieces".edit]]
+file = "runtime/execution/src/session/names/windows.rs"
+fn = "pin_at"
+replace = '!of_piece(x, p) && !of_group(x, p) ==> (t'
+with = '!of_group(x, p) ==> (t'

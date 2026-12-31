@@ -1,0 +1,8 @@
+# Control: the thinning says that enough is free when it is not.
+[planted_features.expect."PF-coral-runtime-execution.mut-near-thin-always-enough"]
+site = "runtime/execution/src/session/control/prefix_cache/windowed_pools.rs::thin"
+[[planted_features.expect."PF-coral-runtime-execution.mut-near-thin-always-enough".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/windowed_pools.rs"
+fn = "thin"
+replace = 's.lacks(full, stores, want) == 0'
+with = 'true'

@@ -1,0 +1,39 @@
+# Another width than the one that is compiled in.
+fault add_norm_rounded
+- WIDTH: 2048, TERMS: 2, EPS_NUM: 1, EPS_DEN: 1_000_000, EPS_BITS: bits_of(EPS_NUM, EPS_DEN), GROUP: 128, ALIGN: 4,
++ WIDTH: 1024, TERMS: 2, EPS_NUM: 1, EPS_DEN: 1_000_000, EPS_BITS: bits_of(EPS_NUM, EPS_DEN), GROUP: 128, ALIGN: 4,
+says the build was compiled with another number than the contract says
+
+# The same where the scales stand row by row.
+fault add_norm_rounded_by_row
+- WIDTH: 2048, TERMS: 2, EPS_NUM: 1, EPS_DEN: 1_000_000, EPS_BITS: bits_of(EPS_NUM, EPS_DEN), GROUP: 128, on: UNSERVED
++ WIDTH: 1024, TERMS: 2, EPS_NUM: 1, EPS_DEN: 1_000_000, EPS_BITS: bits_of(EPS_NUM, EPS_DEN), GROUP: 128, on: UNSERVED
+says the build was compiled with another number than the contract says
+
+# The sum and the codes exchanged.
+fault add_norm_rounded
+-             residual: both(io.b),
+-             w: &flat(io.w, ROWS),
+-             codes: &mut by_group(io.codes, io.scales, ROWS, GROUP),
++             residual: &mut by_group(io.codes, io.scales, ROWS, GROUP),
++             w: &flat(io.w, ROWS),
++             codes: both(io.b),
+says a buffer is given to a pointer to another format
+
+# The norm by the stored weight itself: the build adds 1 to it.
+fault add_norm_rounded
+-         { round_up(ROWS, ALIGN) },
+-         rows,
+-     >,
+- ) {
+-     built(binary {
+-         CORAL_HIDDEN: WIDTH,
+-         CORAL_WEIGHT_BIAS: 1,
++         { round_up(ROWS, ALIGN) },
++         rows,
++     >,
++ ) {
++     built(binary {
++         CORAL_HIDDEN: WIDTH,
++         CORAL_WEIGHT_BIAS: 0,
+says the build was compiled with another number than the contract says

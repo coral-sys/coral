@@ -1,0 +1,9 @@
+# Control: a later GPU's facts about a record's uploads are taken for the first one's without a comparison
+# (check_upload_like must not verify).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-upload-unlike-taken"]
+site = "runtime/table-checks/src/staged_facts/record_uploads.rs::check_upload_like"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-upload-unlike-taken".edit]]
+file = "runtime/table-checks/src/staged_facts/record_uploads.rs"
+fn = "check_upload_like"
+replace = 'let same = check_fact_renamed(&fv[i], &fu[i], v.dev, u.dev);'
+with = 'let same = true;'

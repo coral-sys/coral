@@ -1,0 +1,80 @@
+{
+ "entry": "v4_lists_join_i32",
+ "compiler": "nvcc",
+ "reason": "This project's kernel, no vendor's: eight layers' lists of experts in one buffer, for the one gather at a step's end by which four cards that each choose DeepSeek-V4-Flash's experts compare their choices. vLLM's cards never compare theirs.",
+ "file": "src/coral/v4_lists_join.cu",
+ "source_sha256": "fc34e3ad09d4fd389e31a6610aa0186fa6250345db922a09216c1104b10f7d2d",
+ "kernel": "coral_v4_lists_join",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "list0",
+   "ptr",
+   4
+  ],
+  [
+   "list1",
+   "ptr",
+   4
+  ],
+  [
+   "list2",
+   "ptr",
+   4
+  ],
+  [
+   "list3",
+   "ptr",
+   4
+  ],
+  [
+   "list4",
+   "ptr",
+   4
+  ],
+  [
+   "list5",
+   "ptr",
+   4
+  ],
+  [
+   "list6",
+   "ptr",
+   4
+  ],
+  [
+   "list7",
+   "ptr",
+   4
+  ],
+  [
+   "joined",
+   "ptr",
+   4
+  ],
+  [
+   "numbers",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims numbers",
+  "grid ceil(numbers,32) 1 1",
+  "launch_bounds 256",
+  "param list0 buf read i32 contiguous numbers",
+  "param list1 buf read i32 contiguous numbers",
+  "param list2 buf read i32 contiguous numbers",
+  "param list3 buf read i32 contiguous numbers",
+  "param list4 buf read i32 contiguous numbers",
+  "param list5 buf read i32 contiguous numbers",
+  "param list6 buf read i32 contiguous numbers",
+  "param list7 buf read i32 contiguous numbers",
+  "param joined buf write i32 row_major numbers",
+  "param numbers i32 numbers"
+ ]
+}

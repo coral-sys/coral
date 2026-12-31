@@ -1,0 +1,8 @@
+# A record may write a new step over a request's first older one, which its exit fact goes on naming.
+[planted_features.expect."PF-coral-runtime-execution.mut-pages-old-cell-written"]
+site = "runtime/execution/src/session/paged_store.rs::lemma_counted_stands"
+[[planted_features.expect."PF-coral-runtime-execution.mut-pages-old-cell-written".edit]]
+file = "runtime/execution/src/session/paged_store.rs"
+fn = "older_left_alone"
+replace = '!t.writes(c)'
+with = 'x == 0 || !t.writes(c)'

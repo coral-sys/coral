@@ -1,0 +1,8 @@
+# Control: an operand that the call touches may be null. Verus refuses refuse_outside.
+[planted_features.expect."PF-coral-driver-ffi.mut-coll-null"]
+site = "std/drivers/ffi/src/checks/coll.rs::refuse_outside"
+[[planted_features.expect."PF-coral-driver-ffi.mut-coll-null".edit]]
+file = "std/drivers/ffi/src/checks/coll.rs"
+fn = "refuse_outside"
+replace = '''} else if n > 0 && a == 0 {'''
+with = '''} else if false {'''

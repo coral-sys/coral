@@ -1,0 +1,14 @@
+# A hard file ceiling: a .rs file of more than 2,000 lines fails (level deny), where `size` only
+# warns at 1,500; a file with a `verus!` block has 2,500, the same amount of code as verusfmt lays it out (1,111,386 lines
+# became 1,385,470 over 2,426 files). Lines are counted as for `size`: every line of the file, an inline #[cfg(test)] module included; a
+# test file (tests/, tests.rs, *_tests.rs) is not counted. Pull requests check it diff-scoped like
+# every size instance (tools/cap_delta.py): a file fails when it crosses its limit or grows while over. A file over its limit
+# is split; an instance of its own that holds it at its lines (size-hard-<slug>.toml) only drops, and none may be added (tools/cap_delta.py refuses one).
+[ast.rules.size-hard]
+level = "deny"
+kind = "crate_hygiene"
+tests = false
+max_file_lines = 2000
+max_file_lines_verus = 2500
+exclude = [
+]

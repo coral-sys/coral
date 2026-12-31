@@ -1,0 +1,9 @@
+# Control: a member of a read through a window is named by its number alone, as if the batch token read from
+# its request's first position on; check_window_read_name must not verify.
+[planted_features.expect."PF-coral-plan-units.mut-plan-slid-any-name"]
+site = "plan/units/src/window_read_check.rs::check_window_read_name"
+[[planted_features.expect."PF-coral-plan-units.mut-plan-slid-any-name".edit]]
+file = "plan/units/src/window_read_check.rs"
+fn = "check_window_read_name"
+replace = 'if !named {'
+with = 'let named = true; if !named {'

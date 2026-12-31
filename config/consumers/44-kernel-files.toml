@@ -1,0 +1,19 @@
+# What reads the kernels' files beside the crate that holds them.
+# The tables that `contract-scaffold sync` writes, and the lists of what an H100 server opens, are made from every manifest,
+# field table and builds.txt there: one byte of a manifest makes them stale, and no test of the edited crate sees it. So does a
+# change of the crates that the generator reads them with: `uses:` takes those from its files (README.md).
+[premerge]
+# And the lists of launch digests (src/launch_digests.rs) are held to the digest that startup makes from the manifests and the pins (src/binaries/):
+# an edit of those alone reddens the test that compares them, which no edited crate runs.
+# The five of the generator's tests that read every manifest, table or contract there (all of its crate take 12 s): a new
+# manifest can redden any of them.
+# The planted faults name their place by the words of a contract: where one gets a second row, a fault finds its text twice, and the crate that holds them does not build.
+"coral/std/kernels/**" = ["coral-test-planted-texts/planted=a_file_of_faults_is_read_whole_or_refused", "coral-contract-scaffold=sync::tests::the_generated_files_are_current", "coral-contract-scaffold=tests::the_builds_that_nobody_types_are_these", "coral-contract-scaffold=tests::every_committed_build_reads", "coral-contract-scaffold=sync::tests::every_library_build_of_the_h100_reads", "coral-contract-scaffold=sync::tests::the_h100s_builds_are_those_that_its_contracts_launch", "coral-contract-scaffold=sync::tests::the_small_builds_are_named_and_there", "coral-contract-scaffold=launch_table::tests::every_row_of_both_lists_is_the_openings_digest"]
+"coral/plan/kernel-declarations/**" = ["coral-test-planted-texts/planted=a_file_of_faults_is_read_whole_or_refused", "coral-contract-scaffold=sync::tests::the_generated_files_are_current", "coral-contract-scaffold=tests::the_builds_that_nobody_types_are_these", "coral-contract-scaffold=tests::every_committed_build_reads", "coral-contract-scaffold=sync::tests::every_library_build_of_the_h100_reads", "coral-contract-scaffold=sync::tests::the_h100s_builds_are_those_that_its_contracts_launch", "coral-contract-scaffold=sync::tests::the_small_builds_are_named_and_there", "coral-contract-scaffold=launch_table::tests::every_row_of_both_lists_is_the_openings_digest"]
+"coral/tests/block-diffusion-plugins/**" = ["coral-contract-scaffold=sync::tests::the_generated_files_are_current"]
+"coral/std/devices/**" = ["coral-contract-scaffold=sync::tests::the_generated_files_are_current"]
+"coral/std/tuning/**" = ["coral-contract-scaffold=sync::tests::the_generated_files_are_current"]
+"coral/std/backends/gpu-init/**" = ["coral-contract-scaffold=sync::tests::the_generated_files_are_current"]
+"uses:coral/tools/contract-scaffold/src/lib.rs coral/tools/contract-scaffold/src/sync.rs coral/tools/contract-scaffold/src/launch_table.rs" = ["coral-contract-scaffold=sync::tests::the_generated_files_are_current"]
+# The kernels that are broken on purpose: a build among them is none of the served ones. No crate has that folder.
+"coral/tests/planted/**" = ["coral-contract-scaffold=launch_table::tests::no_planted_kernel_of_the_h100_is_a_served_one", "coral-contract-scaffold=launch_table::tests::the_planted_folder_holds_only_planted_kernels_and_the_served_table_none"]

@@ -1,0 +1,8 @@
+# Control: a state is held against the first units on the list, not its own (expected refusal: kept_states.rs::place_of).
+[planted_features.expect."PF-coral-plan-dataflow.mut-state-any-units"]
+site = "plan/dataflow/src/kept_states.rs::place_of"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-state-any-units".edit]]
+file = "plan/dataflow/src/kept_states.rs"
+fn = "place_of"
+replace = 'if cs[k].same(c) {'
+with = 'if true {'

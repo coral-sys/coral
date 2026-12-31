@@ -1,0 +1,26 @@
+{
+ "entry": "ind_8694c5e8",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "vLLM v0.35.0's generated kernel triton_red_fused_2 (g3tp2, Inductor, the W3 12-13 MI210 compile dump), verbatim; Gemma 3 27B two ranks: q and k RMS norm (q_norm, k_norm) then rotary embedding with the cos_sin_cache rows of each token position, from the fused QKV row, one launch for both (the local and global layers pass their own cache); block sizes, warps and stages as vLLM's autotuner chose them. Pinned by its own digest: under the pinned Triton 3.8.0 its TTIR equals the object vLLM built (ROCm Triton 3.8.0+git669b31ac), and the backend's layout for the position and cos_sin_cache gathers differs, so its instruction stream is not vLLM's (vLLM object sha256 062f92499d962499e1792da730a9c8407e4d88d15cc4788f4639d003c545b9a0)",
+ "path": "src/inductor",
+ "module": "k_8694c5e8",
+ "source_sha256": "8694c5e80d7e599ce5715948acdc35f8d3d85f6ed6247219383a6342922cd890",
+ "kernel": "triton_red_fused_2",
+ "target": "hip:gfx90a:64",
+ "num_warps": 8,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "in_ptr1": "*bf16:16S",
+  "in_ptr2": "*i64:16",
+  "in_ptr3": "*bf16:16S",
+  "in_ptr4": "*bf16:16S",
+  "out_ptr1": "*bf16:16S",
+  "out_ptr3": "*bf16:16S",
+  "xnumel_0": "i32:16",
+  "xnumel_1": "i32",
+  "XBLOCK": 64,
+  "R0_BLOCK": 64
+ }
+}

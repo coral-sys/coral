@@ -1,0 +1,11 @@
+# Control: an exit fact that states fewer outputs than the plan's batch tokens passes (expected refusal:
+# session/opened_plans/outputs.rs::check_exit).
+# Planted control: a fact that states fewer rows than the record hands over passes. Verus
+# refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-output-rows"]
+site = "runtime/execution/src/session/opened_plans/outputs.rs::check_exit"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-output-rows".edit]]
+file = "runtime/execution/src/session/opened_plans/outputs.rs"
+fn = "check_exit"
+replace = 'let checked = rows;'
+with = 'let checked = None::<u64>;'

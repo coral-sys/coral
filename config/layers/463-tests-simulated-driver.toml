@@ -1,0 +1,12 @@
+# tests/simulated-driver: the simulated CPU device. It has what it uses of runtime/submission's rights and none more: no vendor's
+# library, no libc. A layer of its own, as it needs the submission record and the proofs, and a vendor's driver does not.
+[[layer]]
+name = "tests/simulated-driver"
+dir = "tests/simulated-driver"
+report_unused = false
+may_depend_on = [
+  "core/spec",
+  "runtime/submission",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

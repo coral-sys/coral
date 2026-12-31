@@ -1,0 +1,10 @@
+# Control of the lemma for a record that copies a state: it leaves out what the records before that one left.
+# refused with: error: postcondition not satisfied
+# refused with: earlier_left(r, history_below(s.history, x.record), state_store(f, s.units), x.record),
+[planted_features.expect."PF-coral-runtime-table-checks.mut-states-left-before-unsaid"]
+site = "runtime/table-checks/src/state_served.rs::lemma_states_left_before"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-states-left-before-unsaid".edit]]
+file = "runtime/table-checks/src/state_served.rs"
+fn = "lemma_states_left_before"
+replace = 'lemma_state_earlier(d, r, w, f, (ts, cs), of, m);'
+with = ''

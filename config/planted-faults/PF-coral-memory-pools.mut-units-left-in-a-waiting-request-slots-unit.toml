@@ -1,0 +1,12 @@
+# Control: The state that a batched request leaves on the way goes into the unit of another request slot, which may wait and is in no record.
+# Verus refuses leave.
+[planted_features.expect."PF-coral-memory-pools.mut-units-left-in-a-waiting-request-slots-unit"]
+site = "std/memory/pools/src/units/left.rs::RecurrentStatePool::leave"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-left-in-a-waiting-request-slots-unit".edit]]
+file = "std/memory/pools/src/units/left.rs"
+fn = "RecurrentStatePool::leave"
+replace = '''
+        self.place.set(u, self.kept.len());'''
+with = '''
+        let u = if s > 0 && self.own[0] > 0 && self.own[0] < self.place.len() { self.own[0] } else { u };
+        self.place.set(u, self.kept.len());'''

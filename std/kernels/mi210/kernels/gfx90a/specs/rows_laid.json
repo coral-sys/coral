@@ -1,0 +1,44 @@
+{
+ "entry": "rows_laid",
+ "compiler": "hipcc",
+ "hipcc": "7.1.25424-4179531dcd",
+ "reason": "own: lays the queries of a step's rows together for each of the two attention kernels that the step is parted for, and puts their results back; two launches of the contract mixed_ck",
+ "file": "src/rows_laid.hip",
+ "source_sha256": "24c8357b652c8dd478a0bc30acaf761e42de7f3063eb48f7203e52f1e41ae70b",
+ "kernel": "coral_rows_laid",
+ "target": "hip:gfx90a:64",
+ "block": 256,
+ "defines": {},
+ "params": [
+  [
+   "from",
+   "ptr",
+   16
+  ],
+  [
+   "to",
+   "ptr",
+   16
+  ],
+  [
+   "places",
+   "ptr",
+   4
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "width",
+   "i64",
+   1
+  ],
+  [
+   "back",
+   "i32",
+   1
+  ]
+ ]
+}

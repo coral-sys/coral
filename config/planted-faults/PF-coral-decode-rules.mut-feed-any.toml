@@ -1,0 +1,21 @@
+# Control: SampleOne's feed rule accepts any token; SampleOne::lemma_append must fail.
+[planted_features.expect."PF-coral-decode-rules.mut-feed-any"]
+site = "std/decode/rules/src/token/sample_one.rs::SampleOne::lemma_append"
+[[planted_features.expect."PF-coral-decode-rules.mut-feed-any".edit]]
+file = "std/decode/rules/src/token/sample_one.rs"
+replace = '''
+Seq<Option<u32>>,
+        fed: Seq<TensorDataV>,
+    ) -> bool {
+        token_feed_ok(last, up, fed, self.vocab())
+    }
+
+    proof fn lemma_feed_meaning('''
+with = '''
+Seq<Option<u32>>,
+        fed: Seq<TensorDataV>,
+    ) -> bool {
+        true
+    }
+
+    proof fn lemma_feed_meaning('''

@@ -1,0 +1,8 @@
+# Control: a line for another type opens the call. Verus refuses any_line_holds.
+[planted_features.expect."PF-coral-backend-gpu.mut-life-line-of-another-type"]
+site = "std/backends/gpu/src/device/life/join_gate/first_calls.rs::any_line_holds"
+[[planted_features.expect."PF-coral-backend-gpu.mut-life-line-of-another-type".edit]]
+file = "std/backends/gpu/src/device/life/join_gate/first_calls.rs"
+fn = "any_line_holds"
+replace = 'l.dtype == dtype'
+with = 'true'

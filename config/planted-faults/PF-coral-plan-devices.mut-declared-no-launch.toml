@@ -1,0 +1,12 @@
+# Control: a contract that launches nothing counts as declared. check_on_target must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-no-launch"]
+site = "plan/devices/src/declared.rs::check_on_target"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-no-launch".edit]]
+file = "plan/devices/src/declared.rs"
+fn = "check_on_target"
+replace = '''
+    check_has_launch(k) && check_launches_on_backend(&d.devices, k, t)
+'''
+with = '''
+    check_launches_on_backend(&d.devices, k, t)
+'''

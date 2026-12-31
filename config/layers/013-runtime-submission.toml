@@ -1,0 +1,8 @@
+# runtime/submission (coral-runtime-submission): the submission records (one trust assumption per record function), over the core's
+# submission form.
+[[layer]]
+name = "runtime/submission"
+dir = "runtime/submission"
+may_depend_on = ["runtime/submission", "core/spec"]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

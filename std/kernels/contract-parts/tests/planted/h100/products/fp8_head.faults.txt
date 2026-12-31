@@ -1,0 +1,29 @@
+# The weight's codes and scales exchanged.
+fault fp8_head
+- scales_a: io.w_scale,
+-             problem_input: fields {
+-                 shape_n: ROWS,
+-                 grouped_layout: NULL,
+-             },
+-             tensor_map_a: tmap(io.w, [K, N0]),
++ scales_a: io.w,
++             problem_input: fields {
++                 shape_n: ROWS,
++                 grouped_layout: NULL,
++             },
++             tensor_map_a: tmap(io.w_scale, [K, N0]),
+says a buffer is given to a pointer to another format
+
+# The row's codes and scales exchanged at the rounding.
+fault fp8_head
+- output_q: &mut codes,
+-             output_s: &mut scales,
++ output_q: &mut scales,
++             output_s: &mut codes,
+says a buffer is given to a pointer to another format
+
+# The words of a smaller vocabulary, whole blocks of them.
+fault fp8_head
+- N0: 248_320, GROUP: 128, ALIGN: 4, SMS: 132, EPS: 0x2EDB_E6FF, LEAST: 0xC3E0_0000, MOST: 0x43E0_0000, PER_BLOCK: 4096, PICKED: true,
++ N0: 248_192, GROUP: 128, ALIGN: 4, SMS: 132, EPS: 0x2EDB_E6FF, LEAST: 0xC3E0_0000, MOST: 0x43E0_0000, PER_BLOCK: 4096, PICKED: true,
+says the build fixes a size of the tensor map at another number

@@ -1,0 +1,21 @@
+# Control: a copy's read bytes are claimed one byte longer than its launch's length word.
+[planted_features.expect."PF-coral-plan-devices.mut-copy-reads-longer"]
+site = "plan/devices/src/copy/meets/named.rs::control_reads_longer"
+[[planted_features.expect."PF-coral-plan-devices.mut-copy-reads-longer".edit]]
+file = "plan/devices/src/copy/meets/named.rs"
+after = "lemma_unit_writes_named"
+with = '''
+/// `mut-copy-reads-longer`: the read range is claimed one byte longer than the length word. The byte past the block is
+/// none the copy reads, so the claim must be refused at its postcondition.
+proof fn control_reads_longer(kd: ContractData, args: Args, m: Mem, from: Addr, n: int)
+    requires
+        copy_form(kd),
+        received(kd.den().events[0].launches[0], args, m)[0] == SlotWord::Ptr(Some(from)),
+        received(kd.den().events[0].launches[0], args, m)[2] == SlotWord::Scalar(Some(n), 8),
+        0 <= n,
+    ensures
+        views_footprint(m, args, kd.den().events[0].reads) == byte_range(from, (n + 1) as nat),
+{
+    lemma_copy_reads_named(kd, args, m, from, n);
+}
+'''

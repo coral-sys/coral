@@ -1,0 +1,10 @@
+# Control: what was supposed in one case of a guard is known afterwards too, and both cases follow from the first (`PointPremises::undo`).
+[planted_features.expect."PF-coral-plan-analysis.mut-premises-case-stays"]
+site = "plan/analysis/src/premises.rs::PointPremises::undo"
+[[planted_features.expect."PF-coral-plan-analysis.mut-premises-case-stays".edit]]
+file = "plan/analysis/src/premises.rs"
+fn = "undo"
+replace = '''
+self.k.rows.truncate(rows);
+'''
+with = ''

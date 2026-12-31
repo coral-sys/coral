@@ -1,0 +1,12 @@
+# Control: a buffer of a kernel may begin at any byte. check_instance must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-not-aligned"]
+site = "plan/devices/src/declared.rs::check_instance"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-not-aligned".edit]]
+file = "plan/devices/src/declared.rs"
+fn = "check_instance"
+replace = '''
+    if !check_places_aligned(x, &d.plans[p].frame, o) {
+'''
+with = '''
+    if false {
+'''

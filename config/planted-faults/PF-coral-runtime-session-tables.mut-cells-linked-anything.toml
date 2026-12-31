@@ -1,0 +1,14 @@
+# After a record a cell may hold any step, also one that nobody left there.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-cells-linked-anything"]
+site = "runtime/session-tables/src/cells.rs::lemma_linked_in_place"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-cells-linked-anything".edit]]
+file = "runtime/session-tables/src/cells.rs"
+fn = "linked"
+replace = '''
+==> after(at) == before(at) || rec.leaves(
+            (at, StepId(after(at)->0 as nat)),
+        )
+}'''
+with = '''
+==> true
+}'''

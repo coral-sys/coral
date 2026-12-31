@@ -1,0 +1,81 @@
+{
+ "entry": "wvsplitk_bf16_y2_u1_n2",
+ "compiler": "hipcc",
+ "reason": "vLLM's skinny decode GEMM wvSplitK_hf_sml_ (csrc/rocm/skinny_gemms.cu, a2bcb5657, device code copied verbatim by aot/vllm_excerpt.py) at YTILE 2, UNRL 1, N 2 rows; BF16, activations held in LDS, so any K with K * 2 <= 32768 and any even output count M; launched with vLLM's (64, 16) block. The tile Gemma 3 27B's TP2 projections run fastest or within 0.5% of fastest at 2 rows on the MI210's 104 CUs (per-step GEMM time of one rank: 21.84 ms, against 23.26 ms for 4x1 and 32.76 ms for the tiles vLLM's MI300-tuned rule picks). Built with ROCm 7.1 (the spec's hipcc): hipcc 6.4 lowers the source's __builtin_amdgcn_mov_dpp on a float through an integer conversion (v_cvt_f32_i32_dpp), truncating the cross-lane partial sums; 7.1's type-generic builtin moves the float bits, as vLLM's ROCm build compiles it",
+ "file": "src/wvsplitk_sml.hip",
+ "source_sha256": "bb50da9eb7a7548f26d9e611206dd87c6d471db544c02a5c2a46417702cd0110",
+ "kernel": "_Z16wvSplitK_hf_sml_I14__hip_bfloat16Li64ELi2ELi16ELi8ELi1ELi2EEviiiiiiPKT_S3_S3_PS1_ii",
+ "target": "hip:gfx90a:64",
+ "block": [
+  64,
+  16
+ ],
+ "defines": {
+  "WV_N": 2,
+  "WV_UNRL": 1,
+  "WV_YTILE": 2
+ },
+ "hipcc": "7.1.25424-4179531dcd",
+ "params": [
+  [
+   "K",
+   "i32",
+   1
+  ],
+  [
+   "Kbp",
+   "i32",
+   1
+  ],
+  [
+   "Kap",
+   "i32",
+   1
+  ],
+  [
+   "M",
+   "i32",
+   1
+  ],
+  [
+   "Bx",
+   "i32",
+   1
+  ],
+  [
+   "By",
+   "i32",
+   1
+  ],
+  [
+   "B",
+   "ptr",
+   16
+  ],
+  [
+   "A",
+   "ptr",
+   16
+  ],
+  [
+   "BIAS",
+   "ptr",
+   1
+  ],
+  [
+   "C",
+   "ptr",
+   2
+  ],
+  [
+   "_WvPrGrp",
+   "i32",
+   1
+  ],
+  [
+   "CuCount",
+   "i32",
+   1
+  ]
+ ]
+}

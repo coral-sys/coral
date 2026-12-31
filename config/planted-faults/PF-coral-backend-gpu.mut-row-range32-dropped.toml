@@ -1,0 +1,12 @@
+# Control: a pointer whose offsets the build keeps in 32 bits is read as one without that bound.
+[planted_features.expect."PF-coral-backend-gpu.mut-row-range32-dropped"]
+site = "std/backends/gpu/src/files/rows.rs::slot_of_line"
+[[planted_features.expect."PF-coral-backend-gpu.mut-row-range32-dropped".edit]]
+file = "std/backends/gpu/src/files/rows.rs"
+fn = "slot_of_line"
+replace = '''
+let range32 = is_word(b, f[6], Word::Range32);
+        if !range32 && '''
+with = '''
+let range32 = false;
+        if !is_word(b, f[6], Word::Range32) && '''

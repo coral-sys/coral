@@ -1,0 +1,8 @@
+# Control: the statement to a client leaves open whose steps and outputs it speaks of. That a clean word without an explanation is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-client-any-steps"]
+site = "core/theorems/src/serving/response/client_output_controls.rs::control_clean_word_unexplained"
+[[planted_features.expect."PF-coral-theorems.mut-client-any-steps".edit]]
+file = "core/spec/src/serving/response.rs"
+fn = "one_client"
+replace = '#[trigger] client_output_from_segments(c, rule, runs_after(t, q), q, t.client_outputs[q], segs, y) && answer_by('
+with = '#[trigger] answer_by('

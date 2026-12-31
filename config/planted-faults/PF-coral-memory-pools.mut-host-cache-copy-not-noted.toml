@@ -1,0 +1,8 @@
+# Control: the host cache places do not learn of a copy, so what is let go under it is free at once; launch_copy must not verify.
+[planted_features.expect."PF-coral-memory-pools.mut-host-cache-copy-not-noted"]
+site = "std/memory/pools/src/host_cache.rs::HostCachePools::launch_copy"
+[[planted_features.expect."PF-coral-memory-pools.mut-host-cache-copy-not-noted".edit]]
+file = "std/memory/pools/src/host_cache.rs"
+fn = "launch_copy"
+replace = 'self.kinds[k].launch(copy, Ghost(Set::empty()));'
+with = ''

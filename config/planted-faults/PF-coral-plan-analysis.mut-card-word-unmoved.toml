@@ -1,0 +1,8 @@
+# Control: a table word of a GPU's read is asked at the place of another token of the step (move_affine).
+[planted_features.expect."PF-coral-plan-analysis.mut-card-word-unmoved"]
+site = "plan/analysis/src/moved_tokens/data.rs::move_affine"
+[[planted_features.expect."PF-coral-plan-analysis.mut-card-word-unmoved".edit]]
+file = "plan/analysis/src/moved_tokens/data.rs"
+fn = "move_affine"
+replace = 'move_linear(&w.index, c)?'
+with = 'move_linear(&w.index, 0)?'

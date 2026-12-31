@@ -1,0 +1,13 @@
+# In core/spec, the number of `#[verifier::spinoff_prover]` uses only goes down: the core's proofs are
+# what every engine and plugin rests on, so a cost there is paid by a smaller proof, never by a new spinoff, and no
+# allow comment excuses one (rule spinoff-prover-cap, which this narrows, accepts a justified new one elsewhere). A
+# presence ratchet keyed per file (tools/cap_delta.py, PRESENCE_RATCHET and PRESENCE_BY_FILE): a file's count only drops,
+# and a new file holds none.
+# Controls: tools/lint_tests/test_soundness.py (Soundness.test_a_spinoff_in_core_spec_is_refused_even_with_a_cost_line).
+[ast.rules.spinoff-prover-core]
+kind = "attributes"
+level = "warn"
+include = ["core/theorems/**", "core/spec/**"]
+overridable = false
+forbid = ["verifier::spinoff_prover"]
+help = "split the proof, make the definition opaque, or give it a lemma interface (verus-proof-cost); the core takes no new spinoff"

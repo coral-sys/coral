@@ -1,0 +1,14 @@
+# The server's loop is plain Rust and decides what runs next: it implements `Controller` of coral-runtime-executor, whose methods have no `requires` and no
+# `ensures`, so no proof relies on what it does. ghost-trait-impls refuses an impl of any trait declared inside `verus!` in plain Rust, whatever the
+# trait says, and leaves out this one file. Here the same check goes by what the trait promises: an impl of a trait with a ghost item, or of one whose
+# methods have a contract (`Engine`, `Executor`), is refused as everywhere, and one of a trait that promises nothing passes. The day `Controller`
+# promises something, the loop's impl is refused.
+# The rule does not see a ghost function with a body of its own, which an impl need not give: the control test_controller_says_nothing_to_a_proof reads the
+# trait for it. The bar runs both controls when the traits' file or this one changes.
+# Nor does it see a `pub use .. as ..` written in this file, by which another file would implement such a trait under another name: the control
+# test_the_loops_file_hands_no_trait_on_by_another_name refuses any re-export here.
+# Controls: tools/lint_tests/test_executor_traits.py.
+[ast.rules.serving-driver]
+kind = "ghost_trait_impl"
+include = ["server/worker/src/step_loop.rs"]
+contracts = true

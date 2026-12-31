@@ -1,0 +1,12 @@
+# Control: a carried fact that holds only under a guard becomes a guard of the read as if it always held.
+[planted_features.expect."PF-coral-plan-dataflow.mut-given-fact-guarded"]
+site = "plan/dataflow/src/given_facts.rs::collect_facts"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-given-fact-guarded".edit]]
+file = "plan/dataflow/src/given_facts.rs"
+fn = "collect_facts"
+replace = '''
+if guards.len() == 0 {
+'''
+with = '''
+if guards.len() < 100 {
+'''

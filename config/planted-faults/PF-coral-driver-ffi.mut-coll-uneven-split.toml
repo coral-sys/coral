@@ -1,0 +1,8 @@
+# Control: a reduce-scatter's elements need not be one equal block a rank. Verus refuses refuse_ranks.
+[planted_features.expect."PF-coral-driver-ffi.mut-coll-uneven-split"]
+site = "std/drivers/ffi/src/checks/coll.rs::refuse_ranks"
+[[planted_features.expect."PF-coral-driver-ffi.mut-coll-uneven-split".edit]]
+file = "std/drivers/ffi/src/checks/coll.rs"
+fn = "refuse_ranks"
+replace = '''if count % n as u64 == 0 {'''
+with = '''if true {'''

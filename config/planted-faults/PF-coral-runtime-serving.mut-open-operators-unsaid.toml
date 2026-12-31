@@ -1,0 +1,12 @@
+# Control: the open target says that its plan has no operator but the model's, whatever was found. opened_with must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-open-operators-unsaid"]
+site = "runtime/serving/src/opened.rs::OpenedTarget::opened_with"
+[[planted_features.expect."PF-coral-runtime-serving.mut-open-operators-unsaid".edit]]
+file = "runtime/serving/src/opened.rs"
+fn = "opened_with"
+replace = '''
+other_operators: other_operators(
+                self.startup.deployment().model_data(),
+                self.startup.deployment().data(),
+            ),'''
+with = 'other_operators: Vec::new(),'

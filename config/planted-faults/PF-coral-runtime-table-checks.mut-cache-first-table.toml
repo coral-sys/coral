@@ -1,0 +1,8 @@
+# The pages of every cache are looked for in the first table: two stores of equally many pages could have their tables exchanged.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-cache-first-table"]
+site = "runtime/table-checks/src/staged_facts/table_of.rs::check_fact_on"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-cache-first-table".edit]]
+file = "runtime/table-checks/src/staged_facts/table_of.rs"
+fn = "check_fact_on"
+replace = 'check_cells_on_table(view.cells.as_slice(), &ts[of[i]])'
+with = 'check_cells_on_table(view.cells.as_slice(), &ts[0])'

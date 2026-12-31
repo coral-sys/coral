@@ -1,0 +1,37 @@
+coral-code-object 1
+entry wvsplitk_hf_bf16_k2048_y2_u2_n1
+symbol _Z12wvSplitK_hf_I14__hip_bfloat16Li64ELi2ELi16ELi8ELi2ELi1EEviiiiiiPKT_S3_S3_PS1_ii
+target hip:gfx90a:64
+code-sha256 f66d66251cf95b5065680a830a4ae615a0f16d42d22935b17805d727b960a2b8
+block 64x16
+shared 0
+param K i32 1
+param Kbp i32 1
+param Kap i32 1
+param M i32 1
+param Bx i32 1
+param By i32 1
+param B ptr 16
+param A ptr 16
+param BIAS ptr 1
+param C ptr 2
+param _WvPrGrp i32 1
+param CuCount i32 1
+const WV_N 1
+const WV_UNRL 2
+const WV_YTILE 2
+provenance source src/wvsplitk_hf.hip 0a6cc4bb307e70ee89bb801e9b1825f84c32b21090a74067970cde4007c4225c
+provenance compiler hipcc 7.1.25424-4179531dcd --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=wvsplitk_hf_bf16_k2048_y2_u2_n1 -O3 -DWV_N=1 -DWV_UNRL=2 -DWV_YTILE=2
+provenance image rocm/dev-ubuntu-22.04@sha256:f55ecea640588a014b9a0fcaba596ed9f79656bffea23644e73f9928280103a5
+abi 0 4
+abi 4 4
+abi 8 4
+abi 12 4
+abi 16 4
+abi 20 4
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 4
+abi 60 4

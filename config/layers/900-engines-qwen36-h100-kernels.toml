@@ -1,0 +1,12 @@
+# engines/qwen36/h100-kernels (coral-qwen36-h100-kernels): which kernels of the H100 the servers of Qwen3.6 have, whatever the format of the weights. It opens nothing: no root and no card.
+# The list is exact: a right that no dependency uses is refused (report_unused_edges).
+# Controls: tools/lint_tests/test_applications.py.
+[[layer]]
+name = "engines/qwen36/h100-kernels"
+dir = "engines/qwen36/h100-kernels"
+may_depend_on = [
+  "plan/schema",
+  "std/kernels/h100",
+]
+external_allow = []
+external_build = true

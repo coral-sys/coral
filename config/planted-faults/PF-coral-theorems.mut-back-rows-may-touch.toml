@@ -1,0 +1,17 @@
+# Control: the claim lets two items of one record lie at one place. That two items at one place break the claim must not verify.
+[planted_features.expect."PF-coral-theorems.mut-back-rows-may-touch"]
+site = "core/theorems/src/end_to_end/controls/came.rs::control_items_at_one_place"
+[[planted_features.expect."PF-coral-theorems.mut-back-rows-may-touch".edit]]
+file = "core/spec/src/execution/session.rs"
+fn = "emission_items_apart"
+replace = '''
+==> places_apart(
+            d,
+            r,
+            r.emitted[i],
+            r.emitted[j],
+        )
+    &&&'''
+with = '''
+==> true
+    &&&'''

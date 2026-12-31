@@ -1,0 +1,8 @@
+# Control: the batched requests behind the last whole block have none.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-list-rows-rounded-down"]
+site = "runtime/table-checks/src/staged_facts/kept_block/lists.rs::blocks_needed"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-list-rows-rounded-down".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/lists.rs"
+fn = "blocks_needed"
+replace = '(requests as u64 + block - 1) / block'
+with = 'requests as u64 / block'

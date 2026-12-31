@@ -1,0 +1,24 @@
+{
+ "entry": "gdn_scatter_v034_f32_r524288",
+ "compiler": "triton",
+ "reason": "vLLM's final-state scatter of the chunked GDN prefill (_scatter_states_kernel), vLLM v0.34.0 (62d4bc3c), verbatim (src/vllm034), as vLLM's GDN mixed step calls it after chunk_gated_delta_rule (scatter_states(ssm_state, last_recurrent_state, prefill_state_indices), qwen_gdn_linear_attn.py _forward_core step 2.3) at Qwen3.6-35B-A3B TP1 (one H100): row_size 524288, BLOCK_SIZE 1024, 8 warps, 3 stages, grid (row_size / 1024, prefill runs), int32 indices of stride 1, both slot strides run time (16-divisible), launch_pdl true, the value vLLM passes on sm_90 (current_platform.is_arch_support_pdl(): capability major >= 9); launched without the PDL attribute its griddepcontrol instructions are believed to wait for nothing (row pdl-wait-first). The index pointer carries no alignment hint (vLLM's view at the decode count, as for the gather). No index check: every index must name a real slot (exact run count).",
+ "path": "src/vllm034",
+ "module": "vllm.model_executor.layers.mamba.ops.scatter_states",
+ "source_sha256": "58b6998d2fc8735de24ff3f93c3876f5f216010e959bdd05efea5464bff960e7",
+ "kernel": "_scatter_states_kernel",
+ "target": "cuda:90:32",
+ "num_warps": 8,
+ "num_stages": 3,
+ "triton": "3.8.0",
+ "params": {
+  "state_ptr": "*fp32:16",
+  "src_ptr": "*fp32:16",
+  "indices_ptr": "*i32",
+  "stride_state_batch": "i32:16",
+  "stride_src_batch": "i32:16",
+  "stride_indices": "one",
+  "row_size": 524288,
+  "BLOCK_SIZE": 1024,
+  "launch_pdl": true
+ }
+}

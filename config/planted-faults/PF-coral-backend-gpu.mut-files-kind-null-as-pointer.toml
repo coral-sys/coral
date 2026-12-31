@@ -1,0 +1,8 @@
+# Control: a slot that the kernel never reads is listed as a pointer.
+[planted_features.expect."PF-coral-backend-gpu.mut-files-kind-null-as-pointer"]
+site = "std/backends/gpu/src/files/params.rs::parse_param_kind"
+[[planted_features.expect."PF-coral-backend-gpu.mut-files-kind-null-as-pointer".edit]]
+file = "std/backends/gpu/src/files/params.rs"
+fn = "parse_param_kind"
+replace = 'Some((8, ArgumentKind::Unused))'
+with = 'Some((8, ArgumentKind::Pointer { near: false }))'

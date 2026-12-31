@@ -1,0 +1,9 @@
+# Control: a client is given another item than the one that its stream books as read.
+# What the claim says of the stream would then be of tokens that nobody got.
+[planted_features.expect."PF-coral-runtime-serving.mut-stream-other-item"]
+site = "runtime/serving/src/stream.rs::RequestStream::try_next"
+[[planted_features.expect."PF-coral-runtime-serving.mut-stream-other-item".edit]]
+file = "runtime/serving/src/stream.rs"
+fn = "try_next"
+replace = 'let w = item_out(i);'
+with = 'let w = StreamItemWire::End(coral_runtime_requests::EndWire::Done);'

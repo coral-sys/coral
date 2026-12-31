@@ -1,0 +1,15 @@
+# Control: an output of another request or step than the chain parent's is fed before its delivery (expected refusal:
+# session/control/for_session.rs::EngineHandle::check_undelivered_output).
+# Planted control: an output of another request or step than the chain parent's is fed. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-ready-other-step"]
+site = "runtime/execution/src/session/control/for_session.rs::EngineHandle::check_undelivered_output"
+[[planted_features.expect."PF-coral-runtime-execution.mut-ready-other-step".edit]]
+file = "runtime/execution/src/session/control/for_session.rs"
+fn = "check_undelivered_output"
+replace = '''
+        if !same {
+'''
+with = '''
+        let same = true;
+        if !same {
+'''

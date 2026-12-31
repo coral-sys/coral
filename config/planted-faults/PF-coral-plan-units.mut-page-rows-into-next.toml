@@ -1,0 +1,8 @@
+# Control: the second of two values side by side may reach into the next row of the first.
+[planted_features.expect."PF-coral-plan-units.mut-page-rows-into-next"]
+site = "plan/units/src/paged_value_layout.rs::PagedValueLayoutData::check_rows_beside"
+[[planted_features.expect."PF-coral-plan-units.mut-page-rows-into-next".edit]]
+file = "plan/units/src/paged_value_layout.rs"
+fn = "PagedValueLayoutData::check_rows_beside"
+replace = 'self.rb == u.rb && self.base + multiply_bounded(self.ne as i128, self.w) <= u.base && u.base + multiply_bounded(u.ne as i128, u.w) <= self.base + self.rb as i128'
+with = 'self.rb == u.rb && self.base + multiply_bounded(self.ne as i128, self.w) <= u.base'

@@ -1,0 +1,2 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+owed coral/std/drivers/cuda/src/untested.rs as none since 0504afda239bcebc1824045cd001c45a60bb0fff: #27494: the search for a driver that is on no list, which runs only at a start with --allow-untested-driver

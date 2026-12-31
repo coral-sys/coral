@@ -1,0 +1,8 @@
+# Control: the runtime is checked against the pin of the matrix library. GpuTarget::check must not verify.
+[planted_features.expect."PF-coral-backend-gpu-init.mut-target-other-pin"]
+site = "std/backends/gpu-init/src/target.rs::GpuTarget::check"
+[[planted_features.expect."PF-coral-backend-gpu-init.mut-target-other-pin".edit]]
+file = "std/backends/gpu-init/src/target.rs"
+fn = "GpuTarget::check"
+replace = 'let runtime = pinned(&mut given, V::runtime_name(), &p.runtime)?;'
+with = 'let runtime = pinned(&mut given, V::runtime_name(), &p.matrix_library)?;'

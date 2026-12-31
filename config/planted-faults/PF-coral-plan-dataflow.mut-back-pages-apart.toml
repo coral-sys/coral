@@ -1,0 +1,8 @@
+# Control: a plan that brings one page back for one value of a store and another for the next says the same of both.
+[planted_features.expect."PF-coral-plan-dataflow.mut-back-pages-apart"]
+site = "plan/dataflow/src/restored_unit_whole.rs::say"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-back-pages-apart".edit]]
+file = "plan/dataflow/src/restored_unit_whole.rs"
+fn = "say"
+replace = 'let r = same_page(&l[i].page, &page);'
+with = 'let r = true;'

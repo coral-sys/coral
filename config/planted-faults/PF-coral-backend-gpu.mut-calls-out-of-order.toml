@@ -1,0 +1,8 @@
+# Control: each launch of an op is its first call.
+[planted_features.expect."PF-coral-backend-gpu.mut-calls-out-of-order"]
+site = "std/backends/gpu/src/backend/vendor/checks.rs::ready"
+[[planted_features.expect."PF-coral-backend-gpu.mut-calls-out-of-order".edit]]
+file = "std/backends/gpu/src/backend/vendor/checks.rs"
+fn = "ready"
+replace = 'kernel(&calls[i], dev, encode)'
+with = 'kernel(&calls[0], dev, encode)'

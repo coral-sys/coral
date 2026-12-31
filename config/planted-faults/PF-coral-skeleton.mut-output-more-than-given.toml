@@ -1,0 +1,8 @@
+# Control: an outside author's rule promises its clients more than its history gives, one word more than the outputs they got; its lemma_client_output_ok must not verify.
+[planted_features.expect."PF-coral-skeleton.mut-output-more-than-given"]
+site = "tests/skeleton/src/chain.rs::OneByOne::lemma_client_output_ok"
+[[planted_features.expect."PF-coral-skeleton.mut-output-more-than-given".edit]]
+file = "tests/skeleton/src/chain.rs"
+fn = "OneByOne::output_cut_ok"
+replace = 'x.chunks.len() <= outs.len()'
+with = 'x.chunks.len() == outs.len() + 1'

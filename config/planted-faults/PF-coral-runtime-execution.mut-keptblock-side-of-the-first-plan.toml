@@ -1,0 +1,8 @@
+# Control: every plan gets the side of the first one's facts.
+[planted_features.expect."PF-coral-runtime-execution.mut-keptblock-side-of-the-first-plan"]
+site = "runtime/execution/src/session/path/open/checked.rs::check_plan"
+[[planted_features.expect."PF-coral-runtime-execution.mut-keptblock-side-of-the-first-plan".edit]]
+file = "runtime/execution/src/session/path/open/checked.rs"
+fn = "check_plan"
+replace = 'plan.plan_entry_facts(), d.plans[q].entry.as_slice(), (&p.names'
+with = 'plan.plan_entry_facts(), d.plans[0].entry.as_slice(), (&p.names'

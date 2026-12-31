@@ -1,0 +1,8 @@
+# Control: an output names a read that is not the one it came by; lemma_read_did must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-came-by-other-read"]
+site = "runtime/session/src/execution_state/proved/readouts_backed.rs::lemma_read_did"
+[[planted_features.expect."PF-coral-runtime-session.mut-came-by-other-read".edit]]
+file = "runtime/session/src/execution_state/proved/readouts_backed.rs"
+fn = "read_for"
+replace = 'x.at == e.read && '
+with = ''

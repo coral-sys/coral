@@ -1,0 +1,8 @@
+# Control: the answer for one row count stands for the whole bucket. Verus refuses admit.
+[planted_features.expect."PF-coral-driver-ffi.mut-lt-one-answer-for-all"]
+site = "std/drivers/ffi/src/checks/lt.rs::LtTemplate::admit"
+[[planted_features.expect."PF-coral-driver-ffi.mut-lt-one-answer-for-all".edit]]
+file = "std/drivers/ffi/src/checks/lt.rs"
+fn = "LtTemplate::admit"
+replace = '            at = m;'
+with = '            at = hi;'

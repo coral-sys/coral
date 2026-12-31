@@ -1,0 +1,15 @@
+# Control: a seal is made of a startup about whose rules nothing is known.
+# Its rule may have a cut that allows anything. The seal's own invariant refuses it.
+[planted_features.expect."PF-coral-runtime-plugin.mut-gate-seal-of-any-rule"]
+site = "runtime/plugin/src/plugin/serving/seal.rs::control_seal_of_any_rule"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-gate-seal-of-any-rule".edit]]
+file = "runtime/plugin/src/plugin/serving/seal.rs"
+after = "lemma_served_refuses"
+with = '''
+proof fn control_seal_of_any_rule(sid: SessionId, o: PinnedStartup) -> (tracked r: OpenSeal)
+    ensures
+        r.says() == o,
+{
+    OpenSeal { sid, o }
+}
+'''

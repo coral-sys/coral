@@ -1,0 +1,97 @@
+{
+ "entry": "dg1d2d_n4096_k12288_b64x32_s16_c1",
+ "compiler": "nvcc",
+ "reason": "DeepGEMM sm90_fp8_gemm_1d2d_impl (vllm-project/DeepGEMM 82ca617e5879d0efb0aba5b91b1c81852588af6f (vLLM v0.34.0's cmake/external_projects/deepgemm.cmake)), the block-FP8 GEMM vLLM v0.34.0 runs on H100 for M >= 32 (FlashInferFp8DeepGEMMDynamicBlockScaledKernel, fp8_gemm_nt) at N = 4096, K = 12288 (DeepSeek-V4-Flash's drafter: the results of three layers, joined, to one row; whole on each GPU): D[M, N] bf16 = sum over 128-wide K blocks of (A E4M3 . B E4M3) times SFA[m][kb] and SFB[n / 128][kb]. The config DeepGEMM's sm90 heuristic picks on 132 SMs at M in [48]: block 64 x 32 x 128, 16 stages, 128 math threads, no cluster, swizzle A/B/D 128/128/64 bytes. Persistent grid of 132 blocks (cluster dims 1). M is a run-time argument (compiled_dims \"nk\"); A, B, D and SFA are read and written through the four by-value TMA descriptors fp8_gemm_nt encodes per launch (make_tma_a_desc, make_tma_b_desc, make_tma_cd_desc, make_tma_sf_desc of an MN-major SFA with its M stride a multiple of 4).",
+ "file": "src/inst/sm90_fp8_gemm_1d2d_n4096_k12288.cu",
+ "source_sha256": "7c38dba592e9c6668e475285f2cbffb8b2361d385d20ad882639aa41cdb32852",
+ "kernel": "_ZN9deep_gemm23sm90_fp8_gemm_1d2d_implILN4cute4UMMA5MajorE0ELj0ELj4096ELj12288ELj1ELj64ELj32ELj128ELj128ELj128ELj64ELj16ELj128ELj128ELj1ELb0ELj132ELNS_8GemmTypeE0EN7cutlass10bfloat16_tEEEvPfPijjj14CUtensorMap_stS9_S9_S9_",
+ "target": "cuda:90a:32",
+ "block": 256,
+ "shared": 205440,
+ "shared_need": {
+  "bytes": 205440,
+  "lines": "src/deepgemm/include/deep_gemm/impls/sm90_fp8_gemm_1d2d.cuh:119, src/deepgemm/include/deep_gemm/impls/sm90_fp8_gemm_1d2d.cuh:122, src/deepgemm/include/deep_gemm/impls/sm90_fp8_gemm_1d2d.cuh:124"
+ },
+ "includes": [],
+ "trees": [
+  "src/deepgemm/include",
+  "src/cutlass/include"
+ ],
+ "flags": [
+  "-std=c++20",
+  "--compiler-options=-O3",
+  "--ptxas-options=--register-usage-level=10",
+  "--compiler-options=-fPIC",
+  "--compiler-options=-fconcepts",
+  "--expt-relaxed-constexpr",
+  "--expt-extended-lambda",
+  "--diag-suppress=39,161,174,177,186,940",
+  "--compiler-options=-Wno-deprecated-declarations,-Wno-abi"
+ ],
+ "params": [
+  [
+   "sfb",
+   "ptr",
+   16
+  ],
+  [
+   "grouped_layout",
+   "null",
+   1
+  ],
+  [
+   "shape_m",
+   "u32",
+   1
+  ],
+  [
+   "shape_n",
+   "u32",
+   1
+  ],
+  [
+   "shape_k",
+   "u32",
+   1
+  ],
+  [
+   "tensor_map_a",
+   "b128",
+   1
+  ],
+  [
+   "tensor_map_b",
+   "b128",
+   1
+  ],
+  [
+   "tensor_map_d",
+   "b128",
+   1
+  ],
+  [
+   "tensor_map_sfa",
+   "b128",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows",
+  "grid 132 1 1",
+  "launch_bounds 256",
+  "param sfb buf read f32 row_major 3072",
+  "param grouped_layout null",
+  "param shape_m u32 rows",
+  "param shape_n u32 4096",
+  "param shape_k u32 12288",
+  "param tensor_map_a tmap read fp8e4m3 row_major mul(rows,12288)",
+  "param tensor_map_b tmap read fp8e4m3 row_major 50331648",
+  "param tensor_map_d tmap write bf16 row_major mul(rows,4096)",
+  "param tensor_map_sfa tmap read f32 row_major mul(mul(ceil(rows,4),4),96)",
+  "tmap tensor_map_a u8 dims 12288 rows strides packed box 128 64 swizzle 128b l2 256b",
+  "tmap tensor_map_b u8 dims 12288 4096 strides packed box 128 32 swizzle 128b l2 256b",
+  "tmap tensor_map_d bf16 dims 4096 rows strides packed box 32 64 swizzle 64b l2 256b",
+  "tmap tensor_map_sfa f32 dims mul(ceil(rows,4),4) 96 strides packed box 64 1 swizzle none l2 256b",
+  "end"
+ ]
+}

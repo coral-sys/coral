@@ -1,0 +1,19 @@
+# Control: the checked record that a proof built from its parts is used as a token; Verus's mode check refuses.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-checked-record-tracked"]
+site = "runtime/table-checks/src/staged_facts/record_group/built_of.rs::control_checked_record_tracked"
+by = "compiler"
+obligation = { says = ["expression has mode spec, expected mode proof"] }
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-checked-record-tracked".edit]]
+file = "runtime/table-checks/src/staged_facts/record_group/built_of.rs"
+after = "lemma_checked_record_of"
+with = '''
+/// Planted `mut-checked-record-tracked`: the record is used as a token.
+fn control_checked_record_tracked(record: Ghost<CheckedBlock>, sent: Ghost<Ragged<TableRun>>) -> Tracked<CheckedStepInvocations>
+    requires
+        step_checked(record@, sent@, Seq::empty()) && sent@@.len() == 0,
+{
+    let changes: Vec<TableChanges> = Vec::new();
+    let tracked x = lemma_checked_record_of(changes, sent@, record@, Seq::empty());
+    Tracked(x)
+}
+'''

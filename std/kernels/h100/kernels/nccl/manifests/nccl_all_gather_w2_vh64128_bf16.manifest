@@ -1,0 +1,7 @@
+coral-code-object 1
+entry nccl_all_gather_w2_vh64128_bf16
+target cuda:sm_90a:32
+code-sha256 618968ee277041751512e619190132a9bdf351c3ce7129c73484f6ef441ad692
+vendor-lib libnccl.so.2
+family coll all-gather 2 bf16
+provenance pin the NCCL binary with the digest of the code-sha256 line (NcclFfi::require_pinned checks the bytes against it)

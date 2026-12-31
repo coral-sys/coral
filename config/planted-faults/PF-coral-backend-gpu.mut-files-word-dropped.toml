@@ -1,0 +1,8 @@
+# Control: a constant whose value is a word is left out of what the file says. worded_of must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-files-word-dropped"]
+site = "std/backends/gpu/src/files/rows.rs::worded_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-files-word-dropped".edit]]
+file = "std/backends/gpu/src/files/rows.rs"
+fn = "worded_of"
+replace = 'if whole_of(b, c.value).is_none() && !says(b, c.value, null.as_slice()) {'
+with = 'if whole_of(b, c.value).is_none() && says(b, c.value, null.as_slice()) {'

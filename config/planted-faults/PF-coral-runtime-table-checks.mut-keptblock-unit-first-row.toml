@@ -1,0 +1,8 @@
+# Control: every batched request writes in the unit of the first.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-unit-first-row"]
+site = "runtime/table-checks/src/staged_facts/kept_block/units.rs::write_units"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-unit-first-row".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/units.rs"
+fn = "write_units"
+replace = 'units[i] as i64'
+with = 'units[0] as i64'

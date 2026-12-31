@@ -1,0 +1,9 @@
+# Control: the BLASLt reader takes a line whose span ends past the bytes. lt_family must not verify.
+# Planted control `mut-lt-span-any`: a line's span may end past the bytes.
+[planted_features.expect."PF-coral-backend-gpu.mut-lt-span-any"]
+site = "std/backends/gpu/src/lt/lines.rs::lt_family"
+[[planted_features.expect."PF-coral-backend-gpu.mut-lt-span-any".edit]]
+file = "std/backends/gpu/src/lt/lines.rs"
+fn = "lt_family"
+replace = 'let end = b.len();'
+with = 'let end = usize::MAX;'

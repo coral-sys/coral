@@ -1,0 +1,22 @@
+# last_pages.family: what the pointers of coral_last_pages are to (src/last_pages.hip, this project's own kernel): the page table of the requests, `width` entries each, their lengths and the first position that each
+# may read, where each request's row stands, and what it writes: the table of the pages that are left, `row` entries each,
+# the positions that they hold, and the result of a row whose request has none, `numbers` a row.
+
+entry last_pages
+dims requests width row page blocks rows numbers
+grid requests blocks 1
+block 128
+param table buf read i32 contiguous requests*width
+param lens buf read i32 contiguous requests
+param first buf read i32 contiguous requests
+param starts buf read i32 contiguous requests+1
+param view buf write i32 contiguous requests*row
+param seen buf write i32 contiguous requests
+param out buf write bf16 contiguous rows*numbers
+param requests i32 requests
+param table_row i32 width
+param row i32 row
+param page i32 page
+param width i32 numbers
+rel AtLeast requests 1
+end

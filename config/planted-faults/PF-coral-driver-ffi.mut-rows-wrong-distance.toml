@@ -1,0 +1,8 @@
+# Control: the call gets the source's distance for the target too. Verus refuses rows_at_head.
+[planted_features.expect."PF-coral-driver-ffi.mut-rows-wrong-distance"]
+site = "std/drivers/ffi/src/checks/rows.rs::rows_at_head"
+[[planted_features.expect."PF-coral-driver-ffi.mut-rows-wrong-distance".edit]]
+file = "std/drivers/ffi/src/checks/rows.rs"
+fn = "rows_at_head"
+replace = 'let r = SliceCopy { dst, src, width: n, dst_rows, src_rows, slices };'
+with = 'let r = SliceCopy { dst, src, width: n, dst_rows: src_rows, src_rows, slices };'

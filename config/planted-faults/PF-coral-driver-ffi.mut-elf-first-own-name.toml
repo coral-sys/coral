@@ -1,0 +1,8 @@
+# Control: of two names of its own the first one counts, not the last as for the loader. Verus refuses dynamic_names.
+[planted_features.expect."PF-coral-driver-ffi.mut-elf-first-own-name"]
+site = "std/drivers/ffi/src/checks/elf.rs::dynamic_names"
+[[planted_features.expect."PF-coral-driver-ffi.mut-elf-first-own-name".edit]]
+file = "std/drivers/ffi/src/checks/elf.rs"
+fn = "dynamic_names"
+replace = 'own[own.len() - 1]'
+with = 'own[0]'

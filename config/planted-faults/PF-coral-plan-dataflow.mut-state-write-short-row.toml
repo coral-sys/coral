@@ -1,0 +1,8 @@
+# A kernel that writes the unit of a step which the batched request does not run passes: word 0, so the unit 0 of every short batched request.
+[planted_features.expect."PF-coral-plan-dataflow.mut-state-write-short-row"]
+site = "plan/dataflow/src/kept_state_writes.rs::check_writes_by_word"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-state-write-short-row".edit]]
+file = "plan/dataflow/src/kept_state_writes.rs"
+fn = "check_writes_by_word"
+replace = 'Some(unit) if check_has_write_guards(v, t, j) => unit,'
+with = 'Some(unit) => unit,'

@@ -1,0 +1,8 @@
+# Control: a first call has other bytes than its line opens. least must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-life-first-call-outside-its-line"]
+site = "std/backends/gpu/src/device/life/join_gate/first_calls.rs::least"
+[[planted_features.expect."PF-coral-backend-gpu.mut-life-first-call-outside-its-line".edit]]
+file = "std/backends/gpu/src/device/life/join_gate/first_calls.rs"
+fn = "least"
+replace = '!covers(from, to, bytes) || '
+with = ''

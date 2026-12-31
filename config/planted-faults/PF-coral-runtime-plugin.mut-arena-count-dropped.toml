@@ -1,0 +1,14 @@
+# Control: a slot asked for after the freeze, at a range that the arena lists, is not seen;
+# lemma_late_slot must not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-arena-count-dropped"]
+site = "runtime/plugin/src/plugin/arena.rs::lemma_late_slot"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-arena-count-dropped".edit]]
+file = "runtime/plugin/src/plugin/arena.rs"
+fn = "count_kept"
+replace = '''
+    let ok = count_given(devs) == given.len();
+'''
+with = '''
+    let ok = count_given(devs) == given.len();
+    let ok = true;
+'''

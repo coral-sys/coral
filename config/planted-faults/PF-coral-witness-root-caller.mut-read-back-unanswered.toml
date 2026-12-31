@@ -1,0 +1,8 @@
+# Control: a rule's words are read back of a client whose answer is not claimed; lemma_answer_of must not verify.
+[planted_features.expect."PF-coral-witness-root-caller.mut-read-back-unanswered"]
+site = "tests/witness/root-caller/src/read_back.rs::lemma_answer_of"
+[[planted_features.expect."PF-coral-witness-root-caller.mut-read-back-unanswered".edit]]
+file = "tests/witness/root-caller/src/read_back.rs"
+fn = "lemma_answer_of"
+replace = 'claimed(s, c) && heard(s, x) && answered(s, x) && measures(s, rel),'
+with = 'claimed(s, c) && heard(s, x) && measures(s, rel),'

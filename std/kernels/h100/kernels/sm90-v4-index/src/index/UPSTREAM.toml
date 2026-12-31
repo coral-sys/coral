@@ -1,0 +1,83 @@
+# Provenance of the vendored files under this directory. Never edited; sha256 is of our bytes. Only what the two kernels read and ../sm90-fp8-linear does not carry: the links src/deepgemm
+# and src/cutlass lead there, and its UPSTREAM.toml pins those files, the licences too.
+
+[[file]]
+path = "deepgemm/include/deep_gemm/common/cute_tie.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/DeepGEMM"
+release = "commit 82ca617e5879d0efb0aba5b91b1c81852588af6f (the GIT_TAG vLLM v0.34.0 pins in cmake/external_projects/deepgemm.cmake)"
+upstream_path = "deep_gemm/include/deep_gemm/common/cute_tie.cuh"
+license = "MIT"
+sha256 = "872af0b873a9b367c01eaf68c321ddcd9d0f3c26ce7b8d3abfc8a66d89b8ad65"
+
+[[file]]
+path = "deepgemm/include/deep_gemm/impls/sm90_fp8_paged_mqa_logits.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/DeepGEMM"
+release = "commit 82ca617e5879d0efb0aba5b91b1c81852588af6f (the GIT_TAG vLLM v0.34.0 pins in cmake/external_projects/deepgemm.cmake)"
+upstream_path = "deep_gemm/include/deep_gemm/impls/sm90_fp8_paged_mqa_logits.cuh"
+license = "MIT"
+sha256 = "556b45f66e74062dd02eefa2e1992d7f1fd772ca3687f75ea59d3b20b8f2ddec"
+
+[[file]]
+path = "deepgemm/include/deep_gemm/scheduler/sm90_paged_mqa_logits.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/DeepGEMM"
+release = "commit 82ca617e5879d0efb0aba5b91b1c81852588af6f (the GIT_TAG vLLM v0.34.0 pins in cmake/external_projects/deepgemm.cmake)"
+upstream_path = "deep_gemm/include/deep_gemm/scheduler/sm90_paged_mqa_logits.cuh"
+license = "MIT"
+sha256 = "78dff045c138dbac29766856b2024fd042b48a905ae409bbc0684e588e4d81ee"
+
+[[file]]
+path = "cutlass/include/cute/algorithm/functional.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit f3fde58372d33e9a5650ba7b80fc48b3b49d40c8 (v4.2.1, DeepGEMM 82ca617e's third-party/cutlass submodule, installed into vllm/third_party/deep_gemm/include)"
+upstream_path = "include/cute/algorithm/functional.hpp"
+license = "BSD-3-Clause"
+sha256 = "db90b96cc1e9b76f1dbbbda3f455367fe2e90cb60a95d91940dccffdb162680b"
+
+[[file]]
+path = "cutlass/include/cute/algorithm/tuple_algorithms.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit f3fde58372d33e9a5650ba7b80fc48b3b49d40c8 (v4.2.1, DeepGEMM 82ca617e's third-party/cutlass submodule, installed into vllm/third_party/deep_gemm/include)"
+upstream_path = "include/cute/algorithm/tuple_algorithms.hpp"
+license = "BSD-3-Clause"
+sha256 = "4e1e2fceff0dee3cb073aae9bb3b0073b357d30b2a5ec77f2b67fb65b86ce395"
+
+[[file]]
+path = "cutlass/include/cute/container/cuda_types.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit f3fde58372d33e9a5650ba7b80fc48b3b49d40c8 (v4.2.1, DeepGEMM 82ca617e's third-party/cutlass submodule, installed into vllm/third_party/deep_gemm/include)"
+upstream_path = "include/cute/container/cuda_types.hpp"
+license = "BSD-3-Clause"
+sha256 = "2726a840e42e21c4840127fcb9c492ba99b5de2ee368034e837e0d4da2088443"
+
+[[file]]
+path = "cutlass/include/cute/container/tuple.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit f3fde58372d33e9a5650ba7b80fc48b3b49d40c8 (v4.2.1, DeepGEMM 82ca617e's third-party/cutlass submodule, installed into vllm/third_party/deep_gemm/include)"
+upstream_path = "include/cute/container/tuple.hpp"
+license = "BSD-3-Clause"
+sha256 = "3fe2de09d1da2dd70a1fcfbbb74a49b844b40d4336f5131ef86b987c7231569c"
+
+[[file]]
+path = "cutlass/include/cute/container/type_list.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit f3fde58372d33e9a5650ba7b80fc48b3b49d40c8 (v4.2.1, DeepGEMM 82ca617e's third-party/cutlass submodule, installed into vllm/third_party/deep_gemm/include)"
+upstream_path = "include/cute/container/type_list.hpp"
+license = "BSD-3-Clause"
+sha256 = "11ed2094e6a9bc28dc8a148ba943decb577d50dbe824be7bf761eba060251ee2"
+
+[[file]]
+path = "cutlass/include/cute/int_tuple.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit f3fde58372d33e9a5650ba7b80fc48b3b49d40c8 (v4.2.1, DeepGEMM 82ca617e's third-party/cutlass submodule, installed into vllm/third_party/deep_gemm/include)"
+upstream_path = "include/cute/int_tuple.hpp"
+license = "BSD-3-Clause"
+sha256 = "c24e9f65815221a0c81ddd59dece334ad5169ebd3e82527181cc6859931df9b3"

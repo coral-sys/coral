@@ -1,0 +1,8 @@
+# Control: a copy that filled its slots is not written down as who filled them.
+[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-slot-fill-not-noted"]
+site = "runtime/execution/src/session/path/host_cache_slot_changes.rs::note_fills"
+[[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-slot-fill-not-noted".edit]]
+file = "runtime/execution/src/session/path/host_cache_slot_changes.rs"
+fn = "note_fills"
+replace = 'set_filled(table, d, f.slot as usize, (k, f.buffer));'
+with = 'let _ = k;'

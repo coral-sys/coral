@@ -1,0 +1,8 @@
+# Control: a capture waits for an event that was never recorded in it. Verus refuses may_wait.
+[planted_features.expect."PF-coral-driver-ffi.mut-book-wait-out-of-the-capture"]
+site = "std/drivers/ffi/src/checks/book.rs::CaptureBook::may_wait"
+[[planted_features.expect."PF-coral-driver-ffi.mut-book-wait-out-of-the-capture".edit]]
+file = "std/drivers/ffi/src/checks/book.rs"
+fn = "CaptureBook::may_wait"
+replace = "event < self.tally.marks.len() && !matches!(self.tally.marks[event], Mark::Unset)"
+with = "event < self.tally.marks.len()"

@@ -1,0 +1,12 @@
+# Control: a carried fact becomes a guard of the read as it is written, not at the coordinates where the piece reads it.
+[planted_features.expect."PF-coral-plan-dataflow.mut-given-fact-as-written"]
+site = "plan/dataflow/src/given_facts.rs::collect_facts"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-given-fact-as-written".edit]]
+file = "plan/dataflow/src/given_facts.rs"
+fn = "collect_facts"
+replace = '''
+let g = build_moved(conclusion, &js);
+'''
+with = '''
+let g = copy_affine(conclusion);
+'''

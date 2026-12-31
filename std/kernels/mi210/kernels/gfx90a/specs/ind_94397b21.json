@@ -1,0 +1,23 @@
+{
+ "entry": "ind_94397b21",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "the first half of what a step of Llama's draft head starts from, the word's row normed (src/torch_ops/word_and_row_normed.py, whose second kernel is ind_18337a41): what TorchInductor makes of PyTorch's own operations (the recipe: src/inductor/k_94397b21.recipe.json, run by tools/kbuild/inductor_op.py in vLLM's pinned ROCm image on one MI210); block, warps and stages as Inductor's tuner chose them",
+ "path": "src/inductor",
+ "module": "k_94397b21",
+ "source_sha256": "94397b212139bf1daa13aee1c76d63a0d3045c9ca0f775b378635528da60e285",
+ "kernel": "triton_red_fused__to_copy_add_index_mean_mul_pow_rsqrt_0",
+ "target": "hip:gfx90a:64",
+ "num_warps": 8,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*i32:16",
+  "in_ptr1": "*bf16:16S",
+  "in_ptr2": "*bf16:16S",
+  "out_ptr1": "*bf16:16",
+  "xnumel": "i32",
+  "r0_numel": "i32:16",
+  "XBLOCK": 1,
+  "R0_BLOCK": 4096
+ }
+}

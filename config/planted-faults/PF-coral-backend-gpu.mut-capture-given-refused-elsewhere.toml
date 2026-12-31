@@ -1,0 +1,8 @@
+# Control: a refusal names the first call and not the one that is refused. Verus refuses expected.
+[planted_features.expect."PF-coral-backend-gpu.mut-capture-given-refused-elsewhere"]
+site = "std/backends/gpu/src/capture/read_back.rs::expected"
+[[planted_features.expect."PF-coral-backend-gpu.mut-capture-given-refused-elsewhere".edit]]
+file = "std/backends/gpu/src/capture/read_back.rs"
+fn = "expected"
+replace = 'Err(kind * 1000 - i)'
+with = 'Err(kind * 1000)'

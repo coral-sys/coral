@@ -1,0 +1,8 @@
+# Control: what the parts gave may stand in another order than the parts.
+[planted_features.expect."PF-coral-plan-ir.mut-each-part-values-out-of-order"]
+site = "plan/ir/src/each_part.rs::Threaded::every"
+[[planted_features.expect."PF-coral-plan-ir.mut-each-part-values-out-of-order".edit]]
+file = "plan/ir/src/each_part.rs"
+fn = "Threaded::every"
+replace = 'yeses.push(yes)'
+with = 'yeses.insert(0, yes)'

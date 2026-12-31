@@ -1,0 +1,8 @@
+# Control: a step that holds a value of one kind may have anything at the leaf of another; control_leaf_of_another_kind must not verify.
+[planted_features.expect."PF-coral-theorems.mut-leaf-of-another-kind"]
+site = "core/theorems/src/end_to_end/controls/aux_input.rs::control_leaf_of_another_kind"
+[[planted_features.expect."PF-coral-theorems.mut-leaf-of-another-kind".edit]]
+file = "core/spec/src/serving/request.rs"
+fn = "leaf_case"
+replace = 'aux_input_leaf(served_step_context(w), l, q.input, v)'
+with = 'aux_input_node(l, v.node) && aux_input_step(served_step_context(w), l, q.input, v.step)'

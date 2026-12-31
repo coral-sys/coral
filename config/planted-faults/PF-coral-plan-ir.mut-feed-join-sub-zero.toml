@@ -1,0 +1,9 @@
+# Control: only the joining node itself is looked at, so a copy of it on another rank that takes a
+# word is refused; lemma_word_node_on_optimized_graph must not verify.
+[planted_features.expect."PF-coral-plan-ir.mut-feed-join-sub-zero"]
+site = "plan/ir/src/derived_links.rs::lemma_word_node_on_optimized_graph"
+[[planted_features.expect."PF-coral-plan-ir.mut-feed-join-sub-zero".edit]]
+file = "plan/ir/src/plugin/links.rs"
+fn = "join_copy"
+replace = 'let same = base_id(n) == join;'
+with = 'let same = n == join;'

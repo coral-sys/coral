@@ -1,0 +1,9 @@
+# Control: a later run gives an output at each piece of the told words, so its client would hear a word that it has once more; outputs must not verify.
+# The served test a_chat_that_is_preempted_twice_hears_each_token_once (tests/fake-driver/tests/preempted_requests_resume.rs) hears the same fault.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-delivered-token-output-again"]
+site = "runtime/session-tables/src/lineage/ends.rs::Lineage::outputs"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-delivered-token-output-again".edit]]
+file = "runtime/session-tables/src/lineage/ends.rs"
+fn = "Lineage::outputs"
+replace = 'if self.delivered_ends_at(root, *hi) {'
+with = 'if self.delivered_ends_at(root, *hi) || *hi > 0 {'

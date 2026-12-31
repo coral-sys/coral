@@ -1,0 +1,10 @@
+# Control: in a contract with host work, only the events that run on a host are asked for one
+# launch, so a collective of two GPUs beside them passes (host_units_launch_once); first_of_many
+# must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-host-one-own-event"]
+site = "plan/devices/src/host_one.rs::first_of_many"
+[[planted_features.expect."PF-coral-plan-devices.mut-host-one-own-event".edit]]
+file = "plan/devices/src/host_one.rs"
+fn = "first_of_many"
+replace = 'let asked = true;'
+with = 'let asked = check_event_on_host(d, e, steps);'

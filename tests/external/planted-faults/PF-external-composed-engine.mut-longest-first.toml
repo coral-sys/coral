@@ -1,0 +1,10 @@
+# Control of a policy from outside: its queue compares the wrong way round, so the longest request that waits runs first. Verus has to refuse it.
+# refused with: error: invariant not satisfied at end of loop body
+# refused with: goes_before(self.line@[first as int], #[trigger] self.line@[j])
+[planted_features.expect."PF-external-composed-engine.mut-longest-first"]
+site = "composed-engine/src/shortest.rs::ShortestFirst::take_next"
+[[planted_features.expect."PF-external-composed-engine.mut-longest-first".edit]]
+file = "composed-engine/src/shortest.rs"
+fn = "ShortestFirst::take_next"
+replace = 'is_before(&self.line[i], &self.line[first])'
+with = 'is_before(&self.line[first], &self.line[i])'

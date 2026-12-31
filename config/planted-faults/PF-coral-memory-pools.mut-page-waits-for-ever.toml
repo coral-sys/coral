@@ -1,0 +1,9 @@
+# Control: The last page that waited for a record is forgotten when that is over.
+# The pool would lose a page. Verus refuses done_with: each page that waited for it is free.
+[planted_features.expect."PF-coral-memory-pools.mut-page-waits-for-ever"]
+site = "std/memory/pools/src/pool.rs::PagePool::done_with"
+[[planted_features.expect."PF-coral-memory-pools.mut-page-waits-for-ever".edit]]
+file = "std/memory/pools/src/pool.rs"
+fn = "PagePool::done_with"
+replace = 'while self.going.len() > 0 && self.going[0].1 <= record'
+with = 'while self.going.len() > 1 && self.going[0].1 <= record'

@@ -1,0 +1,9 @@
+# Control: the cached positions that a pass's later stages may write count with those of its first one, so who shares the page reads cached positions made from another's draft tokens.
+# Verus refuses compute_run_after.
+[planted_features.expect."PF-coral-memory-pools.mut-rows-of-the-block"]
+site = "std/memory/pools/src/pass_positions.rs::compute_run_after"
+[[planted_features.expect."PF-coral-memory-pools.mut-rows-of-the-block".edit]]
+file = "std/memory/pools/src/pass_positions.rs"
+fn = "compute_run_after"
+replace = 'PassPositionRun { lo: a, hi: b }'
+with = 'PassPositionRun { lo: a, hi: e }'

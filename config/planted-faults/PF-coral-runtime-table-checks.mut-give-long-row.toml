@@ -1,0 +1,8 @@
+# Control: a batched request runs more steps than the plan has words for.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-give-long-row"]
+site = "runtime/table-checks/src/staged_facts/written/rows_give.rs::long_request"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-give-long-row".edit]]
+file = "runtime/table-checks/src/staged_facts/written/rows_give.rs"
+fn = "long_request"
+replace = 'batch.requests[s].count > most as usize'
+with = 'false'

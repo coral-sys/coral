@@ -1,0 +1,8 @@
+# Control: a later step may have any parent on an edge that the rule keeps. That another prompt behind it is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-answer-other-prompt-behind"]
+site = "core/theorems/src/serving/response/controls.rs::control_later_output_on_other_prompt"
+[[planted_features.expect."PF-coral-theorems.mut-answer-other-prompt-behind".edit]]
+file = "core/spec/src/model/explanation.rs"
+fn = "next_step"
+replace = 'keeps_parents(d, s, p, l.kept)'
+with = 'true'

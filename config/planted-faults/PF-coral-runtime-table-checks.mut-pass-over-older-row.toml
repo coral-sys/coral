@@ -1,0 +1,8 @@
+# Control: a pass adds cached positions in front of the pages that are its batched request's own, where an older batched request of another request may lie (expected refusal: record_check/plain_pages.rs::check_apart).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-pass-over-older-row"]
+site = "runtime/table-checks/src/staged_facts/record_check/plain_pages.rs::check_apart"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-pass-over-older-row".edit]]
+file = "runtime/table-checks/src/staged_facts/record_check/plain_pages.rs"
+fn = "check_apart"
+replace = 'return Err(PassFault::Older { batch_index: s });'
+with = ''

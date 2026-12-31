@@ -1,0 +1,24 @@
+{
+ "entry": "ind_5727e995",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "what TorchInductor makes of vLLM's own op fused_add_rms_norm (vllm/ir/ops/layernorm.py at a2bcb5657, unchanged) in vLLM's pinned ROCm image, compiled alone with both outputs kept (the recipe: src/inductor/k_5727e995.recipe.json, run by tools/kbuild/inductor_op.py); the residual add and RMS norm of Llama 3.1 8B, eps 1e-5, the sum and the normed row stored bf16; warps and stages as Inductor's tuner chose them, the block 4096, which it picks for vLLM's own norms",
+ "path": "src/inductor",
+ "module": "k_5727e995",
+ "source_sha256": "5727e995953ffd0e7038c2f22717adc44e5bb686a25cca66482ba1a9d65fad60",
+ "kernel": "triton_red_fused__to_copy_add_mean_mul_pow_rsqrt_0",
+ "target": "hip:gfx90a:64",
+ "num_warps": 8,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "in_ptr1": "*bf16:16",
+  "in_ptr2": "*bf16:16S",
+  "out_ptr1": "*bf16:16",
+  "out_ptr2": "*bf16:16",
+  "xnumel": "i32",
+  "r0_numel": "i32:16",
+  "XBLOCK": 1,
+  "R0_BLOCK": 4096
+ }
+}

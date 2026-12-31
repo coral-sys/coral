@@ -1,0 +1,17 @@
+# server/devices/mi210 (coral-server-device-mi210): what every application on the MI210 takes of the card, for the boot that all share (server/startup): the driver's list, the kernel table, the groups
+# of files and the calls into its serving root. It uses no model, no planner and no application, so nothing of one model can stand here, and no other card's kernels.
+# That no way leads to another vendor's code, through a root too, is the rule own-vendor of tools/hygiene.py.
+# Plain Rust above the serving boundary: of the checked crates it may use the roots (engines/shared) alone, on every kind of dependency.
+# The list is exact: a right that no dependency uses is refused (report_unused_edges).
+# Controls: tools/lint_tests/test_card_support.py.
+[[layer]]
+name = "server/devices/mi210"
+dir = "server/devices/mi210"
+may_depend_on = [
+  "engines/shared/mi210",
+  "plan/schema",
+  "server/startup",
+  "std/kernels/mi210",
+]
+external_allow = []
+external_build = true

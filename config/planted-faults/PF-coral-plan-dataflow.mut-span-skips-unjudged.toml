@@ -1,0 +1,11 @@
+# Control: the walk by the index leaves out the units that no tile judges: one of them could write a read's value in between.
+[planted_features.expect."PF-coral-plan-dataflow.mut-span-skips-unjudged"]
+site = "plan/dataflow/src/values_index.rs::check_span"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-span-skips-unjudged".edit]]
+file = "plan/dataflow/src/values_index.rs"
+fn = "check_span"
+replace = '''    if let Err((_, why)) = check_listed(d, q, ix.always.as_slice(), span, rd, at, steps) {
+        return Err(why);
+    }
+'''
+with = ''

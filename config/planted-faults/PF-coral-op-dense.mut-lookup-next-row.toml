@@ -1,0 +1,20 @@
+# `lookup` reading the row after the one asked for.
+[planted_features.expect."PF-coral-op-dense.mut-lookup-next-row"]
+site = "std/ops/dense/src/copy.rs::control_lookup_next_row"
+[[planted_features.expect."PF-coral-op-dense.mut-lookup-next-row".edit]]
+file = "std/ops/dense/src/copy.rs"
+after = "lookup_exact"
+with = '''
+/// Planted control `mut-lookup-next-row`: the row after the one asked for.
+proof fn control_lookup_next_row() {
+    let t = seq![1real, 2real, 3real, 4real];
+    coral_math::index::lemma_row(t, 2, 2, 1);
+    assert(0real.floor() == 0);
+    assert(table_row(t, 2, 2, 0real + 1real) =~= seq![3real, 4real]) by {
+        assert(1real.floor() == 1);
+    }
+    coral_math::index::lemma_row(t, 2, 2, 0);
+    assert(table_row(t, 2, 2, 0real) =~= seq![1real, 2real]);
+    assert(table_row(t, 2, 2, 0real) == table_row(t, 2, 2, 0real + 1real));
+}
+'''

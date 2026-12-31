@@ -1,0 +1,8 @@
+# Control: the block rule may keep quiet about an answer that is whole; what the client read then says too much, so lemma_block_items must not verify.
+[planted_features.expect."PF-coral-decode-rules.mut-blocks-whole-and-not-done"]
+site = "std/decode/rules/src/block/refine/answer.rs::lemma_block_items"
+[[planted_features.expect."PF-coral-decode-rules.mut-blocks-whole-and-not-done".edit]]
+file = "std/decode/rules/src/block/rule.rs"
+fn = "block_outputs_cut_ok"
+replace = 'x.done == settled_last(x.chunks)'
+with = 'x.done ==> settled_last(x.chunks)'

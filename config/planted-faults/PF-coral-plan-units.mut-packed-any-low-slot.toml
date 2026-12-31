@@ -1,0 +1,8 @@
+# Control: a slot may be so low that the pin of a packed write has no value.
+[planted_features.expect."PF-coral-plan-units.mut-packed-any-low-slot"]
+site = "plan/units/src/unit_packed_out.rs::find_slot_lower_bound"
+[[planted_features.expect."PF-coral-plan-units.mut-packed-any-low-slot".edit]]
+file = "plan/units/src/unit_packed_out.rs"
+fn = "find_slot_lower_bound"
+replace = ' && low <= 1'
+with = ''

@@ -1,0 +1,13 @@
+# Control: the engine need not show that its own units make numbers from numbers. That such a unit does must not verify.
+[planted_features.expect."PF-coral-theorems.mut-host-built-numbers-unasked"]
+site = "core/theorems/src/execution/run/emissions_explained/calls_ran.rs::lemma_engine_unit_numbers"
+[[planted_features.expect."PF-coral-theorems.mut-host-built-numbers-unasked".edit]]
+file = "core/spec/src/execution/run.rs"
+fn = "host_built_ok"
+replace = '''
+&& numbers_stay(
+                sem,
+                c,
+                r.invocations[k].units[u],
+            )'''
+with = ''

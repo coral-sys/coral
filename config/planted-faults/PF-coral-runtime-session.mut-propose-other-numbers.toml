@@ -1,0 +1,12 @@
+# Control: a run of the block is filled with the numbers of another one.
+[planted_features.expect."PF-coral-runtime-session.mut-propose-other-numbers"]
+site = "runtime/session/src/execution_state/propose.rs::runs_of"
+[[planted_features.expect."PF-coral-runtime-session.mut-propose-other-numbers".edit]]
+file = "runtime/session/src/execution_state/propose.rs"
+fn = "runs_of"
+replace = '''
+: words.row(i) },
+        );'''
+with = '''
+: words.row(0) },
+        );'''

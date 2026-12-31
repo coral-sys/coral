@@ -1,0 +1,8 @@
+# Control: a struct's last byte does not reach its units. Verus refuses laid_out.
+[planted_features.expect."PF-coral-driver-ffi.mut-args-last-byte-lost"]
+site = "std/drivers/ffi/src/checks/args.rs::laid_out"
+[[planted_features.expect."PF-coral-driver-ffi.mut-args-last-byte-lost".edit]]
+file = "std/drivers/ffi/src/checks/args.rs"
+fn = "laid_out"
+replace = 'while j < m'
+with = 'while j + 1 < m'

@@ -1,0 +1,8 @@
+# Control: two pages of one copy have not the same number of cached positions.
+[planted_features.expect."PF-coral-plan-dataflow.mut-copy-numbers-other-rows"]
+site = "plan/dataflow/src/copy_numbers.rs::copy_numbers"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-copy-numbers-other-rows".edit]]
+file = "plan/dataflow/src/copy_numbers.rs"
+fn = "copy_numbers"
+replace = 'n.rows != c.rows_per_page'
+with = 'false'

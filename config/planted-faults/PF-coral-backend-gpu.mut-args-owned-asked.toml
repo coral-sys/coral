@@ -1,0 +1,8 @@
+# Control: an address of the backend's own is asked of the plan.
+[planted_features.expect."PF-coral-backend-gpu.mut-args-owned-asked"]
+site = "std/backends/gpu/src/layout/args.rs::add_rows"
+[[planted_features.expect."PF-coral-backend-gpu.mut-args-owned-asked".edit]]
+file = "std/backends/gpu/src/layout/args.rs"
+fn = "add_rows"
+replace = 'let one = takes_one(x.run) && !matches!(x.run, Holds::Owned { .. });'
+with = 'let one = takes_one(x.run);'

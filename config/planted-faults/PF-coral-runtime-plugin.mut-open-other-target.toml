@@ -1,0 +1,23 @@
+# Control: a device's registered device id, taken as one of another target than the device reported.
+[planted_features.expect."PF-coral-runtime-plugin.mut-open-other-target"]
+site = "runtime/plugin/src/plugin/open.rs::control_other_target"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-open-other-target".edit]]
+file = "runtime/plugin/src/plugin/open.rs"
+after = "open_all"
+with = '''
+/// `mut-open-other-target`: a device's row, taken as one of another target than the device reported.
+fn control_other_target<B: Backend>(x: OpenedDevices<B>, other: Ghost<Seq<char>>) {
+    let ghost d = x.d();
+    let p = x.into_parts();
+    proof {
+        reveal(OpenedParts::right);
+        reveal(devices_of_targets);
+        reveal(devices_opened);
+        reveal(each_new);
+    }
+    if p.devs.len() == 1 {
+        assert(device_of_target(d, p.device_ids@[0], p.targets@[0].name));
+        assert(device_of_target(d, p.device_ids@[0], other@));
+    }
+}
+'''

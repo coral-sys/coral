@@ -1,0 +1,2 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+owed coral/std/drivers/cuda/src/cublaslt/fake.rs as 27adf1e8ba59ec8543f8b8dfe618ce7c99e5d89fb0ae50e14ea1635324062acc since 4daaba57175352a704c18d04f5b58f93ef752b2e: #27079: one BLASLt binding for both cards; the pretend libraries are called as before, no card has run it

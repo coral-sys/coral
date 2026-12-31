@@ -1,0 +1,13 @@
+# A test that asserts `t.elapsed() < d` fails on a busy host with the code under test unchanged: waiting for a core is
+# elapsed time too (a cut-check test's bound of 25 s fails on a busier runner).
+# Bound the thread's CPU time (/proc/thread-self/schedstat, as cuts_widen_tests) or count operations. A test that a wait
+# ended at a refusal, not at its timeout, has no CPU time to read: keep its bound far under that timeout and allow it,
+# naming the timeout: `// verus-lint: allow(wall-clock-asserts): <what times out, and after how long>`.
+# It is a presence ratchet keyed by file (tools/cap_delta.py, PRESENCE_RATCHET and PRESENCE_BY_FILE): main's count is the
+# ceiling and only falls. A time that a helper returns is not seen, so the count is a floor. Python tests: tools/wall_clock.py.
+# Controls: tools/lint_tests/test_day0_ratchets.py (Day0Ratchets).
+[ast.rules.wall-clock-asserts]
+kind = "wall_clock_asserts"
+level = "warn"
+tests = true
+help = "bound the thread's CPU time or count operations; for a wait that must end before a timeout, allow it and name the timeout"

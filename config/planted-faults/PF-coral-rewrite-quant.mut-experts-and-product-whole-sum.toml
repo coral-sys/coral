@@ -1,0 +1,11 @@
+# The combine may add any number of parts. Refused at the check's end: the combine is a sum of as many as there are.
+[planted_features.expect."PF-coral-rewrite-quant.mut-experts-and-product-whole-sum"]
+site = "std/rewrites/quant/src/experts_and_product.rs::check_frame"
+[[planted_features.expect."PF-coral-rewrite-quant.mut-experts-and-product-whole-sum".edit]]
+file = "std/rewrites/quant/src/experts_and_product.rs"
+replace = '''
+    let sum = [width, n as u64, format];
+'''
+with = '''
+    let sum = [width, 1, format];
+'''

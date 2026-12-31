@@ -1,0 +1,8 @@
+# Control: a slot that the caller says is sent back may be filled by the plan, or the other way round.
+[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-slot-any-direction"]
+site = "runtime/execution/src/session/path/host_cache_slot_table.rs::HostCacheSlots::find_usable_slot"
+[[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-slot-any-direction".edit]]
+file = "runtime/execution/src/session/path/host_cache_slot_table.rs"
+fn = "find_usable_slot"
+replace = 'if t.is_outbox != x.last_fill.is_none() {'
+with = 'if false && t.is_outbox != x.last_fill.is_none() {'

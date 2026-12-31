@@ -1,0 +1,22 @@
+# ---------------------------------------------------------------- spec soundness (verus-lint 0.4)
+
+# A trusted statement (the `ensures` of an `external_body` function, an `axiom fn` or an `assume_specification`) says
+# only the low-level effect of what nobody checks. It never promises a conclusion of the end-to-end theorem, one of the
+# theorem's premise sets, or a serving fact those rest on: the proof would then hold by assumption. A new conclusion or premise set joins it in the pull request that states it.
+[ast.rules.trusted-ensures]
+kind = "forbid_path_in_external_body_ensures"
+tests = true
+forbid = [
+  # what theorem_e2e concludes, and its parts
+  "physical_safety_holds", "race_free", "serve_holds", "named_serve_holds", "explains", "explains_named", "request_dependencies_and_leaves_valid",
+  "rewrites_keep_reference", "reference_names_full", "serves_checkpoint", "stream_ok",
+  # its premise sets, and the session's proof that gives them
+  "e2e_physical", "e2e_serving", "e2e_request_dependencies", "e2e_reference", "delivered_upto",
+  "weights_loaded",  # by name, so this also covers the load stage's fact of plan-data's links.rs: neither is an effect
+  "session_holds",
+  # what the premise sets rest on
+  "reachable", "runtime_ok", "submission_prefix_rules", "unfinished_physical", "unfinished_serving",
+  "clean",  # an emission that rests on no fault and no miss: what the claim about values is conditional on, never promised
+  "item_missed", "run_misses", "run_taint", "run_marks", "item_readable_miss", "item_lost",  # which results are wrong: nobody sees it, so no trusted statement says that there is none
+  "contracts_apart",  # no data race: ours to prove from the order rows, a condition of the rows about what a call does
+]

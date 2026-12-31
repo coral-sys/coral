@@ -1,0 +1,8 @@
+# Control: an FP8 format with E8M0 scales names the one with f32 scales as its loaded form, and the step that makes them is left out.
+[planted_features.expect."PF-coral-format-tensor.mut-quant-e8m0-loaded-as-f32"]
+site = "std/formats/tensor/src/quant.rs::fp8_f32_scales"
+[[planted_features.expect."PF-coral-format-tensor.mut-quant-e8m0-loaded-as-f32".edit]]
+file = "std/formats/tensor/src/quant.rs"
+fn = "fp8_f32_scales"
+replace = 'if fp8_kind_exec(w) == 1 {'
+with = 'if false {'

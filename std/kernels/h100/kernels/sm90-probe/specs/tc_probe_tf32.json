@@ -1,0 +1,35 @@
+{
+ "entry": "tc_probe_tf32",
+ "compiler": "nvcc",
+ "reason": "tensor-core accumulation probe (litmus item T): mma.sync m16n8k8 tf32 -> f32 (deepseek kernels), one warp accumulating a dot product of steps k-steps",
+ "file": "src/tc_probe.cu",
+ "source_sha256": "0a91173fcd073b0c21a412dfd7ec40454e76048fe3546c1af8b323645f4b8db7",
+ "kernel": "tc_probe_tf32",
+ "target": "cuda:90:32",
+ "block": 32,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "a",
+   "ptr",
+   16
+  ],
+  [
+   "b",
+   "ptr",
+   8
+  ],
+  [
+   "c",
+   "ptr",
+   16
+  ],
+  [
+   "steps",
+   "i32",
+   1
+  ]
+ ]
+}

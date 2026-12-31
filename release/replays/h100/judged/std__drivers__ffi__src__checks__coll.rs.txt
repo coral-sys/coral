@@ -1,0 +1,2 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+owed coral/std/drivers/ffi/src/checks/coll.rs as none since c4da5696aba52e81f64317a8a688ac9534579372: #26824, #26802 and #26810: the files that hold what moved out of listed files came on the list

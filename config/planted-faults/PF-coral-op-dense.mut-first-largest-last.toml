@@ -1,0 +1,14 @@
+# `first-largest` giving the last of two equal logits (`src/first_largest.rs`).
+[planted_features.expect."PF-coral-op-dense.mut-first-largest-last"]
+site = "std/ops/dense/src/first_largest.rs::control_first_largest_last"
+[[planted_features.expect."PF-coral-op-dense.mut-first-largest-last".edit]]
+file = "std/ops/dense/src/first_largest.rs"
+after = "lemma_first_largest_is_the_greedy_token"
+with = '''
+/// Planted control `mut-first-largest-last`: claims that of two equal logits the second is the word; it must be refused.
+proof fn control_first_largest_last() {
+    let l = seq![1real, 1real];
+    lemma_first_max_is(l, 2, 0);
+    assert(FirstLargest::exact(seq![2], seq![seq![l]]) == Some(seq![1real]));
+}
+'''

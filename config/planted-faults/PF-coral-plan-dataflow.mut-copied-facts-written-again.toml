@@ -1,0 +1,8 @@
+# Control: an event of the maker behind the one that left the fact may write the list; then the fact is not shown of what is copied.
+[planted_features.expect."PF-coral-plan-dataflow.mut-copied-facts-written-again"]
+site = "plan/dataflow/src/copied_facts.rs::lemma_later_leave"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-copied-facts-written-again".edit]]
+file = "plan/dataflow/src/copied_facts.rs"
+fn = "left_of"
+replace = 'x.event < i < from.events@.len()'
+with = 'x.event + 1 < i < from.events@.len()'

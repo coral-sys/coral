@@ -1,0 +1,8 @@
+# Control: a host cache place may name any step as its last one.
+[planted_features.expect."PF-coral-runtime-session.mut-filled-any-last-step"]
+site = "runtime/session/src/execution_state/copies_filled.rs::lemma_shifted_word_refused"
+[[planted_features.expect."PF-coral-runtime-session.mut-filled-any-last-step".edit]]
+file = "runtime/session/src/execution_state/copies_filled.rs"
+fn = "ends_at"
+replace = 'chain[(g + 1) * positions - 1] == last'
+with = 'true'

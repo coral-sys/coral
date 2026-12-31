@@ -1,0 +1,8 @@
+# Control: a check of the server's own is told as a device's fault.
+[planted_features.expect."PF-coral-runtime-session.mut-own-fault-reported-as-device"]
+site = "runtime/session/src/execution_state/runs.rs::stopped_by"
+[[planted_features.expect."PF-coral-runtime-session.mut-own-fault-reported-as-device".edit]]
+file = "runtime/session/src/execution_state/runs.rs"
+fn = "stopped_by"
+replace = 'own.why()'
+with = 'SessionFault::Device(FaultAt { device: 0, fault: coral_runtime_plugin::plugin::backend::Fault::driver(coral_runtime_plugin::plugin::backend::FaultKind::Device, 0) })'

@@ -1,0 +1,8 @@
+# Control: an input that reads once in a block is loaded as one that reads each step.
+[planted_features.expect."PF-coral-plan-verifier.mut-plan-wire-pick-lost"]
+site = "plan/verifier/src/model_wire.rs::pick_of"
+[[planted_features.expect."PF-coral-plan-verifier.mut-plan-wire-pick-lost".edit]]
+file = "plan/verifier/src/model_wire.rs"
+fn = "pick_of"
+replace = 'PickWire::Ends(k) => PickData::Ends(k),'
+with = 'PickWire::Ends(_) => PickData::Each,'

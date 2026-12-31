@@ -1,0 +1,8 @@
+# Control: a beta of 2 is admitted. Verus refuses admit.
+[planted_features.expect."PF-coral-driver-ffi.mut-lt-any-beta"]
+site = "std/drivers/ffi/src/checks/lt.rs::LtTemplate::admit"
+[[planted_features.expect."PF-coral-driver-ffi.mut-lt-any-beta".edit]]
+file = "std/drivers/ffi/src/checks/lt.rs"
+fn = "LtTemplate::admit"
+replace = 'if self.beta > 1 {'
+with = 'if false {'

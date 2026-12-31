@@ -1,0 +1,13 @@
+# Control: a graph passes whose output is not among the nodes that no later step reads; check_local_leaves_stay
+# must not verify.
+[planted_features.expect."PF-coral-plan-ir.mut-links-output-read-later"]
+site = "plan/ir/src/plugin/links.rs::check_local_leaves_stay"
+[[planted_features.expect."PF-coral-plan-ir.mut-links-output-read-later".edit]]
+file = "plan/ir/src/plugin/links.rs"
+fn = "check_local_leaves_stay"
+replace = '''
+    if !f[out] {
+'''
+with = '''
+    if false {
+'''

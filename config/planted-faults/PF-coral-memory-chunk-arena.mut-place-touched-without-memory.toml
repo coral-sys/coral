@@ -1,0 +1,9 @@
+# Control: A launch touches a place that nobody holds, so perhaps no chunk stands there.
+# Verus refuses launch.
+[planted_features.expect."PF-coral-memory-chunk-arena.mut-place-touched-without-memory"]
+site = "std/memory/chunk-arena/src/store.rs::HeldItem::launch"
+[[planted_features.expect."PF-coral-memory-chunk-arena.mut-place-touched-without-memory".edit]]
+file = "std/memory/chunk-arena/src/store.rs"
+fn = "HeldItem::launch"
+replace = 'let places = self.touches(arena);'
+with = 'let places = Ghost(Set::<int>::empty().insert(0int));'

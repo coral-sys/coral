@@ -1,0 +1,12 @@
+# The claim's statement page names how many steps a record of each target may add to a request, and from it how long a request may be. The number is made in the target's own crate, so an edit of either is asked
+# against the other: twice it had stood wrong on the page (12-29, 6 for 12 and 4 for 9).
+[claim]
+"coral/docs/guarantee/40-statement.md" = ["coral-test-plans/served=served_rules::the_statement_names_the_steps_of_each_token_rule"]
+"coral/cli/src/lib.rs" = ["coral-test-plans/served=served_rules::the_statement_names_the_steps_of_each_token_rule"]
+"coral/engines/llama31/mi210/src/**" = ["coral-test-plans/served=served_rules::the_statement_names_the_steps_of_each_token_rule"]
+"coral/engines/gemma3/mi210/src/**" = ["coral-test-plans/served=served_rules::the_statement_names_the_steps_of_each_token_rule"]
+"coral/engines/deepseek2/h100/src/**" = ["coral-test-plans/served=served_rules::the_statement_names_the_steps_of_each_token_rule"]
+"coral/engines/deepseek4/h100/src/**" = ["coral-test-plans/served=served_rules::the_statement_names_the_steps_of_each_token_rule"]
+"coral/engines/deepseek4/h100-policy/src/**" = ["coral-test-plans/served=served_rules::the_statement_names_the_steps_of_each_token_rule"]
+"coral/engines/qwen36/h100-fp8/src/**" = ["coral-test-plans/served=served_rules::the_statement_names_the_steps_of_each_token_rule"]
+"coral/std/models/qwen36/src/with_drafter.rs" = ["coral-test-plans/served=served_rules::the_statement_names_the_steps_of_each_token_rule"]

@@ -1,0 +1,18 @@
+[package]
+name = "external-limits"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+coral-decode-rules = { path = "CORAL_ROOT/std/decode/rules" }
+coral-format-tensor = { path = "CORAL_ROOT/std/formats/tensor" }
+coral-graph-ir = { path = "CORAL_ROOT/graph/ir" }
+coral-op-dense = { path = "CORAL_ROOT/std/ops/dense" }
+coral-plan-ir = { path = "CORAL_ROOT/plan/ir" }
+
+[dev-dependencies]
+coral-plan-verifier = { path = "CORAL_ROOT/plan/verifier" }
+# The smallest token model and its plans, which the plan verifier accepts.
+coral-test-plans = { path = "CORAL_ROOT/tests/plans" }
+coral-spec = { path = "CORAL_ROOT/core/spec" }

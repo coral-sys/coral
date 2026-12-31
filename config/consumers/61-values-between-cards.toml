@@ -1,0 +1,5 @@
+# That a contract promises a card no value of another card's words that nothing sends: no proof reads what a contract's text says of its kernel. Every kernel of both cards is asked.
+[claim]
+"coral/std/kernels/*/src/contracts/**" = ["coral-test-plans/values_between_cards=no_value_is_of_a_card_that_sends_nothing"]
+"coral/std/kernels/*/src/declared.rs" = ["coral-test-plans/values_between_cards=no_value_is_of_a_card_that_sends_nothing"]
+"coral/std/kernels/contract-parts/src/**" = ["coral-test-plans/values_between_cards=no_value_is_of_a_card_that_sends_nothing"]

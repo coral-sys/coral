@@ -1,0 +1,40 @@
+{
+ "entry": "moe_slots",
+ "compiler": "nvcc",
+ "reason": "sm_90 build of the gfx90a entry of the same name: the same HIP C++ source compiled by nvcc unchanged (include/hip/hip_runtime.h maps the HIP header to cuda_runtime.h): own: the slot of every MoE pair (routed ids, clamped into [0, 256) with error-word bit 0 on an out-of-range id, then the shared expert's slot 256 per row), the topk_ids vLLM's moe_align_block_size reads at num_experts 257; first launch of the MoE block declarations before vllm_moe_align_e257_i32 and vllm_moe_sort_e257_i32",
+ "file": "src/moe_slots.hip",
+ "source_sha256": "c4afdb5ca03e9d65521233a7857d438e1c2844f54c89a76d0e7d0ed41b446a95",
+ "kernel": "moe_slots",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "defines": {
+  "CORAL_E": 256,
+  "CORAL_K": 8
+ },
+ "params": [
+  [
+   "idx",
+   "ptr",
+   4
+  ],
+  [
+   "slots",
+   "ptr",
+   4
+  ],
+  [
+   "err",
+   "ptr",
+   4
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

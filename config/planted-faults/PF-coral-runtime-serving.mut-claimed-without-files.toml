@@ -1,0 +1,18 @@
+# Control: the sentence about a session says nothing of the files that it was opened from. The release claim alone names no weights, and not which contracts are declared, so the lemma on them must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-claimed-without-files"]
+site = "runtime/serving/src/claim.rs::lemma_read_from_the_files"
+[[planted_features.expect."PF-coral-runtime-serving.mut-claimed-without-files".edit]]
+file = "runtime/serving/src/claim.rs"
+fn = "claimed"
+replace = '''
+(t) && read_from::<L, R, F>(
+        t.opened,
+        c,
+        (o.spec_rule_index(), o.step_rule()),
+    )
+    &&& world_is(
+        t.'''
+with = '''
+(t)
+    &&& world_is(
+        t.'''

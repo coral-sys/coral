@@ -1,0 +1,8 @@
+# Control: an item may excuse a missing input by a loss of its own, or of a later call. That nothing is lost before a kernel lost something by its own doing must not verify.
+[planted_features.expect."PF-coral-theorems.mut-ran-lost-any-time"]
+site = "core/theorems/src/execution/first_loss.rs::theorem_first_loss"
+[[planted_features.expect."PF-coral-theorems.mut-ran-lost-any-time".edit]]
+file = "core/spec/src/execution/run/calls_ran.rs"
+fn = "comes_first"
+replace = 'a.0 < b.0 || a.0 == b.0 && a.1 < b.1'
+with = 'a.0 <= b.0 || a.1 <= b.1'

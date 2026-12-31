@@ -1,0 +1,8 @@
+# Control: a pass goes behind the pages that its batched request had in the last step, where an older step's stand (expected refusal: staged_facts/record_check/plain_pages.rs::check_apart).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-pass-behind-the-last-step"]
+site = "runtime/table-checks/src/staged_facts/record_check/plain_pages.rs::check_apart"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-pass-behind-the-last-step".edit]]
+file = "runtime/table-checks/src/staged_facts/record_check/plain_pages.rs"
+fn = "check_apart"
+replace = 'return Err(PassFault::Pages { batch_index: s });'
+with = '// Taken.'

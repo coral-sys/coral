@@ -1,0 +1,8 @@
+# Control: an op row whose runs start elsewhere in their sections is not taken for the unit's cut. No view of the contract says where.
+[planted_features.expect."PF-coral-kernel-host.mut-host-slice-row-of-another-run"]
+site = "std/kernels/host/src/kernel.rs::are_runs"
+[[planted_features.expect."PF-coral-kernel-host.mut-host-slice-row-of-another-run".edit]]
+file = "std/kernels/host/src/kernel.rs"
+fn = "are_runs"
+replace = 'w[3 * k + 3] != run.first as u64'
+with = 'false'

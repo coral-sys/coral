@@ -1,0 +1,85 @@
+# Refusals of values and formats that stood in tests of the old macro and in no list of its refusals.
+text values with one_build
+use coral_plan_schema::binary::BinaryFormat;
+pub const Q16: NumFormat = format(BinaryFormat::new("q16", 16, None, Some("acme/q16"), Some(7)), None);
+pub const Q12: NumFormat = format(BinaryFormat::new("q12", 12, None, Some("acme/q12"), Some(8)), None);
+pub const Q2: NumFormat = format(BinaryFormat::new("q2", 2, None, Some("acme/q2"), Some(9)), None);
+pub const BARE: NumFormat = format(BinaryFormat::new("bare", 16, None, None, Some(10)), None);
+pub const ONE: Binary = of_(&[ptr_("x"), ptr_("table"), ptr_("y")]);
+#[part]
+pub fn moved<F: Format, const W: usize, const PAGE: usize, const SEED: usize, n: Live<ROWS>>(l: Launch, x: In![F; n, W], table: In![i32; n], y: Out![F; n, W]) {
+    items![n];
+    requires![at l: forall |t < n| 0 <= table[t] && table[t] < PAGE * ROWS];
+    let [x, table] = ports![x, table];
+    y = op("o/take", [W, SEED, code(F)], [x, table]);
+}
+#[kernel_contract({ one: ONE, W: 8, PAGE: 16, SEED: 5, on: SOME },)]
+pub fn c<const W: usize, const PAGE: usize, const SEED: usize, rows: Live<ROWS>>(io: moved::Buffers<bf16, W, PAGE, SEED, rows>) {
+    let l = launch([ROWS], one { x: &io.x, table: &io.table, y: &mut io.y });
+    moved(l, io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault beside/a_word_of_an_operation_past_63_bits of values
+- SEED: 5
++ SEED: 9_223_372_036_854_775_808
+says 2^63
+fault beside/a_format_without_a_number_in_an_operation of values
+- Buffers<bf16,
++ Buffers<i32,
+says this format has no number in an operation yet
+fault beside/a_gather_that_no_covers_names of values
+- y = op("o/take", [W, SEED, code(F)], [x, table]);
++ y = gather(x);
+- let [x, table] = ports![x, table];
++ let [x] = ports![x];
+says no covers! names
+fault beside/a_product_past_63_bits of values
+- PAGE: 16
++ PAGE: 4_611_686_018_427_387_904
+says fit
+fault beside/a_format_of_12_bits of values
+- Buffers<bf16,
++ Buffers<Q12,
+says fills no whole bytes
+fault beside/a_format_of_2_bits of values
+- Buffers<bf16,
++ Buffers<Q2,
+says fills no whole bytes
+fault beside/a_listed_format_of_4_bits of values
+- Buffers<bf16,
++ Buffers<fp4_e2m1,
+says fills no whole bytes
+fault beside/a_format_of_another_crate_without_a_codec of values
+- Buffers<bf16,
++ Buffers<BARE,
+says or a number format has no codec
+fault beside/a_listed_format_without_a_codec of values
+- Buffers<bf16,
++ Buffers<f16,
+- [W, SEED, code(F)]
++ [W, SEED]
+says or a number format has no codec
+text values_of_another_crate with one_build
+use coral_plan_schema::binary::BinaryFormat;
+pub const Q16: NumFormat = format(BinaryFormat::new("q16", 16, None, Some("acme/q16"), Some(7)), None);
+pub const Q12: NumFormat = format(BinaryFormat::new("q12", 12, None, Some("acme/q12"), Some(8)), None);
+pub const Q2: NumFormat = format(BinaryFormat::new("q2", 2, None, Some("acme/q2"), Some(9)), None);
+pub const BARE: NumFormat = format(BinaryFormat::new("bare", 16, None, None, Some(10)), None);
+pub const ONE: Binary = of_(&[ptr_("x"), ptr_("table"), ptr_("y")]);
+#[part]
+pub fn moved<F: Format, const W: usize, const PAGE: usize, const SEED: usize, n: Live<ROWS>>(l: Launch, x: In![F; n, W], table: In![i32; n], y: Out![F; n, W]) {
+    items![n];
+    requires![at l: forall |t < n| 0 <= table[t] && table[t] < PAGE * ROWS];
+    let [x, table] = ports![x, table];
+    y = op("o/take", [W, SEED, code(F)], [x, table]);
+}
+#[kernel_contract({ one: ONE, W: 8, PAGE: 16, SEED: 5, on: SOME },)]
+pub fn c<const W: usize, const PAGE: usize, const SEED: usize, rows: Live<ROWS>>(io: moved::Buffers<Q16, W, PAGE, SEED, rows>) {
+    let l = launch([ROWS], one { x: &io.x, table: &io.table, y: &mut io.y });
+    moved(l, io);
+    in_ranges![];
+}
+end
+asks c 0 4

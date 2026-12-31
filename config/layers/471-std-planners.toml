@@ -1,0 +1,15 @@
+# std/planners/ (plugin kind `planners`): what makes the plans of a kind of model, from the model as data and a card's kernel catalog. It proposes; checked code checks the plan.
+# Plain Rust above the serving boundary: it may use Layer 1 (runtime/requests), and no model, no kernel library and no checked or trusted crate,
+# on every kind of dependency. The layer is the crate's place, so `verify = true` in its manifest takes no crate out.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+# Controls: tools/lint_tests/test_boundary_layers.py, test_tiers.py.
+[[layer]]
+name = "std/planners"
+dir = "std/planners"
+report_unused = false
+may_depend_on = [
+  "plan/schema",
+  "runtime/requests",
+]
+external_allow = []
+external_build = true

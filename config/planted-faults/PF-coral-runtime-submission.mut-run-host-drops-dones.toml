@@ -1,0 +1,13 @@
+# Control: run_host's entry waits on none of the evidence that its caller holds; run_host must not
+# verify.
+[planted_features.expect."PF-coral-runtime-submission.mut-run-host-drops-dones"]
+site = "runtime/submission/src/tokens.rs::run_host"
+[[planted_features.expect."PF-coral-runtime-submission.mut-run-host-drops-dones".edit]]
+file = "runtime/submission/src/tokens.rs"
+fn = "run_host"
+replace = 'let tracked none: Seq<&Submitted> = Seq::tracked_empty();'
+with = '''
+let tracked none: Seq<&Submitted> = Seq::tracked_empty();
+    let tracked no_dones: Seq<&Done> = Seq::tracked_empty();
+    let dones = Tracked(no_dones);
+'''

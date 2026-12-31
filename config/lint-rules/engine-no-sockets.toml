@@ -1,0 +1,11 @@
+# Applications (engines/), the binary (cli/), the shared server (server/), the frontends and hardware harnesses open no socket of the standard library:
+# the server reaches the network only through tokio and hyper, in the openai frontend's transport (trust assumption
+# http-library).
+[ast.rules.engine-no-sockets]
+kind = "forbid_use_path"
+level = "deny"
+include = ["server/**", "engines/**", "cli/**", "tests/hardware/**", "tests/openai-goldens/**"]
+tests = true
+# A glob of `std` would bring `net` in under its own name.
+paths = ["std::net", "std::*"]
+help = "listen and accept in server/frontends/openai/src/transport (assumption http-library)"

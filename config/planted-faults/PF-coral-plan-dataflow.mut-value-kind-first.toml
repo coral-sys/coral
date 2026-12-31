@@ -1,0 +1,8 @@
+# Control: a plan that makes the values of two kinds passes for one of the last (expected refusal: kept_values_kind.rs::kind_there).
+[planted_features.expect."PF-coral-plan-dataflow.mut-value-kind-first"]
+site = "plan/dataflow/src/kept_values_kind.rs::kind_there"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-value-kind-first".edit]]
+file = "plan/dataflow/src/kept_values_kind.rs"
+fn = "kind_there"
+replace = 'if m != k {'
+with = 'if false {'

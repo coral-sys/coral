@@ -1,0 +1,172 @@
+{
+ "covered_rows": [
+  1,
+  1023
+ ],
+ "entry": "car_1stage_bf16_w2",
+ "key": {
+  "code_sha256": "df2b93cb70b6f09e9c2198bec92c15d285015b54e751e081cd33405ea48debe9",
+  "decl_digest": "b74beb4c8db0dc3a2e5b254a3a3fbae83b6adf07b55d53940d7031fd9fb6b2fb",
+  "entry": "car_1stage_bf16_w2",
+  "launch_config": {
+   "block": [
+    512,
+    1,
+    1
+   ],
+   "cluster": null,
+   "covered": {
+    "max_pos": null,
+    "rows": [
+     1,
+     1023
+    ]
+   },
+   "grid_rule": "[clamp(ceil(p:R*hidden/8, 512), 1, 16), 1, 1]",
+   "pdl": {
+    "enabled": false
+   },
+   "shared": 0
+  },
+  "operands": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "ops": [
+   "collective.sum_rows"
+  ],
+  "output_match_summary": {
+   "mode": "exact",
+   "outputs": {
+    "result": "bitwise"
+   }
+  },
+  "rel_spec_runtime_encoding": "7b22657874656e7473223a7b7d2c2272656c6174696f6e73223a7b22726573756c74223a7b22616363657074223a2262697477697365222c226b696e64223a22666e222c226f7261636c65223a226578616374227d7d2c227772697474656e223a7b7d7d",
+  "target": "hip:gfx90a:64",
+  "vendor_config_bytes": "",
+  "view_digest": "21eb70d49f876daea0c6825697ec3b983df3f310c0f9a28148f3a54d2c60fd0d"
+ },
+ "lines": [
+  "d6a9211a174c790938a86958725e31cdc3aa9182507847d9874718a8fe585afd"
+ ],
+ "log_sha256": "72f1352e4489b691a8d6ce7ab9b8577f471767b3ee81941c3494c7dee4aa07a8",
+ "measured": {
+  "admissible": {
+   "controls": {
+    "cases": [],
+    "status": "pass"
+   },
+   "held": [],
+   "locality_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "nonfinite_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "shared": [],
+   "unowned": [],
+   "unperturbed": []
+  },
+  "numeric_controls": [
+   {
+    "output": "result",
+    "plant": "discrete",
+    "shape": "rows1",
+    "share": null,
+    "status": "refused",
+    "why": "rank 0: element 0: 0x3d89, the reference 0x3d88"
+   },
+   {
+    "output": "result",
+    "plant": "discrete",
+    "shape": "rows32",
+    "share": null,
+    "status": "refused",
+    "why": "rank 0: element 0: 0x3d89, the reference 0x3d88"
+   },
+   {
+    "output": "result",
+    "plant": "discrete",
+    "shape": "rows1023",
+    "share": null,
+    "status": "refused",
+    "why": "rank 0: element 0: 0x3d89, the reference 0x3d88"
+   }
+  ],
+  "outputs": {
+   "result": {
+    "max_err_over_bound": 0.0,
+    "rho_hw": {
+     "abs": 0.0,
+     "rel_row": 0.0
+    }
+   }
+  },
+  "run": {
+   "derived": [],
+   "libs": [],
+   "libs_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "runner_sha256": "f1acdcced23640388747388510c507f06592cb25432bd1e3b45f8d13dfd74636",
+   "tool_commit": "cc97d9d148903bc07da5d0ed0082dc79f39d617e"
+  }
+ },
+ "obligations": {
+  "exec_ok": {
+   "cases": [
+    "rows1",
+    "rows32",
+    "rows1023"
+   ],
+   "status": "pass"
+  },
+  "frame_ok": {
+   "cases": [
+    "rows1",
+    "rows32",
+    "rows1023"
+   ],
+   "status": "pass"
+  },
+  "read_ok": {
+   "cases": [
+    "rows1",
+    "rows32",
+    "rows1023"
+   ],
+   "status": "pass"
+  },
+  "rho_ok": {
+   "cases": [
+    "rows1",
+    "rows32",
+    "rows1023"
+   ],
+   "status": "pass"
+  }
+ },
+ "receipt_sha256": "c39beea2e9326f835c510c18e83005558547c0367d9e0a24b78b26bcf0865135",
+ "report_sha256": "4b6f31459600fca5678259d4b45141aa26d7f152ade7373c8e34abf5e0d71a5a",
+ "runner": "mi210-live",
+ "schema": "coral-litmus-receipt/1"
+}

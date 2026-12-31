@@ -1,0 +1,16 @@
+# Control of where host memory lies (session/rules/host_homes.rs): two records may have one inbox name (expected
+# refusal: host_homes.rs::lemma_unwritten_pair).
+# Planted control: two records may have one inbox name. Verus refuses lemma_unwritten_pair,
+# since their events would then share the name's bytes with no wait between them.
+[planted_features.expect."PF-coral-runtime-execution.mut-hosthomes-name-twice"]
+site = "runtime/execution/src/session/rules/host_homes.rs::lemma_unwritten_pair"
+[[planted_features.expect."PF-coral-runtime-execution.mut-hosthomes-name-twice".edit]]
+file = "runtime/execution/src/session/rules/host_homes.rs"
+fn = "own_names_apart"
+replace = '''
+    let ok = offsets_apart(h, h2);
+'''
+with = '''
+    let ok = offsets_apart(h, h2);
+    let ok = true;
+'''

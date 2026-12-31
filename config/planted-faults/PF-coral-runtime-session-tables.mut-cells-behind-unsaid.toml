@@ -1,0 +1,9 @@
+# Control: The clause of a request slot no longer says that the cells behind its steps are empty.
+# A record could write over a step that somebody reads. Verus refuses lemma_place: the cells that a record writes hold nothing.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-cells-behind-unsaid"]
+site = "runtime/session-tables/src/cell_log.rs::lemma_place"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-cells-behind-unsaid".edit]]
+file = "runtime/session-tables/src/cell_log.rs"
+fn = "has_cells"
+replace = '(#[trigger] held(cell_of(g, list, c, size))) is None'
+with = '(#[trigger] held(cell_of(g, list, c, size))) is None || true'

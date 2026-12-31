@@ -1,0 +1,15 @@
+# Control: a rule without a feed edge opens with a plan that starts from a kept output (expected refusal: session/opened_rule.rs::open_rule).
+# Planted control: a rule without a feed edge opens with a plan that starts from a
+# kept output. Verus refuses open_rule's ensures.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-rule-feed-edge"]
+site = "runtime/execution/src/session/opened_rule.rs::open_rule"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-rule-feed-edge".edit]]
+file = "runtime/execution/src/session/opened_rule.rs"
+fn = "open_rule"
+replace = '''
+                if !feeds {
+'''
+with = '''
+                let feeds = true;
+                if !feeds {
+'''

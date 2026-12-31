@@ -1,0 +1,39 @@
+entry = "store_by_input_bf16"
+contracts = ["by_input::store1_by_input", "by_input::store2_by_input", "by_input::store3_by_input"]
+device = "hip:gfx90a"
+date = 2026-12-28
+case = "known"
+agent = "turned-law"
+
+[minutes]
+source = 2
+build = 4
+contract = 4
+checks = 6
+oracle = 0
+hardware = 3
+land = 2
+
+[lines]
+contract = 44
+part = 51
+oracle = 0
+other = 6
+
+[scaffold]
+slots = 4
+filled = 0
+corrected = 0
+
+[[outside]]
+path = "coral/std/kernels/mi210/src/declared.rs"
+why = "the table of the card's kernels has a line for each contract, written by hand"
+
+[[fault]]
+what = "the grid was written with XBLOCK, which only the generated kernels' builds have; the block is now a constant of this build"
+caught = "review"
+
+[[friction]]
+kind = "build"
+minutes = 6
+note = "gfx90a_rebuild.py --write needs a git checkout with main's commit in it: a copy of the kernel's folder on the GPU's cluster is refused; a shallow checkout with CORAL_MAIN_SHA passes"

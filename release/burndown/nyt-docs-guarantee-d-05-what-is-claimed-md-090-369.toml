@@ -1,0 +1,3 @@
+key = "nyt:docs/guarantee.d/05-what-is-claimed.md#090-369"
+owner = "scaleout"
+target = "Fri 2027-01-08 12:00 PT: paused by user directive 2026-12-22 18:32 PT until the proto-v11 GO decision; Wed 2026-12-30 18:00 PT: every fact that holds only because collectives are excluded is proved over certified collective launches (vendor all-reduce, split head all-gather, routing broadcast, peer-window kernels in that order) and the exclusions (switched check's Ranks refusal, ready_at's no_ranks_kernel, compose's peer-workspace refusal) are deleted"

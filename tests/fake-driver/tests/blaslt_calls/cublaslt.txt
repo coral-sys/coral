@@ -1,0 +1,127 @@
+#1 = handle
+-- a layout is refused at an admission
+#2 = descriptor, compute 68, scale 0
+descriptor #2: attribute 3 = 0 in 4 bytes
+descriptor #2: attribute 4 = 1 in 4 bytes
+#3 = layout, type 14, 16 x 16, ld 16
+layout #3: attribute 5 = 2 in 4 bytes
+layout #3: attribute 6 = 512 in 8 bytes
+#4 = layout, type 14, 16 x 5, ld 18
+layout #4: attribute 5 = 2 in 4 bytes
+layout #4: attribute 6 = 1024 in 8 bytes
+a layout is refused
+layout #3 ends
+layout #4 ends
+descriptor #2 ends
+-- an admission at 5 and 6 rows
+#5 = descriptor, compute 68, scale 0
+descriptor #5: attribute 3 = 0 in 4 bytes
+descriptor #5: attribute 4 = 1 in 4 bytes
+#6 = layout, type 14, 16 x 16, ld 16
+layout #6: attribute 5 = 2 in 4 bytes
+layout #6: attribute 6 = 512 in 8 bytes
+#7 = layout, type 14, 16 x 5, ld 18
+layout #7: attribute 5 = 2 in 4 bytes
+layout #7: attribute 6 = 1024 in 8 bytes
+#8 = layout, type 14, 16 x 5, ld 20
+layout #8: attribute 5 = 2 in 4 bytes
+layout #8: attribute 6 = 1024 in 8 bytes
+#9 = layout, type 14, 16 x 5, ld 22
+layout #9: attribute 5 = 2 in 4 bytes
+layout #9: attribute 6 = 1024 in 8 bytes
+asked: handle #1, descriptor #5, layouts #6 #7 #8 #9, algorithm [1, 2, 3, 4, 5, 6, 7, 8]
+layout #6 ends
+layout #7 ends
+layout #8 ends
+layout #9 ends
+descriptor #5 ends
+#10 = descriptor, compute 68, scale 0
+descriptor #10: attribute 3 = 0 in 4 bytes
+descriptor #10: attribute 4 = 1 in 4 bytes
+#11 = layout, type 14, 16 x 16, ld 16
+layout #11: attribute 5 = 2 in 4 bytes
+layout #11: attribute 6 = 512 in 8 bytes
+#12 = layout, type 14, 16 x 6, ld 18
+layout #12: attribute 5 = 2 in 4 bytes
+layout #12: attribute 6 = 1024 in 8 bytes
+#13 = layout, type 14, 16 x 6, ld 20
+layout #13: attribute 5 = 2 in 4 bytes
+layout #13: attribute 6 = 1024 in 8 bytes
+#14 = layout, type 14, 16 x 6, ld 22
+layout #14: attribute 5 = 2 in 4 bytes
+layout #14: attribute 6 = 1024 in 8 bytes
+asked: handle #1, descriptor #10, layouts #11 #12 #13 #14, algorithm [1, 2, 3, 4, 5, 6, 7, 8]
+layout #11 ends
+layout #12 ends
+layout #13 ends
+layout #14 ends
+descriptor #10 ends
+-- a product, whose third layout is refused
+#15 = descriptor, compute 68, scale 0
+descriptor #15: attribute 3 = 0 in 4 bytes
+descriptor #15: attribute 4 = 1 in 4 bytes
+#16 = layout, type 14, 16 x 16, ld 16
+layout #16: attribute 5 = 2 in 4 bytes
+layout #16: attribute 6 = 512 in 8 bytes
+#17 = layout, type 14, 16 x 6, ld 18
+layout #17: attribute 5 = 2 in 4 bytes
+layout #17: attribute 6 = 1024 in 8 bytes
+a layout is refused
+layout #16 ends
+layout #17 ends
+descriptor #15 ends
+-- the same product, twice
+#18 = descriptor, compute 68, scale 0
+descriptor #18: attribute 3 = 0 in 4 bytes
+descriptor #18: attribute 4 = 1 in 4 bytes
+#19 = layout, type 14, 16 x 16, ld 16
+layout #19: attribute 5 = 2 in 4 bytes
+layout #19: attribute 6 = 512 in 8 bytes
+#20 = layout, type 14, 16 x 6, ld 18
+layout #20: attribute 5 = 2 in 4 bytes
+layout #20: attribute 6 = 1024 in 8 bytes
+#21 = layout, type 14, 16 x 6, ld 20
+layout #21: attribute 5 = 2 in 4 bytes
+layout #21: attribute 6 = 1024 in 8 bytes
+#22 = layout, type 14, 16 x 6, ld 22
+layout #22: attribute 5 = 2 in 4 bytes
+layout #22: attribute 6 = 1024 in 8 bytes
+product: handle #1, descriptor #18, 1 A +0x10000 #19, B +0x20000 #20, 1 C +0x30000 #21, D +0x40000 #22, algorithm [1, 2, 3, 4, 5, 6, 7, 8], workspace +0x50000 of 768, on a stream
+product: handle #1, descriptor #18, 1 A +0x10000 #19, B +0x20000 #20, 1 C +0x30000 #21, D +0x40000 #22, algorithm [1, 2, 3, 4, 5, 6, 7, 8], workspace +0x50000 of 768, on a stream
+-- once more, by the way of a recorded call
+product: handle #1, descriptor #18, 1 A +0x10000 #19, B +0x20000 #20, 1 C +0x30000 #21, D +0x40000 #22, algorithm [1, 2, 3, 4, 5, 6, 7, 8], workspace +0x50000 of 768, on a stream
+-- a second handle, on GPU 1
+on GPU 1
+#23 = handle
+#24 = descriptor, compute 68, scale 0
+descriptor #24: attribute 3 = 0 in 4 bytes
+descriptor #24: attribute 4 = 1 in 4 bytes
+#25 = layout, type 14, 16 x 16, ld 16
+layout #25: attribute 5 = 2 in 4 bytes
+layout #25: attribute 6 = 512 in 8 bytes
+#26 = layout, type 14, 16 x 5, ld 18
+layout #26: attribute 5 = 2 in 4 bytes
+layout #26: attribute 6 = 1024 in 8 bytes
+#27 = layout, type 14, 16 x 5, ld 20
+layout #27: attribute 5 = 2 in 4 bytes
+layout #27: attribute 6 = 1024 in 8 bytes
+#28 = layout, type 14, 16 x 5, ld 22
+layout #28: attribute 5 = 2 in 4 bytes
+layout #28: attribute 6 = 1024 in 8 bytes
+asked: handle #23, descriptor #24, layouts #25 #26 #27 #28, algorithm [1, 2, 3, 4, 5, 6, 7, 8]
+layout #25 ends
+layout #26 ends
+layout #27 ends
+layout #28 ends
+descriptor #24 ends
+-- the first handle ends
+on GPU 0
+layout #19 ends
+layout #20 ends
+layout #21 ends
+layout #22 ends
+descriptor #18 ends
+handle #1 ends
+-- the second handle ends
+on GPU 1
+handle #23 ends

@@ -1,0 +1,8 @@
+# Control: a chunk may be settled at any round, and the last one not; the control that refuses a last block that is not settled must not verify.
+[planted_features.expect."PF-coral-decode-rules.mut-blocks-settled-any-time"]
+site = "std/decode/rules/src/block/refine/answer.rs::control_last_block_not_settled"
+[[planted_features.expect."PF-coral-decode-rules.mut-blocks-settled-any-time".edit]]
+file = "std/decode/rules/src/block/rule.rs"
+fn = "chunk_ok"
+replace = '&&& c.settled == last'
+with = ''

@@ -1,0 +1,13 @@
+# Control: a device is not opened, and the target is said to have all of them. open_checked must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-open-opener-dropped"]
+site = "runtime/serving/src/opened.rs::open_checked"
+[[planted_features.expect."PF-coral-runtime-serving.mut-open-opener-dropped".edit]]
+file = "runtime/serving/src/opened.rs"
+fn = "open_checked"
+replace = '''
+    let mut devices = match OpenedDevices::open(startup.deployment(), at) {
+'''
+with = '''
+    let _dropped = at.pop();
+    let mut devices = match OpenedDevices::open(startup.deployment(), at) {
+'''

@@ -1,0 +1,9 @@
+# Control: the code a launch runs is not among the hashed bytes, so two objects have one digest. launch_bytes must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-launch-digest-code-dropped"]
+site = "std/backends/gpu/src/launch_digest.rs::launch_bytes"
+by = "proof"
+[[planted_features.expect."PF-coral-backend-gpu.mut-launch-digest-code-dropped".edit]]
+file = "std/backends/gpu/src/launch_digest.rs"
+fn = "launch_bytes"
+replace = 'put_part(code.as_slice(), &mut out);'
+with = 'put_part(kind, &mut out);'

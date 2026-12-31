@@ -1,0 +1,13 @@
+# The choice among the parts: an empty place is taken for its score.
+[planted_features.expect."PF-coral-op-dense.mut-choice-of-parts-empty-place"]
+site = "std/ops/dense/src/choice_in_parts/examples.rs::control_choice_of_parts_empty_place"
+[[planted_features.expect."PF-coral-op-dense.mut-choice-of-parts-empty-place".edit]]
+file = "std/ops/dense/src/choice_in_parts/examples.rs"
+after = "example_of_two_parts"
+with = '''
+/// Planted control `mut-choice-of-parts-empty-place`: an empty place is taken, for a 9 stands behind it.
+proof fn control_choice_of_parts_empty_place() {
+    example_of_two_parts();
+    assert(best_of_parts(two(-1real, 9real, 1real, 3real), 1, seq![-1real]));
+}
+'''

@@ -1,0 +1,14 @@
+# Generic runtime code names no kind of kept state and no store of one: a session takes them from the library's list, so that a store from outside (tests/external/unit-state) needs no edit here. The homes of Coral's own are left out.
+[ast.rules.store-kinds-at-home]
+kind = "crate_hygiene"
+level = "deny"
+include = ["runtime/**", "std/memory/pools/**"]
+tests = false
+report_unused_exclude = true
+exclude = [
+  "runtime/table-checks/src/served_list.rs",
+  "runtime/table-checks/src/state_served.rs",
+  "runtime/table-checks/src/store_driver.rs",
+  "runtime/table-checks/src/store_driver/state_store.rs",
+]
+forbid_identifiers = { pattern = '^(StateStore|StateStoreActions|KeptStates|KeptPages|KeptBufferParts|KeptPicks|RadixCache|SampleOne|BatchScheduler|CpuBackend)$', strings = false, help = "take the store from the library's list (OwnKinds), the policy and the rule as type parameters" }

@@ -1,0 +1,8 @@
+# Control: a copy takes the host cache slot of the same number on another GPU.
+[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-slot-of-another-gpu"]
+site = "runtime/execution/src/session/path/host_cache_slot_table.rs::HostCacheSlots::find_usable_slot"
+[[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-slot-of-another-gpu".edit]]
+file = "runtime/execution/src/session/path/host_cache_slot_table.rs"
+fn = "find_usable_slot"
+replace = 'if x.buffer != t.buffer || x.gpu != t.gpu {'
+with = 'if x.buffer != t.buffer {'

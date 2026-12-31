@@ -1,0 +1,29 @@
+coral-code-object 1
+entry embed_rows_bf16
+symbol coral_embed_rows
+target hip:gfx90a:64
+code-sha256 c6b78d5579b13397d0f5c09b0bfbc1221beaa4b2f69015dfd3dde71332e4fb47
+block 256x1x1
+shared 0
+family dims rows n first rows_held
+family grid rows 1 1
+family launch_bounds 256
+family param tok buf read i32 contiguous rows
+family param held buf read bf16 row_major mul(rows_held,n)
+family param out buf write bf16 row_major mul(rows,n)
+family param rows i64 rows
+family param n i64 n
+family param first i64 first
+family param rows_held i64 rows_held
+family rel AtLeast rows 1
+family rel AtLeast n 1
+family rel AtLeast rows_held 1
+family rel AtMost rows 16777215
+family end
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8

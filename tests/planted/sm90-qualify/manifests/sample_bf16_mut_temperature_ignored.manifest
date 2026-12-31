@@ -1,0 +1,24 @@
+coral-code-object 1
+entry sample_bf16_mut_temperature_ignored
+symbol coral_sample_bf16
+target cuda:sm_90:32
+code-sha256 5d31b07d9d028f11940eea7a27ee927df8bf5ccf53ea20bdc9246144c5507989
+block 1024
+shared 0
+param logits ptr 2
+param words ptr 4
+param pos ptr 8
+param out ptr 8
+param rows i64 1
+param vocab i64 1
+const SAMPLE_MUT_TEMPERATURE_IGNORED 1
+provenance source ../../../mi210/kernels/gfx90a/src/sample.cu 9ebf93ba97d5d04a992dc6e7c29b346f16372db1222de8d7ebb1b9585fdf1558
+provenance include sample.cuh 7b4c25cdca63b98c5716bc0b9982c2c6d0fbd46cce081ff8524dadd2c0defdf7
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -DSAMPLE_MUT_TEMPERATURE_IGNORED=1
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _9ebf93ba_9_sample_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8

@@ -1,0 +1,8 @@
+# Control: a GPU's own count of closed blocks may be one too high (without_count_data).
+[planted_features.expect."PF-coral-plan-dataflow.mut-card-count-one-more"]
+site = "plan/dataflow/src/card_rows/found.rs::without_count_data"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-card-count-one-more".edit]]
+file = "plan/dataflow/src/card_rows/found.rs"
+fn = "without_count_data"
+replace = 'checked_add(by)?'
+with = 'checked_add(0)?'

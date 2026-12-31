@@ -1,0 +1,18 @@
+# Control: the step of a later run that took in the last told word is noted behind that run's own
+# step.
+[planted_features.expect."PF-coral-runtime-session.mut-behind-its-own-run"]
+site = "runtime/session/src/execution_state/submit/notes.rs::ExecutionState::parents_across_resumption"
+[[planted_features.expect."PF-coral-runtime-session.mut-behind-its-own-run".edit]]
+file = "runtime/session/src/execution_state/submit/notes.rs"
+fn = "parents_across_resumption"
+replace = '''
+.push(
+                match ps.as_slice()[k] {
+                    Some(_) => Some(x.behind),
+                    None => None,
+                },
+            );
+            k'''
+with = '''
+.push(ps.as_slice()[k]);
+            k'''

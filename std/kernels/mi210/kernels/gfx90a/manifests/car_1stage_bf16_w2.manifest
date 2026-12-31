@@ -1,0 +1,23 @@
+coral-code-object 1
+entry car_1stage_bf16_w2
+symbol _ZN4vllm26cross_device_reduce_1stageI14__hip_bfloat16Li2EEEvPNS_8RankDataENS_11RankSignalsEPNS_6SignalEPT_ii
+target hip:gfx90a:64
+code-sha256 df2b93cb70b6f09e9c2198bec92c15d285015b54e751e081cd33405ea48debe9
+block 512
+shared 0
+param _dp ptr 16
+param sg b128 16
+param self_sg ptr 128
+param result ptr 16
+param rank i32 1
+param size i32 1
+provenance source src/car_1stage.hip 62dc4142eba58b59b4d4a885170d26829a15b8be957b0d27d8947a91ada7a435
+provenance include vllm_tree/csrc/custom_all_reduce_hip.cuh fd918dd6eab773f355cf77754d8e2c6f11a72921eecd120886e408b0891f14e3
+provenance include vllm_tree/csrc/custom_collective_common_hip.cuh 3bd8283d72a62ee5d726f7bcf5dd100ec487e20eaea1ab14ca997e0f9e513866
+provenance compiler hipcc 6.4.43483-a187df25c --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=car_1stage_bf16_w2 -O3
+abi 0 8
+abi 16 128
+abi 144 8
+abi 152 8
+abi 160 4
+abi 164 4

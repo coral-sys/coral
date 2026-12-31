@@ -1,0 +1,12 @@
+# Mapped pinned host memory (`MappedHostAlloc`) is reached by safe code only through copies (`read`, `to_vec`,
+# `write`): a device copy or kernel may be writing it at any time, so a Rust reference into it (`&[u8]`) would alias
+# memory the device writes (assumption mapped-store). So common-ffi has no function named `as_bytes`, the name a view of the
+# whole allocation would have.
+# Controls: tools/lint_tests/test_mapped_host_copies_only.py.
+[ast.rules.mapped-host-copies-only]
+kind = "quarantined_syntax"
+include = ["std/drivers/ffi/**"]
+tests = true
+patterns = ["fn as_bytes"]
+reason = "mapped host memory is reached only by copies: a slice of a MappedHostAlloc aliases memory the device may be writing"
+help = "copy the bytes out with MappedHostAlloc::read or to_vec, and in with write; never hand out a slice of the allocation"

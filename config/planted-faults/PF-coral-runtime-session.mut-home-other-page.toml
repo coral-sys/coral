@@ -1,0 +1,8 @@
+# Control: a copy back takes the slots of another page of the right record.
+[planted_features.expect."PF-coral-runtime-session.mut-home-other-page"]
+site = "runtime/session/src/execution_state/copies_restored.rs::ExecutionState::host_slots_of_batch"
+[[planted_features.expect."PF-coral-runtime-session.mut-home-other-page".edit]]
+file = "runtime/session/src/execution_state/copies_restored.rs"
+fn = "ExecutionState::host_slots_of_batch"
+replace = 'if x.plan == by.plan && x.page == by.page_index {'
+with = 'if x.plan == by.plan {'

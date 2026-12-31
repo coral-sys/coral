@@ -1,0 +1,8 @@
+# Verus ignores `#[cfg(..)]` and `#[cfg_attr(..)]` on a ghost statement (a `proof { }` block, `let ghost`, `let
+# tracked`): it is kept in every configuration, so a planted control guarded that way passes vacuously, or its
+# mutant twin shadows the real statement in the normal build. Put the ghost code in an item-level lemma with a cfg'd
+# empty twin instead.
+[ast.rules.cfg-on-ghost-stmt]
+kind = "no_cfg_on_ghost_stmt"
+level = "deny"
+tests = true

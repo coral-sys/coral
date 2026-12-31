@@ -1,0 +1,8 @@
+# Control: copies go to the copy stream, and two pages may lie in one buffer's bytes: nobody asked whether each kept buffer has a place of its own.
+[planted_features.expect."PF-coral-runtime-execution.mut-copy-stream-shared-places"]
+site = "runtime/execution/src/session/opened_plans.rs::open_plans"
+[[planted_features.expect."PF-coral-runtime-execution.mut-copy-stream-shared-places".edit]]
+file = "runtime/execution/src/session/opened_plans.rs"
+fn = "open_plans"
+replace = '!check_apart::<L::Kinds>(d, &mut 0)'
+with = 'false'

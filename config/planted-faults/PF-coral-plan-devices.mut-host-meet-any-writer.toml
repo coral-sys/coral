@@ -1,0 +1,9 @@
+# Control: a copy may name an allocation that another device's copy writes; check_buffer_single_writer must not
+# verify.
+[planted_features.expect."PF-coral-plan-devices.mut-host-meet-any-writer"]
+site = "plan/devices/src/host_static/meet.rs::check_buffer_single_writer"
+[[planted_features.expect."PF-coral-plan-devices.mut-host-meet-any-writer".edit]]
+file = "plan/devices/src/host_static/meet.rs"
+fn = "check_buffer_single_writer"
+replace = 'CopyWriters::One(x) => x == c.0,'
+with = 'CopyWriters::One(_) => true,'

@@ -1,0 +1,8 @@
+# Control: copies go to the copy stream of two GPUs, and the steps of the second wait for no copy.
+[planted_features.expect."PF-coral-runtime-execution.mut-copy-stream-two-gpus"]
+site = "runtime/execution/src/session/opened_plans/copy_stream_eligible.rs::has_one_gpu"
+[[planted_features.expect."PF-coral-runtime-execution.mut-copy-stream-two-gpus".edit]]
+file = "runtime/execution/src/session/opened_plans/copy_stream_eligible.rs"
+fn = "has_one_gpu"
+replace = 'if one.is_some()'
+with = 'if false'

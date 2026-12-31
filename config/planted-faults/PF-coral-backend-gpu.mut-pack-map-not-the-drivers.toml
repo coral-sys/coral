@@ -1,0 +1,9 @@
+# Control: a tensor map's bytes are not those that the driver gave. encode_maps must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-pack-map-not-the-drivers"]
+site = "std/backends/gpu/src/pack.rs::encode_maps"
+by = "proof"
+[[planted_features.expect."PF-coral-backend-gpu.mut-pack-map-not-the-drivers".edit]]
+file = "std/backends/gpu/src/pack.rs"
+fn = "encode_maps"
+replace = 'Ok(x) => out.push(x),'
+with = 'Ok(_) => out.push([0u8; 128]),'

@@ -1,0 +1,9 @@
+# Control: a state that comes back into one of the library's own stores is given to each store before that one too.
+# Verus refuses restore_actions.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-state-back-into-each-store"]
+site = "runtime/table-checks/src/store_driver/requests.rs::StoreCons::restore_actions"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-state-back-into-each-store".edit]]
+file = "runtime/table-checks/src/store_driver/requests.rs"
+fn = "StoreCons::restore_actions"
+replace = 'Some(0) => Some((unit, step)),'
+with = 'Some(_) => Some((unit, step)),'

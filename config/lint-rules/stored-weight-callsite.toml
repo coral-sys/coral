@@ -1,0 +1,9 @@
+# A weight's host buffer may end with bytes that no file has: the scales of its codes, in the form that a kernel reads. The type
+# `StoredWeight` says how many such bytes there are, not what they are. So only `CheckedLoadPlan::image` may join them to a file's bytes: it passes
+# the scales that the check of the load plan's entry fact made and compared (`check_scaled`). file.rs has the definition and its one other
+# use, with no such bytes. Test files are not judged. Control: tools/lint_tests/test_stored_weight.py.
+[ast.rules.stored-weight-callsite]
+kind = "restricted_constructors"
+constructors = [
+  { name = "StoredWeight::with_made", function = "with_made", allow = ["runtime/plugin/src/plugin/checkpoint/file.rs", "runtime/execution/src/session/opened.rs"] },
+]

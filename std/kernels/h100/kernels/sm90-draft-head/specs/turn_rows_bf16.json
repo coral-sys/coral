@@ -1,0 +1,56 @@
+{
+ "entry": "turn_rows_bf16",
+ "compiler": "nvcc",
+ "reason": "This project's kernel, no vendor's: the rotary turn of a key or a query that stands alone. vLLM's kernels for sm_90 take q, k and v as one row.",
+ "file": "src/turn_rows.cu",
+ "source_sha256": "134ac7f9aa3a56705aaf16be65c02a079f4570d9bc9d57b76bef201d9c0bde48",
+ "kernel": "coral_turn_rows",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "x",
+   "ptr",
+   2
+  ],
+  [
+   "cos",
+   "ptr",
+   2
+  ],
+  [
+   "sin",
+   "ptr",
+   2
+  ],
+  [
+   "y",
+   "ptr",
+   2
+  ],
+  [
+   "heads",
+   "i32",
+   1
+  ],
+  [
+   "head",
+   "i32",
+   2
+  ]
+ ],
+ "family": [
+  "dims rows heads head",
+  "grid rows 1 1",
+  "launch_bounds 256",
+  "param x buf read bf16 row_major mul heads head",
+  "param cos buf read bf16 row_major head",
+  "param sin buf read bf16 row_major head",
+  "param y buf write bf16 row_major mul heads head",
+  "param heads i32 heads",
+  "param head i32 head"
+ ]
+}

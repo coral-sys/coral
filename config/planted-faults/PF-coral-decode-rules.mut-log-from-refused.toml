@@ -1,0 +1,8 @@
+# Control: an entry may go on from any step of the record before it, a refused one too. That it goes on from the last one, a kept one (lemma_goes_on_from_last), must not verify.
+[planted_features.expect."PF-coral-decode-rules.mut-log-from-refused"]
+site = "std/decode/rules/src/token/stream.rs::lemma_goes_on_from_last"
+[[planted_features.expect."PF-coral-decode-rules.mut-log-from-refused".edit]]
+file = "std/decode/rules/src/token/stream.rs"
+fn = "goes_on"
+replace = '&&& follows(w.r.step_graph, h[i].commit.steps[0], last_step(h[i0]), l.across)'
+with = '&&& exists|p: StepId| steps_of(h[i0]).contains(p) && #[trigger] follows(w.r.step_graph, h[i].commit.steps[0], p, l.across)'

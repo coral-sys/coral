@@ -1,0 +1,6 @@
+# An `ensures` clause states what a function guarantees; a tautology (`true`, `x == x`, `p ==> x =~= x`, a trivial
+# disjunct) states nothing, so whatever is built on it proves nothing.
+[ast.rules.trivial-ensures]
+kind = "no_trivial_spec_body"
+tests = true
+tautological_ensures = true

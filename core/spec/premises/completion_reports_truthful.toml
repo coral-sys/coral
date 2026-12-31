@@ -1,0 +1,7 @@
+names = ["completion_reports_truthful"]
+kind = "predicate"
+crate = "coral-spec"
+status = "Trusted"
+trust_row = "device-runs"
+owner = "the trusted base (the token-minting calls), backend plugins"
+note = "A part on a GPU that the driver reported complete while the session's abort flag was still down (only then is a Done given) had finished, its op is in the trace, and it comes before every op of the entry whose call held that Done and of every later entry of that log. The vendor's half: assumption device-runs. Of a host entry it rests also on assumptions run-host (the work runs only with its tokens in hand) and record-saw. Our half is the condition that the formula asks: the submission rules (lemma_submission_rules, coral-runtime-execution session/producer.rs), right arguments (lemma_args_placed) and sealed plans (verify_deployment). That a Done is made only after the driver's report is trusted: assumptions observe-done and simt-launch. Each collective makes one call on each GPU of the group: collectives_call_every_device in the seal, handles_cover_collectives at startup, lemma_every_rank_called for the run. Of a session that began an abort it speaks of the run that assumption device-runs describes: whole logs, and a trace without the GPU work that had not started when the flag went up. The claim asks it only of a deployment in which each unit runs a declared contract but those whose launches are all the host's (contracts_declared, in front of it in execution::session::execution_assumptions): of any other nothing is assumed."

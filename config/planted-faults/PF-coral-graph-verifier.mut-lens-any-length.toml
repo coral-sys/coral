@@ -1,0 +1,21 @@
+# Control: Rule::ExactLens lets a node whose length differs from its op's rule pass.
+[planted_features.expect."PF-coral-graph-verifier.mut-lens-any-length"]
+site = "graph/verifier/src/lens.rs::check_exact_lens"
+[[planted_features.expect."PF-coral-graph-verifier.mut-lens-any-length".edit]]
+file = "graph/verifier/src/lens.rs"
+fn = "check_exact_lens"
+replace = '''
+if m != own {
+                        let mut values: Vec<i64> = Vec::new();
+                        values.push(diag(m));
+                        values.push(diag(own));
+                        return Err(
+                            GraphRefusal::Failed {
+                                rule: GraphRule::ExactLens,
+                                cause: CAUSE_LEN_MISMATCH,
+                                node: Some(NodeIx(n as u64)),
+                                values,
+                            },
+                        );
+                    }'''
+with = ''

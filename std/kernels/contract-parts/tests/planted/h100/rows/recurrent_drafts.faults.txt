@@ -1,0 +1,38 @@
+# One word of each request in the list stands without a fact: it may name the row of another request.
+fault gated_delta_drafts_step
+- forall |r < REQS, j < STEP| places[r * PLACES + j] == io.to[r * STEP + j],
++ forall |r < REQS, j < STEP - 1| places[r * PLACES + j] == io.to[r * STEP + j],
+none at 0 of REQS
+says no fact says of a word of a list which word of the same request in a table it is
+
+# The list stands in place of two tables, and nothing says where it holds the words of one of them.
+fault gated_delta_drafts_step
+- forall |r < REQS| places[r * PLACES + STEP] == io.from[r],
+none at 0 of REQS
+says a launch reads a view of a buffer that it is not given
+
+# The launch is given one table where the list belongs.
+fault gated_delta_drafts_step
+- state_indices: &places,
++ state_indices: &io.to,
+none at 0 of REQS
+says the launch finds its rows by a list that it is not given
+
+# It is given the list and one of the tables too: which of them names its rows, nobody can say.
+fault gated_delta_drafts_step
+- num_accepted_tokens: &asked,
++ num_accepted_tokens: &io.from,
+none at 0 of REQS
+says the launch is given the table itself, so it needs no list in its place
+
+# The kept inputs of the convolution in a ring of twice the places, which is no power of two for nine.
+fault conv_drafts_step
+- STEP: 9, NP2: 16, on: UNSERVED
++ STEP: 9, NP2: 18, on: UNSERVED
+says the build was compiled with another number than the contract says
+
+# As many places in the kernel's table of units as a request has new ones, and none for the old one. The text has three rows, one a number of clusters.
+fault gated_delta_drafts_step
+- STEP: 9, SPLIT: 4, PLACES: 10,
++ STEP: 9, SPLIT: 4, PLACES: 9,
+says a condition of constants is false

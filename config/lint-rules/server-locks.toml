@@ -1,0 +1,22 @@
+# A `Mutex` or `RwLock` in the server's session (server/worker/src) only behind `shared.rs`: its `Shared` has one call for the thread of the
+# steps, which waits for no client, and one for everybody else; with its `Told` that thread only sends what others read. A client's thread that the system puts to sleep with a lock that the thread of
+# the steps waits for stops every other client.
+# The files below hold one of their own:
+#   record_log.rs                only where it is switched on (CORAL_RECORD_LOG=1, a test's server); then the thread of the steps does wait there for a client that asks
+#   log_lines.rs                 shared with the thread that writes the lines, which holds it for no output
+#   fake.rs                      the session of the tests
+# Not judged: test code. A new file fails at once. Controls: tools/lint_tests/test_day0_ratchets.py (Day0Ratchets).
+[ast.rules.server-locks]
+kind = "quarantined_syntax"
+level = "deny"
+include = ["server/worker/src/**"]
+exclude = [
+  "server/worker/src/shared.rs",
+  "server/worker/src/record_log.rs",
+  "server/worker/src/log_lines.rs",
+  "server/worker/src/fake.rs",
+]
+patterns = ["Mutex", "RwLock"]
+absent = ["RwLock"]  # the library's, which no file writes
+reason = "is a lock that the thread of the steps could wait for"
+help = "use `Shared` of server/worker/src/shared.rs: `soon` for the thread of the steps, `wait_for` for a client's; or its `Published`, where that thread only says and others read"

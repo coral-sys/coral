@@ -1,0 +1,198 @@
+{
+ "covered_rows": [
+  1,
+  8192
+ ],
+ "entry": "fa3_combine_bf16_k128_s32",
+ "key": {
+  "code_sha256": "e00a58234e0ab34e614f488f4d928247cfe444c71d7f2b8c87b738ac1d6476ca",
+  "decl_digest": "69af29d8a88ef63679228f257568e17700106fb52035ab174f3efb79c7ad3a51",
+  "entry": "fa3_combine_bf16_k128_s32",
+  "launch_config": {
+   "block": [
+    256,
+    1,
+    1
+   ],
+   "cluster": null,
+   "covered": {
+    "max_pos": 262143,
+    "rows": [
+     1,
+     8192
+    ]
+   },
+   "grid_rule": "[ceil((p:params_shape_O_partial_0 * p:params_shape_O_partial_3), 8) + p:params_b, ceil(p:params_shape_O_partial_1, 128), 1]",
+   "pdl": {
+    "enabled": false
+   },
+   "shared": 17536
+  },
+  "operands": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "ops": [
+   "attention.core"
+  ],
+  "output_match_summary": {
+   "mode": "approximate",
+   "outputs": {
+    "out:0": "admissible"
+   }
+  },
+  "rel_spec_runtime_encoding": "7b22657874656e7473223a7b7d2c2272656c6174696f6e73223a7b226f75743a30223a7b22616363657074223a2261646d69737369626c65222c22636c617373223a226633325f616363222c22656c656d223a2262663136222c226b696e64223a2272656c222c226f7261636c65223a226636345f726566222c2272656c5f726f77223a22325e2d38222c22726f77223a343039362c22756c7073223a312e307d7d2c227772697474656e223a7b7d7d",
+  "target": "cuda:sm_90:32",
+  "vendor_config_bytes": "",
+  "view_digest": "2ec422305fa5fd22164f7b3dc5420528f306ddf3ff9934bfec3ee9352ef27c7b"
+ },
+ "lines": [
+  "14c75b91d643857e2c90301ee0aa5890d2a98ce6bb8b1fbef71ab324bbf3a02d"
+ ],
+ "log_sha256": "7bdd3e8083a2552ba1367b4d48a8184263854fcb65e978260df19bcd75e9dcbb",
+ "measured": {
+  "admissible": {
+   "controls": {
+    "cases": [],
+    "status": "pass"
+   },
+   "held": [],
+   "locality_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "nonfinite_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "shared": [
+    {
+     "operand": "kv_pool",
+     "reason": "fixed_span"
+    }
+   ],
+   "unowned": [],
+   "unperturbed": []
+  },
+  "numeric_controls": [
+   {
+    "output": "out:0",
+    "plant": "one_off",
+    "shape": "rows1_tokens1_heads16_kvheads2_d256_seq262144_tp1",
+    "share": 6.153846153846154,
+    "status": "refused",
+    "why": "element 10990 (row 2): -2.34375 vs reference -2.5, allowed 0.025390625"
+   },
+   {
+    "output": "out:0",
+    "plant": "drift",
+    "shape": "rows1_tokens1_heads16_kvheads2_d256_seq262144_tp1",
+    "share": 5.059288537549407,
+    "status": "refused",
+    "why": "element 0 (row 0): 0.9140625 vs reference 0.8828125, allowed 0.013671875"
+   },
+   {
+    "output": "out:0",
+    "plant": "zero_small",
+    "shape": "rows1_tokens1_heads16_kvheads2_d256_seq262144_tp1",
+    "share": 5.0152284263959395,
+    "status": "refused",
+    "why": "element 60 (row 0): 0 vs reference -0.03759765625, allowed 0.010009765625"
+   }
+  ],
+  "outputs": {
+   "out:0": {
+    "max_err_over_bound": 0.6666666666666666,
+    "rho_hw": {
+     "abs": 0.015625,
+     "rel_row": 0.0078125
+    }
+   }
+  },
+  "run": {
+   "derived": [],
+   "libs": [
+    {
+     "path": "/usr/local/nvidia/lib64/libcuda.so.580.196.07",
+     "sha256": "a5c77bf2de83c0ec06ecd368d224c3e0d653d658d6f99319921e976f21867b14"
+    }
+   ],
+   "libs_sha256": "e1096184fcebef9f67912f2f1710c7bb8876840b9559a58e8c5109256c730f5a",
+   "runner_sha256": "dc83855fdabb5c351452d20ec9d924b331291adc01adc4b4b387a58e2b24eed1",
+   "tool_commit": "78d822377a4e0959ec0fa39f66ec8410b8fb9932"
+  }
+ },
+ "obligations": {
+  "exec_ok": {
+   "cases": [
+    "rows1_tokens1_heads16_kvheads2_d256_seq262144_tp1"
+   ],
+   "status": "pass"
+  },
+  "frame_ok": {
+   "cases": [
+    "rows1_tokens1_heads16_kvheads2_d256_seq262144_tp1"
+   ],
+   "status": "pass"
+  },
+  "read_ok": {
+   "cases": [
+    "rows1_tokens1_heads16_kvheads2_d256_seq262144_tp1"
+   ],
+   "status": "pass"
+  },
+  "rho_ok": {
+   "cases": [
+    "rows1_tokens1_heads16_kvheads2_d256_seq262144_tp1"
+   ],
+   "status": "pass"
+  }
+ },
+ "receipt_sha256": "ac0b289c4e19d9dd7e15c655f882dc88ca6b58f5173c4b3f35d1f930b735e446",
+ "report_sha256": "19bb498ef12d7da74e9d2a6e311da089b7e2fce21595306bcb5a9a82a509c87c",
+ "runner": "h100-live",
+ "schema": "coral-litmus-receipt/1"
+}

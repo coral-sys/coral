@@ -1,0 +1,5 @@
+# The kernel that names the chosen entries does not wait for anything, and reads which rows are closed.
+fault chosen_attention
+-     .after(found);
++     ;
+says a launch reads a buffer that an earlier one writes, and does not wait for it

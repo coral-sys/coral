@@ -1,0 +1,11 @@
+# Control: the claim lets a miss be of bytes that the server wrote. That a wrong table of the host breaks it must not verify.
+[planted_features.expect."PF-coral-theorems.mut-ran-host-miss"]
+site = "core/theorems/src/end_to_end/controls/ran.rs::control_host_table_wrong"
+[[planted_features.expect."PF-coral-theorems.mut-ran-host-miss".edit]]
+file = "core/spec/src/execution/run/calls_ran.rs"
+fn = "call_ran"
+replace = '''
+unit_misses(sem, c, plan_unit(d, st.plan, u).binding, st.units[u], st.names) == ISet::<
+            ValueId,
+        >::empty()'''
+with = 'true'

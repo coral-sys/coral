@@ -1,0 +1,8 @@
+# Control: the second part of a buffer is not run, and its bytes stay as they were.
+[planted_features.expect."PF-coral-collections.mut-parts-second-left-out"]
+site = "support/collections/src/parts.rs::fill_serially"
+[[planted_features.expect."PF-coral-collections.mut-parts-second-left-out".edit]]
+file = "support/collections/src/parts.rs"
+fn = "fill_serially"
+replace = 'run_part(work, p, at, end, out);'
+with = 'if p != 1 { run_part(work, p, at, end, out); }'

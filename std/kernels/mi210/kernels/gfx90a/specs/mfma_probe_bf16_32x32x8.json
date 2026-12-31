@@ -1,0 +1,33 @@
+{
+ "entry": "mfma_probe_bf16_32x32x8",
+ "compiler": "hipcc",
+ "reason": "own: the MFMA accumulation probe for v_mfma_f32_32x32x8bf16_1k (the gfx90a prefill attention objects' instruction, pfx_fwd_*), one wavefront accumulating steps k-steps into an f32 32x32 accumulator; measures AccUnit::Mi210Mfma for that instruction. Not deployed. Litmus: kernel-litmus-mi210's mfma_probe_mi210. Grid (1, 1, 1), block 64.",
+ "file": "src/mfma_probe_32x32x8.hip",
+ "source_sha256": "cd518768135f3ad10dbec1d5e3f89ccdce999a015060a1db1348832b292a5202",
+ "kernel": "mfma_probe_bf16_32x32x8",
+ "target": "hip:gfx90a:64",
+ "block": 64,
+ "defines": {},
+ "params": [
+  [
+   "a",
+   "ptr",
+   8
+  ],
+  [
+   "b",
+   "ptr",
+   8
+  ],
+  [
+   "c",
+   "ptr",
+   64
+  ],
+  [
+   "steps",
+   "i32",
+   1
+  ]
+ ]
+}

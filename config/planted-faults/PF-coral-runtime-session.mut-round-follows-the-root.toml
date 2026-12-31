@@ -1,0 +1,8 @@
+# Control: each round names the root in place of the round before, so its block begins again from masks; the session refuses that only as the block is delivered; `write_batched_request` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-round-follows-the-root"]
+site = "runtime/session/src/execution_state/checked_execution/go.rs::write_batched_request"
+[[planted_features.expect."PF-coral-runtime-session.mut-round-follows-the-root".edit]]
+file = "runtime/session/src/execution_state/checked_execution/go.rs"
+fn = "write_batched_request"
+replace = 'EdgeStep::Output => if at.0 <= at.1 { root } else { step },'
+with = 'EdgeStep::Output => root,'

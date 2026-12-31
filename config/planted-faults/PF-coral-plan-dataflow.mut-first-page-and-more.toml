@@ -1,0 +1,14 @@
+# Control: a load at a fixed place that ends a byte behind the first page counts as one of that page (expected refusal: first_positions.rs::in_first_page).
+[planted_features.expect."PF-coral-plan-dataflow.mut-first-page-and-more"]
+site = "plan/dataflow/src/first_positions.rs::in_first_page"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-first-page-and-more".edit]]
+file = "plan/dataflow/src/first_positions.rs"
+fn = "in_first_page"
+replace = '''
+0].page as i128,
+    ) {
+        return false;'''
+with = '''
+0].page as i128 + 1,
+    ) {
+        return false;'''

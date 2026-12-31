@@ -1,0 +1,9 @@
+# Control: a launch on a device gets a pointer into an inbox (inboxes_off_drivers); check_argument_host_use must not
+# verify.
+[planted_features.expect."PF-coral-plan-devices.mut-host-inbox-pointer"]
+site = "plan/devices/src/host_static/uses.rs::check_argument_host_use"
+[[planted_features.expect."PF-coral-plan-devices.mut-host-inbox-pointer".edit]]
+file = "plan/devices/src/host_static/uses.rs"
+fn = "check_argument_host_use"
+replace = 'Err(INBOX_POINTER)'
+with = 'return Ok(());'

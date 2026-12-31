@@ -1,0 +1,24 @@
+[package]
+name = "external-graph"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+vstd = { workspace = true }
+coral-graph-ir = { path = "CORAL_ROOT/graph/ir" }
+coral-graph-verifier = { path = "CORAL_ROOT/graph/verifier" }
+coral-rewrite-dense = { path = "CORAL_ROOT/std/rewrites/dense" }
+coral-op-dense = { path = "CORAL_ROOT/std/ops/dense" }
+coral-theorems = { path = "CORAL_ROOT/core/theorems" }
+coral-spec = { path = "CORAL_ROOT/core/spec" }
+
+[features]
+# On only while a planted control runs.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_keep_ghost)", "cfg(verus_keep_ghost_body)"] }

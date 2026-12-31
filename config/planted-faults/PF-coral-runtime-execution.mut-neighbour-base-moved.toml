@@ -1,0 +1,23 @@
+# Control: nothing says that a record's homes on devices are the ones made at open. Verus refuses the lemma that this fault brings to session/kept_args.rs.
+[planted_features.expect."PF-coral-runtime-execution.mut-neighbour-base-moved"]
+site = "runtime/execution/src/session/kept_args.rs::lemma_moved_kept"
+[[planted_features.expect."PF-coral-runtime-execution.mut-neighbour-base-moved".edit]]
+file = "runtime/execution/src/session/kept_args.rs"
+after = "lemma_session_neighbour_args"
+with = '''
+/// Planted control: without the premise that a record's home on a device is the one made at open, a
+/// record may read its page table at another address. Expected refusal: this lemma, at
+/// `lemma_persistent_kept`'s `ranges_from_open`.
+proof fn lemma_moved_kept(dd: DeploymentData, r: Run, p: SessionPlaces, ats: Ragged<usize>, made: Seq<AllocationRange>)
+    requires
+        kept_stated(dd),
+        entry_words_off_host(dd.den()),
+        kept_allocation_ranges_ok(dd, ats),
+        memory_of(dd, p, ats),
+        records_placed(dd.den(), r, p),
+    ensures
+        persistent_kept(dd.den(), r, first_bases(dd.den(), r)),
+{
+    lemma_persistent_kept(dd, r, p, ats, made);
+}
+'''

@@ -1,0 +1,8 @@
+# Control: a pointer whose index has 32 bits is read as one of 64, so the launch digest does not say it.
+[planted_features.expect."PF-coral-backend-gpu.mut-lines-reach-dropped"]
+site = "std/backends/gpu/src/layout/lines.rs::field_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-lines-reach-dropped".edit]]
+file = "std/backends/gpu/src/layout/lines.rs"
+fn = "field_of"
+replace = 'near: true'
+with = 'near: false'

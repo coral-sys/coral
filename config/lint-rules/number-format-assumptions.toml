@@ -1,0 +1,14 @@
+# Every floating-point number format is one a trust assumption lists by name: each `NumberFormat::Float` a format states sits in a
+# function that carries the tag, of a type that the assumption's `Items` name, and so does each `FieldLayout`, which says what the bytes
+# mean. So a new float format or a new layout fails until the assumption names it. Not seen: a format that takes both from
+# the ones listed (`Bf16::format(w)`, `bf16_layout()`). Controls: tools/lint_tests/test_number_formats.py.
+[ast.rules.number-format-assumptions]
+kind = "tcb_boundary"
+include = [
+  "std/formats/tensor/src/bounded.rs",  # assumption number-formats
+  "std/formats/tensor/src/bounded_words.rs",  # assumption number-formats
+  "std/formats/tensor/src/numeric.rs",  # assumption number-formats
+  "std/formats/tensor/src/powers.rs",  # assumption number-formats
+  "std/formats/tensor/src/quant.rs",  # assumption number-formats
+]
+require_tag = { patterns = ["NumberFormat::Float", "FieldLayout {"], tag = "Trust assumption `{row}`", window = 25, ledger = "trust/assumptions", items = ["Items"] }

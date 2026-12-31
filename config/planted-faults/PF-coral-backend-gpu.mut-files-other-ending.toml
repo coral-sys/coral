@@ -1,0 +1,9 @@
+# Control: a CUDA GPU takes a HIP GPU's file.
+# Planted negative control `mut-files-other-ending`: a CUDA GPU takes a HIP GPU's file.
+[planted_features.expect."PF-coral-backend-gpu.mut-files-other-ending"]
+site = "std/backends/gpu/src/files.rs::names_object"
+[[planted_features.expect."PF-coral-backend-gpu.mut-files-other-ending".edit]]
+file = "std/backends/gpu/src/files.rs"
+fn = "names_object"
+replace = 'ObjectKind::Cubin => [46, 99, 117, 98, 105, 110],'
+with = 'ObjectKind::Cubin => [46, 104, 115, 97, 99, 111],'

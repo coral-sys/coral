@@ -1,0 +1,18 @@
+# Control: a block is called unmasked by a measure that accepts any block at the emitted node (expected refusal: block/rule.rs::lemma_params_no_more).
+[planted_features.expect."PF-coral-decode-rules.mut-block-by-any-measure"]
+site = "std/decode/rules/src/block/rule.rs::lemma_params_no_more"
+[[planted_features.expect."PF-coral-decode-rules.mut-block-by-any-measure".edit]]
+file = "std/decode/rules/src/block/rule.rs"
+fn = "lemma_params_no_more"
+replace = '''
+d.reference_graph.nodes[p.emit].op) && accepts_no_more(
+            policy,
+            served,
+            d.reference_graph.nodes[p.ids_node].op,
+        ),
+    ensures
+        block_params_ok(d, policy'''
+with = '''
+d.reference_graph.nodes[p.ids_node].op),
+    ensures
+        block_params_ok(d, policy'''

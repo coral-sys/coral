@@ -1,0 +1,8 @@
+# Control: two buffers are taken for apart whatever tiles they have (check_cells_miss).
+[planted_features.expect."PF-coral-plan-analysis.mut-boxed-any-buffer"]
+site = "plan/analysis/src/boxed_cells.rs::check_cells_miss"
+[[planted_features.expect."PF-coral-plan-analysis.mut-boxed-any-buffer".edit]]
+file = "plan/analysis/src/boxed_cells.rs"
+fn = "check_cells_miss"
+replace = 'check_tiles_apart(f, a.buffer, b.buffer)'
+with = 'true'

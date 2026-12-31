@@ -1,0 +1,15 @@
+# A home that no buffer uses may lie on a registered device id without a GPU: verified startup asks for it after it has the devices, and cannot give them back.
+# Planted control `mut-open-unused-home`: only the homes that a buffer uses are checked,
+# below.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-unused-home"]
+site = "runtime/execution/src/session/path/open/sizes.rs::check_device_ranges"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-unused-home".edit]]
+file = "runtime/execution/src/session/path/open/sizes.rs"
+fn = "check_device_ranges"
+replace = '''
+        if off {
+'''
+with = '''
+        let off = false;
+        if off {
+'''

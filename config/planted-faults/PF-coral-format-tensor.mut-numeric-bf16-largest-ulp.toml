@@ -1,0 +1,14 @@
+# bf16's largest finite value one unit in the last place too small (254 * 2^120), against the decode of
+# 0x7F7F: refused.
+[planted_features.expect."PF-coral-format-tensor.mut-numeric-bf16-largest-ulp"]
+site = "std/formats/tensor/src/numeric_edges.rs::edge_bf16_largest_is_format_largest"
+[[planted_features.expect."PF-coral-format-tensor.mut-numeric-bf16-largest-ulp".edit]]
+file = "std/formats/tensor/src/numeric.rs"
+fn = "Bf16::format"
+replace = 'num: 255'
+with = 'num: 254'
+[[planted_features.expect."PF-coral-format-tensor.mut-numeric-bf16-largest-ulp".edit]]
+file = "std/formats/tensor/src/numeric.rs"
+fn = "Bf16::format_exec"
+replace = 'num: 255'
+with = 'num: 254'

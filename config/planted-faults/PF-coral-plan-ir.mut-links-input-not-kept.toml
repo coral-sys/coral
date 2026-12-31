@@ -1,0 +1,13 @@
+# Control: a rule that is not fed may start from its input over an edge on which it keeps no parent;
+# check_links must not verify.
+[planted_features.expect."PF-coral-plan-ir.mut-links-input-not-kept"]
+site = "plan/ir/src/plugin/links.rs::check_links"
+[[planted_features.expect."PF-coral-plan-ir.mut-links-input-not-kept".edit]]
+file = "plan/ir/src/plugin/links.rs"
+fn = "check_links"
+replace = '''
+    if l.input_edge != l.across && !keeps(l, l.input_edge) {
+'''
+with = '''
+    if false {
+'''

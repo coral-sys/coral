@@ -1,0 +1,8 @@
+# Control: a read of the pages counts as one of this record's own cached positions once some pass of the record wrote there (expected refusal: first_positions.rs::check_read).
+[planted_features.expect."PF-coral-plan-dataflow.mut-first-row-of-own-rows"]
+site = "plan/dataflow/src/first_positions.rs::check_read"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-first-row-of-own-rows".edit]]
+file = "plan/dataflow/src/first_positions.rs"
+fn = "check_read"
+replace = 'if !ws[k].words && written_before_x(d, q, (at.0, at.1), home.alloc, l) {'
+with = 'if written_before_x(d, q, (at.0, at.1), home.alloc, l) {'

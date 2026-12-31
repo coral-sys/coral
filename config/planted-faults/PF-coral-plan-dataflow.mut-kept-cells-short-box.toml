@@ -1,0 +1,8 @@
+# Control: the box of a page fact may hold fewer positions than its pages have.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-short-box"]
+site = "plan/dataflow/src/kept_cells_page.rs::lemma_position_in_box"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-short-box".edit]]
+file = "plan/dataflow/src/kept_cells_page.rs"
+fn = "page_exact"
+replace = 'view.bounds[0] == number(f.most) && '
+with = ''

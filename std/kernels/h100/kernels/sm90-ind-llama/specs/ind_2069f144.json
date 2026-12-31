@@ -1,0 +1,19 @@
+{
+ "entry": "ind_2069f144",
+ "compiler": "triton",
+ "reason": "vLLM v0.34.0's generated kernel triton_poi_fused_mul_silu_slice_1 (Inductor) as vLLM runs it on an H100 for Llama 3.1 8B in BF16, one GPU, verbatim: SwiGLU, the first half of each 28,672-wide row through SiLU times the second. num_warps, num_stages and XBLOCK are what vLLM's autotuner chose there. The object's machine code equals that of vLLM's own object (README.md).",
+ "triton": "3.8.0",
+ "path": "src/inductor",
+ "module": "k_2069f144",
+ "source_sha256": "2069f1440cb6a2ec0576baefecaa922f22c8c77c9a0824933fdc9f3a02304795",
+ "kernel": "triton_poi_fused_mul_silu_slice_1",
+ "target": "cuda:90:32",
+ "num_warps": 4,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "out_ptr0": "*bf16:16",
+  "xnumel": "i32:16",
+  "XBLOCK": 1024
+ }
+}

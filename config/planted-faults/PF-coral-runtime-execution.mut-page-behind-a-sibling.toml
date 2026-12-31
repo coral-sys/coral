@@ -1,0 +1,9 @@
+# Control: a page goes in after an equal of the page before it, which another request ran: two pages with the same tokens, and the steps behind them are not the same.
+# Verus refuses PrefixCacheCoordinator::find_cached_parent.
+[planted_features.expect."PF-coral-runtime-execution.mut-page-behind-a-sibling"]
+site = "runtime/execution/src/session/control/prefix_cache/offered.rs::PrefixCacheCoordinator::find_cached_parent"
+[[planted_features.expect."PF-coral-runtime-execution.mut-page-behind-a-sibling".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/offered.rs"
+fn = "PrefixCacheCoordinator::find_cached_parent"
+replace = 'self.cache.place(ahead)'
+with = 'self.cache.place(match self.cache.next_equal(ahead) { Some(e) => e, None => ahead })'

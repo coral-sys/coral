@@ -1,0 +1,12 @@
+# Control: a join on a handle that nothing is known of.
+[planted_features.expect."PF-coral-runtime-plugin.mut-open-join-unopened"]
+site = "runtime/plugin/src/plugin/open.rs::control_join_unopened"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-open-join-unopened".edit]]
+file = "runtime/plugin/src/plugin/open.rs"
+after = "open_all"
+with = '''
+/// `mut-open-join-unopened`: a join on a handle that nothing is known of.
+fn control_join_unopened<O: BackendOpener>(b: O::B, j: O::Join) {
+    let _ = O::join(b, j);
+}
+'''

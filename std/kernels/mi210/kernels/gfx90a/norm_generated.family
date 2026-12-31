@@ -1,0 +1,63 @@
+# norm_generated.family: the MI210 (gfx90a) norms around the two residual adds of a Gemma 3 27B layer, as TorchInductor makes them of
+# vLLM's own ops rms_norm and fused_add_rms_norm (src/vllm_rocm/vllm/ir/ops/layernorm.py), unchanged, each program in one kernel
+# (src/inductor/k_<sha8>.py and its recipe). No line of them is ours and they have no error word. Read by tools/kbuild/family.py --triton with the
+# onboarding build's manifests (kernels/gfx90a/manifests/<entry>.manifest) and each entry's code object (<entry>.hsaco); it writes
+# own/norm_generated/<entry>.manifest.
+#
+# Rows are 5376 wide, weights scale by 1 + w, eps 1e-6, all in f32, stored bf16; width and eps are compiled in.
+# - ind_e8dd7a8e (behind the attention): y = norm(r + norm(a)) into out_ptr2. in_ptr0 the attention's output a, in_ptr1 its norm's weight, in_ptr2 the
+#   residual r, in_ptr3 the next norm's weight. The sum is stored nowhere.
+# - ind_1fbd4e9c (behind the MLP): h = (r + norm(a)) + norm(m), rounded once, into out_ptr3, and y = norm(h) into out_ptr5. in_ptr0 the MLP's output m,
+#   in_ptr1 a, in_ptr2 m's norm's weight, in_ptr3 r, in_ptr4 a's norm's weight, in_ptr5 the next norm's. out_ptr2 is h in f32, which the kernel writes
+#   and reads back for y: scratch.
+#
+# A row of finite numbers whose f32 sum of squares overflows gives finite wrong numbers and says so nowhere, as vLLM's own do.
+#
+# Dims: rows = the launch's token rows. rows <= 65536: the weights are 32-bit-offset (range32) pointers. Triton's scratch pointers are null.
+# Grids: one block per row (XBLOCK 1), Inductor's Grid1D. Dynamic LDS: each build's manifest says its bytes (shared).
+
+entry ind_e8dd7a8e
+dims rows
+grid ceil(rows/XBLOCK) 1 1
+block 256
+param in_ptr0 buf read bf16 contiguous rows*5376
+param in_ptr1 buf read bf16 contiguous 5376
+param in_ptr2 buf read bf16 contiguous rows*5376
+param in_ptr3 buf read bf16 contiguous 5376
+param out_ptr2 buf write bf16 contiguous rows*5376
+param xnumel i32 rows
+param r0_numel i32 5376
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+built WIDTH 5376
+built EPS_NUM 1
+built EPS_DEN 1000000
+built ROWS_MOST
+end
+
+entry ind_1fbd4e9c
+dims rows
+grid ceil(rows/XBLOCK) 1 1
+block 256
+param in_ptr0 buf read bf16 contiguous rows*5376
+param in_ptr1 buf read bf16 contiguous rows*5376
+param in_ptr2 buf read bf16 contiguous 5376
+param in_ptr3 buf read bf16 contiguous rows*5376
+param in_ptr4 buf read bf16 contiguous 5376
+param in_ptr5 buf read bf16 contiguous 5376
+param out_ptr2 buf write f32 contiguous rows*5376
+param out_ptr3 buf write bf16 contiguous rows*5376
+param out_ptr5 buf write bf16 contiguous rows*5376
+param xnumel i32 rows
+param r0_numel i32 5376
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+built WIDTH 5376
+built EPS_NUM 1
+built EPS_DEN 1000000
+built ROWS_MOST
+end

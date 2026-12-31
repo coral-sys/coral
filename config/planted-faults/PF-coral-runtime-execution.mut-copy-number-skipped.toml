@@ -1,0 +1,11 @@
+# Control: a number is left out behind a copy, so the next record is not the one that the logs expect.
+[planted_features.expect."PF-coral-runtime-execution.mut-copy-number-skipped"]
+site = "runtime/execution/src/session/path/submit/copy.rs::PathParts::send_copy"
+[[planted_features.expect."PF-coral-runtime-execution.mut-copy-number-skipped".edit]]
+file = "runtime/execution/src/session/path/submit/copy.rs"
+fn = "send_copy"
+replace = 'let ghost sent = *self;'
+with = '''let ghost sent = *self;
+        if r.is_ok() && self.next < u64::MAX {
+            self.next += 1;
+        }'''

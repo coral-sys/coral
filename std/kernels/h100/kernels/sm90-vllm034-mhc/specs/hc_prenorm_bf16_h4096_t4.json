@@ -1,0 +1,61 @@
+{
+ "entry": "hc_prenorm_bf16_h4096_t4",
+ "compiler": "nvcc",
+ "reason": "vLLM v0.34.0's vllm/model_executor/kernels/mhc/tilelang_kernels.py, hc_prenorm_gemm_tilelang at hidden 4096, 4 copies, 24 projections in tiles of 4, 1,024 threads, one split: the projection of the copies for the weights of the hyper-connections, in f32, and each row's sum of squares. vLLM runs it below 128 rows where DeepGEMM is not there; it reads its weight through a plain pointer and is right at every number of rows. The source is the C++ text that TileLang 0.1.12 writes from it for sm_90a, by tools/kbuild/tilelang_worker.py. vLLM's own run on an H100 had DeepGEMM and kept no text of this kernel: the shared bytes are the text's own, 32 warps of 4 sums and 32 sums of squares.",
+ "file": "src/inst/hc_prenorm_bf16_h4096_t4.cu",
+ "source_sha256": "cf723c739e05df3730d1f1680cc7202477ba6d1d175b8d76b9e1c21b7d96f5ef",
+ "kernel": "hc_prenorm_gemm_tilelang_kernel",
+ "target": "cuda:90a:32",
+ "block": 1024,
+ "shared": 640,
+ "shared_need": {
+  "bytes": 640,
+  "lines": "src/inst/hc_prenorm_bf16_h4096_t4.cu:21, src/inst/hc_prenorm_bf16_h4096_t4.cu:53"
+ },
+ "includes": [],
+ "trees": [
+  "src/tilelang/include"
+ ],
+ "flags": [
+  "-std=c++20",
+  "--ptxas-options=--register-usage-level=10"
+ ],
+ "params": [
+  [
+   "fn",
+   "ptr",
+   4
+  ],
+  [
+   "out",
+   "ptr",
+   4
+  ],
+  [
+   "sqrsum",
+   "ptr",
+   4
+  ],
+  [
+   "x",
+   "ptr",
+   2
+  ],
+  [
+   "num_tokens",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows",
+  "grid rows 6 1",
+  "launch_bounds 1024",
+  "param fn buf read f32 row_major 393216",
+  "param out buf write f32 row_major mul(rows,24)",
+  "param sqrsum buf write f32 row_major rows",
+  "param x buf read bf16 row_major mul(rows,16384)",
+  "param num_tokens i32 rows",
+  "end"
+ ]
+}

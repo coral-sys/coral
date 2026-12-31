@@ -1,0 +1,15 @@
+# flashmla_combine_bf16_s160: what flash_fwd_mla_combine_kernel does through each pointer field of its CombineParams
+# (hand-written, from csrc/cuda_kernels/legacy/smxx/decode/combine/combine.cu): it reads the split counts (before its
+# programmatic dependency wait: the manifest's `pdl wait-first-after params.num_splits_ptr`), the partial lses and
+# outputs, and writes the merged output and lse of each request with more than one split (a one-split request is not
+# written, so both are readwrite). The plan words and the attention sink (null) are never read. The clean reader
+# applies it to structs/<entry>.fields. A third token is the bytes read through the pointer.
+params.lse readwrite
+params.out readwrite
+params.lse_accum read
+params.o_accum read
+params.tile_scheduler_metadata_ptr read
+params.num_splits_ptr read 4*(params.b+1)
+params.attn_sink read
+# stream: a host-only field (the launcher's); the kernel never reads it, vLLM's value is the host stream handle.
+params.stream opt:read

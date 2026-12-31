@@ -1,0 +1,20 @@
+coral-code-object 1
+entry guard_argmax
+symbol guard_argmax
+target cuda:sm_90:32
+code-sha256 0cdab62654e1e4d211af50eb274109bf60640a448d1ed238112f7d183747bbc4
+block 1024
+shared 0
+param logits ptr 2
+param picks ptr 8
+param err ptr 4
+param rows i64 1
+const CORAL_V 248320
+provenance source ../../../mi210/kernels/gfx90a/src/guard_argmax.hip a6ca5c5267da3414488e978ca1ed37d1dc184632fe9156ca82cb834de1b0c883
+provenance shim include/hip/hip_runtime.h 3a9adc4003bede132ae0ea2152ec8bc8e57848418758711efc598b4a69fe422a
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -Iinclude -DCORAL_V=248320
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _a6ca5c52_16_guard_argmax_hip
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8

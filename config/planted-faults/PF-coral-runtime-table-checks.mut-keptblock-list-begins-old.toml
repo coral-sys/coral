@@ -1,0 +1,8 @@
+# Control: behind the last run the begins of a step before are left.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-list-begins-old"]
+site = "runtime/table-checks/src/staged_facts/kept_block/lists.rs::write_list"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-list-begins-old".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/lists.rs"
+fn = "write_list"
+replace = 'ListWord::Begins => fill(b, c, live, c.n, k as i64),'
+with = 'ListWord::Begins => {},'

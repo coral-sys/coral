@@ -1,0 +1,45 @@
+# Each trusted item of the SIMT backend's vendor layer, and of the crates that say what a card's kernels declare, rests on exactly one trust assumption.
+# Every `external_body` and every `external_trait_specification` in a file `include` names needs a `// Trust assumption `<name>`.` comment within 8 lines above it, naming a file
+# of trust/assumptions whose `Items` cell lists the item (its function, or for a type specification
+# `struct ExT(T);` the type `T`, for a trait specification its own name) and whose `File` cell names the file. No other assumption may list it too, unless one of the
+# files that it names has an item of that name for itself. So a new raw call cannot ride on an old tag, no item is trusted under two premises, and an assumption
+# lists only items of the files it names.
+# One rule for each of the two words, over the same files, so that each word is judged by itself.
+# They cover only the items of these files under those two words: not the plain Rust outside `verus!`, and no other file (there
+# tcb-external-body refuses the word).
+# Controls: tools/lint_tests/test_trust_items_one_assumption.py.
+[ast.rules.trust-items-one-assumption]
+kind = "tcb_boundary"
+include = [
+  "std/backends/cuda/src/vendor/raw.rs",  # the calls that open a CUDA GPU and its library (assumption cuda-open)
+  "std/backends/gpu/src/backend/host_parts.rs",  # the threads that fill a host buffer (assumption side-by-side)
+  "std/backends/gpu/src/backend/vendor/raw.rs",  # the names that the raw calls share (assumption simt-vendor-calls)
+  "std/backends/gpu/src/backend/vendor/raw/comm.rs",  # communicators (assumption simt-collectives)
+  "std/backends/gpu/src/backend/vendor/raw/launch.rs",  # launches, copies and the load of a kernel (assumption simt-launch)
+  "std/backends/gpu/src/backend/vendor/raw/lt.rs",  # picks of the matrix library (assumption simt-picks)
+  "std/backends/gpu/src/backend/vendor/raw/mem.rs",  # device and slot memory (assumption simt-memory)
+  "std/backends/gpu/src/backend/vendor/raw/run.rs",  # graphs, waits and the end of a GPU (assumption simt-capture-replay)
+  "std/backends/hip/src/vendor/raw.rs",  # the same for HIP (assumption hip-open)
+  "std/kernels/h100-declarations/src/lib.rs",  # what a kernel of the H100 is declared to do (assumption kernel-declarations)
+  "std/kernels/mi210-declarations/src/lib.rs",  # the same for the MI210
+]
+tests = true
+require_tag = { patterns = ["external_body"], tag = "Trust assumption `{row}`", window = 8, ledger = "trust/assumptions", items = ["Items"], unique_in = "File" }
+
+[ast.rules.trust-traits-one-assumption]
+kind = "tcb_boundary"
+include = [
+  "std/backends/cuda/src/vendor/raw.rs",  # no trait specification today; the first one needs its assumption
+  "std/backends/gpu/src/backend/host_parts.rs",  # no trait specification today; the first one needs its assumption
+  "std/backends/gpu/src/backend/vendor/raw.rs",  # the names that the raw calls share (assumption simt-vendor-calls)
+  "std/backends/gpu/src/backend/vendor/raw/comm.rs",  # communicators (assumption simt-collectives)
+  "std/backends/gpu/src/backend/vendor/raw/launch.rs",  # launches, copies and the load of a kernel (assumption simt-launch)
+  "std/backends/gpu/src/backend/vendor/raw/lt.rs",  # picks of the matrix library (assumption simt-picks)
+  "std/backends/gpu/src/backend/vendor/raw/mem.rs",  # device and slot memory (assumption simt-memory)
+  "std/backends/gpu/src/backend/vendor/raw/run.rs",  # graphs, waits and the end of a GPU (assumption simt-capture-replay)
+  "std/backends/hip/src/vendor/raw.rs",  # the same
+  "std/kernels/h100-declarations/src/lib.rs",  # no trait specification today; the first one needs its assumption
+  "std/kernels/mi210-declarations/src/lib.rs",  # the same
+]
+tests = true
+require_tag = { patterns = ["external_trait_specification"], tag = "Trust assumption `{row}`", window = 8, ledger = "trust/assumptions", items = ["Items"], unique_in = "File" }

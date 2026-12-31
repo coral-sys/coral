@@ -1,0 +1,15 @@
+# Control: cached positions of the first pass that are written behind the lookup of a token count as made without one (expected refusal: token_tables.rs::kept_before_tokens_x).
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-behind-a-token"]
+site = "plan/dataflow/src/token_tables.rs::kept_before_tokens_x"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-behind-a-token".edit]]
+file = "plan/dataflow/src/token_tables.rs"
+fn = "kept_before_tokens_x"
+replace = '''
+if check_writes_by_one(d, q, w, ts) && !check_no_token_yet(
+                d,
+                q,
+                input,
+                (w.0, w.1),
+                &rows,
+            ) {'''
+with = 'if false {'

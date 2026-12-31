@@ -1,0 +1,8 @@
+# Control: the update plans' statement does not look at the last GPU's copy; `update_keeps` must not follow.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-update-ints-last-copy"]
+site = "runtime/table-checks/src/staged_facts/carried/table_facts.rs::check_update"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-update-ints-last-copy".edit]]
+file = "runtime/table-checks/src/staged_facts/carried/table_facts.rs"
+fn = "check_update"
+replace = 'let n = u.copies.len();'
+with = 'let n = if u.copies.len() > 0 { u.copies.len() - 1 } else { 0 };'

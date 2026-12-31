@@ -1,0 +1,13 @@
+# Control: two handles or sides of one registered device id, accepted.
+[planted_features.expect."PF-coral-runtime-plugin.mut-arena-row-twice"]
+site = "runtime/plugin/src/plugin/arena.rs::registered_ids_refusal"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-arena-row-twice".edit]]
+file = "runtime/plugin/src/plugin/arena.rs"
+fn = "registered_ids_refusal"
+replace = '''
+        if twice {
+'''
+with = '''
+        let twice = false;
+        if twice {
+'''

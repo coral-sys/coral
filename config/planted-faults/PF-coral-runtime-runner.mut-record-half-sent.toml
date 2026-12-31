@@ -1,0 +1,9 @@
+# Control of runner/record/logged_all.rs: a record that failed half way counts as submitted whole. Verus refuses
+# lemma_whole_record_logged: an event of its work list has no place on a log.
+[planted_features.expect."PF-coral-runtime-runner.mut-record-half-sent"]
+site = "runtime/runner/src/runner/record/logged_all.rs::lemma_whole_record_logged"
+[[planted_features.expect."PF-coral-runtime-runner.mut-record-half-sent".edit]]
+file = "runtime/runner/src/runner/record/logged_all.rs"
+fn = "lemma_whole_record_logged"
+replace = 'l.0[at.0.step as int].placed.len() == l.0[at.0.step as int].ws.len(),'
+with = ''

@@ -1,0 +1,8 @@
+# Control: a number below 0 is read as a large size. Verus refuses whole.
+[planted_features.expect."PF-coral-driver-ffi.mut-meta-below-zero"]
+site = "std/drivers/ffi/src/checks/meta.rs::whole"
+[[planted_features.expect."PF-coral-driver-ffi.mut-meta-below-zero".edit]]
+file = "std/drivers/ffi/src/checks/meta.rs"
+fn = "whole"
+replace = 'if t >= 0xd0 && !(h.rest < b.len() && b[h.rest] < 0x80)'
+with = 'if false'

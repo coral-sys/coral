@@ -1,0 +1,8 @@
+# Control: the tokens are looked for at the start of their part of the block, wherever their table stands (expected refusal: staged_facts/record_writer/plain.rs::token_place).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-token-table-elsewhere"]
+site = "runtime/table-checks/src/staged_facts/record_writer/plain.rs::token_place"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-token-table-elsewhere".edit]]
+file = "runtime/table-checks/src/staged_facts/record_writer/plain.rs"
+fn = "token_place"
+replace = 'u.part.start.checked_add(t.at as usize * 4)?'
+with = 'u.part.start'

@@ -1,0 +1,25 @@
+# Control: tokens are let out through another gate than their own, all else being right.
+# A server with two gates could give a client the same tokens twice. Verus refuses the call.
+[planted_features.expect."PF-coral-runtime-output-streams.mut-release-through-second-gate"]
+site = "runtime/output-streams/src/release.rs::control_second_gate"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-release-through-second-gate".edit]]
+file = "runtime/output-streams/src/release.rs"
+after = "as_client_items"
+with = '''
+fn control_second_gate<O: OpList, R: StepRule<O>, W>(
+    from: &mut Emitter<R::ReqState, W>,
+    rule: &R,
+    gate: &mut Gate,
+    released_by_request: &mut Tracked<Map<ReqId, ReleasedItems>>,
+    Ghost(t): Ghost<SessionTrace>,
+    Tracked(seen): Tracked<&DeviceRecordsSeen>,
+    wake: &mut Vec<W>,
+)
+    requires
+        old(from).inv(rule) && trace_covers_admitted(old(from), old(gate), t, seen),
+        forall|q: ReqId| #[trigger] old(released_by_request)@.contains_key(q) <==> old(from).admitted().contains_key(q),
+        forall|q: ReqId| #[trigger] old(released_by_request)@.contains_key(q) ==> old(released_by_request)@[q].id() == old(from).released_items_id(q) && as_client_items(old(released_by_request)@[q]@) == Gate::given(old(gate), q),
+{
+    let _all = from.release_pending_items::<O, R>(rule, None, gate, released_by_request, (Ghost(t), Tracked(seen)), wake);
+}
+'''

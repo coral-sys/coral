@@ -1,0 +1,29 @@
+# The product told as one of eight choices a row: it would find the row of an entry by eight.
+fault folded_many_experts_fp8
+- top_k: PICKS,
++ top_k: TOP_K,
+says the build was compiled with another number than the contract says
+
+# The count for the routed experts alone: the shared one would be counted past the end of its shared memory.
+fault folded_many_experts_fp8
+- align: VLLM034_MOE_ALIGN_I32_E288, sort: VLLM034_MOE_SORT_I32, up: Q36_FP8_UP_K9_M64_N128_K128_G32_W4_S3_TMA,
++ align: VLLM034_MOE_ALIGN_I32, sort: VLLM034_MOE_SORT_I32, up: Q36_FP8_UP_K9_M64_N128_K128_G32_W4_S3_TMA,
+says the build was compiled with another number than the contract says
+
+# Blocks that are smaller than the product's: some would hold two experts.
+fault folded_many_experts_fp8
+- TERMS: 2, BLOCK: 64, EXCHANGED: 0,
++ TERMS: 2, BLOCK: 16, EXCHANGED: 0,
+says the build was compiled with another number than the contract says
+
+# Room for the routed experts' last blocks alone: the first launch of the order would write past the buffers.
+fault folded_many_experts_fp8
+- BLOCK: 64, EXCHANGED: 0, PER_ENTRY: 1, REST: MATRICES * (BLOCK - 1),
++ BLOCK: 64, EXCHANGED: 0, PER_ENTRY: 1, REST: EXPERTS * (BLOCK - 1),
+says a condition of constants is false
+
+# Scales of another block than the one that a code belongs to.
+fault folded_many_experts_fp8
+- GROUP: 128, SCALE_FORM: 2, TERMS: 2, BLOCK: 64,
++ GROUP: 64, SCALE_FORM: 2, TERMS: 2, BLOCK: 64,
+says the build was compiled with another number than the contract says

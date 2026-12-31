@@ -1,0 +1,9 @@
+# Control: a later stop takes the place of the first reason (expected refusal: ExecutionState::stop).
+# Planted control: a later reason replaces the first one. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-held-stop-again"]
+site = "runtime/session/src/execution_state/runs.rs::ExecutionState::stop"
+[[planted_features.expect."PF-coral-runtime-session.mut-held-stop-again".edit]]
+file = "runtime/session/src/execution_state/runs.rs"
+fn = "stop"
+replace = 'let first = self.fault.is_none();'
+with = 'let first = true;'

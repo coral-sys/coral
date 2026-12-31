@@ -1,0 +1,28 @@
+# A pinned load is judged against the process's own loader variables (`PinnedTree::build`, `PinnedLibrary::open`, `PinnedClosure::require`, each a
+# snapshot of the process environment). The explicit-environment forms, which a test uses to judge a planted or empty
+# view without touching the process environment, are called only inside std/drivers/ffi (the wrappers) and in
+# test code: a serving crate passing an empty view would skip the refusal.
+[ast.rules.loader-env-callsite]
+kind = "restricted_constructors"
+# tests/ serves nothing, but three crates there hold proofs or trusted code (the simulated device, its backend and the block-diffusion plugins) and are judged. So the others are named, and a new one is judged until it is.
+exclude = [
+  "tests/control-evidence/**",
+  "tests/cpu-kernels/**",
+  "tests/external/**",
+  "tests/fake-driver/**",
+  "tests/ffi-fakes/**",
+  "tests/h100-starts/**",
+  "tests/hardware/**",
+  "tests/host-model/**",
+  "tests/made-up/**",
+  "tests/openai-goldens/**",
+  "tests/plans/**",
+  "tests/premise-checker/**",
+  "tests/skeleton/**",
+  "tests/witness/**",
+]
+constructors = [
+  { name = "PinnedTree::build_with_env", function = "build_with_env", allow = ["std/drivers/ffi/src/pinned_tree.rs", "std/drivers/ffi/src/pinned_lib.rs", "std/drivers/ffi/src/pinned_closure.rs"] },
+  { name = "PinnedLibrary::open_with_env", function = "open_with_env", allow = ["std/drivers/ffi/src/pinned_lib.rs", "std/drivers/ffi/src/pinned_closure.rs"] },
+  { name = "PinnedClosure::require_with_env", function = "require_with_env", allow = ["std/drivers/ffi/src/pinned_closure.rs"] },
+]

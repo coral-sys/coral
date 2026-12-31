@@ -1,0 +1,95 @@
+# tests/fake-driver (coral-fake-driver): the SIMT device on the recording fake vendor (`fake_device`, for test binaries'
+# CPU dry runs) and tests of the backend on it, built only with the fake-driver cfg (tools/served_build_guard.sh). It
+# holds `unsafe` (the fake-driver constructor calls in its library, and the fake's callbacks in its tests) that lint rule
+# tcb-unsafe excludes for this one directory; strata.toml's deny_reach keeps every other crate from reaching it, so no
+# build that ships links it. It names the fakes, the vendor bindings (their fake constructors), the backend and its
+# trait, support/sha256 (a digest), and for its tests what opens and runs a session: the engine, its checks of a record's block (runtime/table-checks), its runner (`Sides`),
+# support/collections (the runner's lists of graphs), the formats, the decode rules and the real plans (tests/plans), and
+# coral-runtime-serving (runtime/serving), whose generic startup it runs on the fakes as a root does on the real device. The
+# policies (std/policies): tests/root_close.rs compiles the root's own source, which names the one it serves with.
+# The probes of tests/graph_order ask the integer facts on real memory (tools/tester-facts).
+# The H100's contracts (std/kernels/h100): tests/struct_tables.rs opens a plan with one.
+# The library and the targets of 8-bit weights: tests/fake_serve_h100_fp8.rs and tests/fake_serve_h100_fp8_speculative.rs run their starts, each over its root's own source.
+# DeepSeek-V4's library and root: tests/graph_order_h100_deepseek4 opens the target of tests/plans that nobody serves, by that target's own file. src/loads/v4.rs lays the codes and scales of its
+# experts as the operators of 8-bit weights say (std/ops/quant), and holds what a load puts on each GPU against them.
+# The exact values, the tolerances and the listed mistakes (tools/coral-oracle), a dev-dependency alone: the values check of tests/graph_order holds kernels against them. No
+# crate that serves reaches the oracle, as none reaches this one.
+# The premise checker (tests/premise-checker), whose recorder is a backend (core/spec, runtime/submission) around the fake one.
+[[layer]]
+name = "tests/fake-driver"
+dir = "tests/fake-driver"
+may_depend_on = [
+  "cli",
+  "core/spec",
+  "engines/deepseek2/h100",
+  "engines/deepseek4/h100",
+  "engines/deepseek4/h100-kernels",
+  "engines/deepseek4/h100-pins",
+  "engines/deepseek4/h100-session",
+  "engines/gemma3/mi210",
+  "engines/llama31/h100",
+  "engines/llama31/mi210",
+  "engines/qwen36/h100",
+  "engines/qwen36/h100-fp8",
+  "engines/qwen36/h100-fp8-pins",
+  "graph/rewrites",
+  "plan/analysis",
+  "plan/dataflow",
+  "plan/devices",
+  "graph/ir",
+  "plan/ir",
+  "plan/schema",
+  "plan/units",
+  "plan/verifier",
+  "runtime/execution",
+  "std/memory/pools",
+  "runtime/runner",
+  "runtime/session",
+  "runtime/table-checks",
+  "runtime/executor",
+  "runtime/plugin",
+  "runtime/requests",
+  "runtime/root-session",
+  "runtime/serving",
+  "runtime/submission",
+  "server/command",
+  "server/devices/h100",
+  "server/devices/mi210",
+  "server/frontends/traits",
+  "server/scheduling-policy",
+  "server/startup",
+  "server/worker",
+  "std/backends",
+  "std/backends/gpu",
+  "std/backends/gpu-init",
+  "std/decode",
+  "std/devices/h100",
+  "std/devices/mi210",
+  "std/drivers",
+  "std/drivers/ffi",
+  "std/formats",
+  "std/kernels",
+  "std/kernels/h100",
+  "std/kernels/manifest",
+  "std/kernels/mi210",
+  "std/models",
+  "std/ops",
+  "std/ops/quant",
+  "std/planners",
+  "std/policies",
+  "std/rewrites",
+  "std/rewrites/deepseek4",
+  "std/rewrites/quant",
+  "support/collections",
+  "support/sha256",
+  "tests/cpu-kernels",
+  "tests/fake-driver",
+  "tests/ffi-fakes",
+  "tests/plans",
+  "tests/premise-checker",
+  "tools/contract-scaffold",
+  "tools/coral-oracle",
+  "tools/tester-facts",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

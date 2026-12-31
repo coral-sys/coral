@@ -1,0 +1,8 @@
+# Control: one parameter of a copy says two pages at once.
+[planted_features.expect."PF-coral-plan-dataflow.mut-copy-numbers-said-twice"]
+site = "plan/dataflow/src/copy_numbers.rs::takes"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-copy-numbers-said-twice".edit]]
+file = "plan/dataflow/src/copy_numbers.rs"
+fn = "takes"
+replace = ' || seen[i]'
+with = ''

@@ -1,0 +1,6 @@
+# tests/host-model (coral-host-model): a model of the host's new step, walked through in every order. Plain Rust, never reached by a shipped build. It names
+# no other crate.
+[[layer]]
+name = "tests/host-model"
+dir = "tests/host-model"
+may_depend_on = []

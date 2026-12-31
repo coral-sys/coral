@@ -1,0 +1,8 @@
+# Control: the word of one name covers every name that it begins.
+[planted_features.expect."PF-coral-driver-ffi.mut-env-whole-name-as-prefix"]
+site = "std/drivers/ffi/src/checks/env.rs::whole_name"
+[[planted_features.expect."PF-coral-driver-ffi.mut-env-whole-name-as-prefix".edit]]
+file = "std/drivers/ffi/src/checks/env.rs"
+fn = "whole_name"
+replace = 'w.0.push(61u8);'
+with = ''

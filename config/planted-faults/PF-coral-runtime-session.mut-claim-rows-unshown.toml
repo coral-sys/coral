@@ -1,0 +1,8 @@
+# Control: the session no longer shows that no call computes a batch token that its record does not list; theorem_claim must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-claim-rows-unshown"]
+site = "runtime/session/src/execution_state/theorem/shown.rs::theorem_claim"
+[[planted_features.expect."PF-coral-runtime-session.mut-claim-rows-unshown".edit]]
+file = "runtime/session/src/execution_state/theorem/shown.rs"
+fn = "theorem_claim"
+replace = 'super::rows_shown::lemma_rows_one_run(s, pins, w0);'
+with = ''

@@ -1,0 +1,13 @@
+# Control: a field gets the argument behind its own.
+[planted_features.expect."PF-coral-backend-gpu.mut-fields-next-slot"]
+site = "std/backends/gpu/src/layout/fields.rs::field_values"
+[[planted_features.expect."PF-coral-backend-gpu.mut-fields-next-slot".edit]]
+file = "std/backends/gpu/src/layout/fields.rs"
+fn = "field_values"
+replace = 'if next >= slots.len() {'
+with = 'if slots.len() - next <= 1 {'
+[[planted_features.expect."PF-coral-backend-gpu.mut-fields-next-slot".edit]]
+file = "std/backends/gpu/src/layout/fields.rs"
+fn = "field_values"
+replace = 'field_value(b, i, maps, slots[next], next, sizes.as_slice())?'
+with = 'field_value(b, i, maps, slots[next + 1], next, sizes.as_slice())?'

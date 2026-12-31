@@ -1,0 +1,11 @@
+# No new field and no new alias that is a tuple with four or more numbers of one type: two of them that change places
+# are no type error, and nothing at the use says which is which. A private struct with named fields costs its writer nothing.
+# A presence ratchet by file (tools/cap_delta.py). Controls: tools/lint_tests/test_names_stay_clean.py.
+[ast.rules.tuple-as-data]
+kind = "forbid_type_pattern"
+level = "warn"
+public_only = false
+patterns = ["u8", "u16", "u32", "u64", "usize", "i8", "i16", "i32", "i64", "isize", "nat", "int"]
+positions = ["field", "alias"]
+repeats = 4
+help = "declare a struct whose fields say what each number is"

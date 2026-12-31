@@ -1,0 +1,9 @@
+# Control: A launch touches a place that a new chunk came to, though nothing stored all of it yet.
+# Verus refuses use_value.
+[planted_features.expect."PF-coral-witness-chunk-arena.mut-chunk-read-before-stored"]
+site = "tests/witness/chunk-arena/src/users.rs::PerRequest::use_value"
+[[planted_features.expect."PF-coral-witness-chunk-arena.mut-chunk-read-before-stored".edit]]
+file = "tests/witness/chunk-arena/src/users.rs"
+fn = "PerRequest::use_value"
+replace = 'h.launch(arena, launch_id, queue, Ghost(bytes_of(first@)));'
+with = 'h.launch(arena, launch_id, queue, Ghost(ISet::empty()));'

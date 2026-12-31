@@ -1,0 +1,15 @@
+# Control: only the input leaf's length is checked at open (lemma_leaf_value_fits).
+# Planted control `mut-leaves-fit-input-only`: only the input leaf is checked;
+# `lemma_leaf_value_fits` must fail.
+[planted_features.expect."PF-coral-runtime-execution.mut-leaves-fit-input-only"]
+site = "runtime/execution/src/session/leaves_fit.rs::lemma_leaf_value_fits"
+[[planted_features.expect."PF-coral-runtime-execution.mut-leaves-fit-input-only".edit]]
+file = "runtime/execution/src/session/opened.rs"
+fn = "leaves_fit"
+replace = '''
+    &&& forall|id: ValueId| named(id.node) ==> #[trigger] (optimized_graph(d).lens)(id) == numel(shape(id.node))
+'''
+with = '''
+    let named = |n: GraphNodeId| n == l.input_node;
+    &&& forall|id: ValueId| named(id.node) ==> #[trigger] (optimized_graph(d).lens)(id) == numel(shape(id.node))
+'''

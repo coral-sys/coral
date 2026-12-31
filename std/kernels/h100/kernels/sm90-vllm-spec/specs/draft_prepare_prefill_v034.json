@@ -1,0 +1,32 @@
+{
+ "entry": "draft_prepare_prefill_v034",
+ "compiler": "triton",
+ "reason": "vLLM v0.34.0 (62d4bc3c), verbatim (src/vllm034_tree), the drafter vLLM's MTP proposer runs for Qwen3.6 with num_speculative_tokens 3 (MTPSpeculator, a TargetDependentARSpeculator). _prepare_prefill_inputs_kernel (prepare_prefill_inputs), one program per run, grid (num_reqs,): the drafter's first pass over the target step's tokens: each run's target input ids shifted left by one, its next token (the last sampled token when num_sampled > 0, else the next prompt token) at its last accepted row query_start + query_len - num_rejected - 1, that row index into last_token_indices, positions, query_start_loc and seq_lens copied, the tails padded to max_num_reqs for graphs, and the draft step counter reset to 0. max_num_reqs is Limits::slots (a multiple of 16 is a launch precondition). Launched as vLLM launches it: no num_warps or num_stages, so Triton 3.8's CUDA defaults (4 warps, 3 stages); integer arguments specialized as vLLM's Triton JIT does at Qwen3.6 TP1's values (divisible by 16 marked :16, a value of 1 a constant); pointers 16-byte aligned (torch allocations).",
+ "path": "src/vllm034_tree",
+ "module": "vllm.v1.worker.gpu.spec_decode.target_dependent_ar.speculator",
+ "source_sha256": "f172b47b9c98a74ecc318dcfaeb855b0dc3941d13ff9aa9b878ed95e2ff88ec8",
+ "kernel": "_prepare_prefill_inputs_kernel",
+ "target": "cuda:90:32",
+ "num_warps": 4,
+ "num_stages": 3,
+ "triton": "3.8.0",
+ "params": {
+  "last_token_indices_ptr": "*i64:16",
+  "draft_current_step_ptr": "*i64:16",
+  "draft_input_ids_ptr": "*i32:16",
+  "draft_positions_ptr": "*i64:16",
+  "draft_query_start_loc_ptr": "*i32:16",
+  "draft_seq_lens_ptr": "*i32:16",
+  "target_input_ids_ptr": "*i32:16",
+  "target_positions_ptr": "*i64:16",
+  "idx_mapping_ptr": "*i64:16",
+  "last_sampled_ptr": "*i64:16",
+  "next_prefill_tokens_ptr": "*i32:16",
+  "num_sampled_ptr": "*i32:16",
+  "num_rejected_ptr": "*i32:16",
+  "query_start_loc_ptr": "*i32:16",
+  "seq_lens_ptr": "*i32:16",
+  "max_num_reqs": "i32:16",
+  "BLOCK_SIZE": 1024
+ }
+}

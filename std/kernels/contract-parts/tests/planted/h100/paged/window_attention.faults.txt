@@ -1,0 +1,7 @@
+# A grid of four sizes, which no GPU launch has.
+fault window_attention
+-     let joined = launch(
+-         [ROWS, 1, div_ceil(FILLED, THREADS / LANES)],
++     let joined = launch(
++         [ROWS, 1, 1, div_ceil(FILLED, THREADS / LANES)],
+says a grid has three sizes at the most

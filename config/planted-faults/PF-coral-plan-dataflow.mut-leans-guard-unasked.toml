@@ -1,0 +1,16 @@
+# Control: a piece that leans on a fact is shown only where the fact's conclusion holds.
+[planted_features.expect."PF-coral-plan-dataflow.mut-leans-guard-unasked"]
+site = "plan/dataflow/src/values_case_split.rs::check_case_split"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-leans-guard-unasked".edit]]
+file = "plan/dataflow/src/values_case_split.rs"
+fn = "check_case_split"
+replace = '''
+|| check_reindex(
+        &fails_v,
+        read.1,
+        from.0,
+        from.1,
+        &other,
+        f,
+    ).is_err()'''
+with = ''

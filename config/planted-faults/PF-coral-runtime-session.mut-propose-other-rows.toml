@@ -1,0 +1,8 @@
+# Control: the check of the block gets the cached positions of another pass than those that were held against the request's pages.
+[planted_features.expect."PF-coral-runtime-session.mut-propose-other-rows"]
+site = "runtime/session/src/execution_state/propose.rs::rows_as_given"
+[[planted_features.expect."PF-coral-runtime-session.mut-propose-other-rows".edit]]
+file = "runtime/session/src/execution_state/propose.rs"
+fn = "rows_as_given"
+replace = 'requests.push(stages[x].requests.as_slice());'
+with = 'requests.push(stages[0].requests.as_slice());'

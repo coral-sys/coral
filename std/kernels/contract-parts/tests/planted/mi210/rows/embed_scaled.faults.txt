@@ -1,0 +1,5 @@
+# Another scale than the one that is compiled in.
+fault scale_rows
+- G3, WIDTH: 5376, NUM: 147,
++ G3, WIDTH: 5376, NUM: 146,
+says the build was compiled with another number than the contract says

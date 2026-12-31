@@ -1,0 +1,14 @@
+# Control: settings that leave no candidate get a token too, the largest logit's, as where top-p is
+# 0 or min-p is above 1; lemma_sample_has must not verify.
+[planted_features.expect."PF-coral-op-dense.mut-sampler-always-a-token"]
+site = "std/ops/dense/src/sample/always.rs::lemma_sample_has"
+[[planted_features.expect."PF-coral-op-dense.mut-sampler-always-a-token".edit]]
+file = "std/ops/dense/src/sample/always.rs"
+fn = "lemma_sample_has"
+replace = '''
+    if greedy(s) {
+'''
+with = '''
+    let left_none = false;
+    if greedy(s) {
+'''

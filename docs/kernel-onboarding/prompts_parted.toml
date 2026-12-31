@@ -1,0 +1,38 @@
+entry = "prompts_parted"
+contracts = ["attention::mixed_ck"]
+device = "hip:gfx90a"
+date = 2026-12-28
+case = "new"
+agent = "turned-law"
+
+[minutes]
+source = 8
+build = 4
+contract = 10
+checks = 10
+oracle = 0
+hardware = 6
+land = 0
+
+[lines]
+contract = 0
+part = 0
+oracle = 0
+other = 30
+
+[scaffold]
+slots = 0
+filled = 0
+corrected = 0
+
+[[outside]]
+path = "coral/std/kernels/mi210/src/declared.rs"
+why = "the table of the card's kernels has a line for each contract, written by hand"
+
+[[outside]]
+path = "coral/std/devices/mi210/src/pins.rs"
+why = "the pin of the kernel folder counts the new manifest"
+
+[[outside]]
+path = "coral/tests/plans/tests/served/vendor_grids/mi210.rs"
+why = "the rule of a launch's blocks, by the vendor's own source"

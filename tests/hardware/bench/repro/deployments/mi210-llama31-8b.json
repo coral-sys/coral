@@ -1,0 +1,42 @@
+{
+ "model": {
+  "name": "Llama 3.1 8B Instruct",
+  "repository": "NousResearch/Meta-Llama-3.1-8B-Instruct",
+  "revision": "d10aef7999a2b5ba950ab3974312feeedbfe0b77"
+ },
+ "versions": {
+  "coral_rocm": "core 10.2.0-2, RCCL and rocm-smi of 7.2.0",
+  "vllm": "0.34.0",
+  "vllm_image": "docker.io/vllm/vllm-openai-rocm:v0.34.0-rocm100",
+  "driver": "amdgpu 7.2.3.31700000"
+ },
+ "gpu": {
+  "kind": "MI210",
+  "platform": "rocm",
+  "max_active_requests": 32
+ },
+ "files": {
+  "{RCCL}": "807affd27507b36ef46be64d523c9e27af9f8582bfb2b52f025403d8c5c17fe4",
+  "{MODEL_DIR}/config.json": "29e4c210b0d6ac178b16b2a255a568bdb23b581e50ca1ef6a6d071dd85704e6e",
+  "{MODEL_DIR}/generation_config.json": "189fb0c0d7fd8a527db217c0a60a0e013f0394cd8800f9697a666a9e75e5f7fd",
+  "{MODEL_DIR}/model-00001-of-00004.safetensors": "2b1879f356aed350030bb40eb45ad362c89d9891096f79a3ab323d3ba5607668",
+  "{MODEL_DIR}/model-00002-of-00004.safetensors": "09d433f650646834a83c580877bd60c6d1f88f7755305c12576b5c7058f9af15",
+  "{MODEL_DIR}/model-00003-of-00004.safetensors": "fc1cdddd6bfa91128d6e94ee73d0ce62bfcdb7af29e978ddcab30c66ae9ea7fa",
+  "{MODEL_DIR}/model-00004-of-00004.safetensors": "92ecfe1a2414458b4821ac8c13cf8cb70aed66b5eea8dc5ad9eeb4ff309d6d7b",
+  "{MODEL_DIR}/tokenizer.json": "79e3e522635f3171300913bb421464a87de6222182a0570b9b2ccba2a964b2b4",
+  "{MODEL_DIR}/tokenizer_config.json": "24e8a6dc2547164b7002e3125f10b415105644fcf02bf9ad8b674c87b1eaaed6"
+ },
+ "differences": [
+  "Coral runs on files of ROCm 10.2.0 and the RCCL of ROCm 7.2.0, vLLM on the ROCm 10.0 of its image",
+  "vLLM's suffix drafts search the answers to other requests too; Coral's search the request's own text alone",
+  "each server loads its own build of our RCCL tuner: Coral's makes sums of up to a set size itself, vLLM's has a table of its own, the best that was found for it",
+  "this is vLLM's best line for all six levels together; at 1 and 3 users another number of draft tokens was played in earlier comparisons",
+  "vLLM's line was asked once more on this very load: a second one, with two draft tokens and requests read by arrival, gave the same work a GPU at 8 and 32 users, 6 % more speed for one user at 32 users and a first token 22 % later (one start)"
+ ],
+ "containers": {
+  "{VLLM_IMAGE}": "sha256:3cb773d23f063afa86291ef75773cdd486154ddea94c213300f4ed7cc42b7af1"
+ },
+ "note": "No level of this pool outgrows a GPU's memory, so neither side's store in the host's memory is asked.",
+ "served_target": "mi210 on 2 GPUs",
+ "vllm_start_sha256": "c49200f3e5c6946ac17183482bc60cc095ddeeddba6b0e0af54b44a5af4c0c37"
+}

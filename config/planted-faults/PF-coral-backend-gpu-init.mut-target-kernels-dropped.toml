@@ -1,0 +1,36 @@
+# Control: the checked kernels are dropped and not listed as missing. GpuTarget::check must not verify.
+[planted_features.expect."PF-coral-backend-gpu-init.mut-target-kernels-dropped"]
+site = "std/backends/gpu-init/src/target.rs::GpuTarget::check"
+[[planted_features.expect."PF-coral-backend-gpu-init.mut-target-kernels-dropped".edit]]
+file = "std/backends/gpu-init/src/target.rs"
+replace = '''
+use coral_backend_gpu::files::{
+    copy_kernels, copy_picks, kernel_files, pick_files, ManifestFault, ManifestRefusal, KernelFile,
+'''
+with = '''
+use coral_backend_gpu::files::KernelFiles;
+use coral_backend_gpu::files::{
+    copy_kernels, copy_picks, kernel_files, pick_files, ManifestFault, ManifestRefusal, KernelFile,
+'''
+[[planted_features.expect."PF-coral-backend-gpu-init.mut-target-kernels-dropped".edit]]
+file = "std/backends/gpu-init/src/target.rs"
+fn = "GpuTarget::check"
+replace = '''
+(why) => return Err(refused("pick manifests", why)),
+        };
+        let l = CheckedDeviceFiles {
+            kernels: kernels.kernels,
+            missing: kernels.missing,
+            picks,
+            builds,
+            runtime'''
+with = '''
+(why) => return Err(refused("pick manifests", why)),
+        };
+        let kernels = KernelFiles { kernels: Vec::new(), missing: kernels.missing };
+        let l = CheckedDeviceFiles {
+            kernels: kernels.kernels,
+            missing: kernels.missing,
+            picks,
+            builds,
+            runtime'''

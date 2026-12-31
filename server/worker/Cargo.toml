@@ -1,0 +1,30 @@
+[package]
+name = "coral-server-worker"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "The serving loop: one thread that runs a coral-runtime-serving session under a batching controller, and the engine a frontend asks."
+
+[lib]
+name = "coral_server_worker"
+path = "src/lib.rs"
+
+[package.metadata.coral]
+reads = ["../../tests/fixtures/recorded-loads"]
+
+[dependencies]
+coral-server-scheduling-policy = { path = "../scheduling-policy", version = "0.1.0" }
+coral-runtime-executor = { path = "../../runtime/executor", version = "0.1.0" }
+coral-frontend-traits = { path = "../frontends/traits", version = "0.1.0" }
+coral-runtime-requests = { path = "../../runtime/requests", version = "0.1.0" }
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false

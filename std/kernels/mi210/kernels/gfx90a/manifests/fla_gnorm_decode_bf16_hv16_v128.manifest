@@ -1,0 +1,42 @@
+coral-code-object 1
+entry fla_gnorm_decode_bf16_hv16_v128
+symbol layer_norm_fwd_kernel
+target hip:gfx90a:64
+code-sha256 6b4c5703310cae0b60a400b1fd8b2a4d1d6c476e6b452b7d094165078bcc6c8e
+block 64
+shared 0
+param X ptr 16
+param Y ptr 16
+param W ptr 16
+param Z ptr 16
+param Rstd ptr 16
+param M i32 1
+param eps f32 1
+param global_scratch null 1
+param profile_scratch null 1
+const ACTIVATION "silu"
+const B null
+const BLOCK_N 128
+const HAS_BIAS false
+const HAS_Z true
+const IS_RMS_NORM true
+const Mean null
+const N 128
+const NORM_BEFORE_GATE true
+const ROWS_PER_BLOCK 1
+const stride_x_row 2048
+const stride_y_row 2048
+const stride_z_row 6176
+provenance source vllm.third_party.flash_linear_attention.ops.layernorm_guard 014fe7c612f4d5987c23fdb8a2734eb415ef5de0cbee66309c13c95149ac992a
+provenance compiler triton 3.8.0 warps 1 stages 2 line-info off
+provenance triton-cache-key 32afd6049ad79a9d3ceb20616ba978850aa36a9cdd74bc6b1f4530f91de116df
+provenance triton-record-sha256 4e00f645d11604d989a17d5f6e73302511648792c3216dfd147f57bb8a2b746d
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 4
+abi 44 4
+abi 48 8
+abi 56 8

@@ -1,0 +1,11 @@
+# Control: the claim takes a host read of any buffer for the read of an output. That a read of another value of the record breaks the claim must not verify.
+[planted_features.expect."PF-coral-theorems.mut-back-from-any-buffer"]
+site = "core/theorems/src/end_to_end/controls/came.rs::control_read_of_other_value"
+[[planted_features.expect."PF-coral-theorems.mut-back-from-any-buffer".edit]]
+file = "core/spec/src/execution/session.rs"
+fn = "emission_read_by_host"
+replace = '''
+src.addrs().subset_of(
+            buffer_bytes(st.args, d.plans[st.plan as int].frame, (#[trigger] view.cells[c]).buffer),
+        )'''
+with = '(#[trigger] view.cells[c]) == view.cells[c]'

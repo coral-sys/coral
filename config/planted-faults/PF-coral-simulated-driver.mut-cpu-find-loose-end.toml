@@ -1,0 +1,8 @@
+# Control: DeviceMem::find passes an access that starts in an allocation and runs past its end.
+[planted_features.expect."PF-coral-simulated-driver.mut-cpu-find-loose-end"]
+site = "tests/simulated-driver/src/device.rs::DeviceMem::find"
+[[planted_features.expect."PF-coral-simulated-driver.mut-cpu-find-loose-end".edit]]
+file = "tests/simulated-driver/src/device.rs"
+fn = "find"
+replace = 'addr + len <= b + l'
+with = 'addr < b + l'

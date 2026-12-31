@@ -1,0 +1,8 @@
+# Control: the name of a read of blocks may have another length than its facts (check_read_named).
+[planted_features.expect."PF-coral-plan-units.mut-read-another-block"]
+site = "plan/units/src/unit_port.rs::check_read_named"
+[[planted_features.expect."PF-coral-plan-units.mut-read-another-block".edit]]
+file = "plan/units/src/unit_port.rs"
+fn = "check_read_named"
+replace = 'return Err(READ_BLOCK);'
+with = ''

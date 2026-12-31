@@ -1,0 +1,8 @@
+# Control: a table of row starts that the upload of the store's tables does not send whole is taken, so the GPU's copy could have other starts than the record check judged.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-store-starts-taken"]
+site = "runtime/table-checks/src/staged_facts/record_open_stores.rs::check_store"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-store-starts-taken".edit]]
+file = "runtime/table-checks/src/staged_facts/record_open_stores.rs"
+fn = "check_store"
+replace = '_ => return Err(StoreOpenFault::Starts),'
+with = '_ => {},'

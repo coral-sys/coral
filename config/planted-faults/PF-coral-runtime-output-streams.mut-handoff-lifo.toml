@@ -1,0 +1,9 @@
+# Control: a push goes to the front.
+# It breaks the order, and Verus refuses the book of what was sent.
+[planted_features.expect."PF-coral-runtime-output-streams.mut-handoff-lifo"]
+site = "runtime/output-streams/src/handoff/output_queues.rs::keep_one"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-handoff-lifo".edit]]
+file = "runtime/output-streams/src/handoff/output_queues.rs"
+fn = "keep_one"
+replace = 'd.pending.push_back(x);'
+with = 'd.pending.push_front(x);'

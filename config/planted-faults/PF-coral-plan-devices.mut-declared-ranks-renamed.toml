@@ -1,0 +1,12 @@
+# Control: a collective's ranks may be renamed. check_instance must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-ranks-renamed"]
+site = "plan/devices/src/declared.rs::check_instance"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-ranks-renamed".edit]]
+file = "plan/devices/src/declared.rs"
+fn = "check_instance"
+replace = '''
+    if !check_ranks_kept(k, o) {
+'''
+with = '''
+    if false {
+'''

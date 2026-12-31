@@ -1,0 +1,8 @@
+# Control: a table of begins with no word for the last one is taken.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-list-begins-short"]
+site = "runtime/table-checks/src/staged_facts/kept_block/lists.rs::list_has_room"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-list-begins-short".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/lists.rs"
+fn = "list_has_room"
+replace = 'ListWord::Begins => (l.runs as u64) < t.n as u64,'
+with = 'ListWord::Begins => true,'

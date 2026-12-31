@@ -1,0 +1,6 @@
+# Lint controls main fails today, by name (coral/tools/known_red.py; lint_controls.sh reads it). A label in CI, not a
+# skip: each listed test still runs and prints in full; its failure is reported as known-red instead of failing the
+# suite. A listed test that passes fails the run (delete its entry in the change that fixed it), and so does an entry
+# past its expiry (the full list and shard 1: coral-main-tests, coral-next's wide runs). A new date needs its owner's
+# reason.
+

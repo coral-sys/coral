@@ -1,0 +1,44 @@
+coral-code-object 1
+entry ck_paged_bf16_h128_p16_m128
+symbol _Z14coral_ck_pagedPK14__hip_bfloat16S1_S1_PS_PKiS4_S4_S4_iiiiiiif
+target hip:gfx90a:64
+code-sha256 9e8552c202a1c460b2b21ae9ab7318c27a0c04858f3e16bcf3324e7b81555cbe
+block 256
+shared 0
+param q ptr 16
+param k ptr 16
+param v ptr 16
+param o ptr 16
+param table ptr 4
+param told ptr 4
+param lens ptr 4
+param starts ptr 4
+param heads i32 1
+param ratio i32 1
+param pages i32 1
+param table_row i32 1
+param stride_q i32 1
+param stride_kv i32 1
+param page_stride i32 1
+param scale f32 1
+const CK_TILE_FMHA_FWD_FAST_EXP2 1
+const CK_TILE_FLOAT_TO_BFLOAT16_DEFAULT 3
+provenance source src/composable_kernel/paged_attention.hip 6073568afe813e8574ad6d177ce34469ba52f24430ea0081d8e46fa254f9f56f
+provenance image-tree composable_kernel github.com/ROCm/composable_kernel@f8d3f0dae030d2eb8ca0b61df5ec4e1f46beed90 include read-sha256 bc768c851cf46a660a048a26a2c5f761d1326d8df82faf6bf2aa8b3ed1cc16a3 files 391
+provenance compiler hipcc 7.1.25424-4179531dcd --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=ck_paged_bf16_h128_p16_m128 -O3 -std=c++20 -fgpu-flush-denormals-to-zero -ffp-contract=off -Wno-undefined-func-template -Wno-float-equal -mllvm -enable-post-misched=0 -mllvm -amdgpu-early-inline-all=true -mllvm -amdgpu-function-calls=false -I{image:composable_kernel} -DCK_TILE_FMHA_FWD_FAST_EXP2=1 -DCK_TILE_FLOAT_TO_BFLOAT16_DEFAULT=3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 4
+abi 68 4
+abi 72 4
+abi 76 4
+abi 80 4
+abi 84 4
+abi 88 4
+abi 92 4

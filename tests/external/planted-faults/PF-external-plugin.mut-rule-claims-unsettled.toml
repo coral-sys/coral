@@ -1,0 +1,11 @@
+# Control of a third party's step rule: the one chunk of a request is sent as one that may still change.
+# Verus names the clause that fails, which stands in Coral's trait. Only this crate is verified, so only its impl can fail it.
+# refused with: error: postcondition not satisfied
+# refused with: self.cut_ok(
+[planted_features.expect."PF-external-plugin.mut-rule-claims-unsettled"]
+site = "CORAL_ROOT/runtime/plugin/src/plugin/step_rule.rs::StepRule::cut"
+[[planted_features.expect."PF-external-plugin.mut-rule-claims-unsettled".edit]]
+file = "plugin/src/rule.rs"
+fn = "EchoRule::cut"
+replace = 'settled: true'
+with = 'settled: false'

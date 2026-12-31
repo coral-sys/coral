@@ -1,0 +1,8 @@
+# Control: a copy that failed early is forgotten, and the request slot runs behind the last one; transfer_ended must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-trip-forgets-a-failed-copy"]
+site = "runtime/table-checks/src/request_cells/host_transfers.rs::RequestSlotPages::transfer_ended"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-trip-forgets-a-failed-copy".edit]]
+file = "runtime/table-checks/src/request_cells/host_transfers.rs"
+fn = "transfer_ended"
+replace = 'let (bad, r) = (!good || self.transfers[q].failed_or_cancelled, self.ran[q]);'
+with = 'let (bad, r) = (!good, self.ran[q]);'

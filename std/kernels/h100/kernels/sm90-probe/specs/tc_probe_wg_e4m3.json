@@ -1,0 +1,35 @@
+{
+ "entry": "tc_probe_wg_e4m3",
+ "compiler": "nvcc",
+ "reason": "tensor-core accumulation probe (litmus item T): wgmma m64n8k32 e4m3 -> f32 (Triton tl.dot of FP8 operands at 64-row tiles), one warpgroup accumulating steps k-steps, B all ones in shared memory",
+ "file": "src/tc_probe_wg.cu",
+ "source_sha256": "dea4278e0271c207d09a57b7947016eb726cb3dd14e4714c853ad18c1f91fb23",
+ "kernel": "tc_probe_wg_e4m3",
+ "target": "cuda:90a:32",
+ "block": 128,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "a",
+   "ptr",
+   16
+  ],
+  [
+   "b",
+   "ptr",
+   8
+  ],
+  [
+   "c",
+   "ptr",
+   16
+  ],
+  [
+   "steps",
+   "i32",
+   1
+  ]
+ ]
+}

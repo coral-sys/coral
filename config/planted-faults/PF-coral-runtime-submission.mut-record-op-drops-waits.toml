@@ -1,0 +1,9 @@
+# Control: record_op's entry forgets the waits of the tokens that the call held; record_op must not
+# verify.
+[planted_features.expect."PF-coral-runtime-submission.mut-record-op-drops-waits"]
+site = "runtime/submission/src/tokens.rs::record_op"
+[[planted_features.expect."PF-coral-runtime-submission.mut-record-op-drops-waits".edit]]
+file = "runtime/submission/src/tokens.rs"
+fn = "record_op"
+replace = 'let ghost waits = held_waits(held.tickets@, held.dones@);'
+with = 'let ghost waits = ISet::<Wait>::empty();'

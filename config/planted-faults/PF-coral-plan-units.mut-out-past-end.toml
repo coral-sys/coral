@@ -1,0 +1,14 @@
+# Control: an offset of an output lies past the end of its buffer (expected refusal: check_out_named).
+[planted_features.expect."PF-coral-plan-units.mut-out-past-end"]
+site = "plan/units/src/one_output.rs::check_out_named"
+[[planted_features.expect."PF-coral-plan-units.mut-out-past-end".edit]]
+file = "plan/units/src/one_output.rs"
+fn = "check_out_named"
+replace = '''
+|| !check_view_fits_given_facts(
+        f,
+        &x.view,
+        pre,
+        steps,
+    )'''
+with = ''

@@ -1,0 +1,8 @@
+# A record that spoils a held neighbour of the cell it writes is let through: only the written cell is asked to be empty.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-cells-spoil-neighbour"]
+site = "runtime/session-tables/src/cells.rs::lemma_linked_in_place"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-cells-spoil-neighbour".edit]]
+file = "runtime/session-tables/src/cells.rs"
+fn = "overwritten_cells_empty"
+replace = '==> held(at) is None'
+with = '==> held(at) is None || !exists|s: StepId| #[trigger] rec.leaves((at, s))'

@@ -1,0 +1,11 @@
+# Control: an answer that is called finished without a token is let off. That it is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-answer-empty-done"]
+site = "core/theorems/src/serving/response/controls.rs::control_empty_done"
+[[planted_features.expect."PF-coral-theorems.mut-answer-empty-done".edit]]
+file = "core/spec/src/model/explanation.rs"
+fn = "was_answered"
+replace = '''
+|| items[i] == ItemV::End {
+            done: true,
+        }'''
+with = ''

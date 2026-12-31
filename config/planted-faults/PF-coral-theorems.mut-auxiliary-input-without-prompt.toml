@@ -1,0 +1,8 @@
+# Control: a request may have an auxiliary input beside an empty prompt, which no step then has to read; control_value_without_a_prompt must not verify.
+[planted_features.expect."PF-coral-theorems.mut-auxiliary-input-without-prompt"]
+site = "core/theorems/src/end_to_end/controls/aux_input.rs::control_value_without_a_prompt"
+[[planted_features.expect."PF-coral-theorems.mut-auxiliary-input-without-prompt".edit]]
+file = "core/spec/src/serving/aux_inputs.rs"
+fn = "aux_inputs_fit"
+replace = '&&& (q.inputs.len() > 1 ==> input_tokens(q).len() > 0)'
+with = ''

@@ -1,0 +1,9 @@
+# Control: a copy that brings a page of one store counts as one that brought every store its page; a later batched request would read a page behind the window that never came.
+# Verus refuses lemma_comes_in.
+[planted_features.expect."PF-coral-runtime-execution.mut-page-back-in-every-store"]
+site = "runtime/execution/src/session/control/prefix_cache/transfers/took.rs::lemma_comes_in"
+[[planted_features.expect."PF-coral-runtime-execution.mut-page-back-in-every-store".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/transfers/took.rs"
+fn = "restore_fills_only_item"
+replace = '(#[trigger] c.pages@[g]).len() == if c.page_store == Some(g) { 1int } else { 0 }'
+with = '(#[trigger] c.pages@[g]).len() <= 1'

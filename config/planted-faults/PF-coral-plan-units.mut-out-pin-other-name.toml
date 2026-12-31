@@ -1,0 +1,12 @@
+# Control: the name of an output has another pin than its view (expected refusal: check_out_named).
+[planted_features.expect."PF-coral-plan-units.mut-out-pin-other-name"]
+site = "plan/units/src/one_output.rs::check_out_named"
+[[planted_features.expect."PF-coral-plan-units.mut-out-pin-other-name".edit]]
+file = "plan/units/src/one_output.rs"
+fn = "check_out_named"
+replace = '''
+if !check_same_pin(&b.outputs[o].pin, &x.pin) {
+        return Err(PIN_NOT_THE_VIEWS);
+    }
+'''
+with = ''

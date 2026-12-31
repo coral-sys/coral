@@ -1,0 +1,8 @@
+# Control: the walk asks the multiples and not the kinds.
+[planted_features.expect."PF-coral-plan-devices.mut-slot-kind-unasked"]
+site = "plan/devices/src/slot_asks.rs::check_arguments"
+[[planted_features.expect."PF-coral-plan-devices.mut-slot-kind-unasked".edit]]
+file = "plan/devices/src/slot_asks.rs"
+fn = "check_arguments"
+replace = 'if let Err((cause, bytes)) = check_argument_kind(f, &k.kind, &args[s], steps) {'
+with = 'if let Err((cause, bytes)) = check_argument_kind(f, &ArgumentKind::Pointer { near: false }, &ArgData::Null, steps) {'

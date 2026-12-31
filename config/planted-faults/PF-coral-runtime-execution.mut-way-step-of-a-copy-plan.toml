@@ -1,0 +1,9 @@
+# Control: a step may name a plan that copies, for which verified startup kept no staging slot.
+# Verus refuses PathParts::submit.
+[planted_features.expect."PF-coral-runtime-execution.mut-way-step-of-a-copy-plan"]
+site = "runtime/execution/src/session/path/submit.rs::PathParts::submit"
+[[planted_features.expect."PF-coral-runtime-execution.mut-way-step-of-a-copy-plan".edit]]
+file = "runtime/execution/src/session/path/submit.rs"
+fn = "submit"
+replace = '|| at.plan == load || self.plan_is_copy(at.plan) {'
+with = '|| at.plan == load {'

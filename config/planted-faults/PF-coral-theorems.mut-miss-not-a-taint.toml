@@ -1,0 +1,8 @@
+# Control: a wrong finite result leaves its values good, and nobody sees the miss (lemma_miss_contained).
+[planted_features.expect."PF-coral-theorems.mut-miss-not-a-taint"]
+site = "core/theorems/src/execution/kernel_contract/miss.rs::lemma_miss_contained"
+[[planted_features.expect."PF-coral-theorems.mut-miss-not-a-taint".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "item_tainted"
+replace = 'let missed = item_missed(sem, k, ev, i);'
+with = 'let missed = false;'

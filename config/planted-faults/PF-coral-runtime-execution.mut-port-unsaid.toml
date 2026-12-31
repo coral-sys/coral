@@ -1,0 +1,9 @@
+# Control: an input of which the node's op says nothing passes at open (list_input,
+# session/opened/weight_limits.rs).
+[planted_features.expect."PF-coral-runtime-execution.mut-port-unsaid"]
+site = "runtime/execution/src/session/opened/weight_limits.rs::list_input"
+[[planted_features.expect."PF-coral-runtime-execution.mut-port-unsaid".edit]]
+file = "runtime/execution/src/session/opened/weight_limits.rs"
+fn = "list_input"
+replace = 'None => return Err(LimitCause::Unsaid { limited_input: place }),'
+with = 'None => return Ok(()),'

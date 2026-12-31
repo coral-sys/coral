@@ -1,0 +1,8 @@
+# Control: the two host buffers that a copy of one card reads and a copy of another writes may share a byte; the writer behind the copy in the list must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-writer-behind-the-copy"]
+site = "runtime/session/src/execution_state/proved/slots/writers.rs::lemma_shared_by_host"
+[[planted_features.expect."PF-coral-runtime-session.mut-writer-behind-the-copy".edit]]
+file = "runtime/session/src/execution_state/proved/slots/writers.rs"
+fn = "lemma_shared_by_host"
+replace = 'reveal(host_buffers_apart);'
+with = 'reveal(host_buffers_have_one_use);'

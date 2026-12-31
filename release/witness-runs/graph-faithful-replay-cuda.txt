@@ -1,0 +1,12 @@
+coral witness record v1
+witness: graph-faithful-replay
+vendor: cuda
+commit: 7f8d6c51f528e1fad212be04df61fe7dd56e034f
+harness: coral/tests/hardware/graph-replay git 3de9b20a6483186d91ad3b88c5c06a626b821a8a
+code: graph_replay sha256:cac693c05337d90942eb2264cf6831b90065e06ba35536fb3e81670250a02038
+code: graph-replay sha256:760337238ba39ee42d0a586000763c71fccc2ecf68ad77b1d906389452adf961
+command: graph-replay --probe graph_replay --launch-refused --device 0 --dir gfr
+control: drop-join-edge-check REFUSED
+control: drop-join-launched CAUGHT
+verdict: 0 failure(s); states: PASS 18, REFUSED 1, CAUGHT 1
+exit: 0

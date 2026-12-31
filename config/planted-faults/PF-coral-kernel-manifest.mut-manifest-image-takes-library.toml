@@ -1,0 +1,12 @@
+# Control: a kernel image keeps a `vendor-lib` line; code_of must not verify.
+[planted_features.expect."PF-coral-kernel-manifest.mut-manifest-image-takes-library"]
+site = "std/kernels/manifest/src/lib.rs::code_of"
+[[planted_features.expect."PF-coral-kernel-manifest.mut-manifest-image-takes-library".edit]]
+file = "std/kernels/manifest/src/lib.rs"
+fn = "code_of"
+replace = '''
+if sg.optional.vendor_lib.is_some() {
+            return Err(ManifestParseError::ImageWithLibrary);
+        }
+'''
+with = ''

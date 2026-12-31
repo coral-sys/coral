@@ -1,0 +1,8 @@
+# Control: a size may be 0.
+[planted_features.expect."PF-coral-plan-devices.mut-box-size-zero"]
+site = "plan/devices/src/boxes.rs::check_sizes_ok"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-size-zero".edit]]
+file = "plan/devices/src/boxes.rs"
+fn = "check_sizes_ok"
+replace = 'if d.lo < 1 || d.hi > 0x8000_0000 {'
+with = 'if d.hi > 0x8000_0000 {'

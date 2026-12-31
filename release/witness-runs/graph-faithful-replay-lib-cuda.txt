@@ -1,0 +1,16 @@
+coral witness record v1
+witness: graph-faithful-replay-lib
+vendor: cuda
+commit: efbecf3caab8ff634c9f57705e06773b9a268c6f
+harness: coral/tests/hardware/graph-replay git 988215c0a82528881a38fab7efd4dd274a7481ba
+code: graph_lt sha256:ec59276a5e5d5d54b022e3f6da3836b859a9bc1f1db9e38fe9a043d0aac25474
+code: graph-replay sha256:d8bac2d5091c0068b522a9932709840c2ea1ce86bc562313febfc942ec5989b4
+code: libcublasLt.so.13 sha256:5cd9d979d72807f61cd22a5583659a3a0e7988a50e9b051416c46d1d8be31cc8
+command: ./graph-replay --lt --probe bin/graph_lt --pick coral/std/kernels/h100/kernels/cublaslt/manifests/lt_q36_out_m256_5cd9d979.manifest --cublaslt libcublasLt.so.13 --launch-refused --dir gfr
+result: pick lt_q36_out_m256_5cd9d979 library sha256:5cd9d979d72807f61cd22a5583659a3a0e7988a50e9b051416c46d1d8be31cc8
+result: pick lt_q36_out_m256_5cd9d979 library sha256:5cd9d979d72807f61cd22a5583659a3a0e7988a50e9b051416c46d1d8be31cc8
+result: pick lt_q36_out_m256_5cd9d979 library sha256:5cd9d979d72807f61cd22a5583659a3a0e7988a50e9b051416c46d1d8be31cc8
+control: lib-drop-join-edge-check REFUSED
+control: lib-drop-join-launched CAUGHT
+verdict: 0 failure(s); states: PASS 18, REFUSED 1, CAUGHT 8
+exit: 0

@@ -1,0 +1,9 @@
+# Control: a launch that writes the block table from its first byte on passes for one that writes a run at
+# its place. Verus refuses the update plans' startup check, table_open.rs::match_word_copy.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-table-run-at-start"]
+site = "runtime/table-checks/src/staged_facts/table_open.rs::match_word_copy"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-table-run-at-start".edit]]
+file = "runtime/table-checks/src/staged_facts/table_open.rs"
+fn = "match_word_copy"
+replace = 'let first = words_at(y);'
+with = 'let first = if constant_of(y).is_some() { Some(ParamIx(1)) } else { words_at(y) };'

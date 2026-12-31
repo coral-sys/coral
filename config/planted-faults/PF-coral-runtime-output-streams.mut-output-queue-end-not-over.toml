@@ -1,0 +1,9 @@
+# Control: the last item leaves its place open.
+# A token could follow the end. Verus refuses the place: it says that it is not over.
+[planted_features.expect."PF-coral-runtime-output-streams.mut-output-queue-end-not-over"]
+site = "runtime/output-streams/src/handoff/output_queues.rs::keep_one"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-output-queue-end-not-over".edit]]
+file = "runtime/output-streams/src/handoff/output_queues.rs"
+fn = "keep_one"
+replace = 'd.last_pushed = last;'
+with = 'd.last_pushed = false;'

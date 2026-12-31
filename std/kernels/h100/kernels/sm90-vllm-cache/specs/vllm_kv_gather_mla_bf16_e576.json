@@ -1,0 +1,89 @@
+{
+ "entry": "vllm_kv_gather_mla_bf16_e576",
+ "compiler": "nvcc",
+ "reason": "vLLM v0.34.0's MLA context gather, gather_and_maybe_dequant_cache_page<__nv_bfloat16, __nv_bfloat16, Fp8KVCacheDataType::kAuto, 576> (csrc/cache_kernels.cu, the kernel vLLM's gather_and_maybe_dequant_cache op launches for a bf16 latent cache of 576-element entries: kv_lora_rank 512 + qk_rope_head_dim 64), which MLACommonImpl._compute_prefill_context calls to copy each prefill request's cached context latents into the contiguous workspace before the kv_b up-projection. Built as vLLM builds its _C_stable_libtorch extension, with the flags of this set's other cache_kernels.cu entries (one object): sm_90, C++20, -O3, torch's nvcc flags (--expt-relaxed-constexpr), -DENABLE_FP8, -DUSE_CUDA; no fast math. Block 256: vLLM's page_threads, 256 below 2^20 gathered tokens (128 at or above, not built). Grid ceil(num_tokens / block_size) + 2 * num_reqs, vLLM's required_blocks. Request r's tokens are dst rows cu_seq_lens[r] .. cu_seq_lens[r + 1], read from its cache pages in block_table row r. kAuto: a plain bf16 copy, no scale read; seq_starts null (one chunk: every request's context starts at position 0). The source is compiled unedited; only device kernels reach the cubin.",
+ "file": "src/vllm/csrc/cache_kernels.cu",
+ "source_sha256": "28feb96a5d6bdadcb85116d0adb416dc08521567d0675144bd30951d5808a8db",
+ "kernel": "_ZN4vllm35gather_and_maybe_dequant_cache_pageI13__nv_bfloat16S1_LNS_18Fp8KVCacheDataTypeE0ELi576EEEvPKT0_PT_PKiS9_iiillllPKfS9_",
+ "target": "cuda:90:32",
+ "block": 256,
+ "shared": 0,
+ "trees": [
+  "src/vllm/csrc",
+  "src/torch/include"
+ ],
+ "flags": [
+  "-std=c++20",
+  "--expt-relaxed-constexpr",
+  "-DENABLE_FP8",
+  "-DUSE_CUDA",
+  "-DNDEBUG"
+ ],
+ "params": [
+  [
+   "src_cache",
+   "ptr",
+   2
+  ],
+  [
+   "dst",
+   "ptr",
+   2
+  ],
+  [
+   "block_table",
+   "ptr",
+   4
+  ],
+  [
+   "cu_seq_lens",
+   "ptr",
+   4
+  ],
+  [
+   "num_reqs",
+   "i32",
+   1
+  ],
+  [
+   "num_tokens",
+   "i32",
+   1
+  ],
+  [
+   "block_size",
+   "i32",
+   1
+  ],
+  [
+   "block_table_stride",
+   "i64",
+   1
+  ],
+  [
+   "cache_block_stride",
+   "i64",
+   1
+  ],
+  [
+   "cache_entry_stride",
+   "i64",
+   1
+  ],
+  [
+   "dst_entry_stride",
+   "i64",
+   1
+  ],
+  [
+   "scale",
+   "null",
+   1
+  ],
+  [
+   "seq_starts",
+   "null",
+   1
+  ]
+ ]
+}

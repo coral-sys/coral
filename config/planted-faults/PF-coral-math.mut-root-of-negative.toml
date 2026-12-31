@@ -1,0 +1,19 @@
+# Control: a square root of -1 claimed. Refused at its claim.
+[planted_features.expect."PF-coral-math.mut-root-of-negative"]
+site = "support/math/src/real.rs::control_root_of_negative"
+[[planted_features.expect."PF-coral-math.mut-root-of-negative".edit]]
+file = "support/math/src/real.rs"
+after = "lemma_square"
+with = '''
+/// `mut-root-of-negative`: 2 is the square root of 4 (proved), and -1 has no square root; claiming one must be
+/// refused.
+proof fn control_root_of_negative() {
+    lemma_square(2real);
+    lemma_root(2, 4real, 2real);
+    assert(root(2, 4real) == Some(2real));
+    lemma_root_zero(1real);
+    assert(root(0, 1real) is None);
+    lemma_root_negative(-1real);
+    assert(root(2, -1real) is Some);
+}
+'''

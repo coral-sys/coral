@@ -1,0 +1,14 @@
+# Control: a fact that two families share no number passes whatever its guard says.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-written-apart-guard-unread"]
+site = "runtime/table-checks/src/staged_facts/written/apart_laws.rs::is_family"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-written-apart-guard-unread".edit]]
+file = "runtime/table-checks/src/staged_facts/written/apart_laws.rs"
+fn = "is_family"
+replace = '''
+is_affine(
+            &f.guards[0],
+            1,
+            g,
+            u,
+        )'''
+with = 'true'

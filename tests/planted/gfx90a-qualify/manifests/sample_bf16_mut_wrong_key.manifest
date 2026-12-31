@@ -1,0 +1,23 @@
+coral-code-object 1
+entry sample_bf16_mut_wrong_key
+symbol coral_sample_bf16
+target hip:gfx90a:64
+code-sha256 fccc592538a68e655131002c1e4f6cd2f1d2bd74e7dab56330f68602642bee88
+block 1024
+shared 0
+param logits ptr 2
+param words ptr 4
+param pos ptr 8
+param out ptr 8
+param rows i64 1
+param vocab i64 1
+const SAMPLE_MUT_WRONG_KEY 1
+provenance source src/sample.hip 9d2137b633d939cb05d52418990414745a599d49dd99b4a11ccb1a80bc884c64
+provenance include sample.cuh 7b4c25cdca63b98c5716bc0b9982c2c6d0fbd46cce081ff8524dadd2c0defdf7
+provenance compiler hipcc 7.1.25424-4179531dcd --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=sample_bf16_mut_wrong_key -O3 -DSAMPLE_MUT_WRONG_KEY=1
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8

@@ -1,0 +1,8 @@
+# Control: a round may follow any round, one that was not delivered too. That a kept round reads no refused round (lemma_round_goes_on) must not verify.
+[planted_features.expect."PF-coral-decode-rules.mut-round-on-refused"]
+site = "std/decode/rules/src/block/history.rs::lemma_round_goes_on"
+[[planted_features.expect."PF-coral-decode-rules.mut-round-on-refused".edit]]
+file = "std/decode/rules/src/block/history.rs"
+fn = "goes_on"
+replace = '&&& follows(r.step_graph, s.commit.steps[0], prev, round_edge())'
+with = '&&& parent(r.step_graph, s.commit.steps[0], round_edge()) is Some'

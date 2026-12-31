@@ -1,0 +1,8 @@
+# Control: the port a carry operand starts from may hold values of another node (lemma_carry_source).
+[planted_features.expect."PF-coral-theorems.mut-carry-any-port"]
+site = "core/theorems/src/execution/kernel_contract/piece.rs::lemma_carry_source"
+[[planted_features.expect."PF-coral-theorems.mut-carry-any-port".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "carry_follows"
+replace = 'gi.source == b.inputs[init as int].node'
+with = 'true'

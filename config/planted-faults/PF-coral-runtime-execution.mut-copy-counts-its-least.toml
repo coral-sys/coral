@@ -1,0 +1,8 @@
+# Control: a record that copies writes the least of its range also where batch tokens and picks are counted.
+[planted_features.expect."PF-coral-runtime-execution.mut-copy-counts-its-least"]
+site = "runtime/execution/src/session/path/open/copies.rs::rest_of"
+[[planted_features.expect."PF-coral-runtime-execution.mut-copy-counts-its-least".edit]]
+file = "runtime/execution/src/session/path/open/copies.rs"
+fn = "rest_of"
+replace = 'if p as u64 == counts.0 || p as u64 == counts.1 {'
+with = 'if false {'

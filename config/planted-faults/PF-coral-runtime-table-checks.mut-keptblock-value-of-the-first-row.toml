@@ -1,0 +1,8 @@
+# Control: every batched request gets the run of the first batched request.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-value-of-the-first-row"]
+site = "runtime/table-checks/src/staged_facts/kept_block/listed.rs::ListedBatch::run"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-value-of-the-first-row".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/listed.rs"
+fn = "ListedBatch::run"
+replace = 'self.runs[r * self.inputs.len() + x]'
+with = 'self.runs[x]'

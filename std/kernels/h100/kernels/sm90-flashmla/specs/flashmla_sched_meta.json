@@ -1,0 +1,39 @@
+{
+ "entry": "flashmla_sched_meta",
+ "compiler": "nvcc",
+ "reason": "vLLM's FlashMLA (vllm-project/FlashMLA at the commit vLLM v0.34.0 pins, GIT_TAG 847ef308bb7a in cmake/external_projects/flashmla.cmake), built as vLLM builds _flashmla_C: sm_90a, C++20, -O3, VLLM_GPU_FLAGS (torch's nvcc flags: --expt-relaxed-constexpr; CUDA 12+ drops the -D__CUDA_NO_HALF* defines; -DENABLE_FP8), FlashMLA's FLASH_MLA_IS_BUILD_ON_CUDA and torch's USE_CUDA; no fast math (vLLM gives --use_fast_math only to _flashmla_extension_C, the fp8 path). legacy::smxx::decode::get_mla_metadata_kernel (csrc/cuda_kernels/legacy/smxx/decode/get_decoding_sched_meta/get_decoding_sched_meta.cu), the tile scheduler of FlashMLA's dense decode: dense_attn_decode_interface runs it when the step's FlashMLASchedMeta is empty (vLLM: the first MLA layer of each step; later layers reuse its output). One by-value argument, GetDecodeSchedMetaParams (80 bytes: b, s_q, block_size_topk 64, fixed_overhead_num_blocks 5, num_sm_parts, topk -1 (dense), extra_topk -1, two null topk-length pointers, seqlens_k, the outputs tile_scheduler_metadata [num_sm_parts][8] i32 and num_splits [b+1] i32, and the host stream handle, which no instruction reads). Grid 1, block 32; dynamic shared memory 4 * (5b + 1) bytes, here for b <= 1024 runs.",
+ "file": "src/flashmla/csrc/cuda_kernels/legacy/smxx/decode/get_decoding_sched_meta/get_decoding_sched_meta.cu",
+ "source_sha256": "83159727ea322c4d2c5a2380fc5f50548094006ca211cb029d9bab04d6f1ca57",
+ "kernel": "_ZN6legacy4smxx6decode23get_mla_metadata_kernelE24GetDecodeSchedMetaParams",
+ "target": "cuda:90a:32",
+ "block": 32,
+ "index64": {},
+ "multiple": {
+  "params.topk_length": [4, "src/flashmla/csrc/params.h:125"],
+  "params.extra_topk_length": [4, "src/flashmla/csrc/params.h:125"],
+  "params.seqlens_k_ptr": [4, "src/flashmla/csrc/params.h:128"],
+  "params.tile_scheduler_metadata_ptr": [32, "src/flashmla/csrc/params.h:102, src/flashmla/csrc/params.h:131"],
+  "params.num_splits_ptr": [4, "src/flashmla/csrc/params.h:132"]
+ },
+ "shared": 20484,
+ "trees": [
+  "src/flashmla/csrc",
+  "src/flashmla/csrc/3rdparty/kerutils/include",
+  "src/cutlass/include"
+ ],
+ "flags": [
+  "-std=c++20",
+  "--expt-relaxed-constexpr",
+  "-DENABLE_FP8",
+  "-DFLASH_MLA_IS_BUILD_ON_CUDA",
+  "-DUSE_CUDA",
+  "-DNDEBUG"
+ ],
+ "params": [
+  [
+   "params",
+   "b80",
+   1
+  ]
+ ]
+}

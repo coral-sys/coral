@@ -1,0 +1,38 @@
+{
+ "entry": "logits_permute_bf16_w2_vh131104",
+ "compiler": "hipcc",
+ "reason": "own: vLLM's copy after the vocabulary all-gather (tensor_model_parallel_all_gather: all_gather_into_tensor, then movedim and reshape, PyTorch's strided copy kernel, no AOT object to adopt); rank-grouped [2][R][131104] to row-major [R, 262208] (Gemma 3 27B, two ranks), exact",
+ "file": "src/logits_permute.hip",
+ "source_sha256": "a36597be402255a695632500e5a6e6c26306491fb660309da6af20cfd30b1381",
+ "kernel": "coral_logits_permute",
+ "target": "hip:gfx90a:64",
+ "block": 256,
+ "defines": {},
+ "params": [
+  [
+   "in",
+   "ptr",
+   16
+  ],
+  [
+   "out",
+   "ptr",
+   16
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "vh",
+   "i64",
+   1
+  ],
+  [
+   "world",
+   "i64",
+   1
+  ]
+ ]
+}

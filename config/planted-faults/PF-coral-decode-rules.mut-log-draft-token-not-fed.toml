@@ -1,0 +1,8 @@
+# Control: a step inside a record may have taken any token, a rejected draft token too. That each kept step was fed the output before it (lemma_within_fed) must not verify.
+[planted_features.expect."PF-coral-decode-rules.mut-log-draft-token-not-fed"]
+site = "std/decode/rules/src/token/stream.rs::lemma_within_fed"
+[[planted_features.expect."PF-coral-decode-rules.mut-log-draft-token-not-fed".edit]]
+file = "std/decode/rules/src/token/stream.rs"
+fn = "within_chain"
+replace = '(l.fed ==> fed_with(w, l, s.commit.steps[k], s.commit.steps[k - 1], s.commit.outs[k - 1]))'
+with = 'true'

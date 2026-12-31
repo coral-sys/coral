@@ -1,0 +1,33 @@
+coral-code-object 1
+entry ind_07bf9ff7
+symbol triton_red_fused__to_copy_add_fused_add_rms_norm_moe_forward_shared_1
+target hip:gfx90a:64
+code-sha256 2554f8f02d7f99d00b1f0b9e6fc5eaff217849f134924adef6fea09e91b69658
+code-text-sha256 6ebf11070cc541bf8e7f5a2d472ad306a5c42a2a265db8af0cbad9634e1226a6
+block 512
+shared 8192
+param in_ptr0 ptr 16
+param in_ptr1 ptr 16
+param in_ptr2 ptr 16 range32
+param out_ptr1 ptr 16
+param out_ptr2 ptr 16
+param out_ptr3 ptr 16
+param xnumel i32 1
+param r0_numel i32 16
+param global_scratch null 1
+param profile_scratch null 1
+provenance source k_07bf9ff7 07bf9ff72aaf1a550a2e8fca524cab0e80f9c433791caba364f636d718531bb1
+provenance compiler triton 3.8.0 warps 8 stages 1 line-info off
+provenance triton-record-sha256 e9412a5d51c7fe3d451ef22633638ef4201f0e69df20144dbb01865f1c84eb69
+const R0_BLOCK 2048
+const XBLOCK 2
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 4
+abi 52 4
+abi 56 8
+abi 64 8

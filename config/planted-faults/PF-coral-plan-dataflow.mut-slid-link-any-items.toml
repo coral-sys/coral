@@ -1,0 +1,9 @@
+# Control: the items of a unit that reads through a window may be named by any index, so the link
+# ties a position to the name of another batch token; check_port_links_in_window must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-slid-link-any-items"]
+site = "plan/dataflow/src/own_name_slid.rs::check_port_links_in_window"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-slid-link-any-items".edit]]
+file = "plan/dataflow/src/own_name_slid.rs"
+fn = "check_port_links_in_window"
+replace = '''if !const_is(&b.item_group, -2) || !dim_is(&b.item_index, 0) ||'''
+with = '''if !const_is(&b.item_group, -2) ||'''

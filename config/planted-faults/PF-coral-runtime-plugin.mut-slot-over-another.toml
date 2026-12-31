@@ -1,0 +1,8 @@
+# Control: a new range that lies over one that was given before is taken.
+[planted_features.expect."PF-coral-runtime-plugin.mut-slot-over-another"]
+site = "runtime/plugin/src/plugin/spans.rs::JoinedSpans::meets_none"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-slot-over-another".edit]]
+file = "runtime/plugin/src/plugin/spans.rs"
+fn = "JoinedSpans::meets_none"
+replace = 'if !(end <= s.1 || s.2 <= base) && s.0 == row {'
+with = 'if false {'

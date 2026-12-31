@@ -1,0 +1,19 @@
+# Control: an explanation may have values of any step. That a value of another request is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-answer-read-anywhere"]
+site = "core/theorems/src/serving/response/client_output_controls.rs::control_value_of_another_request"
+[[planted_features.expect."PF-coral-theorems.mut-answer-read-anywhere".edit]]
+file = "core/spec/src/model/explanation.rs"
+fn = "explains_output"
+replace = '''
+explanation_may_read(
+            g,
+            m.sem.codecs,
+            l,
+            q.input,
+            x,
+            v,
+        )
+    // The operator that gives the output is the reference's own, as it stands there: the rewrite
+    // leaves it alone.
+    &&&'''
+with = '&'

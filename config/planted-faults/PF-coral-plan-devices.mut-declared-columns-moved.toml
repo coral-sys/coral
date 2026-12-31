@@ -1,0 +1,8 @@
+# Control: two columns are compared as if each began where its own buffer does, not where the plan puts it (check_share_no_byte).
+[planted_features.expect."PF-coral-plan-devices.mut-declared-columns-moved"]
+site = "plan/devices/src/declared/columns.rs::check_share_no_byte"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-columns-moved".edit]]
+file = "plan/devices/src/declared/columns.rs"
+fn = "check_share_no_byte"
+replace = 'boxed_ref(w, d, q.at.constant)'
+with = 'boxed_ref(w, d, 0)'

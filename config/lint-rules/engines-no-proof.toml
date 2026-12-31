@@ -1,0 +1,15 @@
+# An application (engines/<model>/<card>/) and the binary (cli/) are thin composition roots: one picks the plugins and passes them to the serving
+# blocks, the other lists the applications. It proves nothing itself: every proof lives in core/, a block (runtime/) or a plugin (std/<kind>/), where
+# other engines reuse it. So no `proof fn` (`broadcast proof fn` included), no `spec fn` (open, closed, uninterp or
+# checked) and no `axiom fn` under engines/ or cli/, test code included; with no Verus dependency (strata.toml's zones engines and cli)
+# there is no `verus!` block either. server/, what the roots that serve share, is plain composition code too and holds
+# no proof; its frontends and its scheduling policy are plugins, which may. Controls: tools/lint_tests/test_tiers.py (EngineRoots).
+[ast.rules.engines-no-proof]
+level = "deny"
+kind = "quarantined_syntax"
+exclude = ["server/frontends/**", "server/scheduling-policy/**", "engines/shared/**", "engines/*/*-session/**"]
+include = ["engines/**", "cli/**", "server/**"]
+tests = true
+patterns = ["proof fn", "spec fn", "spec(checked) fn", "axiom fn"]
+reason = "in an application, the binary or the shared server (server/)"
+help = "move the lemma to the block or plugin whose code it is about; a root and the shared server only compose them"

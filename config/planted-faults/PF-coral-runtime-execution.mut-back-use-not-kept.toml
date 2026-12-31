@@ -1,0 +1,10 @@
+# Control of a staging slot that comes back from its upload (session/path/released_slots/record_slots.rs): the upload that just finished
+# is not kept beside the slot, so the slot's last use stays an older one, or none, and the next fill and upload would not hold
+# this one's `Done`.
+[planted_features.expect."PF-coral-runtime-execution.mut-back-use-not-kept"]
+site = "runtime/execution/src/session/path/released_slots/record_slots.rs::upload_back"
+[[planted_features.expect."PF-coral-runtime-execution.mut-back-use-not-kept".edit]]
+file = "runtime/execution/src/session/path/released_slots/record_slots.rs"
+fn = "upload_back"
+replace = 'let x = StagingSlot { slot, last: Tracked(Some(done)) };'
+with = 'let x = StagingSlot { slot, last: Tracked(None) };'

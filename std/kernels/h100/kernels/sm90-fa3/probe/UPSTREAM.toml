@@ -1,0 +1,10 @@
+# params_probe.cu holds lines of flash-attention, whose licence file with its holder is ../src/flash-attention/LICENSE.
+
+[[file]]
+path = "params_probe.cu"
+kind = "ported"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/flash_fwd_launch_template.h, hopper/flash_fwd_combine_launch_template.h, hopper/flash_api.cpp"
+license = "BSD-3-Clause"
+changes = "The host code that sets up a launch, up to the launch, inside a program of ours that prints the arguments."

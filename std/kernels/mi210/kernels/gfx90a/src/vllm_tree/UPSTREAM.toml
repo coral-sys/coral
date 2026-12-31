@@ -1,0 +1,264 @@
+# Provenance of the vendored vLLM files under this directory.
+# vLLM 0.33.0rc1.dev806+ga2bcb5657, copied from the MI250 baseline's ROCm image (README.md). The files are
+# never edited; sha256 is of our bytes. Shims (`__init__.py`, `platforms`, `triton_utils`, `utils/platform_utils.py`,
+# `v1/attention/backends/utils.py`, `torch`, `numpy`) are this project's own import stubs, not vLLM source.
+
+first_party = ["README.md", "**/__init__.py", "__init__.py", "*/__init__.py", "vllm/utils/platform_utils.py", "vllm/platforms/rocm.py", "vllm/utils/gpu_sync_debug.py", "vllm/utils/torch_utils.py", "vllm/v1/attention/backends/utils.py", "vllm/logger.py", "vllm/utils/math_utils.py", "vllm/utils/mem_utils.py", "vllm/envs.py", "vllm/v1/kv_cache_interface.py", "vllm/model_executor/layers/quantization/utils/quant_utils.py", "vllm/model_executor/warmup/jit_warmup.py", "vllm/model_executor/warmup/jit_warmup_triton_helper.py", "torch/nn/functional.py"]
+
+[[file]]
+path = "csrc/rocm/skinny_gemms.cu"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "csrc/rocm/skinny_gemms.cu"
+license = "Apache-2.0"
+sha256 = "a8460ac71d023f2dcf0e096dbd78ab02f77916c2c09d98b947e093efd50aa888"
+
+[[file]]
+path = "vllm/model_executor/layers/mamba/ops/causal_conv1d.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "vllm/model_executor/layers/mamba/ops/causal_conv1d.py"
+license = "Apache-2.0 AND BSD-3-Clause"
+sha256 = "52f56188b2a08f1214dbe70e04235fb1260f94ffaaae2b5ab8f72f281643fad2"
+note = "vLLM adapted it from Dao-AILab/causal-conv1d (BSD-3-Clause, Tri Dao), per its header"
+
+[[file]]
+path = "vllm/third_party/flash_linear_attention/ops/fused_recurrent.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "vllm/third_party/flash_linear_attention/ops/fused_recurrent.py"
+license = "Apache-2.0 AND MIT"
+sha256 = "9915fb0fe69f3b1205eff1532cb51c4cb640badd4e1bdf8dddced89de6e2ed69"
+note = "vLLM's copy of flash-linear-attention code (MIT, Songlin Yang and Yu Zhang), per its SPDX header"
+
+[[file]]
+path = "vllm/third_party/flash_linear_attention/ops/op.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "vllm/third_party/flash_linear_attention/ops/op.py"
+license = "Apache-2.0 AND MIT"
+sha256 = "456da84fd12411cf53c96a90dd4f78f49afb454c3d51d2c524ea8e7106fe8ae5"
+note = "vLLM's copy of flash-linear-attention code (MIT, Songlin Yang and Yu Zhang), per its SPDX header"
+
+[[file]]
+path = "vllm/third_party/flash_linear_attention/ops/utils.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "vllm/third_party/flash_linear_attention/ops/utils.py"
+license = "Apache-2.0 AND MIT"
+sha256 = "d6c90d36505e02086954c23ca4dd2fea82a69416d68ff1d0501e16b3148b5b0c"
+note = "vLLM's copy of flash-linear-attention code (MIT, Songlin Yang and Yu Zhang), per its SPDX header"
+
+[[file]]
+path = "vllm/third_party/flash_linear_attention/ops/layernorm_guard.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "vllm/third_party/flash_linear_attention/ops/layernorm_guard.py"
+license = "Apache-2.0 AND MIT"
+sha256 = "014fe7c612f4d5987c23fdb8a2734eb415ef5de0cbee66309c13c95149ac992a"
+note = "vLLM's copy of flash-linear-attention code (MIT, Tri Dao, per its SPDX header): layer_norm_fwd_kernel, the gated RMS norm; read from the pinned ROCm SIF by Build capacity c2 on 11-27 (sha256 computed inside the SIF)"
+
+[[file]]
+path = "csrc/custom_collective_common_hip.cuh"
+kind = "ported"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "csrc/custom_collective_common.cuh"
+license = "Apache-2.0"
+changes = "vLLM's ROCm-build hipify of the verbatim csrc/custom_collective_common.cuh beside it (cmake/hipify.py, torch hipify): reproduced byte for byte by ../../aot/car_excerpts.py (its fixed CUDA-to-HIP substitution table), pinned by the class-K row car_1stage_bf16_w2"
+note = "vLLM's ROCm-build hipify of csrc/custom_collective_common.cuh at the commit (input sha256 42ea189bad64b6e49fdf9c733d402bfea9f62bfd8ae2b3dee9fb437b3904adb9): cmake/hipify.py with the MI250 baseline image's torch 2.13.0+rocm10.0.0 (image sha256 532008022292fcca612e430063fec025a47bdc1185fc5095202d02bf66b19475), run 11-30 on k004-009 job 578843 (handoffs/perf1l/prof/ar-probe/hipify, GF-SPEED-AR); the custom all-reduce's flags, barriers and packed reduce"
+
+[[file]]
+path = "csrc/custom_all_reduce_hip.cuh"
+kind = "ported"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "csrc/custom_all_reduce.cuh"
+license = "Apache-2.0"
+changes = "vLLM's ROCm-build hipify of the verbatim csrc/custom_all_reduce.cuh beside it (cmake/hipify.py, torch hipify): reproduced byte for byte by ../../aot/car_excerpts.py (its fixed CUDA-to-HIP substitution table), pinned by the class-K row car_1stage_bf16_w2"
+note = "vLLM's ROCm-build hipify of csrc/custom_all_reduce.cuh at the commit (input sha256 02cde1e6f32d5228c25cbbc3076a8f2a0ccf06ff16954425792aa06f1730f045), same run and image as custom_collective_common_hip.cuh; cross_device_reduce_1stage, the one-shot custom all-reduce vLLM launches at world size 2"
+
+[[file]]
+path = "csrc/custom_collective_common.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "csrc/custom_collective_common.cuh"
+license = "Apache-2.0"
+sha256 = "42ea189bad64b6e49fdf9c733d402bfea9f62bfd8ae2b3dee9fb437b3904adb9"
+note = "the CUDA original the custom all-reduce's hipified header csrc/custom_collective_common_hip.cuh is generated from (aot/car_excerpts.py, class-K row car_1stage_bf16_w2)"
+
+[[file]]
+path = "csrc/custom_all_reduce.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "csrc/custom_all_reduce.cuh"
+license = "Apache-2.0"
+sha256 = "02cde1e6f32d5228c25cbbc3076a8f2a0ccf06ff16954425792aa06f1730f045"
+note = "the CUDA original of csrc/custom_all_reduce_hip.cuh (aot/car_excerpts.py, class-K row car_1stage_bf16_w2): cross_device_reduce_1stage, the one-shot custom all-reduce vLLM launches at world size 2"
+
+[[file]]
+path = "vllm/third_party/flash_linear_attention/ops/chunk_delta_h.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "vllm/third_party/flash_linear_attention/ops/chunk_delta_h.py"
+license = "Apache-2.0 AND MIT"
+sha256 = "e900d52b8ab8e4479c21908176fd80b0ae6a4b8a194b213f02a029993d885d30"
+note = "vLLM's copy of flash-linear-attention code (MIT, Songlin Yang and Yu Zhang), per its SPDX header"
+
+[[file]]
+path = "vllm/third_party/flash_linear_attention/ops/chunk.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "vllm/third_party/flash_linear_attention/ops/chunk.py"
+license = "Apache-2.0 AND MIT"
+sha256 = "c105ead259e86aedc248c53e7c4cef07034d0ff12da608d80265d1dd0990803f"
+note = "vLLM's copy of flash-linear-attention code (MIT, Songlin Yang and Yu Zhang), per its SPDX header; chunk_gated_delta_rule, the public prefill entry the GDN prefill declaration's K row cites (its kernels are the other vendored files)"
+
+[[file]]
+path = "vllm/third_party/flash_linear_attention/ops/chunk_o.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "vllm/third_party/flash_linear_attention/ops/chunk_o.py"
+license = "Apache-2.0 AND MIT"
+sha256 = "9b8476c16ac6fff9f0a99cac01e540f893bb1cc6cfa48347182386e399ab2133"
+note = "vLLM's copy of flash-linear-attention code (MIT, Songlin Yang and Yu Zhang), per its SPDX header"
+
+[[file]]
+path = "vllm/third_party/flash_linear_attention/ops/chunk_scaled_dot_kkt.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "vllm/third_party/flash_linear_attention/ops/chunk_scaled_dot_kkt.py"
+license = "Apache-2.0 AND MIT"
+sha256 = "ae443be743a95b2b2fb8859d2ee8f9921887a50b1b33b5ede4058a8bb5438856"
+note = "vLLM's copy of flash-linear-attention code (MIT, Songlin Yang and Yu Zhang), per its SPDX header"
+
+[[file]]
+path = "vllm/third_party/flash_linear_attention/ops/cumsum.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "vllm/third_party/flash_linear_attention/ops/cumsum.py"
+license = "Apache-2.0 AND MIT"
+sha256 = "00112b60f4e51ae1f8ee6aa4ce4b3f31fabfad6900e5381c2e205bf69702cb4d"
+note = "vLLM's copy of flash-linear-attention code (MIT, Songlin Yang and Yu Zhang), per its SPDX header"
+
+[[file]]
+path = "vllm/third_party/flash_linear_attention/ops/fused_gdn_prefill_post_conv.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "vllm/third_party/flash_linear_attention/ops/fused_gdn_prefill_post_conv.py"
+license = "Apache-2.0"
+sha256 = "b0ed133f08afe6dd47136cc31117e0b77bba86464bfce730b463115d8dcae3de"
+
+[[file]]
+path = "vllm/third_party/flash_linear_attention/ops/index.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "vllm/third_party/flash_linear_attention/ops/index.py"
+license = "Apache-2.0 AND MIT"
+sha256 = "a4f8b2c052635cb519a80099e8a85411d1d5d6880b38f466788259bbe66b154d"
+note = "vLLM's copy of flash-linear-attention code (MIT, Songlin Yang and Yu Zhang), per its SPDX header"
+
+[[file]]
+path = "vllm/third_party/flash_linear_attention/ops/solve_tril.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "vllm/third_party/flash_linear_attention/ops/solve_tril.py"
+license = "Apache-2.0 AND MIT"
+sha256 = "a3cb75fc5b20ef2b1222201cd91f350b5db6a82efa53c9b1a76ae2907ba4e81b"
+note = "vLLM's copy of flash-linear-attention code (MIT, Songlin Yang and Yu Zhang), per its SPDX header"
+
+[[file]]
+path = "vllm/third_party/flash_linear_attention/ops/wy_fast.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "vllm/third_party/flash_linear_attention/ops/wy_fast.py"
+license = "Apache-2.0 AND MIT"
+sha256 = "e2becd3f207282e75f63a3fb3c69e2c865dfa66c35aa5c23997392bdaa97fc61"
+note = "vLLM's copy of flash-linear-attention code (MIT, Songlin Yang and Yu Zhang), per its SPDX header"
+
+[[file]]
+path = "csrc/moe/moe_align_sum_kernels.cu"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "csrc/moe/moe_align_sum_kernels.cu"
+license = "Apache-2.0"
+sha256 = "bc362844967500ad76b5ad063664c3968e766debca1dd549514860f3ff3f0710"
+note = "moe_align_block_size_kernel and count_and_sort_expert_tokens_kernel: line ranges copied into ../vllm_moe_align.hip by aot/vllm_moe_align_excerpt.py (KW-122)"
+
+[[file]]
+path = "csrc/core/cuda_compat.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "csrc/core/cuda_compat.h"
+license = "Apache-2.0"
+sha256 = "e1d10ae748fe6d377ce216daf25a6a29cd989c1878e927a9b31aa045e5e0e96f"
+note = "WARP_SIZE, VLLM_LDG for ../vllm_moe_align.hip"
+
+[[file]]
+path = "vllm/v1/attention/ops/triton_unified_attention.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "vllm/v1/attention/ops/triton_unified_attention.py"
+license = "Apache-2.0"
+sha256 = "4f376e7a028866d3bff3c28839d0f9ea2e09257d1bfb2e0e666e2fd623bc2ff7"
+note = "TRITON_ATTN's kernel_unified_attention and reduce_segments; equal to the MI250 baseline image's copy (KW-94 probe, mi210/smoke 578843)"
+
+[[file]]
+path = "vllm/v1/attention/ops/triton_attention_helpers.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "vllm/v1/attention/ops/triton_attention_helpers.py"
+license = "Apache-2.0"
+sha256 = "ef697fa4fa19c2543d9001c1db6cf6e8c5da22dd36ec5c1bc29f6a9ac8a59da9"
+note = "the Triton helpers triton_unified_attention.py imports; equal to the MI250 baseline image's copy (mi210/smoke 00:27Z)"
+
+[[file]]
+path = "vllm/v1/attention/ops/triton_reshape_and_cache_flash.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "vllm/v1/attention/ops/triton_reshape_and_cache_flash.py"
+license = "Apache-2.0"
+sha256 = "c04f325a7de8176462d7028dd28dad4fd7a2c3917556439fd245ea3a22621812"
+note = "TRITON_ATTN's KV write (reshape_and_cache_kernel_flash, called by unified_kv_cache_update through do_kv_cache_update); fetched from the pinned commit on GitHub"
+
+[[file]]
+path = "vllm/vllm_flash_attn/flash_attn_interface.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "4ba787ec9959e566d3b587a796dff07673324da5"
+upstream_path = "vllm/vllm_flash_attn/flash_attn_interface.py"
+license = "Apache-2.0 AND BSD-3-Clause"
+sha256 = "234b33a0816e5ddc91ae5a9ac7238dd33803bd086c92f97ab904720ce261bfc3"
+note = "the public entry of vLLM's FlashAttention backend (flash_attn_varlen_func, fa_version 3), the K-row source of fa3_paged_sm90; from the vllm-0.33.0 sdist (sha256 f4c33c2503d52bb4, tag v0.33.0 = 4ba787ec99), into which vLLM's build copies it from vllm-project/flash-attention b273a026 (a pin of the build it was measured with); the same bytes as the entry of fa3_varlen_bf16_hd192_vd128 and fa3_paged_sm90. Read by k2gen only (never imported)"
+
+[[file]]
+path = "vllm/models/qwen3_5/nvidia/ops/fused_gdn_gated_norm.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
+upstream_path = "vllm/models/qwen3_5/nvidia/ops/fused_gdn_gated_norm.py"
+license = "Apache-2.0"
+sha256 = "b781b8e6d6bbeaa4332978ed9f309c4177d125a53de1c509427e779a8b1facfa"
+note = "the end of Qwen3.5's and Qwen3.6's recurrent layer: the norm of each value head times its gate, read in the projected row; v0.34.0"

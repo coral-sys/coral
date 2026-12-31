@@ -1,0 +1,14 @@
+# Control: a record may follow one that stopped half way. Verus refuses lemma_listed_record
+# (all_but_last_placed).
+[planted_features.expect."PF-coral-runtime-runner.mut-listed-after-partial"]
+site = "runtime/runner/src/runner/record/listed.rs::lemma_listed_record"
+[[planted_features.expect."PF-coral-runtime-runner.mut-listed-after-partial".edit]]
+file = "runtime/runner/src/runner/record/listed.rs"
+fn = "last_record_placed"
+replace = '''
+    let ok = recs.len() > 0 ==> recs.last().placed.len() == recs.last().ws.len();
+'''
+with = '''
+    let ok = recs.len() > 0 ==> recs.last().placed.len() == recs.last().ws.len();
+    let ok = true;
+'''

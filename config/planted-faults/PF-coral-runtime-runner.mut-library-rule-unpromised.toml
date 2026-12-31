@@ -1,0 +1,8 @@
+# Control: no backend promises that the library calls of a captured graph run one after the other. Then the runner has it from nobody, and its capture must not verify.
+[planted_features.expect."PF-coral-runtime-runner.mut-library-rule-unpromised"]
+site = "runtime/runner/src/runner/sides/replay.rs::Sides::capture"
+[[planted_features.expect."PF-coral-runtime-runner.mut-library-rule-unpromised".edit]]
+file = "runtime/plugin/src/plugin/backend.rs"
+fn = "capture"
+replace = '&& library_calls_in_line(final(self).view().captured[Self::graph_id(&g.0)]),'
+with = ','

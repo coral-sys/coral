@@ -1,0 +1,15 @@
+# Control: the arena that a proof built from its parts is used as a token; Verus's mode check refuses.
+[planted_features.expect."PF-coral-runtime-plugin.mut-arena-tracked"]
+site = "runtime/plugin/src/plugin/arena/built_of.rs::control_arena_tracked"
+by = "compiler"
+obligation = { says = ["expression has mode spec, expected mode proof"] }
+[[planted_features.expect."PF-coral-runtime-plugin.mut-arena-tracked".edit]]
+file = "runtime/plugin/src/plugin/arena/built_of.rs"
+after = "lemma_sealed_arena_of"
+with = '''
+/// Planted `mut-arena-tracked`: the arena is used as a token.
+fn control_arena_tracked<B: Backend>(devs: Ghost<Seq<B>>, hosts: Ghost<Seq<HostSide>>, sid: Ghost<SessionId>, d: Ghost<Deployment>) -> Tracked<SealedArena> {
+    let tracked x = lemma_sealed_arena_of(Seq::empty(), devs@, hosts@, sid@, d@, false);
+    Tracked(x)
+}
+'''

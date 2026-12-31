@@ -1,0 +1,9 @@
+# Control: a step that left the cache is let go and keeps its name, which nobody holds: a page offered later could be behind the step of a mark that stands.
+# Verus refuses PrefixCacheCoordinator::release_evicted_steps.
+[planted_features.expect."PF-coral-runtime-execution.mut-late-step-keeps-a-free-name"]
+site = "runtime/execution/src/session/control/prefix_cache/offered.rs::PrefixCacheCoordinator::release_evicted_steps"
+[[planted_features.expect."PF-coral-runtime-execution.mut-late-step-keeps-a-free-name".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/offered.rs"
+fn = "PrefixCacheCoordinator::release_evicted_steps"
+replace = 'let _gone = line.forget_live_step(t);'
+with = ''

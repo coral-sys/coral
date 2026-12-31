@@ -1,0 +1,8 @@
+# Control: the places behind the last step name cell 0 and not none.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-slots-zero-behind"]
+site = "runtime/table-checks/src/staged_facts/kept_block/cells.rs::write_slots"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-slots-zero-behind".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/cells.rs"
+fn = "write_slots"
+replace = 'fill(b, c, at, was, -1);'
+with = 'fill(b, c, at, was, 0);'

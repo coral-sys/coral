@@ -1,0 +1,12 @@
+# Control: two buffers of one call may lie on each other. check_instance must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-buffers-meet"]
+site = "plan/devices/src/declared.rs::check_instance"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-buffers-meet".edit]]
+file = "plan/devices/src/declared.rs"
+fn = "check_instance"
+replace = '''
+    if !check_roles_apart(x, &d.plans[p].frame, o) {
+'''
+with = '''
+    if false {
+'''

@@ -1,0 +1,50 @@
+{
+ "entry": "latent_keys_d192",
+ "compiler": "nvcc",
+ "reason": "own: the first 128 values of every head's unpacked key out of the product that made them, and zeros behind each request's last key in its last tile, which FlashAttention-3 loads and gives the weight 0. vLLM does the first with PyTorch and needs the second not, since its tensors end at the last key. Grid (room), 256 threads.",
+ "file": "src/latent_keys.cu",
+ "source_sha256": "0b18387b30881f9e40579f698566d2d9d1c7704c726e3d15b51d861e3f3f8757",
+ "kernel": "coral_latent_keys",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "halves",
+   "ptr",
+   16
+  ],
+  [
+   "key",
+   "ptr",
+   16
+  ],
+  [
+   "ends",
+   "ptr",
+   4
+  ],
+  [
+   "keys",
+   "ptr",
+   4
+  ],
+  [
+   "requests",
+   "i64",
+   1
+  ],
+  [
+   "heads",
+   "i64",
+   1
+  ],
+  [
+   "value",
+   "i64",
+   1
+  ]
+ ]
+}

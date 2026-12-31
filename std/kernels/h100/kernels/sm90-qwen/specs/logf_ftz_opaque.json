@@ -1,0 +1,18 @@
+{
+ "entry": "logf_ftz_opaque",
+ "compiler": "triton",
+ "reason": "The refused control of the logf sweep's identity test: tl.log on a loaded f32 operand with no range fact, so libdevice's subnormal-operand branch stays (its SASS listing must not match the GDN images' logf); kernel-litmus's logf_ftz case also runs it at subnormal operands to show they are scaled, not flushed. Same file, wheel and options as logf_ftz_sweep. Not deployed.",
+ "file": "src/logf_ftz_sweep.py",
+ "source_sha256": "0368628c409688af8217b799ea80f5f0c3b3684b8ac55f6dfc33c796ac607666",
+ "kernel": "logf_ftz_opaque",
+ "target": "cuda:90:32",
+ "num_warps": 4,
+ "num_stages": 3,
+ "triton": "3.8.0",
+ "params": {
+  "x_in": "*fp32",
+  "y_out": "*fp32",
+  "n": "i32",
+  "BLOCK": 8
+ }
+}

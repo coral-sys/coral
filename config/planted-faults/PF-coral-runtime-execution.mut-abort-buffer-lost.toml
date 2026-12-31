@@ -1,0 +1,8 @@
+# Control: a record that is not made after all drops its plan's block.
+[planted_features.expect."PF-coral-runtime-execution.mut-abort-buffer-lost"]
+site = "runtime/execution/src/session/path/build_ahead.rs::PathParts::discard_opened_record"
+[[planted_features.expect."PF-coral-runtime-execution.mut-abort-buffer-lost".edit]]
+file = "runtime/execution/src/session/path/build_ahead.rs"
+fn = "discard_opened_record"
+replace = 'self.return_opened_block(record, plan);'
+with = 'let _lost = (record, plan);'

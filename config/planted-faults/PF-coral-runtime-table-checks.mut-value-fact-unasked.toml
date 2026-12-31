@@ -1,0 +1,8 @@
+# Control: a plan's facts about a value are held against no table (expected refusal: record_open_aux_inputs.rs::open_aux_inputs).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-value-fact-unasked"]
+site = "runtime/table-checks/src/staged_facts/record_open_aux_inputs.rs::open_aux_inputs"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-value-fact-unasked".edit]]
+file = "runtime/table-checks/src/staged_facts/record_open_aux_inputs.rs"
+fn = "open_aux_inputs"
+replace = 'reads_value_tables_x(d, q, &unit_tables)'
+with = 'reads_value_tables_x(d, q, &None)'

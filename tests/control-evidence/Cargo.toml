@@ -1,0 +1,19 @@
+[package]
+name = "coral-control-evidence"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+keywords.workspace = true
+categories.workspace = true
+description = "Test-only: control(site, variant, baseline, planted), the negative-control helper that records executed evidence for a refusal site. A dev-dependency only, of any crate whose tests hold refusal controls, the trusted crates included; never in a serving build."
+
+[lib]
+name = "coral_control_evidence"
+path = "src/lib.rs"
+
+[lints]
+workspace = true

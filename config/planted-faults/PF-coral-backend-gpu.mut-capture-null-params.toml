@@ -1,0 +1,14 @@
+# Control: a launch of ours is taken with a NULL parameter list, whose bytes nobody compared. is_right must not verify.
+# Planted control: a launch of ours is taken with a NULL parameter list, so nobody compared its bytes. Verus refuses `is_right`.
+[planted_features.expect."PF-coral-backend-gpu.mut-capture-null-params"]
+site = "std/backends/gpu/src/capture/order.rs::is_right"
+[[planted_features.expect."PF-coral-backend-gpu.mut-capture-null-params".edit]]
+file = "std/backends/gpu/src/capture/order.rs"
+fn = "is_right"
+replace = '''
+        (GraphCall::Lib { workspace }, w) => is_library_node(w, workspace),
+'''
+with = '''
+        (GraphCall::Kernel { launch, .. }, NodeWork::Kernel { launch: read, params: None }) => same_launch(read, launch),
+        (GraphCall::Lib { workspace }, w) => is_library_node(w, workspace),
+'''

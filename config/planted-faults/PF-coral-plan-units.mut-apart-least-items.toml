@@ -1,0 +1,8 @@
+# Control: "the most items of a unit" is the lower end of its count's range: two GPUs may make one row twice.
+[planted_features.expect."PF-coral-plan-units.mut-apart-least-items"]
+site = "plan/units/src/key_ranges.rs::compute_most_items"
+[[planted_features.expect."PF-coral-plan-units.mut-apart-least-items".edit]]
+file = "plan/units/src/key_ranges.rs"
+fn = "compute_most_items"
+replace = 'Some(f.params[p.0 as usize].1)'
+with = 'Some(f.params[p.0 as usize].0)'

@@ -1,0 +1,91 @@
+{
+ "entry": "mhc_pre_norm_bf16_h4096_s1",
+ "compiler": "nvcc",
+ "reason": "vLLM v0.34.0's vllm/model_executor/kernels/mhc/tilelang_kernels.py, mhc_pre_big_fuse_with_norm_tilelang (l. 319) at hidden 4096, 4 copies, 20 Sinkhorn rounds, every epsilon 1e-06, 1 split of the projection (behind the projection of one split): it adds the partial projections and squares, makes the weights of the next mix, balances the matrix, mixes the copies into one row and norms that by norm_weight. One block a row; 32 threads make post_mix and comb_mix, 64 the row. The copies and the norm's weight are read 16 bytes at a time. The source is the C++ text that TileLang 0.1.12 writes from it for sm_90a, byte for byte as vLLM's own run on an H100 kept it.",
+ "file": "src/inst/mhc_pre_norm_bf16_h4096_s1.cu",
+ "source_sha256": "0a9461e7b02326a953398f35c235f646882cc7203b206df006c853bc5dc20d29",
+ "kernel": "mhc_pre_big_fuse_with_norm_tilelang_kernel",
+ "target": "cuda:90a:32",
+ "block": 96,
+ "shared": 29040,
+ "shared_need": {
+  "bytes": 29040,
+  "lines": "src/inst/mhc_pre_norm_bf16_h4096_s1.cu:27, src/inst/mhc_pre_norm_bf16_h4096_s1.cu:99, src/inst/mhc_pre_norm_bf16_h4096_s1.cu:144, src/inst/mhc_pre_norm_bf16_h4096_s1.cu:191, src/inst/mhc_pre_norm_bf16_h4096_s1.cu:237"
+ },
+ "includes": [],
+ "trees": [
+  "src/tilelang/include"
+ ],
+ "flags": [
+  "-std=c++20",
+  "--ptxas-options=--register-usage-level=10"
+ ],
+ "params": [
+  [
+   "comb_mix",
+   "ptr",
+   4
+  ],
+  [
+   "gemm_out_mul",
+   "ptr",
+   4
+  ],
+  [
+   "gemm_out_sqrsum",
+   "ptr",
+   4
+  ],
+  [
+   "hc_base",
+   "ptr",
+   4
+  ],
+  [
+   "hc_scale",
+   "ptr",
+   4
+  ],
+  [
+   "layer_input",
+   "ptr",
+   16
+  ],
+  [
+   "norm_weight",
+   "ptr",
+   16
+  ],
+  [
+   "post_mix",
+   "ptr",
+   4
+  ],
+  [
+   "residual",
+   "ptr",
+   16
+  ],
+  [
+   "num_tokens",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows",
+  "grid rows 1 1",
+  "launch_bounds 96",
+  "param comb_mix buf write f32 row_major mul(rows,16)",
+  "param gemm_out_mul buf read f32 row_major mul(rows,24)",
+  "param gemm_out_sqrsum buf read f32 row_major rows",
+  "param hc_base buf read f32 row_major 24",
+  "param hc_scale buf read f32 row_major 3",
+  "param layer_input buf write bf16 row_major mul(rows,4096)",
+  "param norm_weight buf read bf16 row_major 4096",
+  "param post_mix buf write f32 row_major mul(rows,4)",
+  "param residual buf read bf16 row_major mul(rows,16384)",
+  "param num_tokens i32 rows",
+  "end"
+ ]
+}

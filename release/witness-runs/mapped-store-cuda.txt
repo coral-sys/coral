@@ -1,0 +1,16 @@
+coral witness record v1
+witness: mapped-store
+vendor: cuda
+commit: 6888d3f7c175b0af75dbeb9d36c0168d98a8c003
+harness: coral/tests/hardware/ffi-contract/src/stores.rs git 15131d3947138eb045b10bd4a12807781eb7940f
+harness: coral/tests/hardware/ffi-contract/shim/stores_kernel.cu git 6928f79d0d743bb4491174b00f331ada61d20a02
+code: ffi-contract sha256:d6960be34aa1712c9dbda8b76d0d6057d52b2497a31b168897c9e22fcb0c45d5
+code: stores.cubin sha256:3ad27d9ebfee32a89ef3c85b678ea75f00cec54559b55b6d1937a23e0dcf5bee
+code: libcudart.so.13 sha256:9955aa41ec390676be408b6c615f3d94f067f64cb756ef3cdf2b656ac2a81900
+command: docker run --rm --device nvidia.com/gpu=0 --label gpuq.job=841607 --user 1061:1065 -v bin-6888d3f7:/w:ro -w /w -e CORAL_CUDART_LIB=libcudart.so.13 -e CORAL_FFI_STORES_KERNEL=stores.cubin ubuntu:24.04 timeout 600 ffi-contract stores --vendor cuda --devices 0 --seed 1 --cases 6
+control: slice-off CAUGHT
+control: dev-ptr-shift CAUGHT
+control: copy-long CAUGHT
+result: 381 honest checks, 0 broke; 0 of 3 controls missed or void
+verdict: WITNESS stores cuda PASS: 381 checks held (device-store, mapped-store, pinned-host-dma), 3 controls caught
+exit: 0

@@ -1,0 +1,8 @@
+# Control: the claim takes a replayed graph on a host for a read by itself. That one read for many records breaks the claim must not verify.
+[planted_features.expect."PF-coral-theorems.mut-back-by-replay"]
+site = "core/theorems/src/end_to_end/controls/came.rs::control_read_by_replay"
+[[planted_features.expect."PF-coral-theorems.mut-back-by-replay".edit]]
+file = "core/spec/src/execution/session.rs"
+fn = "emission_read_by_host"
+replace = '&&& r.logs[at.0][at.1] is Op'
+with = ''

@@ -1,0 +1,42 @@
+[package]
+name = "cargo-coral"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+keywords = ["cargo", "verus", "verification", "cli"]
+categories = ["development-tools::cargo-plugins", "command-line-utilities"]
+description = "The `cargo coral` subcommand: a Coral workspace's layering and source gates, planted negative controls and per-function Verus cost."
+
+[lib]
+name = "cargo_coral"
+path = "src/lib.rs"
+
+[[bin]]
+name = "cargo-coral"
+path = "src/main.rs"
+
+# The subcommand plans the tool invocations and runs them; the tools themselves (cargo-strata, verus-lint-ast,
+# cargo-verus, cargo-verus-mutants) are installed separately. JSON (`cargo metadata`, verus-mutants' lists) goes
+# through serde_json; the command line is read with clap.
+[dependencies]
+clap.workspace = true
+# The one SHA-256, for the meaning digest (`cargo coral meanings`).
+coral-tcb = { path = "../../support/sha256", version = "0.1.0" }
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false
+
+[package.metadata.coral]
+# Directories outside this crate that it reads by path (include_str!, fs::read), relative to this crate: a change
+# under one selects this crate (tools/affected.py); the lint rule declared-reads checks the list.
+# The meanings test runs the command on every op and codec plugin of the checkout and asks that each top folder with a crate is here. The judge: the operators that it pins are held to them.
+reads = ["../../config/planted-faults", "../../core", "../../engines", "../../runtime", "../../sdk", "../../graph", "../../plan", "../../server", "../../std", "../../tests/block-diffusion-plugins", "../../tests/simulated-backend", "../../tests/simulated-driver", "../../support", "../coral-oracle/src"]

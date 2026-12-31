@@ -1,0 +1,8 @@
+# Control: lost work leaves the device fine. lose must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-life-loss-forgotten"]
+site = "std/backends/gpu/src/device/life/health.rs::lose"
+[[planted_features.expect."PF-coral-backend-gpu.mut-life-loss-forgotten".edit]]
+file = "std/backends/gpu/src/device/life/health.rs"
+fn = "lose"
+replace = 'Health::Fine | Health::Lost => Health::Lost,'
+with = 'Health::Fine | Health::Lost => Health::Fine,'

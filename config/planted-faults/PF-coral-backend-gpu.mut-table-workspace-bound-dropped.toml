@@ -1,0 +1,9 @@
+# Control: the workspace bound that the library is held to is not the manifest's. pick_parts must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-table-workspace-bound-dropped"]
+site = "std/backends/gpu/src/table.rs::pick_parts"
+by = "proof"
+[[planted_features.expect."PF-coral-backend-gpu.mut-table-workspace-bound-dropped".edit]]
+file = "std/backends/gpu/src/table.rs"
+fn = "pick_parts"
+replace = 'max_workspace: c.workspace_max,'
+with = 'max_workspace: u64::MAX,'

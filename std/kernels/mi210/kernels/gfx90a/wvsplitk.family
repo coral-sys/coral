@@ -1,0 +1,304 @@
+# wvsplitk.family: vLLM's skinny decode GEMM `wvSplitK_hf_sml_` (csrc/rocm/skinny_gemms.cu at a2bcb5657, device code
+# adopted verbatim in src/wvsplitk_sml.hip) on the MI210 (gfx90a), onboarded as own kernels: what each parameter of
+# each pinned build means. Read by tools/kbuild/family.py --triton with the builds' manifests
+# (kernels/gfx90a/manifests/<entry>.manifest: the kernel's arguments in order, its mangled symbol and the constants
+# WV_N, WV_YTILE, WV_UNRL it was built with) and each entry's code object (<entry>.hsaco); it writes
+# own/wvsplitk/<entry>.manifest. One entry per build a program launches: the live programs: Llama 3.1 TP2 at 2 rows (y4_u1_n2) and 4 rows (k2048_y4_u1_n4), Gemma 3 TP2 at 2 rows
+# (y2_u1_n2) and 4 rows (y2_u1_n4); and the clean engine's Llama programs, which also run 1 row (k2048_y2_u2_n1, the tile vLLM's launcher picks for one row) and 3 rows
+# (k2048_y4_u2_n3). The MI210 catalog's matmuls (std/kernels/mi210/src/contracts/products/skinny.rs) take y2_u1_n1, y2_u1_n2
+# and k2048_y4_u1_n4.
+#
+# The operation: C[n][m] = sum over k of A[n][k] * B[m][k] for the build's WV_N activation rows n, bf16 in and out
+# (gemm's x, w, y = A, B, C).
+#
+# Dims: k = the reduction width (K), m = the outputs (M), wpg = waves per group (vLLM's launcher's
+# mindiv(M, CU_COUNT * WV_YTILE, 16); its value spreads the work and never changes an output).
+#
+# Conventions:
+# - The row count is compiled in (WV_N); A holds WV_N rows of k, C WV_N rows of m, B m rows of k, all row-major
+#   with row stride k (A, B) and m (C): Kbp (B's row stride) and Kap (A's row stride) are k, as vLLM's launcher
+#   passes them and as the contract gives them (src/contracts/products/skinny.rs).
+# - BIAS is null (no bias); Bx and By are then never read, and the launcher passes 1 for both.
+# - The relations are exactly the shapes the `_sml` kernel takes: k whole
+#   8-element loads, every activation row whole in LDS (k * WV_N bf16 within gfx90a's 64 KiB, vLLM's max_lds_len),
+#   m whole tiles of WV_YTILE outputs. A wider shape (Gemma's 4-row down projection, k = 10752) runs hipBLASLt.
+# - The grid is the MI210's 104 CUs, passed again as CuCount; the kernel strides over the outputs
+#   by the grid, so the count sets only how the work spreads. The block is vLLM's (64, 16): one wave per y.
+# - k, m and the spans fit an i32 and bf16 byte offsets: m * k <= 2^30 (the largest launched, Gemma's head at
+#   131104 x 5376, is 704,815,104).
+
+entry wvsplitk_bf16_y4_u1_n2
+dims k m wpg
+grid 104 1 1
+block 64 16 1
+param K i32 k
+param Kbp i32 k
+param Kap i32 k
+param M i32 m
+param Bx i32 1
+param By i32 1
+param B buf read bf16 contiguous m*k
+param A buf read bf16 contiguous WV_N*k
+param BIAS null
+param C buf write bf16 contiguous WV_N*m
+param _WvPrGrp i32 wpg
+param CuCount i32 104
+rel AtLeast k 8
+rel Divides 8 k
+rel AtMost k*WV_N 32768
+rel AtLeast m 1
+rel Divides WV_YTILE m
+rel AtMost m*k 1073741824
+rel AtLeast wpg 1
+rel AtMost wpg 16
+end
+
+entry wvsplitk_bf16_k2048_y4_u1_n4
+dims k m wpg
+grid 104 1 1
+block 64 16 1
+param K i32 k
+param Kbp i32 k
+param Kap i32 k
+param M i32 m
+param Bx i32 1
+param By i32 1
+param B buf read bf16 contiguous m*k
+param A buf read bf16 contiguous WV_N*k
+param BIAS null
+param C buf write bf16 contiguous WV_N*m
+param _WvPrGrp i32 wpg
+param CuCount i32 104
+rel AtLeast k 8
+rel Divides 8 k
+rel AtMost k*WV_N 32768
+rel AtLeast m 1
+rel Divides WV_YTILE m
+rel AtMost m*k 1073741824
+rel AtLeast wpg 1
+rel AtMost wpg 16
+built LOADED 8  # A_CHUNK
+built NUMBERS_MOST 1073741824
+end
+
+entry wvsplitk_bf16_y2_u1_n2
+dims k m wpg
+grid 104 1 1
+block 64 16 1
+param K i32 k
+param Kbp i32 k
+param Kap i32 k
+param M i32 m
+param Bx i32 1
+param By i32 1
+param B buf read bf16 contiguous m*k
+param A buf read bf16 contiguous WV_N*k
+param BIAS null
+param C buf write bf16 contiguous WV_N*m
+param _WvPrGrp i32 wpg
+param CuCount i32 104
+rel AtLeast k 8
+rel Divides 8 k
+rel AtMost k*WV_N 32768
+rel AtLeast m 1
+rel Divides WV_YTILE m
+rel AtMost m*k 1073741824
+rel AtLeast wpg 1
+rel AtMost wpg 16
+built LOADED 8  # A_CHUNK
+built NUMBERS_MOST 1073741824
+end
+
+entry wvsplitk_bf16_y2_u1_n3
+dims k m wpg
+grid 104 1 1
+block 64 16 1
+param K i32 k
+param Kbp i32 k
+param Kap i32 k
+param M i32 m
+param Bx i32 1
+param By i32 1
+param B buf read bf16 contiguous m*k
+param A buf read bf16 contiguous WV_N*k
+param BIAS null
+param C buf write bf16 contiguous WV_N*m
+param _WvPrGrp i32 wpg
+param CuCount i32 104
+rel AtLeast k 8
+rel Divides 8 k
+rel AtMost k*WV_N 32768
+rel AtLeast m 1
+rel Divides WV_YTILE m
+rel AtMost m*k 1073741824
+rel AtLeast wpg 1
+rel AtMost wpg 16
+built LOADED 8  # A_CHUNK
+built NUMBERS_MOST 1073741824
+end
+
+entry wvsplitk_bf16_y2_u1_n4
+dims k m wpg
+grid 104 1 1
+block 64 16 1
+param K i32 k
+param Kbp i32 k
+param Kap i32 k
+param M i32 m
+param Bx i32 1
+param By i32 1
+param B buf read bf16 contiguous m*k
+param A buf read bf16 contiguous WV_N*k
+param BIAS null
+param C buf write bf16 contiguous WV_N*m
+param _WvPrGrp i32 wpg
+param CuCount i32 104
+rel AtLeast k 8
+rel Divides 8 k
+rel AtMost k*WV_N 32768
+rel AtLeast m 1
+rel Divides WV_YTILE m
+rel AtMost m*k 1073741824
+rel AtLeast wpg 1
+rel AtMost wpg 16
+built LOADED 8  # A_CHUNK
+built NUMBERS_MOST 1073741824
+end
+
+entry wvsplitk_bf16_k2048_y2_u2_n1
+dims k m wpg
+grid 104 1 1
+block 64 16 1
+param K i32 k
+param Kbp i32 k
+param Kap i32 k
+param M i32 m
+param Bx i32 1
+param By i32 1
+param B buf read bf16 contiguous m*k
+param A buf read bf16 contiguous WV_N*k
+param BIAS null
+param C buf write bf16 contiguous WV_N*m
+param _WvPrGrp i32 wpg
+param CuCount i32 104
+rel AtLeast k 8
+rel Divides 8 k
+rel AtMost k*WV_N 32768
+rel AtLeast m 1
+rel Divides WV_YTILE m
+rel AtMost m*k 1073741824
+rel AtLeast wpg 1
+rel AtMost wpg 16
+built LOADED 8  # A_CHUNK
+built NUMBERS_MOST 1073741824
+end
+
+entry wvsplitk_bf16_k2048_y4_u2_n3
+dims k m wpg
+grid 104 1 1
+block 64 16 1
+param K i32 k
+param Kbp i32 k
+param Kap i32 k
+param M i32 m
+param Bx i32 1
+param By i32 1
+param B buf read bf16 contiguous m*k
+param A buf read bf16 contiguous WV_N*k
+param BIAS null
+param C buf write bf16 contiguous WV_N*m
+param _WvPrGrp i32 wpg
+param CuCount i32 104
+rel AtLeast k 8
+rel Divides 8 k
+rel AtMost k*WV_N 32768
+rel AtLeast m 1
+rel Divides WV_YTILE m
+rel AtMost m*k 1073741824
+rel AtLeast wpg 1
+rel AtMost wpg 16
+end
+
+entry wvsplitk_bf16_y2_u1_n1
+dims k m wpg
+grid 104 1 1
+block 64 16 1
+param K i32 k
+param Kbp i32 k
+param Kap i32 k
+param M i32 m
+param Bx i32 1
+param By i32 1
+param B buf read bf16 contiguous m*k
+param A buf read bf16 contiguous WV_N*k
+param BIAS null
+param C buf write bf16 contiguous WV_N*m
+param _WvPrGrp i32 wpg
+param CuCount i32 104
+rel AtLeast k 8
+rel Divides 8 k
+rel AtMost k*WV_N 32768
+rel AtLeast m 1
+rel Divides WV_YTILE m
+rel AtMost m*k 1073741824
+rel AtLeast wpg 1
+rel AtMost wpg 16
+built LOADED 8  # A_CHUNK
+built NUMBERS_MOST 1073741824
+end
+
+entry wvsplitk_bf16_mf_y2_u1_n3
+dims k m wpg
+grid 104 1 1
+block 64 16 1
+param K i32 k
+param Kbp i32 k
+param Kap i32 k
+param M i32 m
+param Bx i32 1
+param By i32 1
+param B buf read bf16 contiguous m*k
+param A buf read bf16 contiguous WV_N*k
+param BIAS null
+param C buf write bf16 contiguous WV_N*m
+param _WvPrGrp i32 wpg
+param CuCount i32 104
+rel AtLeast k 8
+rel Divides 8 k
+rel AtMost k*WV_N 32768
+rel AtLeast m 1
+rel Divides WV_YTILE m
+rel AtMost m*k 1073741824
+rel AtLeast wpg 1
+rel AtMost wpg 16
+built LOADED 8  # A_CHUNK
+built NUMBERS_MOST 1073741824
+end
+
+entry wvsplitk_bf16_mf_y2_u1_n4
+dims k m wpg
+grid 104 1 1
+block 64 16 1
+param K i32 k
+param Kbp i32 k
+param Kap i32 k
+param M i32 m
+param Bx i32 1
+param By i32 1
+param B buf read bf16 contiguous m*k
+param A buf read bf16 contiguous WV_N*k
+param BIAS null
+param C buf write bf16 contiguous WV_N*m
+param _WvPrGrp i32 wpg
+param CuCount i32 104
+rel AtLeast k 8
+rel Divides 8 k
+rel AtMost k*WV_N 32768
+rel AtLeast m 1
+rel Divides WV_YTILE m
+rel AtMost m*k 1073741824
+rel AtLeast wpg 1
+rel AtMost wpg 16
+built LOADED 8  # A_CHUNK
+built NUMBERS_MOST 1073741824
+end

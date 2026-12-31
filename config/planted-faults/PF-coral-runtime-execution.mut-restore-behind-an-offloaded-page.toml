@@ -1,0 +1,8 @@
+# Control: a page lies near again though the one before it does not; may_come must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-restore-behind-an-offloaded-page"]
+site = "runtime/execution/src/session/control/prefix_cache/tiered_marks/copies.rs::TieredMarks::may_come"
+[[planted_features.expect."PF-coral-runtime-execution.mut-restore-behind-an-offloaded-page".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/tiered_marks/copies.rs"
+fn = "TieredMarks::may_come"
+replace = 'before == NONE || self.entries[before as usize].device_page != NONE'
+with = 'before == NONE || self.entries[before as usize].used'

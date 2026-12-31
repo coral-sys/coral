@@ -1,0 +1,9 @@
+# Control: the shapes of the scales and of the codes are not compared.
+[planted_features.expect."PF-coral-runtime-runner.mut-scales-any-shape"]
+site = "runtime/runner/src/loader/model_weights.rs::check_pairs"
+[[planted_features.expect."PF-coral-runtime-runner.mut-scales-any-shape".edit]]
+file = "runtime/runner/src/loader/model_weights.rs"
+fn = "check_pairs"
+replace = 'if let Some(p) = unfit(source, s) {'
+with = '''let p = 0usize;
+    if s.tensors.len() != source.tensors.len() {'''

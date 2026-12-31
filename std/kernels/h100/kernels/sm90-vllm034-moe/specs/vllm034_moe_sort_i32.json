@@ -1,0 +1,76 @@
+{
+ "entry": "vllm034_moe_sort_i32",
+ "compiler": "nvcc",
+ "reason": "vLLM 0.34's count_and_sort_expert_tokens_kernel<int32_t>, moe_align_block_size's second launch: grid (1, min(ceil(numel / 256), 65535)), block 256; each pick claims the next slot of its expert's range (atomicAdd on cumsum) and writes its index there; with has_expert_map, non-local picks are skipped; scatter_idx null (TritonExperts passes none). Flags: vLLM 0.34's CUDA build of its stable-ABI extension (CMakeLists.txt: CUDA standard 20, Release -O3 -DNDEBUG; torch 2.14's COMMON_NVCC_FLAGS minus the four __CUDA_NO_* defines CUDA >= 12 drops (cmake/utils.cmake), -DENABLE_FP8, TORCH_TARGET_VERSION 2.11, USE_CUDA, TORCH_EXTENSION_NAME of its target); target sm_90 (vLLM's CUDA_SUPPORTED_ARCHS 9.0). The source and its includes are vLLM v0.34.0 62d4bc3c (src/vllm) and torch 2.14.0's own headers (src/torch/include, from the torch-2.14.0 wheel vLLM 0.34 pins), all verbatim: nothing is shimmed. Borrowed vLLM kernel: no error word.",
+ "file": "src/vllm/csrc/moe/moe_align_sum_kernels.cu",
+ "source_sha256": "bc362844967500ad76b5ad063664c3968e766debca1dd549514860f3ff3f0710",
+ "kernel": "_ZN4vllm3moe35count_and_sort_expert_tokens_kernelIiEEvPKT_PiS5_S5_miiibS5_",
+ "target": "cuda:90:32",
+ "block": 256,
+ "shared": 0,
+ "trees": [
+  "src/torch/include",
+  "src/vllm/csrc"
+ ],
+ "flags": [
+  "-std=c++20",
+  "-DNDEBUG",
+  "--expt-relaxed-constexpr",
+  "-DENABLE_FP8",
+  "-DTORCH_TARGET_VERSION=0x020B000000000000ULL",
+  "-DUSE_CUDA",
+  "-DTORCH_EXTENSION_NAME=_moe_C_stable_libtorch"
+ ],
+ "params": [
+  [
+   "topk_ids",
+   "ptr",
+   16
+  ],
+  [
+   "sorted_token_ids",
+   "ptr",
+   16
+  ],
+  [
+   "cumsum_buffer",
+   "ptr",
+   4
+  ],
+  [
+   "expert_map",
+   "ptr",
+   4
+  ],
+  [
+   "numel",
+   "u64",
+   1
+  ],
+  [
+   "num_experts",
+   "i32",
+   1
+  ],
+  [
+   "max_num_tokens_padded",
+   "i32",
+   1
+  ],
+  [
+   "topk_num",
+   "i32",
+   1
+  ],
+  [
+   "has_expert_map",
+   "bool",
+   1
+  ],
+  [
+   "scatter_idx",
+   "ptr",
+   4
+  ]
+ ]
+}

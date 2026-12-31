@@ -1,0 +1,19 @@
+{
+ "entry": "ind_4aa7c4f3",
+ "compiler": "triton",
+ "reason": "vLLM's generated kernel triton_poi_fused_add_all_reduce_1 (Inductor, parity run k003-008.hpcfund-p0 compile cache 474d814bc3eb), verbatim; fuses [add_1, all_reduce_1]; block sizes, warps and stages as vLLM's run chose them",
+ "path": "src/inductor",
+ "module": "k_4aa7c4f3",
+ "source_sha256": "4aa7c4f322fe7d49c19b80029f37e56fc7ef3e8e915f1a5a9d682b155db1ea34",
+ "kernel": "triton_poi_fused_add_all_reduce_1",
+ "target": "hip:gfx90a:64",
+ "num_warps": 4,
+ "num_stages": 1,
+ "params": {
+  "in_out_ptr0": "*bf16:16",
+  "in_ptr0": "*bf16:16",
+  "xnumel": "i32:16",
+  "XBLOCK": 1024
+ },
+ "vllm_object_sha256": "4a6b621ec7f3a37df94e7ac96998972dc6ce4430b2342ef079f6fc041564a5eb"
+}

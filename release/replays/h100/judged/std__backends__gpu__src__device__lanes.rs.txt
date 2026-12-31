@@ -1,0 +1,2 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+owed coral/std/backends/gpu/src/device/lanes.rs as none since f3a0ff051981b94cebac49ac4158ab83a009c101: #27062: a captured graph runs launches beside each other in the small steps of DeepSeek-V4; an unverified trial of it answered right on four H100s, and no card compared this code

@@ -1,0 +1,9 @@
+# Control: an entry fact of a paged value may lack the guard on the old cached positions, as if it read any cached position;
+# check_guards_from must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-reads-any-row"]
+site = "plan/dataflow/src/kept_reads.rs::check_guards_from"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-reads-any-row".edit]]
+file = "plan/dataflow/src/kept_reads.rs"
+fn = "check_guards_from"
+replace = 'let mut found = false;'
+with = 'let mut found = true;'

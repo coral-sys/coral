@@ -1,0 +1,52 @@
+# One symbol for each function and list of pointers among the committed C++ kernels, and under it what binutils' `c++filt` says of
+# its arguments: a pointer with its type, `-` for anything else.
+_ZN7cutlass13device_kernelIN5flash19FlashAttnFwdCombineIN4cute5tupleIJNS3_1CILi8EEENS5_ILi128EEEEEELi5ELi256ELi1ELb0ELb1ENS_10bfloat16_tEfNS_4arch4Sm90EEEEEvNT_6ParamsE
+  -
+_ZN9deep_gemm22fp8_gemm_kernel_swapABILj512ELj2048ELj128ELj16ELj128ELj1ELj8ELj128ELj128ELj1ENS_21NormalSchedulerSwapABILj512ELj128ELj16ELj1ELj1ELj4ELj16EEENS_26NormalSchedulerInputSwapABEEEvP13__nv_bfloat16PfT10_14CUtensorMap_stS8_S8_S8_
+  __nv_bfloat16* | float* | - | - | - | - | -
+_ZN9deep_gemm23sm90_fp8_gemm_1d2d_implILN4cute4UMMA5MajorE0ELj0ELj2048ELj256ELj1ELj32ELj16ELj128ELj128ELj128ELj32ELj16ELj128ELj128ELj1ELb0ELj132ELNS_8GemmTypeE0EN7cutlass10bfloat16_tEEEvPfPijjj14CUtensorMap_stS9_S9_S9_
+  float* | int* | - | - | - | - | - | - | -
+_ZN5flash32prepare_varlen_num_blocks_kernelILi1ELb0EEEviiiPKiS2_S2_S2_S2_S2_iiiiiN7cutlass10FastDivmodES4_PiS5_S5_S5_S5_bbbi
+  - | - | - | int const* | int const* | int const* | int const* | int const* | int const* | - | - | - | - | - | - | - | int* | int* | int* | int* | int* | - | - | - | -
+_ZN10flashinfer4norm23FusedAddRMSNormKernelNfILj8E13__nv_bfloat16EEvPT0_S4_S4_Pjjjjff
+  __nv_bfloat16* | __nv_bfloat16* | __nv_bfloat16* | unsigned int* | - | - | - | - | -
+_ZN10flashinfer4norm15RMSNormKernelNfILj8E13__nv_bfloat16EEvPT0_S4_S4_Pjjjjff
+  __nv_bfloat16* | __nv_bfloat16* | __nv_bfloat16* | unsigned int* | - | - | - | - | -
+_ZN8hadacore25hadamard_transform_kernelILl2ELl4ELl11ELl8ELb0ELN5torch10headeronly10ScalarTypeE15EEEvPtS4_i
+  unsigned short* | unsigned short* | -
+_ZN6legacy4sm906decode5dense28flash_fwd_splitkv_mla_kernelINS2_6TraitsIN7cutlass10bfloat16_tELi576EEENS2_9TmaParamsIN4cute5tupleIJiiiiEEENS9_9TiledCopyINS9_9Copy_AtomIJNS9_11Copy_TraitsINS9_13SM90_TMA_LOADEJNS9_1CILi65536EEENS9_12AuxTmaParamsINSA_IJNS9_11ScaledBasisINSG_ILi1EEEJLi1EEEENSJ_ISK_JLi0EEEENSJ_ISK_JLi2EEEENSJ_ISK_JLi3EEEEEEERKNS9_6LayoutINSA_IJNSG_ILi64EEESR_SK_SK_EEESP_EERKNS9_7SwizzleILi3ELi4ELi3EEEEEEEES6_EEENSQ_INSA_IJSK_NSA_IJNSA_IJNSA_IJSR_SR_EEENSG_ILi9EEEEEEEEEEEENSA_IJNSG_ILi0EEENSA_IJNSA_IJNSA_IJSR_SK_EEENSG_ILi4096EEEEEEEEEEEEEENSA_IJSR_NSG_ILi576EEEEEEEENSA_IJSR_S1F_iiEEENSC_IS12_NSQ_INSA_IJSK_NSA_IJNSA_IJS13_SK_EEEEEEEEENSA_IJS18_NSA_IJNSA_IJS19_S18_EEEEEEEEEEES13_EESB_NSC_INSD_IJNSE_INS9_14SM90_TMA_STOREEJSH_S10_EEES6_EEENSQ_INSA_IJSK_NSA_IJNSA_IJS13_NSG_ILi8EEEEEEEEEEEES1D_EENSA_IJSR_NSG_ILi512EEEEEEEEEEEEv21DenseAttnDecodeParamsT0_
+  - | -
+_ZN6legacy4smxx6decode28flash_fwd_mla_combine_kernelIN7cutlass10bfloat16_tELi512ELi8ELi160ELi256EEEv13CombineParams
+  -
+_ZN6legacy4smxx6decode23get_mla_metadata_kernelE24GetDecodeSchedMetaParams
+  -
+_Z42per_token_group_quant_8bit_register_kernelIN3c108BFloat16ENS0_13Float8_e4m3fnELb1ELb0ELi128EEvPKT_PvPflfffii
+  c10::BFloat16 const* | void* | float* | - | - | - | - | - | -
+_ZN4vllm27concat_and_cache_mla_kernelI13__nv_bfloat16S1_LNS_18Fp8KVCacheDataTypeE0ELb0EEEvPKT_S5_PT0_PKliiiiiiiPKf
+  __nv_bfloat16 const* | __nv_bfloat16 const* | __nv_bfloat16* | long const* | - | - | - | - | - | - | - | float const*
+_ZN4vllm26cross_device_reduce_1stageI14__hip_bfloat16Li2EEEvPNS_8RankDataENS_11RankSignalsEPNS_6SignalEPT_ii
+  vllm::RankData* | - | vllm::Signal* | __hip_bfloat16* | - | -
+_ZN4vllm35gather_and_maybe_dequant_cache_pageI13__nv_bfloat16S1_LNS_18Fp8KVCacheDataTypeE0ELi576EEEvPKT0_PT_PKiS9_iiillllPKfS9_
+  __nv_bfloat16 const* | __nv_bfloat16* | int const* | int const* | - | - | - | - | - | - | - | float const* | int const*
+_ZN4vllm24merge_attn_states_kernelI13__nv_bfloat16S1_Lj128ELb0EEEvPT0_PfPKT_PKfS7_S9_jjjjjjjjjjjjS9_
+  __nv_bfloat16* | float* | __nv_bfloat16 const* | float const* | __nv_bfloat16 const* | float const* | - | - | - | - | - | - | - | - | - | - | - | - | float const*
+_ZN4vllm3moe35count_and_sort_expert_tokens_kernelIiEEvPKT_PiS5_S5_miiibS5_
+  int const* | int* | int* | int* | - | - | - | - | - | int*
+_ZN4vllm3moe27moe_align_block_size_kernelIiEEvPKT_PiS5_S5_S5_iiiimS5_iib
+  int const* | int* | int* | int* | int* | - | - | - | - | - | int* | - | - | -
+_ZN4vllm3moe46moe_align_block_size_small_batch_expert_kernelIiLi256EEEvPKT_PiS5_S5_S5_iimiibS5_
+  int const* | int* | int* | int* | int* | - | - | - | - | - | - | int*
+_ZN4vllm3moe18moe_sum_vec_kernelIN3c108BFloat16EiLi6ELb0EEEvPT_PKS4_lillPKT0_PKill
+  c10::BFloat16* | c10::BFloat16 const* | - | - | - | - | int const* | int const* | - | -
+_ZN4vllm3moe10topkGatingILi8ELi64ELi4ELi16ELi32Ei13__nv_bfloat16LNS0_11ScoringFuncE0EEEvPKT5_PKbPfiPT4_PiiiibPKfdS8_
+  __nv_bfloat16 const* | bool const* | float* | - | int* | int* | - | - | - | - | float const* | - | bool const*
+_ZN4vllm30reshape_and_cache_flash_kernelI13__nv_bfloat16S1_LNS_18Fp8KVCacheDataTypeE0EEEvPKT_S5_PT0_S7_PKlllllliiiPKfSB_i
+  __nv_bfloat16 const* | __nv_bfloat16 const* | __nv_bfloat16* | __nv_bfloat16* | long const* | - | - | - | - | - | - | - | - | float const* | float const* | -
+_ZN50_GLOBAL__N__1da24e87_26_fused_gdn_decode_kernel_cu31gdn_decode_post_conv_mtp_kernelIfLi2ELb0ELi1EEEvPK13__nv_bfloat16S3_S3_PKfPKvPKiS9_S9_PT_S3_S7_PS1_iiiibffNS_16GdnDecodeStridesE
+  __nv_bfloat16 const* | __nv_bfloat16 const* | __nv_bfloat16 const* | float const* | void const* | int const* | int const* | int const* | float* | __nv_bfloat16 const* | void const* | __nv_bfloat16* | - | - | - | - | - | - | - | -
+_Z12wvSplitK_hf_I14__hip_bfloat16Li64ELi2ELi16ELi8ELi2ELi1EEviiiiiiPKT_S3_S3_PS1_ii
+  - | - | - | - | - | - | __hip_bfloat16 const* | __hip_bfloat16 const* | __hip_bfloat16 const* | __hip_bfloat16* | - | -
+_Z16wvSplitK_hf_sml_I14__hip_bfloat16Li64ELi2ELi16ELi8ELi2ELi1EEviiiiiiPKT_S3_S3_PS1_ii
+  - | - | - | - | - | - | __hip_bfloat16 const* | __hip_bfloat16 const* | __hip_bfloat16 const* | __hip_bfloat16* | - | -
+_ZN4vllm39silu_and_mul_per_block_quant_vec_kernelIN3c108BFloat16ENS1_13Float8_e4m3fnELb0ELi128EEEvPT0_PfPKT_PKfiil
+  c10::Float8_e4m3fn* | float* | c10::BFloat16 const* | float const* | - | - | -

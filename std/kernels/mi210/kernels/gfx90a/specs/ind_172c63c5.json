@@ -1,0 +1,25 @@
+{
+ "entry": "ind_172c63c5",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "Coral's own copy (k_172c63c5_nf.py) of vLLM v0.35.0's generated kernel triton_red_fused_add_rms_norm_rocm_unquantized_gemm_view_2 (l31tp2, Inductor, the W3 12-13 MI210 compile dump); Llama 3.1 8B two ranks: the sum of three 4096-wide rows (residual, attention and MLP all-reduces) stored over the second as the next residual, and its RMS norm by w, eps 1e-5 (the next layer's input norm); block sizes, warps and stages as vLLM's autotuner chose them; the copy adds err_ptr (the step's sticky u32 error word) and ORs bit 4 into it for a row whose f32 sum of squares is not finite (open item 090-280 S1), every other line vLLM's",
+ "path": "src/inductor",
+ "module": "k_172c63c5_nf",
+ "source_sha256": "36675218819480139b864a8e78a6c47ff3f72993fd78a8252d8a6dc9e97c0118",
+ "kernel": "triton_red_fused_add_rms_norm_rocm_unquantized_gemm_view_2",
+ "target": "hip:gfx90a:64",
+ "num_warps": 8,
+ "num_stages": 1,
+ "params": {
+  "in_out_ptr0": "*bf16:16",
+  "in_ptr0": "*bf16:16",
+  "in_ptr1": "*bf16:16",
+  "in_ptr2": "*bf16:16S",
+  "out_ptr1": "*bf16:16",
+  "err_ptr": "*i32",
+  "xnumel": "i32",
+  "r0_numel": "i32:16",
+  "XBLOCK": 1,
+  "R0_BLOCK": 2048
+ }
+}

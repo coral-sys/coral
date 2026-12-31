@@ -1,0 +1,8 @@
+# A store that the record's plan does not have gets the batch all the same.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-store-unasked-plan"]
+site = "runtime/table-checks/src/store_driver/requests.rs::StoreCons::actions"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-store-unasked-plan".edit]]
+file = "runtime/table-checks/src/store_driver/requests.rs"
+fn = "StoreCons::actions"
+replace = 'list[g]'
+with = 'Some(1)'

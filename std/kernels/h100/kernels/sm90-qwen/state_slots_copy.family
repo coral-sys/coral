@@ -1,0 +1,45 @@
+# state_slots_copy.family: what each pointer of the H100 builds of coral_state_slots_copy is to (the MI210 set's src/state_slots_copy.hip, this
+# project's own kernel): it copies row `src[r]` of a store to row `dst[r]`. `src` and `dst` are i32 rows (line 23, read in line 26). The
+# source moves 16 bytes at a time (lines 29 to 31) and calls the store `float *` for that alone: it reads no value. So the format is
+# what the store of each build holds, by its spec: the kept inputs of the convolution are bf16, two in each of the CORAL_STATE words, and
+# the recurrent states f32. One source serves both, so each build has an entry of its own.
+
+# specs/state_slots_copy_w6144.json, line 4: one slot of the convolution's inputs, [4096][3] bf16.
+entry state_slots_copy_w6144
+param src buf read i32 contiguous rows
+param dst buf read i32 contiguous rows
+param state buf readwrite bf16 row_major slots*CORAL_STATE*2
+param rows i64
+end
+
+# specs/state_slots_copy_w12288.json, line 4: one slot of the convolution's inputs, [8192][3] bf16.
+entry state_slots_copy_w12288
+param src buf read i32 contiguous rows
+param dst buf read i32 contiguous rows
+param state buf readwrite bf16 row_major slots*CORAL_STATE*2
+param rows i64
+end
+
+# specs/state_slots_copy_w24576.json, line 4: 6 inputs of 8192 bf16 channels.
+entry state_slots_copy_w24576
+param src buf read i32 contiguous rows
+param dst buf read i32 contiguous rows
+param state buf readwrite bf16 row_major slots*CORAL_STATE*2
+param rows i64
+end
+
+# specs/state_slots_copy_w262144.json, line 4: one gated delta state, fp32 [16][128][128].
+entry state_slots_copy_w262144
+param src buf read i32 contiguous rows
+param dst buf read i32 contiguous rows
+param state buf readwrite f32 row_major slots*CORAL_STATE
+param rows i64
+end
+
+# specs/state_slots_copy_w524288.json, line 4: one gated delta state, fp32 [32][128][128].
+entry state_slots_copy_w524288
+param src buf read i32 contiguous rows
+param dst buf read i32 contiguous rows
+param state buf readwrite f32 row_major slots*CORAL_STATE
+param rows i64
+end

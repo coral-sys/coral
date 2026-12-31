@@ -1,0 +1,20 @@
+coral-code-object 1
+entry hadacore_bf16_n4096
+symbol _ZN8hadacore25hadamard_transform_kernelILl2ELl8ELl12ELl4ELb0ELN5torch10headeronly10ScalarTypeE15EEEvPtS4_i
+target cuda:sm_90:32
+code-sha256 2af46e7f48f81f58c223b8ae6d28ffb868315a3fc85891c145fca0acd2d0b462
+block 256
+shared 8192
+param a ptr 16
+param out ptr 16
+param total_num_chunks i32 1
+provenance source src/hadacore/hadamard_transform_cuda.cu f0819f514003ddbcb41d73a060af6c0f2fa16e21b856a4576966de4dee0f354d
+provenance shim include/dispatch_utils.h b60d4627e53eccb7ac0761fbf1e100ca44406256d63f86eb2d3884c7edbda4ec
+provenance shim include/torch/csrc/stable/library.h 368613952956f6bf42d6e96d9b176c3752880e0a0ab4cf2e2d4f2aa4dbbb571b
+provenance shim include/torch/csrc/stable/macros.h 6550ad7ce712dcac2f4d911bd8ffcfeb2df7557835c5a460ae599307377e9e37
+provenance shim include/torch_utils.h f7b25ba7718f13d1ab63171700b34d9033810a3c21aa868ebb05c1053591989e
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -std=c++17 -Iinclude
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _f0819f51_26_hadamard_transform_cuda_cu
+abi 0 8
+abi 8 8
+abi 16 4

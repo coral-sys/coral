@@ -1,0 +1,24 @@
+[package]
+name = "coral-executor-compiled"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "An experiment: how an accelerator that runs one precompiled program for a whole step fits Coral's Executor. A skeleton with no device behind it, outside the release claim."
+
+[lib]
+name = "coral_executor_compiled"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-runtime-executor = { path = "../../../runtime/executor", version = "0.1.0" }
+coral-runtime-requests = { path = "../../../runtime/requests", version = "0.1.0" }
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

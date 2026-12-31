@@ -1,0 +1,109 @@
+{
+ "note": "The CuTe-DSL compiler the sm_90a FlashInfer GDN prefill objects are built with: the wheels vLLM v0.34.0 installs (requirements/cuda.txt: nvidia-cutlass-dsl[cu13]==4.8.0, apache-tvm-ffi==0.1.11, torch==2.14.0, here its CPU build), with every dependency, for CPython 3.12. 'wheel_sha256' is the file's SHA-256 and 'files' the digest of the wheel's own file list (cuda_rebuild.files_digest), which every fresh install reproduces. torch is installed only because the verbatim modules import it at top level; the compile never calls it. The DSL picks its cu13 backend when no driver is present (newest flavor) and on a CUDA 13 driver; the build checks it ran on cu13. cuobjdump_image: the CUDA 13.1 devel image (sm90-qwen's nvcc pin) whose cuobjdump -sass the build reads to cross-check each parameter's constant-bank reads against its manifest kind.",
+ "cutedsl": {
+  "4.8.0": {
+   "python": "3.12",
+   "backend": "cu13",
+   "index": "https://pypi.org/simple",
+   "torch_index": "https://download.pytorch.org/whl/cpu",
+   "wheels": {
+    "apache_tvm_ffi-0.1.11-cp312-abi3-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl": {
+     "requirement": "apache-tvm-ffi==0.1.11",
+     "wheel_sha256": "2843f084cdc94dedacd8b257a395a2b71b8a3dc7fc99711b148bf1d161983128",
+     "files": "64dfd6a45cb4cc842520f8cdc5355c4761a60e278d6fd089439f7ff42b5bfb07"
+    },
+    "cuda_bindings-13.5.1-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl": {
+     "requirement": "cuda-bindings==13.5.1",
+     "wheel_sha256": "fb2dc7ec757658eaa49cabb6cc940fef6c52e896dfd1c26e13f34f389240e31b",
+     "files": "d31c7a6826aec70e63155ec63de3b53711f07d9ac301b331a3438f0e86154e12"
+    },
+    "cuda_pathfinder-1.10.0-py3-none-any.whl": {
+     "requirement": "cuda-pathfinder==1.10.0",
+     "wheel_sha256": "5eaf5aa3b8c921c4e4434b5e2118409fc3251b0198cd5fa42a6e24bbfac448c3",
+     "files": "48f596aaa95528f7a9947ee6156991977e0226b765d4618d365de0c79d72d54e"
+    },
+    "filelock-4.6.1-py3-none-any.whl": {
+     "requirement": "filelock==4.6.1",
+     "wheel_sha256": "0f1ee9110f1af1516e3261b747b6b0e37329f441130399837c305e1d1344a091",
+     "files": "b5e6b5d5ce71ddd61f4cb241418bc6b85ad355abd9a85f31a0ae9513822439d6"
+    },
+    "fsspec-2026.9.0-py3-none-any.whl": {
+     "requirement": "fsspec==2026.9.0",
+     "wheel_sha256": "8dd6e646e99ea382bd85f97a45e6b526a442d79423a7dc673f1e2756d05fcb5f",
+     "files": "e0f2e780521334bc614e3201d8ffcd0f650bed4bad69bcb98522555731ae79fa"
+    },
+    "jinja2-3.1.6-py3-none-any.whl": {
+     "requirement": "jinja2==3.1.6",
+     "wheel_sha256": "85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67",
+     "files": "c761f3e9c42a42a54938814881033dbf14baad07e7875ea924cce2738d32884f"
+    },
+    "markupsafe-3.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl": {
+     "requirement": "markupsafe==3.0.4",
+     "wheel_sha256": "8e124f974786f831d6043728e38296969d3579db8896fe004682f5758e613581",
+     "files": "493cb9208edf9e1b2d97a263f8e86f29100c344424fa8aa40d38f418efc5370e"
+    },
+    "mpmath-1.3.0-py3-none-any.whl": {
+     "requirement": "mpmath==1.3.0",
+     "wheel_sha256": "a0b2b9fe80bbcd81a6647ff13108738cfb482d481d826cc0e02f5b35e5c88d2c",
+     "files": "936ecb6a9fb02cca6dde1dcd62743362d3251e794361fbeaefca160d2efe88d2"
+    },
+    "networkx-3.7-py3-none-any.whl": {
+     "requirement": "networkx==3.7",
+     "wheel_sha256": "e3fd2c13a7814cee3746340d8d7f8598a67f16a58bf47fb7f8793fab6efca1b0",
+     "files": "c94f838a57e4c0527bb950ea80ab0de52f05b5011e13783b06ecc569f94e20b1"
+    },
+    "nvidia_cutlass_dsl-4.8.0-py3-none-any.whl": {
+     "requirement": "nvidia-cutlass-dsl==4.8.0",
+     "wheel_sha256": "24f996e0e5fa88c8b417f4893e615af135bdfdfdbdbed7e239faf36a88df711b",
+     "files": "e4e2a04e2b290d25add7bec04e8236f18e105d4132af6ae5e4a343ccd98be420"
+    },
+    "nvidia_cutlass_dsl_libs_base-4.8.0-cp312-cp312-manylinux_2_28_x86_64.whl": {
+     "requirement": "nvidia-cutlass-dsl-libs-base==4.8.0",
+     "wheel_sha256": "5bdc80989b0fbbac3d58960057e74e2ce8676fafa76b852d9422b9c4b9b74bdd",
+     "files": "d150b11901453b3ab876e6df2f42753cc4163096ff71525f3d9da9791f3af76c"
+    },
+    "nvidia_cutlass_dsl_libs_core-4.8.0-py3-none-any.whl": {
+     "requirement": "nvidia-cutlass-dsl-libs-core==4.8.0",
+     "wheel_sha256": "b32716d2ed10c185cdbbb6b5c6fca26a3113a60e6e2fe4e2f0cb15966422b621",
+     "files": "16a8965b40a9b3e667e752464c199198e305efc5a232b1a4f3c81ac2e20f0500"
+    },
+    "nvidia_cutlass_dsl_libs_cu12-4.8.0-cp312-cp312-manylinux_2_28_x86_64.whl": {
+     "requirement": "nvidia-cutlass-dsl-libs-cu12==4.8.0",
+     "wheel_sha256": "2374cfdff635ceaf7e2c5bd17b4beb410830420a4fd65b12b7f24b5d5cbb9d4c",
+     "files": "0e106e6cfc071408ade8d4a3a2799c5ca987ea1d1d87833fc0915a872112fa16"
+    },
+    "nvidia_cutlass_dsl_libs_cu13-4.8.0-cp312-cp312-manylinux_2_28_x86_64.whl": {
+     "requirement": "nvidia-cutlass-dsl-libs-cu13==4.8.0",
+     "wheel_sha256": "463cd7f0c452ffeeecb530a15aeb1b10cbbd2c8da6c5aa2fecf65f836258a732",
+     "files": "55fd0c3ae5fd193f731789508fa65d7d9284e2e3f6df4b423cb0ea32fd18a65d"
+    },
+    "protobuf-7.37.0-cp310-abi3-manylinux2014_x86_64.whl": {
+     "requirement": "protobuf==7.37.0",
+     "wheel_sha256": "b711b8fea9ed92527a2239b1fc22b6f70a05ef1d58ff602d4698e35f10b271c7",
+     "files": "9b2d727cc55887b7f21de5462804dea3547214c1235c183e33144029428c427b"
+    },
+    "setuptools-84.2.1-py3-none-any.whl": {
+     "requirement": "setuptools==84.2.1",
+     "wheel_sha256": "ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2",
+     "files": "23e2d5daaad963b058bb9e0b5c7d24ac6c35a7ae60394eeb01ce233a115ce4fd"
+    },
+    "sympy-1.14.0-py3-none-any.whl": {
+     "requirement": "sympy==1.14.0",
+     "wheel_sha256": "e091cc3e99d2141a0ba2847328f5479b05d94a6635cb96148ccb3f34671bd8f5",
+     "files": "4553dcfe75c73b186c488da944a01676bdaa279d5c64122c85b4991fa5467509"
+    },
+    "torch-2.14.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl": {
+     "requirement": "torch==2.14.0+cpu",
+     "wheel_sha256": "a09987c95ec4cffdb6df798d3d641558110a334cfccce22f2f046d83142bc260",
+     "files": "fb658c3e8f5bd54798214e4088adb4102b36b14e9e1af6965477fe6b0f4c3981"
+    },
+    "typing_extensions-4.16.0-py3-none-any.whl": {
+     "requirement": "typing-extensions==4.16.0",
+     "wheel_sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+     "files": "73026746e3fbdee22ed45b0f3601c26942b6c7ab7572045a1e7945d1ee0c42e4"
+    }
+   },
+   "cuobjdump_image": "nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107"
+  }
+ }
+}

@@ -1,0 +1,18 @@
+# Control: a batched request looked up without a list of states on the way says that it leaves one, so the store's one unit a batched request would be told of two states.
+[planted_features.expect."PF-coral-runtime-execution.mut-row-way-unsaid"]
+site = "runtime/execution/src/session/control/writes/by_request_slot.rs::EngineHandle::resolve_numbers"
+[[planted_features.expect."PF-coral-runtime-execution.mut-row-way-unsaid".edit]]
+file = "runtime/execution/src/session/control/writes/by_request_slot.rs"
+fn = "resolve_numbers"
+replace = '''
+i].batch_index,
+                steps_before_state: None,
+            };
+            proof {
+                super::'''
+with = '''
+i].batch_index,
+                steps_before_state: Some(0),
+            };
+            proof {
+                super::'''

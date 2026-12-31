@@ -1,0 +1,18 @@
+# A crate that asks for check-api-safety and derives PartialEq names the trait's method `ne` somewhere, in a proof function.
+# A workaround for Verus 0.2026.12.27, and an earlier word only: what judges is Verus's own flag, with which these crates are always proved. A derive
+# makes `eq` alone, and under the flag Verus panics when it reaches some methods of a trait and not all: "no entry found for key" in
+# vir/src/safe_api.rs, with no word of the crate's code. This names the line, before a build.
+# One `ne` in the crate is enough, in whatever module (asked of Verus), so the crates that have one are left out here whole: coral-runtime-executor, by
+# lemma_reaches_ne in runtime/executor/src/seam.rs. To have a derive in another crate: write that function there and list the crate.
+# Not seen: a use of `!=` on the type, which also satisfies Verus; and a module that compares by `==` a type of another module, on which Verus still
+# panics. By hand, an `impl PartialEq` with `eq` alone panics too.
+# AT THE NEXT VERUS: tools/test_api_safety.py asks it for a derive without `ne`. When that crate verifies, the test is red and says that this rule
+# and lemma_reaches_ne go.
+# The places are the ones that tools/hygiene.py keeps for these crates (PLAIN_CALLERS_MAY_USE). Controls: tools/lint_tests/test_api_safety_shapes.py.
+[ast.rules.derived-eq-under-api-safety]
+kind = "attributes"
+level = "deny"
+include = ["engines/shared/**", "engines/*/*-session/**", "runtime/executor/**", "runtime/root-session/**"]
+exclude = ["runtime/executor/**"]
+forbid = ["derive(PartialEq)"]
+help = "Verus panics under check-api-safety on a crate that has a derived eq and never names ne: compare by match, or name ne in a proof function of the crate and list the crate in this rule"

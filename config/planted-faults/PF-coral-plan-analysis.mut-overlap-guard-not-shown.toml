@@ -1,0 +1,8 @@
+# Control: a fact is used at a point at which nobody has shown that its guard holds (check_guard).
+[planted_features.expect."PF-coral-plan-analysis.mut-overlap-guard-not-shown"]
+site = "plan/analysis/src/overlap/facts.rs::check_guard"
+[[planted_features.expect."PF-coral-plan-analysis.mut-overlap-guard-not-shown".edit]]
+file = "plan/analysis/src/overlap/facts.rs"
+fn = "check_guard"
+replace = 'let ok = show(k, &r);'
+with = 'let ok = true;'

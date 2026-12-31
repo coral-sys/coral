@@ -1,0 +1,9 @@
+# Control: A hit that ends where a state is kept counts its pages from the wrong end of the way, so it names another step than the one whose state is kept, and a request would go on from tokens that it does not have.
+# Verus refuses PageTree::farthest. The same mistake in PageTree::step runs into the solver's limit, whatever its form, which is no verdict.
+[planted_features.expect."PF-coral-policy-prefix-cache.mut-marks-step-of-the-end"]
+site = "std/policies/prefix-cache/src/marks.rs::PageTree::farthest"
+[[planted_features.expect."PF-coral-policy-prefix-cache.mut-marks-step-of-the-end".edit]]
+file = "std/policies/prefix-cache/src/marks.rs"
+fn = "PageTree::farthest"
+replace = 'let n = path.len() - i;'
+with = 'let n = i + 1;'

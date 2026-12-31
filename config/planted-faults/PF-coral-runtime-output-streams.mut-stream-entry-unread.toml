@@ -1,0 +1,9 @@
+# Control: a stream is taken for one of the emitter without its lasting entry held against the emitter's
+# table, so a stream could name any request.
+[planted_features.expect."PF-coral-runtime-output-streams.mut-stream-entry-unread"]
+site = "runtime/output-streams/src/emit/stream_read.rs::Emitter::lemma_made"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-stream-entry-unread".edit]]
+file = "runtime/output-streams/src/emit/stream_read.rs"
+fn = "lemma_made"
+replace = 'known.borrow().entry.agree(self.session.borrow());'
+with = ''

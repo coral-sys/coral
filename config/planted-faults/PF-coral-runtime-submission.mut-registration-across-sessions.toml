@@ -1,0 +1,45 @@
+# Control: a log holds evidence of another authority's session.
+[planted_features.expect."PF-coral-runtime-submission.mut-registration-across-sessions"]
+site = "runtime/submission/src/registration.rs::control_across_sessions"
+[[planted_features.expect."PF-coral-runtime-submission.mut-registration-across-sessions".edit]]
+file = "runtime/submission/src/registration.rs"
+replace = '''
+use crate::tokens::{Captures, Log, SessionIds};
+'''
+with = '''
+#[cfg(verus_keep_ghost)]
+use crate::tokens::held_in;
+use crate::tokens::Done;
+use crate::tokens::{Captures, Log, SessionIds};
+'''
+[[planted_features.expect."PF-coral-runtime-submission.mut-registration-across-sessions".edit]]
+file = "runtime/submission/src/registration.rs"
+replace = '''
+} // verus!
+
+#[cfg(test)]
+'''
+with = '''
+/// `mut-registration-across-sessions`: a log of one authority's session is given evidence of another's, for the same device id. The
+/// evidence meets what the log of its own session asks of a call (`held_in`), and must be refused by the other's.
+fn control_across_sessions(a: &mut SessionAuthority, b: &mut SessionAuthority, d: Tracked<&Done>)
+    requires
+        !old(a).taken().contains(0),
+        !old(b).taken().contains(0),
+        d@.sid() == old(a).sid(),
+{
+    let (Some(sa), Some(sb)) = (a.register(0), b.register(0)) else {
+        return;
+    };
+    let tracked mut ds: Seq<&Done> = Seq::tracked_empty();
+    proof {
+        reveal(held_in);
+        ds.tracked_push(d.get());
+    }
+    assert(held_in(sa.log.sid(), Seq::empty(), ds));
+    assert(held_in(sb.log.sid(), Seq::empty(), ds));
+}
+} // verus!
+
+#[cfg(test)]
+'''

@@ -1,0 +1,8 @@
+# Control: a GPU's own count of rows may be larger than a record's.
+[planted_features.expect."PF-coral-plan-units.mut-run-more-than-record"]
+site = "plan/units/src/key_ranges.rs::check_range_live"
+[[planted_features.expect."PF-coral-plan-units.mut-run-more-than-record".edit]]
+file = "plan/units/src/key_ranges.rs"
+fn = "check_range_live"
+replace = ' || each > most'
+with = ''

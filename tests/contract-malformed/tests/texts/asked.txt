@@ -1,0 +1,165 @@
+# What a build was compiled with, and what its parameters are given.
+text all_said with words
+#[part]
+pub fn copy<F: Format, const W: usize, n: Live<ROWS>>(x: In![F; n, W], y: Out![F; n, W]) {
+    items![n];
+    let [x] = ports![x];
+    y = op("o/f", [W], [x]);
+}
+#[part]
+pub fn family<const W: usize, const P: usize>() -> BuildSet { BuildSet { CHUNK: "-1", SCALE: "1.0", PAST: P } }
+#[part]
+pub fn unlike<const W: usize, const P: usize>() -> BuildSet { BuildSet { CHUNK: "-2", SCALE: "1.0", PAST: P } }
+#[part]
+pub fn strides<const W: usize, const A: i32>() -> SlotSet { SlotSet { stride: W, word: A } }
+#[kernel_contract(
+    { binary: ONE, W: 32, ODD: 17, MORE: 264, AT: 48, A: 64, B: 17, D: 32, BITS: 897_988_541, P: 0x1_0000_0011, NUM: 1, DEN: 1_000_000, on: DRAFT },
+)]
+pub fn c<const W: usize, const ODD: usize, const MORE: usize, const AT: usize, const A: i32, const B: u32, const D: usize, const BITS: usize, const P: usize, const NUM: usize, const DEN: usize, rows: Live<ROWS>, pages: Param>(
+    io: copy::Buffers<bf16, W, rows>,
+) {
+    built(binary { EPS: "1e-06", GATE: "\"silu\"", kind: "bf16", TINY: "1e-06", BITS, ..family::<W, P>() });
+    launch([1], binary { x: &io.x + AT, y: &mut io.y + ODD, rows: ROWS, wide: D, small: ODD, ..strides::<W, A>() });
+    copy(io);
+    in_ranges![];
+}
+end
+asks c 0 16
+fault asked/79c225 of all_said
+- EPS: "1e-06"
++ EPS: "-64"
+says not compiled with the word that the contract says
+fault asked/0607c2 of all_said
+- rows: ROWS,
++ rows: pages,
+says rustc 
+fault asked/bbf571 of all_said
+- rows: ROWS,
++ rows: pages * W,
+says a slot takes a constant
+fault asked/ed3ea7 of all_said
+- rows: ROWS,
++ rows: rows,
+says rustc 
+fault asked/5b8e6f of all_said
+- ..strides::<W, A>()
++ word: A, stride: BAD.W
+says no multiple of what the build takes its parameter for
+fault asked/e96e92 of all_said
+- ..strides::<W, A>()
++ ..strides::<ODD, A>()
+says no multiple of what the build takes its parameter for
+fault asked/01334e of all_said
+-  BITS, 
++  BITS: NUM / DEN, 
+says a constant of a build is a number of 0 or more
+fault asked/086ca6 of all_said
+- GATE: "\"silu\""
++ GATE: silu
+says rustc cannot find value `silu`
+fault asked/0f3ec3 of all_said
+- P: 0x1_0000_0011
++ P: 0x7FFF_FFFF_FFFF_FFF0
+says another number than the contract says
+fault asked/170abb of all_said
+- EPS: "1e-06"
++ NONE: "-1", EPS: "1e-06"
+says not compiled with the word that the contract says
+fault asked/2814c4 of all_said
+- A: 64
++ A: 63
+- ..strides::<W, A>()
++ stride: W, word: A
+says no multiple of what the build takes its parameter for
+fault asked/37f116 of all_said
+- EPS: "1e-06"
++ EPS: ODD
+says no whole number of this name
+fault asked/54908b of all_said
+- , ..family::<W, P>()
++ , CHUNK: "-1", SCALE: "1.0", PAST: ROWS
+says another number than the contract says
+fault asked/5c5515 of all_said
+- TINY: "1e-06"
++ TINY: 0 / DEN
+says no whole number of this name
+fault asked/6a4ed6 of all_said
+- kind: "bf16"
++ kind: "f32"
+says not compiled with the word that the contract says
+fault asked/809ca8 of all_said
+- EPS: "1e-06", 
++
+says says nothing of a word that its build was compiled with
+fault asked/866187 of all_said
+- strides::<W, A>()
++ strides::<ODD, A>()
+says no multiple of what the build takes its parameter for
+fault asked/9376f6 of all_said
+- D: 32
++ D: 8
+says no multiple of what the build takes its parameter for
+fault asked/9cb64f of all_said
+- GATE: "\"silu\""
++ GATE: "\"gelu\""
+says not compiled with the word that the contract says
+fault asked/a0884e of all_said
+- ..strides::<W, A>()
++ stride: ODD, word: A
+says no multiple of what the build takes its parameter for
+fault asked/a50941 of all_said
+- ..family::
++ ..unlike::
+says not compiled with the word that the contract says
+fault asked/a88c2c of all_said
+- A: 64
++ A: 63
+says no multiple of what the build takes its parameter for
+fault asked/adc41b of all_said
+- ..family::<W, P>()
++ PAST: P
+says says nothing of a word that its build was compiled with
+fault asked/b1f27d of all_said
+-  BITS, ..
++  ..
+says says nothing of a number that its build was compiled with
+fault asked/c0a207 of all_said
+-  BITS, ..
++  BITS: DEN / NUM, ..
+says another number than the contract says
+fault asked/c0bff9 of all_said
+- ..family::<W, P>()
++ CHUNK: "1.0", SCALE: "1.0", PAST: P
+says not compiled with the word that the contract says
+fault asked/c99023 of all_said
+-  BITS, ..
++  BITS: ODD, ..
+says another number than the contract says
+fault asked/d48fec of all_said
+- rows: ROWS,
++ rows: ODD,
+says no multiple of what the build takes its parameter for
+fault asked/de52ba of all_said
+- EPS: "1e-06"
++ EPS: "1e-05"
+says not compiled with the word that the contract says
+fault asked/df4d48 of all_said
+- ..family::<W, P>()
++ CHUNK: W, SCALE: "1.0", PAST: P
+says no whole number of this name
+fault asked/e878d7 of all_said
+- ..family::<W, P>()
++ CHUNK: "-1", SCALE: "1.0", PAST: ODD
+says another number than the contract says
+fault asked/e927dc of all_said
+- &io.x + AT
++ &io.x + MORE
+says no multiple of what the build takes its parameter for
+fault asked/f82864 of all_said
+- GATE: "\"silu\""
++ GATE: NUM / DEN
+says a constant of a build is a number of 0 or more
+fault asked/fd2a53 of all_said
+- TINY: "1e-06"
++ TINY: "1 / 32"
+says not compiled with the word that the contract says

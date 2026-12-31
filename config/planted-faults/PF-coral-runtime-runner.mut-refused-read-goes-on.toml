@@ -1,0 +1,8 @@
+# Control: the session goes on after a read that an abort made worthless, so more could be logged on that host.
+[planted_features.expect."PF-coral-runtime-runner.mut-refused-read-goes-on"]
+site = "runtime/runner/src/runner/sides/host_read.rs::Sides::host_read"
+[[planted_features.expect."PF-coral-runtime-runner.mut-refused-read-goes-on".edit]]
+file = "runtime/runner/src/runner/sides/host_read.rs"
+fn = "Sides::host_read"
+replace = 'self.end();'
+with = '();'

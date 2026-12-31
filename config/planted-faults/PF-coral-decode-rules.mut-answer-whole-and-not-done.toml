@@ -1,0 +1,8 @@
+# Control: SampleOne may keep quiet about an answer that is whole; the control that refuses it must not verify.
+[planted_features.expect."PF-coral-decode-rules.mut-answer-whole-and-not-done"]
+site = "std/decode/rules/src/token/cut.rs::control_whole_and_not_done"
+[[planted_features.expect."PF-coral-decode-rules.mut-answer-whole-and-not-done".edit]]
+file = "std/decode/rules/src/token/cut.rs"
+fn = "done_when_whole"
+replace = 'x.done == (n > 0'
+with = 'x.done ==> (n > 0'

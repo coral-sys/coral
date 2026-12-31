@@ -1,0 +1,13 @@
+# Control: a memory word may decide where a collective loads and stores; first_word_view must not
+# verify.
+[planted_features.expect."PF-coral-plan-devices.mut-joints-word-view"]
+site = "plan/devices/src/joints_plain.rs::first_word_view"
+[[planted_features.expect."PF-coral-plan-devices.mut-joints-word-view".edit]]
+file = "plan/devices/src/joints_plain.rs"
+fn = "first_word_view"
+replace = '''
+if !check_wordless(&v.guards, steps) || !check_offsets_wordless(&v.cells, steps) || !check_offsets_wordless(&v.write_units, steps) {
+            return Some(i);
+        }
+'''
+with = ''

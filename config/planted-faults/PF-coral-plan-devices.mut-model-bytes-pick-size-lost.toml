@@ -1,0 +1,8 @@
+# Control: blocks of two sizes are written with the same bytes.
+[planted_features.expect."PF-coral-plan-devices.mut-model-bytes-pick-size-lost"]
+site = "plan/devices/src/model_bytes.rs::PickData::lemma_same"
+[[planted_features.expect."PF-coral-plan-devices.mut-model-bytes-pick-size-lost".edit]]
+file = "plan/devices/src/model_bytes.rs"
+fn = "PickData::tree"
+replace = 'PickData::Ends(k) => KeyTree::Node(seq![k.tree()]),'
+with = 'PickData::Ends(_) => KeyTree::Node(seq![KeyTree::Number(0)]),'

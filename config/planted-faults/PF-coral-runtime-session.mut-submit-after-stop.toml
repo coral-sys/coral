@@ -1,0 +1,15 @@
+# Control: a session that stopped takes a record
+# (expected refusal: runtime/session/src/execution_state/submit.rs::ExecutionState::submit_rows).
+# Planted control: a session that stopped takes a record. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-submit-after-stop"]
+site = "runtime/session/src/execution_state/submit.rs::ExecutionState::submit_rows"
+[[planted_features.expect."PF-coral-runtime-session.mut-submit-after-stop".edit]]
+file = "runtime/session/src/execution_state/submit.rs"
+fn = "submit_rows"
+replace = '''
+        if stopped {
+'''
+with = '''
+        let stopped = false;
+        if stopped {
+'''

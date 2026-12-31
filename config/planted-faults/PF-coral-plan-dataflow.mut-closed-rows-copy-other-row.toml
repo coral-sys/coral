@@ -1,0 +1,8 @@
+# Control: the writer of a block may copy a port that names its value by another key than the batch token's (sourced_x).
+[planted_features.expect."PF-coral-plan-dataflow.mut-closed-rows-copy-other-row"]
+site = "plan/dataflow/src/closed_block_reads.rs::sourced_x"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-closed-rows-copy-other-row".edit]]
+file = "plan/dataflow/src/closed_block_reads.rs"
+fn = "sourced_x"
+replace = 'batch_token_key_x(&y.group, &y.index) && '
+with = ''

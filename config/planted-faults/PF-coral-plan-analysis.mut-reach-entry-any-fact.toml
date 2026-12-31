@@ -1,0 +1,9 @@
+# Control: any entry fact counts as an integer fact's source (int_facts_sourced); check_fact must not
+# verify.
+[planted_features.expect."PF-coral-plan-analysis.mut-reach-entry-any-fact"]
+site = "plan/analysis/src/int_pass.rs::check_fact"
+[[planted_features.expect."PF-coral-plan-analysis.mut-reach-entry-any-fact".edit]]
+file = "plan/analysis/src/int_pass.rs"
+fn = "check_fact"
+replace = 'let other = *x >= p.entry.len() as u64 || !int_fact_eq(&p.entry[*x as usize], f);'
+with = 'let other = *x >= p.entry.len() as u64;'

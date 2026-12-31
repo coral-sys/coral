@@ -1,0 +1,27 @@
+coral-code-object 1
+entry fi_cute_fused_add_rmsnorm_wb1_bf16_h2048
+symbol kernel_cutlass_kernel_flashinfernormkernelsfused_add_rmsnormFusedAddRMSNormKernel_object_at__tensorptrbf16gmemalign128oi64204820481_tensorptrbf16gmemalign128oi64204820481_tensorptrbf16gme_0
+target cuda:sm_90a:32
+code-sha256 21b2fd36dfc7a171bc60895de7839b02df5c07e637bebb9c2cb7dbb359f2f1a6
+block 128
+shared 32784
+pdl wait-first trigger-after-wait
+param mX b16 128
+param mR b16 128
+param mW b8 16
+param M i64 1
+param eps f32 1
+provenance source flashinfer.norm.kernels.fused_add_rmsnorm e2ed311cf8e4fe9fea3f6aa997ac220322acc6781524b129e9ffbeb8f19c2d5e
+provenance tree src/flashinfer 55b4f03a37bf2f2ffd4922cd37377963409c3f2e861fe5b10faf597e30e7734a
+provenance shim shim/flashinfer/__init__.py cb35b8612a27119b1962e188e8654b83aa7981cf58e57e38df7216bfdea8f3af
+provenance shim shim/flashinfer/cute_dsl/__init__.py 96f8ef606df932498c72714670865b6fff927a17a79d7c37b1ae9affcdd1eec4
+provenance shim shim/flashinfer/norm/__init__.py 9535f5703c5bbd3d8506c5dec17d8ef4f4006ea26cecd5585389145e24af154f
+provenance shim shim/flashinfer/norm/kernels/__init__.py f3f5fa84ae87d90482255b735dbac3bb9e15453d3fe82a192e82ee8449cdc493
+provenance compiler cutedsl 4.8.0 cu13 sm_90a enable-tvm-ffi
+provenance cutedsl-wheels 6336a8a43fe2ffd85a44f42f1a7f4d7dbf00484af692abbcad4d2b61c1b3bcb0
+provenance call fused_add_rmsnorm_cute 146db8604f7d96c3e9974eb74d1d0d8a5b0fb31ba6dec453d621259184752938
+abi 0 16
+abi 16 16
+abi 32 8
+abi 40 8
+abi 48 4

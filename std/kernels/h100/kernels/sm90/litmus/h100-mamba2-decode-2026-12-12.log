@@ -1,0 +1,31 @@
+# kernel-litmus mamba2_decode on one H100 80GB HBM3 of the H100 host (through its GPU queue, GPU 2), with #11566 (KernelArgs holds 64 arguments) and #11574 (the gated norm entry) applied; objects built by tools/kbuild/cuda_rebuild.py (each manifest's code-sha256)
+ok   mamba2_ssu_bf16_hd64_ds128_m4_w1 batch=1 null=false: max |diff| 1.953e-3
+ok   mamba2_ssu_bf16_hd64_ds128_m4_w1 batch=8 null=false: max |diff| 1.953e-3
+ok   mamba2_ssu_bf16_hd64_ds128_m4_w1 batch=64 null=false: max |diff| 6.250e-2
+ok   mamba2_ssu_bf16_hd64_ds128_m4_w1 batch=8 null=true: max |diff| 7.812e-3
+ok   mamba2_ssu_bf16_hd64_ds128_m8_w1 batch=1 null=false: max |diff| 1.953e-3
+ok   mamba2_ssu_bf16_hd64_ds128_m8_w1 batch=8 null=false: max |diff| 1.953e-3
+ok   mamba2_ssu_bf16_hd64_ds128_m8_w1 batch=64 null=false: max |diff| 6.250e-2
+ok   mamba2_ssu_bf16_hd64_ds128_m8_w1 batch=8 null=true: max |diff| 7.812e-3
+ok   mamba2_ssu_bf16_hd64_ds128_m8_w2 batch=1 null=false: max |diff| 1.953e-3
+ok   mamba2_ssu_bf16_hd64_ds128_m8_w2 batch=8 null=false: max |diff| 1.953e-3
+ok   mamba2_ssu_bf16_hd64_ds128_m8_w2 batch=64 null=false: max |diff| 6.250e-2
+ok   mamba2_ssu_bf16_hd64_ds128_m8_w2 batch=8 null=true: max |diff| 7.812e-3
+ok   mamba2_ssu_bf16_hd64_ds128_m16_w4 batch=1 null=false: max |diff| 1.953e-3
+ok   mamba2_ssu_bf16_hd64_ds128_m16_w4 batch=8 null=false: max |diff| 1.953e-3
+ok   mamba2_ssu_bf16_hd64_ds128_m16_w4 batch=64 null=false: max |diff| 6.250e-2
+ok   mamba2_ssu_bf16_hd64_ds128_m16_w4 batch=8 null=true: max |diff| 7.812e-3
+ok   mamba2_conv1d_update_bf16_c1792_k4 batch=1 null=false: max |diff| 1.953e-3
+ok   mamba2_conv1d_update_bf16_c1792_k4 batch=8 null=false: max |diff| 3.906e-3
+ok   mamba2_conv1d_update_bf16_c1792_k4 batch=64 null=false: max |diff| 3.906e-3
+ok   mamba2_conv1d_update_bf16_c1792_k4 batch=8 null=true: max |diff| 1.953e-3
+ok   control mamba2_conv1d_update_bf16_c1792_k4: swapped cache lines refused
+ok   mamba2_gated_rmsnorm_bf16_g1536_b2048_w8 batch=1 null=false: max |diff| 0.000e0
+ok   mamba2_gated_rmsnorm_bf16_g1536_b2048_w8 batch=8 null=false: max |diff| 0.000e0
+ok   mamba2_gated_rmsnorm_bf16_g1536_b2048_w8 batch=64 null=false: max |diff| 1.953e-3
+ok   mamba2_gated_rmsnorm_bf16_g1536_b2048_w8 batch=8 null=true: max |diff| 0.000e0
+ok   control mamba2_gated_rmsnorm_bf16_g1536_b2048_w8: mutated oracle refused
+ok   control mamba2_ssu_bf16_hd64_ds128_m4_w1: swapped slots refused
+ok   control: tampered cubin refused
+0 failure(s), 0 entries blocked
+# Before #11566 the four selective-state-update entries were BLOCKED (39 kernel arguments, the launcher held 32). The first run with #11566 failed the null-slot case: the kernel writes a null-slot request's output (from a zero state) while the declared contract said such requests are not processed; the contract and the oracle were corrected to the kernel's documented-entry behavior (its state stays unwritten).

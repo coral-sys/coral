@@ -1,0 +1,8 @@
+# Control: a store of states opens without room for its units in the buffer (expected refusal: what the trait promises of open, store_served.rs::StorePlaced::open).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-state-no-room"]
+site = "runtime/table-checks/src/state_served.rs::KeptStates::open"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-state-no-room".edit]]
+file = "runtime/table-checks/src/state_served.rs"
+fn = "open"
+replace = 'match states_units(d) {'
+with = 'match Some(d.plans.len()) {'

@@ -1,0 +1,14 @@
+# Control: the last plan's entry facts are not looked at for an output kept for the next record (expected refusal: session/opened_rule.rs::check_no_last_picks).
+# Planted control: the last plan is not looked at. Verus refuses this function's ensures.
+[planted_features.expect."PF-coral-runtime-execution.mut-last-pick-last-plan"]
+site = "runtime/execution/src/session/opened_rule.rs::check_no_last_picks"
+[[planted_features.expect."PF-coral-runtime-execution.mut-last-pick-last-plan".edit]]
+file = "runtime/execution/src/session/opened_rule.rs"
+fn = "check_no_last_picks"
+replace = '''
+    let mut q: usize = 0;
+'''
+with = '''
+    let count = if count == 0 { 0 } else { count - 1 };
+    let mut q: usize = 0;
+'''

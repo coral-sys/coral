@@ -1,0 +1,43 @@
+coral-code-object 1
+entry wvsplitk_bf16_y2_u1_n2
+symbol _Z16wvSplitK_hf_sml_I14__hip_bfloat16Li64ELi2ELi16ELi8ELi1ELi2EEviiiiiiPKT_S3_S3_PS1_ii
+target hip:gfx90a:64
+code-sha256 79f5662ab6ad082ba4c508cdcbf232d3a4cd102e27555f406782e13eeadcc264
+block 64x16x1
+shared 0
+family dims k m wpg
+family grid 104 1 1
+family launch_bounds 1024
+family param K i32 k
+family param Kbp i32 k
+family param Kap i32 k
+family param M i32 m
+family param Bx i32 1
+family param By i32 1
+family param B buf read bf16 contiguous mul(m,k)
+family param A buf read bf16 contiguous mul(2,k)
+family param BIAS null
+family param C buf write bf16 contiguous mul(2,m)
+family param _WvPrGrp i32 wpg
+family param CuCount i32 104
+family rel AtLeast k 8
+family rel Divides 8 k
+family rel AtMost mul(k,2) 32768
+family rel AtLeast m 1
+family rel Divides 2 m
+family rel AtMost mul(m,k) 1073741824
+family rel AtLeast wpg 1
+family rel AtMost wpg 16
+family end
+abi 0 4
+abi 4 4
+abi 8 4
+abi 12 4
+abi 16 4
+abi 20 4
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 4
+abi 60 4

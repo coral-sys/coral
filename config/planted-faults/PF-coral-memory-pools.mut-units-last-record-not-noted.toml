@@ -1,0 +1,10 @@
+# Control: A batched request of several steps goes into a record and the request slot does not know it.
+# Verus refuses read_own.
+[planted_features.expect."PF-coral-memory-pools.mut-units-last-record-not-noted"]
+site = "std/memory/pools/src/units/proposed_steps.rs::RecurrentStatePool::read_own"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-last-record-not-noted".edit]]
+file = "std/memory/pools/src/units/proposed_steps.rs"
+fn = "RecurrentStatePool::read_own"
+replace = '''
+        self.last.set(s, record);'''
+with = ''

@@ -1,0 +1,14 @@
+# `lookup-rows` that gives its last row for a number behind the table.
+[planted_features.expect."PF-coral-op-dense.mut-lookup-rows-last-row"]
+site = "std/ops/dense/src/lookup_rows.rs::control_lookup_rows_last_row"
+[[planted_features.expect."PF-coral-op-dense.mut-lookup-rows-last-row".edit]]
+file = "std/ops/dense/src/lookup_rows.rs"
+after = "example_lookup_rows"
+with = '''
+/// Planted control `mut-lookup-rows-last-row`: `lookup-rows` that gives its last row for a number behind the table.
+proof fn control_lookup_rows_last_row() {
+    example_lookup_rows();
+    let tail = seq![seq![3real, 4real, 5real, 6real]];
+    assert(LookupRows::exact(seq![1nat, 2, 2, 1], seq![seq![seq![3real]], tail]) == Some(seq![5real, 6real]));
+}
+'''

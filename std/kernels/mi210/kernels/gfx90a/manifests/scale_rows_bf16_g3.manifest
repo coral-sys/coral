@@ -1,0 +1,17 @@
+coral-code-object 1
+entry scale_rows_bf16_g3
+symbol coral_scale_rows
+target hip:gfx90a:64
+code-sha256 9c021e571ef63e516879f9553b5835a3e07569260b519a0a5eb1de20e174d135
+block 256
+shared 0
+param x ptr 2
+param rows i64 1
+param n i64 1
+const SCALE_Q16 4816896
+provenance source src/scale_rows.hip b76c0c4273399d9658098a1ee3145fd76a458cd37ed4639b64492de2bc718fbf
+provenance include bf16_rne.h 8a55c84fe6564d609dfb5506ad023197a4dd0f99c26b14c0e0a9a1f55c41fbc5
+provenance compiler hipcc 7.1.25424-4179531dcd --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=scale_rows_bf16_g3 -O3 -DSCALE_Q16=4816896
+abi 0 8
+abi 8 8
+abi 16 8

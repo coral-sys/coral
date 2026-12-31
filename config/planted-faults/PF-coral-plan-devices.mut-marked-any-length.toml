@@ -1,0 +1,12 @@
+# Control: a buffer may end any number of bytes past a pointer with 32-bit offsets.
+[planted_features.expect."PF-coral-plan-devices.mut-marked-any-length"]
+site = "plan/devices/src/marked_pointers.rs::check_pointer_in_range"
+[[planted_features.expect."PF-coral-plan-devices.mut-marked-any-length".edit]]
+file = "plan/devices/src/marked_pointers.rs"
+fn = "check_pointer_in_range"
+replace = '''
+if n > MAX_32_BIT_OFFSET_BYTES {
+                        return Err((CAUSE_TOO_FAR, Some(n)));
+                    }
+'''
+with = ''

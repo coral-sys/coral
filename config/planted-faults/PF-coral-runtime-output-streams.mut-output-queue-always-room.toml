@@ -1,0 +1,9 @@
+# Control: a client that has read nothing counts as one with an empty list.
+# Its list would grow. Verus refuses the room: it is more than what the client took.
+[planted_features.expect."PF-coral-runtime-output-streams.mut-output-queue-always-room"]
+site = "runtime/output-streams/src/handoff/output_queues.rs::look_one"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-output-queue-always-room".edit]]
+file = "runtime/output-streams/src/handoff/output_queues.rs"
+fn = "look_one"
+replace = 'cap - s.words.len() - d.pending.len()'
+with = 'cap - d.pending.len()'

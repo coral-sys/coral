@@ -1,0 +1,39 @@
+# Verus checks a type invariant (`#[verifier::type_invariant]`) only where it verifies the code: inside `verus!`, in a
+# function whose body it checks. Plain Rust in the same module can build the type from its private fields, or change
+# them, and skip the invariant, an unverified mint of every fact the invariant states. For every type with a type
+# invariant (found by its own declaration, not a list), outside the trusted crates of support/ (the trusted code, whose unverified code is
+# counted by rule tcb-inventory under its trust assumptions) and outside test code, this refuses, outside `verus!` or in (or nested in) an `external_body` function (also one a `cfg_attr`
+# marks): a construction (also through `Self`, a rename or `type` alias anywhere in the crate, an imported variant, or
+# a macro's arguments); in its module or below, an assignment, `&mut` borrow, non-read-only method call or `ref mut`
+# binding through one of its fields, or a destructuring of it from a mutable place (`self` in a `&mut self` method, a
+# `&mut` borrow or parameter); a macro whose arguments do not parse and that names the type, or uses `Self`, one of its
+# fields or a field a macro argument names (`$s.$f`) in its module (a `macro_rules!` body always counts); a `Default`
+# or `Deserialize` derive (also under `cfg_attr`); a struct field visible outside its module; a glob import of its
+# variants. Not seen: a destructuring through a local `&mut` binding or of a `&mut` a call returns, a positional field
+# write on a local, a `self: Pin<&mut Self>` receiver, a field-writing macro defined outside the type's module (only
+# macro bodies in the module are read), a nested positional field in a macro body (`$s.0.1`, lexed as one number), an
+# enum's variants built outside its crate (they are as public as the enum), writes through generic code or a `&mut`
+# the type hands out, and interior mutability.
+# `allow` is a downward-only ratchet, one entry per function: it may hold exactly `count` findings. A new one next to a
+# ratcheted one is refused, and an entry above what its function holds is a finding, so the list only shrinks; the
+# controls also pin the landed entry set, so no entry can be added.
+# With `guarded_fields`, a struct declared inside `verus!` with a ghost field or a field that is not `pub` (and no type
+# invariant) is judged too, for constructions only: verified code relies on what such a field holds, so a struct
+# literal or `Self { .. }` outside `verus!` or in an `external_body` body is an unproved value the proofs then trust.
+# Only constructions in the declaring crate are judged. That is every one when a field is not `pub`; a struct whose
+# fields are all `pub` (`pub g: Ghost<..>`) can be built by another crate too, and that is not seen.
+# A judged name its crate declares twice outside test code is an error at each declaration, and no `allow` entry covers
+# it: the rule sees names, not paths, so rename one.
+# `exclude` names the trusted base alone. Trusted code elsewhere (the SIMT backend) is judged, since
+# its files also hold verified code; the functions there that build such a value have `allow` entries.
+# Controls: tools/lint_tests/test_type_invariant_construction.py.
+[ast.rules.type-invariant-construction]
+kind = "type_invariant_construction"
+exclude = ["support/sha256/**", "support/real-axioms/**", "std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**"]
+guarded_fields = true
+# The ratchet: the list only shrinks. Each entry is a debt in a function that is trusted already and named in its trust
+# assumption; the comment says which one and what takes the entry away.
+allow = [
+  # The CPU device's table of `fn` pointers, which Verus does not read: gone when it does and the table is checked code.
+  { file = "tests/simulated-driver/src/device.rs", item = "KernelTable::new", count = 1 },  # assumption cpu-device
+]

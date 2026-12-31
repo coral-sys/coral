@@ -1,0 +1,89 @@
+{
+ "entry": "v4_index_query_h64_d128_c1_f32",
+ "compiler": "cutedsl",
+ "reason": "vLLM 0.34.0's IndexerQFp8Kernel, the kernel that vLLM runs on an NVIDIA GPU for the queries of the index: 64 heads of 128 numbers, the last 64 of each turned by the row's position and rounded to bf16, each head rounded to FP8 with one power of two, and the heads' weights times that power and one number of the launch, in f32. The call is vLLM's own, with rows, positions and the table's length no part of the object: below 512 rows it takes one head a step of a thread group. The weights come in f32, as the product that makes them beside two others gives them; vLLM has them in bf16, and its source takes either.",
+ "cutedsl": "4.8.0",
+ "target": "cuda:90a:32",
+ "path": "src/vllm034",
+ "includes": [
+  "shim"
+ ],
+ "trees": [
+  "src/vllm034"
+ ],
+ "module": "vllm.models.deepseek_v4.nvidia.ops.fused_indexer_q_cutedsl",
+ "source_sha256": "261185b18d900e8468e14676d842edce148281c33a503f418f8d594d787c194d",
+ "kernel": "IndexerQFp8Kernel",
+ "function": "_INDEXER_Q_FP8_KERNEL",
+ "args": [],
+ "kwargs": {
+  "positions": {
+   "tensor": [
+    64
+   ],
+   "dtype": "int64"
+  },
+  "q": {
+   "tensor": [
+    64,
+    64,
+    128
+   ],
+   "dtype": "bfloat16"
+  },
+  "cos_sin_cache": {
+   "tensor": [
+    4096,
+    64
+   ],
+   "dtype": "float32"
+  },
+  "weights": {
+   "tensor": [
+    64,
+    64
+   ],
+   "dtype": "float32"
+  },
+  "weights_softmax_scale": 0.08838834764831845,
+  "weights_head_scale": 0.125,
+  "q_fp8": {
+   "tensor": [
+    64,
+    64,
+    32
+   ],
+   "dtype": "float32"
+  },
+  "weights_out": {
+   "tensor": [
+    64,
+    64
+   ],
+   "dtype": "float32"
+  }
+ },
+ "device": {
+  "sm_count": 132,
+  "name": "NVIDIA H100 80GB HBM3",
+  "capability": [
+   9,
+   0
+  ]
+ },
+ "says": {
+  "entry": "v4_index_query_h{num_heads}_d{head_dim}_c{coarsen}_f32",
+  "symbol": "device_kernel_tensorptri64gmemo1_tensorptrbf16gmemalign32o{num_heads}{head_dim}i64div16i64div161_tensorptrf32gmemalign32o{rope_dim}i64div81_tensorptrf32gmemalign32o{num_heads}i64div81_",
+  "tensors": {
+   "positions": ["i64", "rows"],
+   "q": ["bf16", "rows", "num_heads", "head_dim"],
+   "cos_sin_cache": ["f32", "", "rope_dim"],
+   "weights": ["f32", "rows", "num_heads"],
+   "q_fp8": ["fp8_e4m3 in f32", "rows", "num_heads", "head_dim"],
+   "weights_out": ["f32", "rows", "num_heads"]
+  },
+  "numbers": ["weights_softmax_scale", "weights_head_scale"],
+  "chosen": {"coarsen": ["rows", 512, 1, 4]},
+  "consts": ["num_heads", "head_dim", "rope_dim", "coarsen"]
+ }
+}

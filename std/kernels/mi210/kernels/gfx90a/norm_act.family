@@ -1,0 +1,78 @@
+# norm_act.family: the MI210 (gfx90a) RMS norm and SiLU-and-mul entries of Llama 3.1 8B, onboarded
+# from the Inductor kernels vLLM 0.35's compiled graph launches on ROCm (custom ops off, vLLM's default there), as own
+# kernels: what each parameter of each code object means. Read by tools/kbuild/family.py --triton with the onboarding
+# build's manifests (kernels/gfx90a/manifests/<entry>.manifest: the signature, in the kernel's argument order, and the
+# integer constants XBLOCK and R0_BLOCK) and each entry's code object (<entry>.hsaco); it writes own/norm_act/<entry>.manifest.
+#
+# - ind_86034d73: Inductor's output for vLLM's own op, unchanged (src/inductor/k_86034d73.py and its recipe): RMS norm of each 4096-wide bf16 row by the weight w (no unit offset): x rsqrt(sum(x^2) / 4096 +
+#   1e-5) times w, all in f32, rounded to bf16 once at the store. The width and eps are compiled in (Llama 3.1 8B's
+#   hidden size and rms_norm_eps). vLLM runs it as the first layer's input norm, before the fused QKV GEMM.
+# - ind_da55bf16: SiLU-and-mul of each 14336-wide gate_up row (one rank's gate and up halves, 7168 each):
+#   silu(g) up = g / (1 + exp(-g)) up in f32, stored bf16 into a 7168-wide row. Both widths are compiled in.
+# - ind_267af156: the same SiLU-and-mul as vLLM compiles it for one rank: each 28672-wide gate_up row (gate and up
+#   halves, 14336 each) into a 14336-wide row, XBLOCK 4096. Both widths are compiled in.
+#
+# Dims: rows = the launch's token rows.
+#
+# Conventions:
+# - Every buffer is rows times its compiled-in row, except the norm weight (one row of 4096).
+# - A Triton argument whose build specialization assumes divisibility by 16 carries that assumption as a relation
+#   (rel Divides 16 ...); a constant argument is a multiple of 16 itself (r0_numel 4096, the value vLLM passes).
+# - rows <= 65536 on every entry: the norm weight is a 32-bit-offset (range32) pointer, which family.py checks against
+#   its 8 KiB span, and the SiLU-and-mul counts rows*7168 and rows*14336 are i32s, which stay below 2^31 under this
+#   bound. The binder checks every relation at every launch, so a larger launch is refused.
+# - Triton's global and profile scratch are null (the compiled kernels read neither).
+# - Grids: one block per XBLOCK rows (the norm, XBLOCK 1) or per XBLOCK elements (the SiLU-and-mul, XBLOCK
+#   1024 for two ranks, 4096 for one), Inductor's Grid1D.
+# - Dynamic LDS: the norm's build takes 32 bytes (its manifest's `shared`, the cross-warp sum), the SiLU-and-mul's 0.
+
+entry ind_86034d73
+dims rows
+grid ceil(rows/XBLOCK) 1 1
+block 512
+param in_ptr0 buf read bf16 contiguous rows*4096
+param in_ptr1 buf read bf16 contiguous 4096
+param out_ptr1 buf write bf16 contiguous rows*4096
+param xnumel i32 rows
+param r0_numel i32 4096
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+built WIDTH 4096
+built EPS_NUM 1
+built EPS_DEN 100000
+built ROWS_MOST
+end
+
+entry ind_da55bf16
+dims rows
+grid ceil(rows*7168/XBLOCK) 1 1
+block 256
+param in_ptr0 buf read bf16 contiguous rows*14336
+param out_ptr0 buf write bf16 contiguous rows*7168
+param xnumel i32 rows*7168
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+rel Divides 16 rows*7168
+built WIDTH 7168
+built ROWS_MOST
+end
+
+entry ind_267af156
+dims rows
+grid ceil(rows*14336/XBLOCK) 1 1
+block 256
+param in_ptr0 buf read bf16 contiguous rows*28672
+param out_ptr0 buf write bf16 contiguous rows*14336
+param xnumel i32 rows*14336
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+rel Divides 16 rows*14336
+built WIDTH 14336
+built ROWS_MOST
+end

@@ -1,0 +1,13 @@
+# Control: a collective may use another buffer of the allocation that one of its facts for names
+# only reads; check_buffer_avoids must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-joints-shared-allocation"]
+site = "plan/devices/src/joints_plain.rs::check_buffer_avoids"
+[[planted_features.expect."PF-coral-plan-devices.mut-joints-shared-allocation".edit]]
+file = "plan/devices/src/joints_plain.rs"
+fn = "check_buffer_avoids"
+replace = '''
+if fr.buffers[b as usize].alloc == a {
+                return false;
+            }
+'''
+with = ''

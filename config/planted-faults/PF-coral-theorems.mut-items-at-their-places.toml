@@ -1,0 +1,8 @@
+# Control: the sentence as it was: item `i` is the listed step `i`. A server whose GPUs have items of their own has no claim then, and the honest one must not pass.
+[planted_features.expect."PF-coral-theorems.mut-items-at-their-places"]
+site = "core/theorems/src/end_to_end/controls/item.rs::control_some_items_pass"
+[[planted_features.expect."PF-coral-theorems.mut-items-at-their-places".edit]]
+file = "core/spec/src/execution/session.rs"
+fn = "unit_items_listed"
+replace = '== Some(r.steps[x + i]))'
+with = '== Some(r.steps[i]))'

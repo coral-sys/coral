@@ -1,0 +1,8 @@
+# Control: the session's run is cut to as many steps as it has records. That is right where a record runs one step, and wrong in the run with a draft token, where a record runs two. That the session has such a run must not verify.
+[planted_features.expect."PF-coral-witness-one-gpu.mut-steps-by-records"]
+site = "tests/witness/one-gpu/src/is_run.rs::lemma_session_run"
+[[planted_features.expect."PF-coral-witness-one-gpu.mut-steps-by-records".edit]]
+file = "tests/witness/one-gpu/src/is_run.rs"
+fn = "session_run"
+replace = '.take(steps_count(x.path.lists.2) as int)'
+with = '.take(n_records() as int)'

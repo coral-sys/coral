@@ -1,0 +1,14 @@
+# Control: a tensor is pinned from a file whose digest was not compared; CheckpointFile::piece must
+# not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-pinned-any-file"]
+site = "runtime/plugin/src/plugin/checkpoint/file.rs::CheckpointFile::piece"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-pinned-any-file".edit]]
+file = "runtime/plugin/src/plugin/checkpoint/file.rs"
+fn = "CheckpointFile::piece"
+replace = '''
+        if i >= self.entries.len() || !same_bytes(self.digest.as_slice(), pin.as_slice()) {
+'''
+with = '''
+        let pin = &self.digest;
+        if i >= self.entries.len() || !same_bytes(self.digest.as_slice(), pin.as_slice()) {
+'''

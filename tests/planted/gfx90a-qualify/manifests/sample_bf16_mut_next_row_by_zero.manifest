@@ -1,0 +1,24 @@
+coral-code-object 1
+entry sample_bf16_mut_next_row_by_zero
+symbol coral_sample_bf16
+target hip:gfx90a:64
+code-sha256 026f99aa4206accbe29b8163095fcb0038c9ef6afcc8b3e9ba551f1244de70b5
+block 1024
+shared 0
+param logits ptr 2
+param words ptr 4
+param pos ptr 8
+param out ptr 8
+param rows i64 1
+param vocab i64 1
+const SAMPLE_BF16_MUT_NEXT_ROW_BY_ZERO 1
+provenance source src/sample.hip 9d2137b633d939cb05d52418990414745a599d49dd99b4a11ccb1a80bc884c64
+provenance include sample.cuh 7b4c25cdca63b98c5716bc0b9982c2c6d0fbd46cce081ff8524dadd2c0defdf7
+provenance patch src/sample.hip cdb06137c77d99933324af9cadc3bc553dca54c67de8add97b3080bec9c1e110
+provenance compiler hipcc 7.1.25424-4179531dcd --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=sample_bf16_mut_next_row_by_zero -O3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8

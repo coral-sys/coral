@@ -1,0 +1,7 @@
+# No code Verus skips: `#[verifier::external]` (old spelling `#[verifier(external)]`) hides a function from the
+# verifier entirely, so nothing in coral uses it, the trusted crates included (trusted code there is `external_body` with a spec).
+[ast.rules.no-verifier-external]
+kind = "tcb_boundary"
+forbid = ["verifier::external", "verifier(external)"]
+tests = true
+reason = "anywhere in coral (Verus would not check the item at all)"

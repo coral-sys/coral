@@ -1,0 +1,9 @@
+# Control: a copy that writes no card may read a slot that goes back to a card (copies_only); find_single_card_use
+# must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-host-kept-no-upload"]
+site = "plan/devices/src/host_static/uses.rs::find_single_card_use"
+[[planted_features.expect."PF-coral-plan-devices.mut-host-kept-no-upload".edit]]
+file = "plan/devices/src/host_static/uses.rs"
+fn = "find_single_card_use"
+replace = ' || h.stays'
+with = ''

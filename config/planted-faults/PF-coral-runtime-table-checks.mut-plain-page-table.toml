@@ -1,0 +1,8 @@
+# Control: a plan that only proposes opens though a page table that is not the engine's decides a fact of its copy (expected refusal: record_writer/plain.rs::check_facts_placed).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-page-table"]
+site = "runtime/table-checks/src/staged_facts/record_writer/plain.rs::check_facts_placed"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-page-table".edit]]
+file = "runtime/table-checks/src/staged_facts/record_writer/plain.rs"
+fn = "check_facts_placed"
+replace = 'if !check_ids_on(ids, t) {'
+with = 'if false {'

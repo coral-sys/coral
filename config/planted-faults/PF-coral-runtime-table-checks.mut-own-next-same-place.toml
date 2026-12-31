@@ -1,0 +1,8 @@
+# The second store of the list is asked for the place of the first.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-own-next-same-place"]
+site = "runtime/table-checks/src/served_shown.rs::lemma_rest_record"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-own-next-same-place".edit]]
+file = "runtime/table-checks/src/served_list.rs"
+fn = "other_stores_run"
+replace = 'at: s.at + 1,'
+with = 'at: s.at,'

@@ -1,0 +1,13 @@
+# Control: a request's first batched request, whose steps wait for a verdict, names its request slot's own unit though no state is there, and the unit does not say that the record uses it.
+# Verus refuses take_unit_for_proposed_step.
+[planted_features.expect."PF-coral-memory-pools.mut-units-named-without-a-state-not-noted"]
+site = "std/memory/pools/src/units/proposed_steps.rs::RecurrentStatePool::take_unit_for_proposed_step"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-named-without-a-state-not-noted".edit]]
+file = "std/memory/pools/src/units/proposed_steps.rs"
+fn = "RecurrentStatePool::take_unit_for_proposed_step"
+replace = '''
+int] as int,
+                self.shared_unit_to_read@[s as int]'''
+with = '''
+int] as int,
+                self.begun@[s as int] && self.shared_unit_to_read@[s as int]'''

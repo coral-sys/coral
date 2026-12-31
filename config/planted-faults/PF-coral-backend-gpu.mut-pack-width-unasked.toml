@@ -1,0 +1,9 @@
+# Control: a number of 4 bytes fills a parameter of 8. check_plain must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-pack-width-unasked"]
+site = "std/backends/gpu/src/pack.rs::check_plain"
+by = "proof"
+[[planted_features.expect."PF-coral-backend-gpu.mut-pack-width-unasked".edit]]
+file = "std/backends/gpu/src/pack.rs"
+fn = "check_plain"
+replace = 'width as usize != size'
+with = 'false'

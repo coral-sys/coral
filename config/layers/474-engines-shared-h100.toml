@@ -1,0 +1,28 @@
+# engines/shared/ (plugin kind `roots`): one checked crate for each server that ships. It picks a target, a plugin library and the
+# pins, and shows coral-runtime-serving's generic session to plain Rust as concrete, closed types. Every crate here, at any depth, asks for
+# check-api-safety (tools/hygiene.py, api-safety), and only the target of its server uses one: no root uses another.
+# Each card's root has a layer of its own, so no crate of one card may use the other's.
+# A root of a model with 8-bit weights has a layer of its own (479-engines-qwen36-h100-fp8-session.toml), since the roots of dense models may not link its library.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+# Controls: tools/lint_tests/test_boundary_layers.py.
+[[layer]]
+name = "engines/shared/h100"
+dir = "engines/shared/h100"
+report_unused = false
+may_depend_on = [
+  "plan/dataflow",
+  "plan/schema",
+  "runtime/executor",
+  "runtime/requests",
+  "runtime/root-session",
+  "runtime/serving",
+  "std/decode",
+  "std/devices/h100",
+  "std/formats",
+  "std/kernels",
+  "std/ops",
+  "std/policies",
+  "std/rewrites",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

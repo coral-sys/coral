@@ -1,0 +1,8 @@
+# Control: a record that failed half way is taken for one that never went out, so its request slot is not noted and its buffer part looks free. on_the_list must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-send-request-slot-lost"]
+site = "runtime/session/src/execution_state/submit/send.rs::on_the_list"
+[[planted_features.expect."PF-coral-runtime-session.mut-send-request-slot-lost".edit]]
+file = "runtime/session/src/execution_state/submit/send.rs"
+fn = "on_the_list"
+replace = 'Err(PathFault::Submit { record, .. }) => *record == k'
+with = 'Err(PathFault::Submit { record, .. }) => *record == k && sent.is_ok()'

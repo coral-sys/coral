@@ -1,0 +1,15 @@
+# Control: a checkpoint file is dropped after its check. check_files must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-open-weight-dropped"]
+site = "runtime/serving/src/opened.rs::check_files"
+[[planted_features.expect."PF-coral-runtime-serving.mut-open-weight-dropped".edit]]
+file = "runtime/serving/src/opened.rs"
+fn = "check_files"
+replace = '''
+    proof {
+        reveal(weights_are);
+'''
+with = '''
+    let _ = out.pop();
+    proof {
+        reveal(weights_are);
+'''

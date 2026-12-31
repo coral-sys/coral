@@ -1,0 +1,36 @@
+# std/kernels/ (plugin kind `kernels`): kernel catalogs: may use rewrites, decode, formats and ops;
+# never a model. One layer for every crate of the kind, first- or third-party, so an outside plugin gets the same rule.
+# The kind edges are fixed (the unified architecture's plugin kinds):
+#   formats, ops  <-  rewrites, decode  <-  models, kernels (and backends)      frontends      coral-runtime-execution  <-  policy
+# Every kind may use coral-runtime-plugin, coral-plan-verifier and the vendor-free core crates; no plugin depends on another of
+# its own kind (the layer does not list itself). The list is a rule, not an inventory of edges in use (report_unused =
+# false). A host kernel (coral-kernel-host) is verified code: the kind may use vstd and the builtins, and support/math's
+# definitions and proofs; never support/sha256. It names std/ops/quant beside std/ops, since the host kernel computes two of its operators, FP4 codes in
+# tiles and their scales, on a weight's bytes (coral-kernel-host, made.rs). Controls: tools/lint_tests/test_tiers.py (PluginKinds).
+# std/kernels/contract-forms, std/kernels/h100 with the crates that it is made of (std/kernels/h100-builds and those of its contracts), std/kernels/mi210 and std/kernels/contract-parts are plain Rust, each with a layer of its own;
+# std/kernels/<card>-declarations, by which a startup asks for what they declare, have one each too; plan/kernel-declarations converts it for the verified startup.
+[[layer]]
+name = "std/kernels"
+dir = "std/kernels"
+exclude_dirs = ["std/kernels/contract-forms", "std/kernels/contract-parts", "std/kernels/h100", "std/kernels/h100-attention", "std/kernels/h100-builds", "std/kernels/h100-entries", "std/kernels/h100-experts", "std/kernels/h100-experts-fp8", "std/kernels/h100-products", "std/kernels/h100-recurrent", "std/kernels/h100-rows", "std/kernels/h100-declarations", "std/kernels/manifest", "std/kernels/mi210", "std/kernels/mi210-declarations"]
+allow_empty = true
+report_unused = false
+may_depend_on = [
+  "support/collections",
+  "support/math",
+  "std/kernels/manifest",
+  "core/theorems",
+  "core/spec",
+  "std/decode",
+  "graph/ir",
+  "plan/ir",
+  "plan/devices",
+  "plan/analysis",
+  "runtime/plugin",
+  "std/formats",
+  "std/rewrites",
+  "std/ops",
+  "std/ops/quant",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

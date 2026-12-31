@@ -1,0 +1,8 @@
+# Control: the tables that a carry operand's term reads are not listed, so a kernel may write them (add_operands).
+[planted_features.expect."PF-coral-plan-verifier.mut-steady-carry-unlisted"]
+site = "plan/verifier/src/only_upload.rs::add_operands"
+[[planted_features.expect."PF-coral-plan-verifier.mut-steady-carry-unlisted".edit]]
+file = "plan/verifier/src/only_upload.rs"
+fn = "add_operands"
+replace = 'OperandData::Carry { init: _, body: _, cont } => add_affine(cont, out),'
+with = 'OperandData::Carry { .. } => {},'

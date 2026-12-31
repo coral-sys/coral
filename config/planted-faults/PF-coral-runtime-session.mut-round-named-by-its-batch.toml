@@ -1,0 +1,8 @@
+# Control: a record goes out under the step before that its batch says, though the rule's rounds follow one another on an edge of their own, so a round would name the last step of the prompt (expected refusal: lemma_across_linked).
+[planted_features.expect."PF-coral-runtime-session.mut-round-named-by-its-batch"]
+site = "runtime/session/src/execution_state/proved/kind.rs::lemma_across_linked"
+[[planted_features.expect."PF-coral-runtime-session.mut-round-named-by-its-batch".edit]]
+file = "runtime/session/src/execution_state/steps/submit.rs"
+fn = "across_told"
+replace = 'if carries_chain(a.schema())'
+with = 'if true'

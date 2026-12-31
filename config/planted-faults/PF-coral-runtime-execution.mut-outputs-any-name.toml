@@ -1,0 +1,14 @@
+# Control: the reader's key may name another step than the writer's, such as another request's (expected refusal: session/sources.rs::lemma_output_came).
+# Planted control: the reader's key may name another step, such as another request's. Verus refuses `lemma_output_came`.
+[planted_features.expect."PF-coral-runtime-execution.mut-outputs-any-name"]
+site = "runtime/execution/src/session/sources.rs::lemma_output_came"
+[[planted_features.expect."PF-coral-runtime-execution.mut-outputs-any-name".edit]]
+file = "runtime/execution/src/session/sources.rs"
+fn = "output_tied"
+replace = '''
+        &&& target_id(invocation_exit(sj), sj.args, sj.names, t0, pt) is Some && one
+'''
+with = '''
+        let one = true;
+        &&& target_id(invocation_exit(sj), sj.args, sj.names, t0, pt) is Some && one
+'''

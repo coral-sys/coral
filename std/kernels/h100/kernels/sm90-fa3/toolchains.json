@@ -1,0 +1,9 @@
+{
+ "note": "The compiler the sm_90a FlashAttention-3 objects and the host encoder are built with: nvcc in the nvidia/cuda devel image pinned by digest. Ubuntu 22.04 (glibc 2.35), not the 24.04 image of the other sm90 sets, so the encoder library needs no glibc newer than the H100 host's.",
+ "nvcc": {
+  "version": "13.1.80",
+  "release": "Cuda compilation tools, release 13.1, V13.1.80",
+  "image": "nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1",
+  "tag": "nvidia/cuda:13.1.0-devel-ubuntu22.04"
+ }
+}

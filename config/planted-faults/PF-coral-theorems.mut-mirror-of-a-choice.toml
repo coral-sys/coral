@@ -1,0 +1,8 @@
+# Control: a drawn token is a whole number as a client's is, but a unit computes it, and it may be a fault. A mirror of one that is let in as a leaf's value must not verify.
+[planted_features.expect."PF-coral-theorems.mut-mirror-of-a-choice"]
+site = "core/theorems/src/execution/kernel_contract/unit_step_proof/unit_step.rs::lemma_leaf_no_fault"
+[[planted_features.expect."PF-coral-theorems.mut-mirror-of-a-choice".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "names_leaf"
+replace = 'kinds[ns[t.node].op] is ClientInput'
+with = 'kinds[ns[t.node].op] is Discrete'

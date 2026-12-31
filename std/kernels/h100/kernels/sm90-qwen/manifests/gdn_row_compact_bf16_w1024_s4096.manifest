@@ -1,0 +1,19 @@
+coral-code-object 1
+entry gdn_row_compact_bf16_w1024_s4096
+symbol coral_gdn_z_compact
+target cuda:sm_90:32
+code-sha256 48bebfa0dcf18f7c36b8759083ad7a79afc18143db2196eefb851b2d1f26b494
+block 256
+shared 0
+param src ptr 16
+param dst ptr 16
+param rows i64 1
+const CORAL_W 1024
+const stride_src_row 4096
+provenance source ../../../mi210/kernels/gfx90a/src/gdn_z_compact.hip e1d0cd0bbae91d09ce491689cbee585c25393ebb3886a31413f99af1038edf6a
+provenance shim include/hip/hip_runtime.h 3a9adc4003bede132ae0ea2152ec8bc8e57848418758711efc598b4a69fe422a
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -Iinclude -DCORAL_W=1024 -Dstride_src_row=4096
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _e1d0cd0b_17_gdn_z_compact_hip
+abi 0 8
+abi 8 8
+abi 16 8

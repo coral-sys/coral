@@ -1,0 +1,9 @@
+# Control: the session's calls are said to run on two queues at most without the proof of what stands on the copies' queue (lemma_session_streams, from which
+# lemma_duties_met has it). In lemma_duties_met itself it ran into the solver's limit.
+[planted_features.expect."PF-coral-runtime-execution.mut-physical-no-apart"]
+site = "runtime/execution/src/session/producer.rs::lemma_session_streams"
+[[planted_features.expect."PF-coral-runtime-execution.mut-physical-no-apart".edit]]
+file = "runtime/execution/src/session/producer.rs"
+fn = "lemma_session_streams"
+replace = 'lemma_session_copy_stream(h, pe, d, r);'
+with = ''

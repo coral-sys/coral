@@ -1,0 +1,90 @@
+{
+ "entry": "act8_mn_bf16_e4m3_g128",
+ "compiler": "nvcc",
+ "reason": "vLLM v0.34.0's per-token-group FP8 activation quantizer (csrc/quantization/w8a8/fp8/per_token_group_quant.cu, torch.ops._C.per_token_group_fp8_quant, the op per_token_group_quant_fp8 calls before DeepGEMM's fp8_gemm_nt in FlashInferFp8DeepGEMMDynamicBlockScaledKernel): the register path vLLM takes for a contiguous bf16 input with group 128 and 16-byte-aligned buffers (CanUseRegisterPath), per_token_group_quant_8bit_register_kernel<c10::BFloat16, c10::Float8_e4m3fn, IS_COLUMN_MAJOR true, SCALE_UE8M0 false, 128>. Per group g of 128 consecutive elements: s = max(1e-10, max |x|) / 448, the scale as computed (VLLM_USE_DEEP_GEMM_E8M0=0); Coral's default, the dynamic quantization the checkpoint's authors define; q = e4m3(clamp(x * (1 / s), -448, 448)); s stored MN-major at output_s[g * scale_stride + t] for token t and group g. Block 256 (8 threads per group, 32 groups per block), grid ceil(num_groups / 32); launched with programmatic stream serialization (cudaGridDependencySynchronize at entry). eps 1e-10, min_8bit -448, max_8bit 448 as vLLM passes them; scale_num_rows the groups per token K / 128 (output_s.size(1)) and scale_stride the TMA-aligned token count round_up(M, 4) (output_s.stride(1) in vLLM's tma_aligned_scales layout).",
+ "file": "src/vllm/csrc/quantization/w8a8/fp8/per_token_group_quant.cu",
+ "source_sha256": "500824a06295c611a19bf2c506192632fa8c99352d3f94fae43e23c7f7a206ef",
+ "kernel": "_Z42per_token_group_quant_8bit_register_kernelIN3c108BFloat16ENS0_13Float8_e4m3fnELb1ELb0ELi128EEvPKT_PvPflfffii",
+ "target": "cuda:90a:32",
+ "block": 256,
+ "shared": 0,
+ "includes": [
+  "include"
+ ],
+ "trees": [
+  "src/vllm/csrc",
+  "src/torch"
+ ],
+ "flags": [
+  "-std=c++20",
+  "--expt-relaxed-constexpr",
+  "--expt-extended-lambda",
+  "-DENABLE_FP8",
+  "-DUSE_CUDA",
+  "-DTORCH_TARGET_VERSION=0x020B000000000000ULL",
+  "-DNDEBUG"
+ ],
+ "params": [
+  [
+   "input",
+   "ptr",
+   16
+  ],
+  [
+   "output_q",
+   "ptr",
+   16
+  ],
+  [
+   "output_s",
+   "ptr",
+   16
+  ],
+  [
+   "num_groups",
+   "i64",
+   1
+  ],
+  [
+   "eps",
+   "f32",
+   1
+  ],
+  [
+   "min_8bit",
+   "f32",
+   1
+  ],
+  [
+   "max_8bit",
+   "f32",
+   1
+  ],
+  [
+   "scale_num_rows",
+   "i32",
+   1
+  ],
+  [
+   "scale_stride",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows cols",
+  "grid ceil(mul(rows,cols),4096) 1 1",
+  "launch_bounds 1024",
+  "param input buf read bf16 row_major mul(rows,cols)",
+  "param output_q buf write fp8e4m3 row_major mul(rows,cols)",
+  "param output_s buf write f32 row_major mul(ceil(cols,128),mul(ceil(rows,4),4))",
+  "param num_groups i64 mul(rows,ceil(cols,128))",
+  "param eps u32 786163455",
+  "param min_8bit u32 3286237184",
+  "param max_8bit u32 1138753536",
+  "param scale_num_rows i32 ceil(cols,128)",
+  "param scale_stride i32 mul(ceil(rows,4),4)",
+  "rel Divides 128 cols",
+  "end"
+ ]
+}

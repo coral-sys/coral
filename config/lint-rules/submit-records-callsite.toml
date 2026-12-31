@@ -1,0 +1,42 @@
+# The submission records (assumptions `record-op`, `record-replay`, `record-saw`, `observe-done`, `record-capture`, `record-grant`,
+# `record-in-flight`, `run-host`, `cpu-device`): only these functions make a device log entry, a ticket's tokens, completion evidence, a captured
+# graph's read-back or a row's memory and joins, each right beside the vendor call it records. Their callers are the `Authorized call sites`
+# column of their assumptions (trust/assumptions), so an assumption and the rule cannot differ: a backend's submit file
+# joins with the edit of the assumption that names it. The functions are public, so only these two rules, in this repository, stop code that holds a log
+# from recording work that never ran on it. Controls: tools/lint_tests/test_submit_records.py.
+[ast.rules.submit-records-callsite]
+kind = "restricted_constructors"
+exclude = ["tests/hardware/**"]
+ledger = { file = "trust/assumptions", key_column = "Function", sites_column = "Authorized call sites" }
+constructors = [
+  { name = "record_op", function = "record_op" },
+  { name = "record_replay", function = "record_replay" },
+  { name = "record_saw", function = "record_saw" },
+  { name = "record_capture", function = "record_capture" },
+  { name = "record_grant", function = "record_grant" },
+  { name = "record_join", function = "record_join" },
+  { name = "record_in_flight", function = "record_in_flight" },
+  { name = "observe_done", function = "observe_done" },
+  { name = "run_host", function = "run_host" },
+  { name = "cpu_launch", function = "cpu_launch" },
+  { name = "cpu_capture", function = "cpu_capture" },
+  { name = "cpu_replay", function = "cpu_replay" },
+  { name = "cpu_write", function = "cpu_write" },
+  { name = "cpu_read", function = "cpu_read" },
+  { name = "cpu_done", function = "cpu_done" },
+  { name = "run_alone", function = "run_alone" },
+]
+
+# A device id's log and capture record come only out of its one `DeviceRegistration` (runtime/submission/src/registration.rs), by `DeviceRegistration::into_records`.
+# The types give one of each per row of a session; this rule keeps them in the code that opens the row, a backend's open
+# or `HostSide::new`, so no other code records on a registration it holds. A device's registration comes out of its `RegisteredDevice` by
+# `RegisteredDevice::into_registration`, public for the two backends alone. A session starts only in
+# the one startup of a deployment's devices (`OpenedDevices`).
+[ast.rules.submit-records-opens]
+kind = "restricted_constructors"
+exclude = ["tests/hardware/**"]
+constructors = [
+  { name = "SessionAuthority::open", type = "SessionAuthority", function = "open", allow = ["runtime/plugin/src/plugin/open.rs"] },
+  { name = "DeviceRegistration::into_records", function = "into_records", allow = ["runtime/plugin/src/plugin/host.rs", "tests/simulated-backend/src/backend.rs", "std/backends/gpu/src/backend.rs"] },
+  { name = "RegisteredDevice::into_registration", function = "into_registration", allow = ["tests/simulated-backend/src/backend.rs", "std/backends/gpu/src/backend.rs"] },
+]

@@ -1,0 +1,8 @@
+# Control: no backend promises that nothing of a captured graph runs beside a sum over the GPUs. Then the runner has it from nobody, and its capture must not verify.
+[planted_features.expect."PF-coral-runtime-runner.mut-collective-rule-unpromised"]
+site = "runtime/runner/src/runner/sides/replay.rs::Sides::capture"
+[[planted_features.expect."PF-coral-runtime-runner.mut-collective-rule-unpromised".edit]]
+file = "runtime/plugin/src/plugin/backend.rs"
+fn = "capture"
+replace = ') && nothing_beside_a_collective(final(self).view().captured[Self::graph_id(&g.0)])'
+with = ')'

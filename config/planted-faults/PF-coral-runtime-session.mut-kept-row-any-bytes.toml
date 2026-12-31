@@ -1,0 +1,8 @@
+# Control: the assumption about kept slots holds of a run whose slots went back with any bytes (kept_left); lemma_kept_row must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-kept-row-any-bytes"]
+site = "runtime/session/src/execution_state/serial/rows.rs::lemma_kept_row"
+[[planted_features.expect."PF-coral-runtime-session.mut-kept-row-any-bytes".edit]]
+file = "runtime/session/src/execution_state/serial/rows.rs"
+fn = "lemma_kept_row"
+replace = 'kept_left(d, r),'
+with = 'true,'

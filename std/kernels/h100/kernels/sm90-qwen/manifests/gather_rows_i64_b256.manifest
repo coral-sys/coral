@@ -1,0 +1,25 @@
+coral-code-object 1
+entry gather_rows_i64_b256
+symbol coral_gather_rows
+target cuda:sm_90:32
+code-sha256 d320b49518557e653f6db93228e51755240ebc8f96b4e04e5289d172c1922349
+block 128
+shared 0
+param table ptr 16
+param ids ptr 16
+param out ptr 16
+param rows i64 1
+param W i64 1
+param global_scratch null 1
+param profile_scratch null 1
+const BLOCK 256
+provenance source ../../../mi210/kernels/gfx90a/src/gather.py 6417228dee11704965dd70d2b1ea6f5519f00b91933f208de8c62f7d03b2c994
+provenance compiler triton 3.8.0 warps 4 stages 1 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8

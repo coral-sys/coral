@@ -1,0 +1,29 @@
+[package]
+name = "coral-block-diffusion-plugins"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "The plugins a block-diffusion model links."
+
+[lib]
+name = "coral_block_diffusion_plugins"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-decode-rules = { path = "../../std/decode/rules", version = "0.1.0" }
+coral-format-tensor = { path = "../../std/formats/tensor", version = "0.1.0" }
+coral-graph-ir = { path = "../../graph/ir", version = "0.1.0" }
+coral-kernel-host = { path = "../../std/kernels/host", version = "0.1.0" }
+coral-op-dense = { path = "../../std/ops/dense", version = "0.1.0" }
+coral-plan-ir = { path = "../../plan/ir", version = "0.1.0" }
+coral-plan-dataflow = { path = "../../plan/dataflow", version = "0.1.0" }
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

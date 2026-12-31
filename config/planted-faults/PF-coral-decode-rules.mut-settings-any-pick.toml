@@ -1,0 +1,8 @@
+# Control: a sampler's settings are read through a window that takes the ends of blocks.
+[planted_features.expect."PF-coral-decode-rules.mut-settings-any-pick"]
+site = "std/decode/rules/src/token/rule.rs::reads_now_check"
+[[planted_features.expect."PF-coral-decode-rules.mut-settings-any-pick".edit]]
+file = "std/decode/rules/src/token/rule.rs"
+fn = "reads_now_check"
+replace = 'x.lo == 0 && whole && x.pick.is_each()'
+with = 'x.lo == 0 && whole'

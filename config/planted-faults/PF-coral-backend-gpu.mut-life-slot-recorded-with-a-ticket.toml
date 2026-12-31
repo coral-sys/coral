@@ -1,0 +1,8 @@
+# Control: a slot is recorded again while a ticket of it is out. Verus refuses recorded.
+[planted_features.expect."PF-coral-backend-gpu.mut-life-slot-recorded-with-a-ticket"]
+site = "std/backends/gpu/src/device/life/slots.rs::Slots::recorded"
+[[planted_features.expect."PF-coral-backend-gpu.mut-life-slot-recorded-with-a-ticket".edit]]
+file = "std/backends/gpu/src/device/life/slots.rs"
+fn = "Slots::recorded"
+replace = "matches!(self.phases[s], Phase::Taken)"
+with = "matches!(self.phases[s], Phase::Taken | Phase::Recorded(_))"

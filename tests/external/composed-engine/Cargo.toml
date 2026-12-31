@@ -1,0 +1,39 @@
+[package]
+name = "external-composed-engine"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+vstd = { workspace = true }
+mamba2-ops = { path = "../mamba2/ops" }
+rwkv7-ops = { path = "../rwkv7/ops" }
+coral-decode-rules = { path = "CORAL_ROOT/std/decode/rules" }
+coral-runtime-execution = { path = "CORAL_ROOT/runtime/execution" }
+coral-runtime-table-checks = { path = "CORAL_ROOT/runtime/table-checks" }
+coral-runtime-executor = { path = "CORAL_ROOT/runtime/executor" }
+coral-format-tensor = { path = "CORAL_ROOT/std/formats/tensor" }
+coral-graph-ir = { path = "CORAL_ROOT/graph/ir" }
+coral-kernel-host = { path = "CORAL_ROOT/std/kernels/host" }
+coral-rewrite-dense = { path = "CORAL_ROOT/std/rewrites/dense" }
+coral-op-dense = { path = "CORAL_ROOT/std/ops/dense" }
+coral-plan-ir = { path = "CORAL_ROOT/plan/ir" }
+coral-plan-dataflow = { path = "CORAL_ROOT/plan/dataflow" }
+coral-plan-devices = { path = "CORAL_ROOT/plan/devices" }
+coral-plan-schema = { path = "CORAL_ROOT/plan/schema" }
+coral-plan-verifier = { path = "CORAL_ROOT/plan/verifier" }
+coral-policy-prefix-cache = { path = "CORAL_ROOT/std/policies/prefix-cache" }
+coral-runtime-serving = { path = "CORAL_ROOT/runtime/serving" }
+coral-runtime-plugin = { path = "CORAL_ROOT/runtime/plugin" }
+coral-spec = { path = "CORAL_ROOT/core/spec" }
+coral-runtime-requests = { path = "CORAL_ROOT/runtime/requests" }
+
+[features]
+# On only while a planted control runs.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_keep_ghost)", "cfg(verus_keep_ghost_body)"] }

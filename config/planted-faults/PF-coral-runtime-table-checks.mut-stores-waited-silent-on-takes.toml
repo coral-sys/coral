@@ -1,0 +1,8 @@
+# Control: a wait says no more that the library's own stores still take what they took before it. A record that was made ready ahead could then go into a store that refuses it; lemma_taken_after_wait must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-stores-waited-silent-on-takes"]
+site = "runtime/table-checks/src/store_driver/stores_with_histories.rs::lemma_taken_after_wait"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-stores-waited-silent-on-takes".edit]]
+file = "runtime/table-checks/src/store_driver/stores_with_histories.rs"
+fn = "stores_waited"
+replace = '&&& forall|r: S::Actions| #[trigger] a.drivers().takes(r) ==> b.drivers().takes(r)'
+with = ''

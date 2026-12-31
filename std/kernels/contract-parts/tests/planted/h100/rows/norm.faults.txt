@@ -1,0 +1,5 @@
+# The rows in the place of the weight.
+fault norm
+- in_ptr1: &flat(io.w, ROWS),
++ in_ptr1: &io.x,
+says no launch is given a buffer, and no fact speaks of it

@@ -1,0 +1,8 @@
+# Control: a thread sums the file's first piece whichever it is asked for. PiecesToSum::cut must not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-piece-of-another-place"]
+site = "runtime/plugin/src/plugin/checkpoint/pieces.rs::PiecesToSum::cut"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-piece-of-another-place".edit]]
+file = "runtime/plugin/src/plugin/checkpoint/pieces.rs"
+fn = "PiecesToSum::cut"
+replace = 'file.data.as_slice(), k)'
+with = 'file.data.as_slice(), 0)'

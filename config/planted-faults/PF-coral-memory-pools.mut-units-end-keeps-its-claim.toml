@@ -1,0 +1,12 @@
+# Control: A request slot that ends keeps its claim on the state that it was to read.
+# Verus refuses end.
+[planted_features.expect."PF-coral-memory-pools.mut-units-end-keeps-its-claim"]
+site = "std/memory/pools/src/units.rs::RecurrentStatePool::end"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-end-keeps-its-claim".edit]]
+file = "std/memory/pools/src/units.rs"
+fn = "RecurrentStatePool::end"
+replace = '''
+        self.shared_unit_to_read.set(s, 0);
+        self.begun.set(s, false);'''
+with = '''
+        self.begun.set(s, false);'''

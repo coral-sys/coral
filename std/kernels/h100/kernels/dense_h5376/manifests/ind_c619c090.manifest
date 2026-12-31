@@ -1,0 +1,32 @@
+coral-code-object 1
+entry ind_c619c090
+symbol triton_red_fused__to_copy_add_fused_add_rms_norm_rms_norm_0
+target cuda:sm_90:32
+code-sha256 d1e169df4621cace5a5e81274bc35b08cc77055ccbd501ad0e7a8063a162a5e6
+block 256
+shared 32
+param in_ptr0 ptr 16
+param in_ptr1 ptr 16
+param in_ptr2 ptr 16
+param in_ptr3 ptr 16
+param out_ptr0 ptr 16
+param out_ptr2 ptr 16
+param xnumel i32 1
+param r0_numel i32 16
+param global_scratch null 1
+param profile_scratch null 1
+const R0_BLOCK 1024
+const XBLOCK 1
+provenance source k_c619c090 c619c09037c43dbe17e2706bc4b3f79db5ac8f2d397573849a1d37b9712ca383
+provenance compiler triton 3.8.0 warps 8 stages 1 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 4
+abi 52 4
+abi 56 8
+abi 64 8

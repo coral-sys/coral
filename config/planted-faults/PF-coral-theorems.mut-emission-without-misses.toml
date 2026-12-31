@@ -1,0 +1,8 @@
+# Control: an emission is claimed although a kernel missed in its own cone; theorem_serve_emission must not verify.
+[planted_features.expect."PF-coral-theorems.mut-emission-without-misses"]
+site = "core/theorems/src/execution/run/run_miss.rs::theorem_serve_emission"
+[[planted_features.expect."PF-coral-theorems.mut-emission-without-misses".edit]]
+file = "core/theorems/src/execution/run/run_miss.rs"
+fn = "theorem_serve_emission"
+replace = 'clean(evaluation_context_of(sem, d, r), run_misses(sem, d, r), r.emitted[k].value),'
+with = ''

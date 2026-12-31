@@ -1,0 +1,8 @@
+# Control: the block says for every store the first page that a request slot still lists in the first one; page_lists_of_request_slots must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-request-slot-first-store-front"]
+site = "runtime/session/src/execution_state/submit/block.rs::page_lists_of_request_slots"
+[[planted_features.expect."PF-coral-runtime-session.mut-request-slot-first-store-front".edit]]
+file = "runtime/session/src/execution_state/submit/block.rs"
+fn = "page_lists_of_request_slots"
+replace = 'first.push(x.first_of(g, on[i].0));'
+with = 'first.push(x.first_of(0, on[i].0));'

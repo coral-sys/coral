@@ -1,0 +1,30 @@
+# `gated-silu` with a sigmoid in place of the activation.
+[planted_features.expect."PF-coral-op-dense.mut-gated-silu-sigmoid"]
+site = "std/ops/dense/src/activation.rs::control_gated_silu_sigmoid"
+[[planted_features.expect."PF-coral-op-dense.mut-gated-silu-sigmoid".edit]]
+file = "std/ops/dense/src/activation.rs"
+replace = '''
+use vstd::prelude::*;
+'''
+with = '''
+#[cfg(verus_keep_ghost)]
+use crate::examples::example_gated_silu;
+#[cfg(verus_keep_ghost)]
+use coral_math::vector::lemma_quotient_zero;
+use vstd::prelude::*;
+'''
+[[planted_features.expect."PF-coral-op-dense.mut-gated-silu-sigmoid".edit]]
+file = "std/ops/dense/src/activation.rs"
+after = "gated_silu_exact"
+with = '''
+/// Planted control `mut-gated-silu-sigmoid`: the gate without its factor `x`: a sigmoid.
+proof fn control_gated_silu_sigmoid() {
+    let changed = seq![4real / (1real + coral_real_axioms::exp(-0real))];
+    coral_real_axioms::axiom_exp_pos(-0real);
+    let d = 1real + coral_real_axioms::exp(-0real);
+    lemma_quotient_zero(4real, d);
+    assert(changed[0] != 0real);
+    example_gated_silu();
+    assert(GatedSilu::exact(seq![1, 0], seq![seq![seq![0real]], seq![seq![4real]]]) == Some(changed));
+}
+'''

@@ -1,0 +1,17 @@
+[package]
+name = "external-session-cached"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+vstd = { workspace = true }
+external-session = { path = ".." }
+coral = { package = "coral-sdk", path = "CORAL_ROOT/sdk" }
+coral_std = { package = "coral-std", path = "CORAL_ROOT/std", features = ["policy-prefix-cache"] }
+
+[package.metadata.verus]
+verify = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_keep_ghost)", "cfg(verus_keep_ghost_body)"] }

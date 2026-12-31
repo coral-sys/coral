@@ -1,0 +1,9 @@
+# Control: behind the oldest submission the count of the steps goes down for a copy, not for a step.
+# Verus refuses Outs::pop_front.
+[planted_features.expect."PF-coral-runtime-execution.mut-way-count-of-steps-off"]
+site = "runtime/execution/src/session/path/outs.rs::Outs::pop_front"
+[[planted_features.expect."PF-coral-runtime-execution.mut-way-count-of-steps-off".edit]]
+file = "runtime/execution/src/session/path/outs.rs"
+fn = "pop_front"
+replace = 'Some(y) if !y.light => steps - 1,'
+with = 'Some(y) if y.light => steps - 1,'

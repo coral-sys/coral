@@ -1,0 +1,9 @@
+# Control: what waits for a client is let out from the back.
+# The end of an answer would come before its last chunk. Verus refuses the word that is made of it: it is not the next item that was sent.
+[planted_features.expect."PF-coral-runtime-output-streams.mut-release-end-first"]
+site = "runtime/output-streams/src/handoff/output_queues.rs::out_one"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-release-end-first".edit]]
+file = "runtime/output-streams/src/handoff/output_queues.rs"
+fn = "out_one"
+replace = 'while let Some(x) = d.pending.pop_front()'
+with = 'while let Some(x) = d.pending.pop_back()'

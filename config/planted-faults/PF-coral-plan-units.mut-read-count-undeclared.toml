@@ -1,0 +1,8 @@
+# Control: a contract need not say that its call reads the word that counts its batch tokens' closed blocks (check_read_named).
+[planted_features.expect."PF-coral-plan-units.mut-read-count-undeclared"]
+site = "plan/units/src/unit_port.rs::check_read_named"
+[[planted_features.expect."PF-coral-plan-units.mut-read-count-undeclared".edit]]
+file = "plan/units/src/unit_port.rs"
+fn = "check_read_named"
+replace = 'return Err(READ_COUNTED);'
+with = ''

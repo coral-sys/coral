@@ -1,0 +1,14 @@
+# Control: an argument that is no number carries a size of 1.
+[planted_features.expect."PF-coral-plan-devices.mut-box-carrier-pointer"]
+site = "plan/devices/src/boxes/steps.rs::fact_of_argument"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-carrier-pointer".edit]]
+file = "plan/devices/src/boxes/steps.rs"
+fn = "fact_of_argument"
+replace = '''
+let ArgData::Scalar { value: v, width: w } = &all[i as usize] else {
+        return Err(CAUSE_NO_CARRIER);
+    };'''
+with = '''
+let ArgData::Scalar { value: v, width: w } = &all[i as usize] else {
+        return Ok(StepFact { lo: 1, hi: 1, divisor: 1 });
+    };'''

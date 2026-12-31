@@ -1,0 +1,8 @@
+# A sampler that promises nothing of its token passes verified startup's check.
+[planted_features.expect."PF-coral-plan-dataflow.mut-fed-unit-unasked"]
+site = "plan/dataflow/src/fed_outputs_promised.rs::check_unit"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-fed-unit-unasked".edit]]
+file = "plan/dataflow/src/fed_outputs_promised.rs"
+fn = "check_unit"
+replace = 'if !check_output_promised::<O, C>(d, k, o, steps) {'
+with = 'if false {'

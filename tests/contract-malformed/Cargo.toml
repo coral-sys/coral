@@ -1,0 +1,25 @@
+[package]
+name = "coral-test-contract-malformed"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral test crate: small malformed kernel contracts, each beside an honest twin. Outside the claim."
+
+[lib]
+name = "coral_test_contract_malformed"
+path = "src/lib.rs"
+
+[dependencies]
+coral-plan-contract-builders = { path = "../../plan/contract-builders", version = "0.1.0" }
+coral-kernel-contract-forms = { path = "../../std/kernels/contract-forms", version = "0.1.0" }
+coral-plan-schema = { path = "../../plan/schema", version = "0.1.0" }
+
+[dev-dependencies]
+coral-plan-devices = { path = "../../plan/devices", version = "0.1.0" }
+coral-plan-kernel-declarations = { path = "../../plan/kernel-declarations", version = "0.1.0" }
+
+[lints]
+workspace = true

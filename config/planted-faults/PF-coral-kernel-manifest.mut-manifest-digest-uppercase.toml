@@ -1,0 +1,8 @@
+# Control: an uppercase hex digit of a SHA-256 is admitted; decode_sha256 must not verify.
+[planted_features.expect."PF-coral-kernel-manifest.mut-manifest-digest-uppercase"]
+site = "std/kernels/manifest/src/digest.rs::decode_sha256"
+[[planted_features.expect."PF-coral-kernel-manifest.mut-manifest-digest-uppercase".edit]]
+file = "std/kernels/manifest/src/digest.rs"
+fn = "decode_sha256"
+replace = 'let ok = lower_hex(bytes[i]);'
+with = 'let ok = lower_hex(bytes[i]) || (65 <= bytes[i] && bytes[i] <= 70);'

@@ -1,0 +1,1 @@
+rmsnorm_bf16 out: ADMISSIBLE at class f32_acc; max ulp err 0.500, max rel err 2.683e-3, worst share 0.288; planted numeric defect REFUSED

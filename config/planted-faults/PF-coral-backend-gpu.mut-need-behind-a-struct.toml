@@ -1,0 +1,20 @@
+# Control: a need may name a parameter behind a struct, whose place is not its argument's.
+[planted_features.expect."PF-coral-backend-gpu.mut-need-behind-a-struct"]
+site = "std/backends/gpu/src/files/need.rs::named_integer"
+[[planted_features.expect."PF-coral-backend-gpu.mut-need-behind-a-struct".edit]]
+file = "std/backends/gpu/src/files/need.rs"
+fn = "named_integer"
+replace = '''
+|| k.end > b.len() || (parse_param_kind(b, k, false).is_none() && !says(
+            b,
+            k,
+            bools.as_slice(),
+        )) {
+            return None;
+        }
+        i += 1;'''
+with = '''
+|| k.end > b.len() {
+            return None;
+        }
+        i += 1;'''

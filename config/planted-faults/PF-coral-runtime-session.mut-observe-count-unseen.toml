@@ -1,0 +1,8 @@
+# Control of the session's wait (session/execution_state/observe.rs): a record is not taken in without a look at its counts, so no word goes out of a step whose GPUs decided differently.
+[planted_features.expect."PF-coral-runtime-session.mut-observe-count-unseen"]
+site = "runtime/session/src/execution_state/observe.rs::ExecutionState::take_in"
+[[planted_features.expect."PF-coral-runtime-session.mut-observe-count-unseen".edit]]
+file = "runtime/session/src/execution_state/observe.rs"
+fn = "ExecutionState::take_in"
+replace = 'if !self.counts_are_zero(q, last, &read, Ghost(was)) {'
+with = 'if false {'

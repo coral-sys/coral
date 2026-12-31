@@ -1,0 +1,8 @@
+# What a record took of each store is compared with the pages that its block has for the first one.
+[planted_features.expect."PF-coral-runtime-session.mut-cells-first-store-named"]
+site = "runtime/session/src/execution_state/submit/cells.rs::lemma_cells_sent"
+[[planted_features.expect."PF-coral-runtime-session.mut-cells-first-store-named".edit]]
+file = "runtime/session/src/execution_state/clauses.rs"
+fn = "judged_at"
+replace = 'pages: m.pages[e]'
+with = 'pages: m.pages[0]'

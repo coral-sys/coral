@@ -1,0 +1,9 @@
+# Control: every entry of the kept outputs has a name, also one that an older record left. Verus refuses
+# `lemma_kept_names`.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-frame-names-kept-past-prev"]
+site = "runtime/table-checks/src/frame_names.rs::lemma_kept_names"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-frame-names-kept-past-prev".edit]]
+file = "runtime/table-checks/src/frame_names.rs"
+fn = "kept_step"
+replace = 'let held = 0 <= k.index < prev.len();'
+with = 'let held = 0 <= k.index;'

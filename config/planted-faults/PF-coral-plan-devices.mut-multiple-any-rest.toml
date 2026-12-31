@@ -1,0 +1,12 @@
+# Control: an argument with one remainder at every size passes, whatever the remainder.
+[planted_features.expect."PF-coral-plan-devices.mut-multiple-any-rest"]
+site = "plan/devices/src/argument_multiples.rs::check_always_multiple"
+[[planted_features.expect."PF-coral-plan-devices.mut-multiple-any-rest".edit]]
+file = "plan/devices/src/argument_multiples.rs"
+fn = "check_always_multiple"
+replace = '''
+if x != 0 {
+                return Err(CAUSE_NO_MULTIPLE);
+            }
+'''
+with = ''

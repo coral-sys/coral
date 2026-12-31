@@ -1,0 +1,139 @@
+# Which build of a list a launch takes, and whether two rows are told apart.
+text one_of_a_kind with picks
+#[part]
+pub fn picks<n: Live<ROWS>>(at: Facts![i32; n]) { facts![0 <= at[0]]; keyed![at]; }
+#[part]
+pub fn copy<const S: Pool, const W: usize, const BITS: usize, n: Live<ROWS>>(x: In![f32; n, W], y: Out![f32; n, W]) {
+    items![n];
+    let [x] = ports![x];
+    y = op("o/f", [W, BITS, any], [x]);
+}
+
+#[kernel_contract({ binary: ONE, S: SMALL, W: 8, BITS: 1, ON: true, on: A },)]
+pub fn c<const S: Pool, const W: usize, const BITS: usize, const ON: bool, rows: Live<ROWS>>(io: copy::Buffers<S, W, BITS, rows>, #[when(ON)] at: Facts![i32; rows]) {
+    let l = launch([ROWS], binary { x: &io.x, y: &mut io.y });
+    if ON { requires![at l: picks::<rows>(at)]; }
+    copy(io);
+    in_ranges![];
+}
+end
+asks c 0 3
+text one_of_a_list with picks
+#[part]
+pub fn picks<n: Live<ROWS>>(at: Facts![i32; n]) { facts![0 <= at[0]]; keyed![at]; }
+#[part]
+pub fn copy<const S: Pool, const W: usize, const BITS: usize, n: Live<ROWS>>(x: In![f32; n, W], y: Out![f32; n, W]) {
+    items![n];
+    let [x] = ports![x];
+    y = op("o/f", [W, BITS, any], [x]);
+}
+
+#[kernel_contract({ binary: each GOOD, S: SMALL, W: 8, BITS: 1, on: A },)]
+pub fn c<const S: Pool, const W: usize, const BITS: usize, rows: Live<ROWS>, binary: Each<ROWS>>(io: copy::Buffers<S, W, BITS, rows>) {
+    launch([ROWS], binary { x: &io.x, y: &mut io.y });
+    copy(io);
+    in_ranges![];
+}
+pub use LIST as GOOD;
+end
+asks c 0 3
+fault lists/f3c58e of one_of_a_list
+- binary: Each<ROWS>
++ binary: Each<PICKS>
+says rustc 
+fault lists/77472b of one_of_a_kind
+- y: &mut io.y }
++ y: &mut io.y, z: ROWS }
+says the build has no parameter of this name
+text with_a_constant of one_of_a_list
+- pub use LIST as GOOD;
++ pub use FIRST as GOOD;
+- binary: Each<ROWS>>
++ binary: Each<ROWS>, STEP: Of<binary>>
+- launch([ROWS]
++ launch([STEP]
+fault lists/795417 of one_of_a_kind
+- rows: Live<ROWS>>(io
++ rows: Live<ROWS>, X: Of<binary>>(io
+- launch([ROWS]
++ launch([X]
+says no whole number of this name
+fault lists/8d34f3 of one_of_a_list
+- y: &mut io.y }
++ y: &mut io.y, z: ROWS }
+says the build has no parameter of this name
+fault lists/ded2ec of one_of_a_kind
+- y: &mut io.y }
++ y: ROWS }
+says a parameter of the build takes another thing than it is given
+fault lists/f55df0 of one_of_a_kind
+- y: &mut io.y }
++ y: true }
+says a parameter of the build takes another thing than it is given
+fault lists/f6b014 of with_a_constant
+- STEP: Of<binary>
++ X: Of<binary>
+- launch([STEP]
++ launch([X]
+says no whole number of this name
+fault lists/76ffab of one_of_a_list
+- pub use LIST as GOOD;
++ pub use NO_SPAN as GOOD;
+says the table does not say which rows a build of the list takes
+fault lists/7ac343 of one_of_a_list
+- pub use LIST as GOOD;
++ pub use NEVER as GOOD;
+says a build of the list takes no size
+text two_rows_told_apart of one_of_a_kind
+- { binary: ONE, S: SMALL, W: 8, BITS: 1, ON: true, on: A },
++ { binary: ONE, S: SMALL, W: 8, BITS: 1, ON: true, on: [A, B] },
++     { binary: ONE, S: LARGE, W: 8, BITS: 1, ON: true, on: C },
+fault lists/8f35ba of two_rows_told_apart
+- on: C }
++ on: B }
+says start two_rows: Ambiguous
+fault lists/fa7a79 of two_rows_told_apart
+- S: LARGE, W: 8, BITS: 1, ON: true, on: C }
++ S: SMALL, W: 8, BITS: 1, ON: true, on: B }
+says start two_rows: Ambiguous
+fault lists/c613ef of one_of_a_list
+- pub use LIST as GOOD;
++ pub use TWICE as GOOD;
+says the list is out of order
+fault lists/d8f57d of one_of_a_list
+- pub use LIST as GOOD;
++ pub use FALLS as GOOD;
+says the list is out of order
+text two_lists with picks
+#[part]
+pub fn plain<const W: usize, n: Live<ROWS>>(x: In![f32; n, W], y: Out![f32; n, W]) {
+    items![n];
+    let [x] = ports![x];
+    y = op("o/f", [W], [x]);
+}
+#[kernel_contract({ one: each LIST, two: each PAIRED, W: 8, on: ONE_GPU },)]
+pub fn c<const W: usize, rows: Live<ROWS>, one: Each<ROWS>, two: Each<ROWS>>(io: plain::Buffers<W, rows>, mid: Scratch![f32; ROWS, W]) {
+    let a = launch([1], one { x: &io.x, y: &mut mid });
+    launch([1], two { x: &mid, y: &mut io.y }).after(a);
+    plain(io);
+    in_ranges![];
+}
+pub use PAIR as PAIRED;
+end
+asks c 0 3
+fault lists/407db3 of two_lists
+- pub use PAIR as PAIRED;
++ pub use SHORT as PAIRED;
+says one has more builds than the other
+fault lists/9288ae of two_lists
+- pub use PAIR as PAIRED;
++ pub use OTHER as PAIRED;
+says take other rows
+fault lists/bf4ced of two_lists
+- one: each LIST
++ one: each SHORT
+says one has more builds than the other
+fault lists/c0ec20 of two_lists
+- pub use PAIR as PAIRED;
++ pub use FALLS as PAIRED;
+says out of order

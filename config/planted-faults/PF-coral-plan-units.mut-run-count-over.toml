@@ -1,0 +1,8 @@
+# Control: a number of rows passes though the plan has records with fewer.
+[planted_features.expect."PF-coral-plan-units.mut-run-count-over"]
+site = "plan/units/src/key_ranges.rs::check_range_live"
+[[planted_features.expect."PF-coral-plan-units.mut-run-count-over".edit]]
+file = "plan/units/src/key_ranges.rs"
+fn = "check_range_live"
+replace = ' && b as i128 + count.linear.constant as i128 <= f.params[n.token_count_param as usize].0 as i128'
+with = ''

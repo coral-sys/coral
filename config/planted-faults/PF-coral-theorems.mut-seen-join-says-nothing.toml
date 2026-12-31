@@ -1,0 +1,8 @@
+# Control: the join of a fed word is only said to be itself, not the join of the word in the leaf; lemma_join_read must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-join-says-nothing"]
+site = "core/theorems/src/execution/run/read_back/unit/joins.rs::lemma_join_read"
+[[planted_features.expect."PF-coral-theorems.mut-seen-join-says-nothing".edit]]
+file = "core/theorems/src/execution/run/read_back.rs"
+fn = "join_right"
+replace = '''from_leaf(a, y),'''
+with = '''from_feed(a, x, i, y),'''

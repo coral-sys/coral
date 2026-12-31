@@ -1,0 +1,10 @@
+# Control of the captures at open (session/path/capture.rs): a captured graph goes to the first GPU's registered device id of the session's list, whichever GPU captured it
+# (expected refusal: capture.rs::capture_slice).
+# Planted control: the graph goes to the first GPU's row, whichever GPU captured it. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-capture-other-row"]
+site = "runtime/execution/src/session/path/capture.rs::capture_slice"
+[[planted_features.expect."PF-coral-runtime-execution.mut-capture-other-row".edit]]
+file = "runtime/execution/src/session/path/capture.rs"
+fn = "capture_slice"
+replace = 'let row = d;'
+with = 'let row = 0;'

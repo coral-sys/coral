@@ -1,0 +1,8 @@
+# Control: a view of the codes of a weight that has scales passes as a view of the weight.
+[planted_features.expect."PF-coral-plan-units.mut-codes-viewed-alone"]
+site = "plan/units/src/model_match.rs::check_codec"
+[[planted_features.expect."PF-coral-plan-units.mut-codes-viewed-alone".edit]]
+file = "plan/units/src/model_match.rs"
+fn = "check_codec"
+replace = 'if !number_names(p, codec, &m.weights[i].codec, steps) {'
+with = 'if false {'

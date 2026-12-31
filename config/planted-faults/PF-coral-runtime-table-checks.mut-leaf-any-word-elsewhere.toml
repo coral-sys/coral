@@ -1,0 +1,8 @@
+# Control: a client's word that the record itself brings passes for one that an older record kept, so nobody has to write it.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-leaf-any-word-elsewhere"]
+site = "runtime/table-checks/src/staged_facts/opened.rs::open_plan"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-leaf-any-word-elsewhere".edit]]
+file = "runtime/table-checks/src/staged_facts/opened.rs"
+fn = "open_plan"
+replace = 'if paged_x(&facts[x]) {'
+with = 'if !view.cells.is_empty() {'

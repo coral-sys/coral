@@ -1,0 +1,15 @@
+# Control: a client from outside makes a checked deployment out of a plan that was held against no kernel's declaration. The compiler refuses: the field is private.
+# refused with: error[E0451]: field `plan` of struct `coral_plan_verifier::VerifiedDeployment` is private
+[planted_features.expect."PF-external-checked.mut-forged-result"]
+site = "checked/src/lib.rs::control_forge"
+by = "compiler"
+[[planted_features.expect."PF-external-checked.mut-forged-result".edit]]
+file = "checked/src/lib.rs"
+replace = 'pub fn by_the_older_path'
+with = '''
+pub fn control_forge<L: ServedLibrary>(plan: VerifiedPlan<'_, L>) -> VerifiedDeployment<'_, L> {
+    VerifiedDeployment { plan }
+}
+
+/// The name at the root and the older one are one type.
+pub fn by_the_older_path'''

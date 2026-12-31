@@ -1,0 +1,21 @@
+{
+ "entry": "ind_f0484978",
+ "compiler": "triton",
+ "reason": "vLLM's generated kernel triton_poi_fused__to_copy_add_cat_clone_rms_norm_slice_split_split_with_sizes_view_9 (Inductor, parity run k003-008.hpcfund-p0 compile cache 474d814bc3eb), verbatim; fuses [split, view_2, chunk, reshape, float_3, add_3, rms_norm_default, getitem_21, cat_1]; block sizes, warps and stages as vLLM's run chose them",
+ "path": "src/inductor",
+ "module": "k_f0484978",
+ "source_sha256": "f0484978738e69552a567b3ab1093ae8709c214aecbfd36f4238661a44f67dcd",
+ "kernel": "triton_poi_fused__to_copy_add_cat_clone_rms_norm_slice_split_split_with_sizes_view_9",
+ "target": "hip:gfx90a:64",
+ "num_warps": 4,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "in_ptr1": "*fp32:16S",
+  "in_ptr2": "*bf16:16S",
+  "out_ptr0": "*bf16:16",
+  "xnumel": "i32:16",
+  "XBLOCK": 512
+ },
+ "vllm_object_sha256": "bd909b4c5826a02e8251ade92e419ed0070fe7a17a3b69d32ef6c5aef8d128d8"
+}

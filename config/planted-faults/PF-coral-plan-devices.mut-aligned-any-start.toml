@@ -1,0 +1,13 @@
+# Control: a device buffer may start at any fixed remainder modulo 256; check_frame must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-aligned-any-start"]
+site = "plan/devices/src/aligned.rs::check_frame"
+[[planted_features.expect."PF-coral-plan-devices.mut-aligned-any-start".edit]]
+file = "plan/devices/src/aligned.rs"
+fn = "check_frame"
+replace = '''
+                Some(0) => {},
+'''
+with = '''
+                Some(0) => {},
+                Some(_) => {},
+'''

@@ -1,0 +1,8 @@
+# Control: a token goes to the request that has the request slot of the batched request's number, and not to the one that it ran for; read_oldest_outputs must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-back-row-now"]
+site = "runtime/session/src/execution_state/checked_execution/completed.rs::CheckedExecution::read_oldest_outputs"
+[[planted_features.expect."PF-coral-runtime-session.mut-back-row-now".edit]]
+file = "runtime/session/src/execution_state/checked_execution/completed.rs"
+fn = "CheckedExecution::read_oldest_outputs"
+replace = 'active_requests[w.request_slot as usize].who'
+with = 'active_requests[w.batch_index as usize].who'

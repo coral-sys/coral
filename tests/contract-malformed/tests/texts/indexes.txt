@@ -1,0 +1,149 @@
+# An index word that a port or an output reads, and the fact at the first launch that says how far it goes.
+piece attend
+#[part]
+pub fn pages<n: Param, s: Live<REQS>>(table: In![i32; REQS]) {
+    facts![forall |r < REQS| 0 <= table[r] && table[r] < n];
+}
+#[part]
+pub fn lengths<const PAGE: usize, s: Live<REQS>>(lens: In![i32; REQS]) {
+    facts![forall |r < REQS| 0 <= lens[r] && lens[r] <= PAGE];
+}
+#[part]
+pub fn attend<const PAGE: usize, const SAID: bool, s: Live<REQS>, n: Param>(
+    l: Launch,
+    q: In![f32; s, PAGE],
+    kv: Pool![f32; n],
+    table: In![i32; REQS],
+    lens: In![i32; REQS],
+    out: Out![f32; s, PAGE],
+) {
+    let cell = view![kv[size(f32) * (PAGE * table[r] + j)][r < s, _ < 1, j < PAGE] where j < lens[r] members 1];
+    requires![at l: pages::<n, s>(table), lengths::<PAGE, s>(lens)];
+    reads![at l: kv[size(f32) * (PAGE * table[r] + j)][r < REQS, _ < 1, j < PAGE] where j < lens[r]];
+    items![s];
+    let [q] = ports![q];
+    let k = port![cell];
+    out = op("o/f", [], [q, k]);
+}
+end
+text attends_once with attends, attend
+#[kernel_contract({ run: ONE, PAGE: 8, SAID: true, on: PLACE },)]
+pub fn c<const PAGE: usize, const SAID: bool, requests: Live<REQS>, count: Param>(io: attend::Buffers<PAGE, SAID, requests, count>) {
+    let l = launch([1], run { q: &io.q, kv: io.kv, table: &io.table, lens: &io.lens, out: &mut io.out });
+    attend(l, io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault indexes/18a138 of attends_once
+- requires![at l: pages::<n, s>(table), lengths::<PAGE, s>(lens)];
++ requires![at l: lengths::<PAGE, s>(lens)];
+says no fact says how far
+fault indexes/778037 of attends_once
+- requires![at l: pages::<n, s>(table), lengths::<PAGE, s>(lens)];
++ requires![at l: forall |r < REQS| r < 1 ==> table[r] < n, lengths::<PAGE, s>(lens)];
+says no fact says how far
+fault indexes/778ded of attends_once
+- SAID: true
++ SAID: false
+- requires![at l: pages::<n, s>(table), lengths::<PAGE, s>(lens)];
++ if SAID { requires![at l: pages::<n, s>(table), lengths::<PAGE, s>(lens)]; }
+says no fact says how far
+fault indexes/7bf3d0 of attends_once
+- requires![at l: pages::<n, s>(table), lengths::<PAGE, s>(lens)];
++
+says no fact says how far
+fault indexes/7ecffd of attends_once
+- requires![at l: pages::<n, s>(table), lengths::<PAGE, s>(lens)];
++ requires![at l: table[0] < n, lengths::<PAGE, s>(lens)];
+says no fact says how far
+fault indexes/8ab252 of attends_once
+- requires![at l: pages::<n, s>(table), lengths::<PAGE, s>(lens)];
++ requires![at l: forall |r < REQS - s| 0 <= table[r + s] && table[r + s] <= 0, lengths::<PAGE, s>(lens)];
+says no fact says how far
+fault indexes/a240dc of attends_once
+- requires![at l: pages::<n, s>(table), lengths::<PAGE, s>(lens)];
++ requires![at l: pages::<n, s>(table)];
+says no fact says how far
+fault indexes/a4b848 of attends_once
+- requires![at l: pages::<n, s>(table), lengths::<PAGE, s>(lens)];
++ requires![at l: forall |r < REQS| 1 <= lens[r] ==> table[r] < n, lengths::<PAGE, s>(lens)];
+says no fact says how far
+fault indexes/bd3a69 of attends_once
+- requires![at l: pages::<n, s>(table), lengths::<PAGE, s>(lens)];
++ requires![at l: forall |r < REQS| 0 <= table[r] && table[r] <= r, lengths::<PAGE, s>(lens)];
+says no fact says how far
+fault indexes/c46b2b of attends_once
+- requires![at l: pages::<n, s>(table), lengths::<PAGE, s>(lens)];
++ requires![at l: forall |r < REQS| 0 <= table[r] && table[r] < n];
+says no fact says how far
+fault indexes/f06cdd of attends_once
+- requires![at l: pages::<n, s>(table), lengths::<PAGE, s>(lens)];
++ requires![at l: forall |r < REQS| 0 <= table[r], lengths::<PAGE, s>(lens)];
+says no fact says how far
+fault indexes/f6bd13 of attends_once
+- requires![at l: pages::<n, s>(table), lengths::<PAGE, s>(lens)];
++ requires![at l: forall |r < REQS| table[r] <= PAGE ==> table[r] < n, lengths::<PAGE, s>(lens)];
+says no fact says how far
+text attends_after with attends, attend
+#[kernel_contract({ prep: PREP, run: RUN, PAGE: 8, SAID: true, on: PLACE },)]
+pub fn c<const PAGE: usize, const SAID: bool, requests: Live<REQS>, count: Param>(
+    io: attend::Buffers<PAGE, SAID, requests, count>,
+    held: Scratch![f32; PAGE],
+) {
+    let prepare = launch([1], prep { q: &io.q, held: &mut held });
+    let forward = launch([1], run { held: &held, q: &io.q, kv: io.kv, table: &io.table, lens: &io.lens, out: &mut io.out }).after(prepare);
+    requires![at prepare: pages::<count, requests>(io.table)];
+    requires![at prepare: lengths::<PAGE, requests>(io.lens)];
+    attend(forward, io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault indexes/472df5 of attends_after
+-     requires![at prepare: pages::<count, requests>(io.table)];
+-     requires![at prepare: lengths::<PAGE, requests>(io.lens)];
++
+says no fact says how far
+fault indexes/698b65 of attends_after
+- requires![at prepare: pages::<count, requests>(io.table)];
++ requires![at forward: pages::<count, requests>(io.table)];
+says no fact says how far
+text attends_made with attends_that_make, attend
+#[kernel_contract({ prep: PREP, run: RUN, PAGE: 8, SAID: true, on: PLACE },)]
+pub fn c<const PAGE: usize, const SAID: bool, requests: Live<REQS>, count: Param>(
+    io: attend_made::Buffers<PAGE, SAID, requests, count>,
+    held: Scratch![f32; PAGE],
+) {
+    let prepare = launch([1], prep { q: &io.q, lens: &mut io.lens, held: &mut held });
+    let forward = launch([1], run { held: &held, q: &io.q, kv: io.kv, table: &io.table, lens: &io.lens, out: &mut io.out }).after(prepare);
+    requires![at prepare: pages::<count, requests>(io.table)];
+    once![at prepare: forall |r < REQS| 0 <= io.lens[r] && io.lens[r] <= PAGE];
+    attend_made(forward, io);
+    in_ranges![];
+}
+#[part]
+pub fn attend_made<const PAGE: usize, const SAID: bool, s: Live<REQS>, n: Param>(
+    l: Launch,
+    q: In![f32; s, PAGE],
+    kv: Pool![f32; n],
+    table: In![i32; REQS],
+    lens: Scratch![i32; REQS],
+    out: Out![f32; s, PAGE],
+) {
+    reads![at l: kv[size(f32) * (PAGE * table[r] + j)][r < REQS, _ < 1, j < PAGE] where j < lens[r]];
+    items![s];
+    let [q] = ports![q];
+    let k = port![kv[size(f32) * (PAGE * table[r] + j)][r < s, _ < 1, j < PAGE] where j < lens[r] members 1];
+    out = op("o/f", [], [q, k]);
+}
+end
+asks c 0 4
+fault indexes/245b64 of attends_made
+- 0 <= io.lens[r] && io.lens[r] <= PAGE];
++ 0 <= io.lens[r]];
+says no fact says how far
+fault indexes/e9c4ec of attends_made
+-     once![at prepare: forall |r < REQS| 0 <= io.lens[r] && io.lens[r] <= PAGE];
++
+says no fact says how far

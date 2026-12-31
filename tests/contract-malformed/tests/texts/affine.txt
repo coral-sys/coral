@@ -1,0 +1,166 @@
+# What a number of the plan may hold: a sum of constants times coordinates, live counts and index words.
+piece one_build
+use coral_plan_schema::binary::{BinaryCall, BinaryParam, BinaryParamKind};
+pub const fn ptr_(name: &'static str) -> BinaryParam {
+    BinaryParam { name, kind: BinaryParamKind::Ptr, field: None, range32: false, multiple_of: 1 }
+}
+pub const fn of_(params: &'static [BinaryParam]) -> Binary {
+    Binary { entry: "e", call: BinaryCall::Code, block: [1, 1, 1], consts: &[], tune: &[], texts: &[], picks: &[], masks: &[], params, structs: &[] }
+}
+end
+text sums with one_build
+#[derive(Clone, Copy)]
+pub struct Pages { pub PAGE: usize, pub KV: usize }
+pub const POOL: Pages = Pages { PAGE: 16, KV: 64 };
+pub const ALL: Binary = of_(&[ptr_("x"), ptr_("slot"), ptr_("lens"), ptr_("starts"), ptr_("words"), ptr_("kv"), ptr_("out")]);
+#[part]
+pub fn p<F: Format, const S: Pages, const SETTINGS: usize, const ONE_BITS: u32, const WIDE: u64, n: Live<ROWS>, s: Live<REQS>, pages: Live<PAGES, 1>>(
+    l: Launch,
+    x: In![F; n, S.KV],
+    slot: In![i64; n],
+    lens: In![i32; REQS],
+    starts: In![i32; REQS + 1],
+    words: In![u32; n],
+    out: Out![i64; n],
+    kv: Pool![F; pages],
+) {
+    requires![at l: forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r];
+    reads![at l: kv[size(F) * k][_ < 1, _ < 1, k < S.KV]];
+    requires![at l: 0 <= lens[0], 0 <= starts[0], 0 <= words[0]];
+    items![n];
+    let [x] = ports![x];
+    out = op("o/all", [1], [x]);
+}
+#[kernel_contract({ binary: ALL, S: POOL, SETTINGS: 7, ONE_BITS: 0x3F80_0000, WIDE: 9, on: ONE },)]
+pub fn c<const S: Pages, const SETTINGS: usize, const ONE_BITS: u32, const WIDE: u64, rows: Live<ROWS>, requests: Live<REQS>, pages: Live<PAGES, 1>>(
+    io: p::Buffers<bf16, S, SETTINGS, ONE_BITS, WIDE, rows, requests, pages>,
+) {
+    let l = launch([1], binary { x: &io.x, slot: &io.slot, lens: &io.lens, starts: &io.starts, words: &io.words, kv: io.kv, out: &mut io.out });
+    p(l, io);
+    in_ranges![];
+}
+end
+asks c 0 4 2 8
+fault affine/01e5e0 of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| k % slot[t] <= 0
+says only constants are divided
+fault affine/07697a of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| -(t * n) <= 0
+says a product of two numbers that are no constants
+fault affine/0919ae of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| t * r <= 0
+says a product of two numbers that are no constants
+fault affine/1db9bc of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| 0 == t * n
+says a product of two numbers that are no constants
+fault affine/247a77 of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| t * n <= 0
+says a product of two numbers that are no constants
+fault affine/25c184 of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| k / ONE_BITS <= 0
+says only constants are divided
+fault affine/2bec1d of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < div_ceil(n, S.PAGE)| 0 <= t
+says only constants are divided
+cannot affine/443dc5 the form of today counts the words of a buffer by one number, and a second bracket takes rows by their length, which this buffer has not: no word at the head read here
+fault affine/5f25ca of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n / S.PAGE| 0 <= t
+says only constants are divided
+fault affine/5f43f7 of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| x[t] <= 0
+says a buffer of real numbers has no words
+fault affine/5f9453 of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| t <= div_ceil(n, S.PAGE)
+says only constants are divided
+fault affine/66e77c of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| n / S.PAGE <= 0
+says only constants are divided
+fault affine/7789bc of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| S.PAGE * t * n <= 0
+says a product of two numbers that are no constants
+fault affine/7832e9 of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n * s| 0 <= t
+says a product of two numbers that are no constants
+fault affine/7b16f3 of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| S.PAGE * (t * n) <= 0
+says a product of two numbers that are no constants
+fault affine/825935 of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| slot[t] * t <= 0
+says a product of two numbers that are no constants
+cannot affine/927710 there is no `rank()`: a launch says on which GPU it stands, `launch_on(q, ..)`, and a fact has no word for a GPU
+fault affine/9d51f5 of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| (t + 1) * n <= 0
+says a product of two numbers that are no constants
+fault affine/9ddaff of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| slot[t] * n <= 0
+says a product of two numbers that are no constants
+fault affine/a32679 of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| slot[t] * slot[r] <= 0
+says a product of two numbers that are no constants
+fault affine/aee226 of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| k / t <= 0
+says only constants are divided
+fault affine/c22555 of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| kv[t] <= 0
+says a buffer of real numbers has no words
+fault affine/c311c4 of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| (S.PAGE * t) / S.PAGE <= 0
+says only constants are divided
+fault affine/ced960 of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| n * s <= 0
+says a product of two numbers that are no constants
+fault affine/d01d9e of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| WIDE <= t
+says rustc `u64: 
+fault affine/d63724 of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| (t + r) / S.PAGE <= 0
+says only constants are divided
+fault affine/e15322 of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| words[slot[t] % S.PAGE] <= 0
+says only constants are divided
+fault affine/e50166 of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| t / S.PAGE <= 0
+says only constants are divided
+cannot affine/e53617 there is no `least(..)`: a text names no least word of a format
+fault affine/e77200 of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| slot[t] / S.PAGE <= 0
+says only constants are divided
+fault affine/f85ea6 of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| k / n <= 0
+says only constants are divided
+fault affine/f8feae of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| 0 - t * n <= 0
+says a product of two numbers that are no constants
+fault affine/fafd72 of sums
+- forall |t < n, r < s, k < S.KV| t + k + S.PAGE * slot[t] <= n + r
++ forall |t < n, r < s, k < S.KV| t * slot[t] <= 0
+says a product of two numbers that are no constants

@@ -1,0 +1,8 @@
+# Control: a rule whose output is a weight passes; check_output must not verify.
+[planted_features.expect."PF-coral-plan-ir.mut-links-output-a-weight"]
+site = "plan/ir/src/plugin/links/input_tokens.rs::check_output"
+[[planted_features.expect."PF-coral-plan-ir.mut-links-output-a-weight".edit]]
+file = "plan/ir/src/plugin/links/input_tokens.rs"
+fn = "check_output"
+replace = '''OpKindData::ClientInput | OpKindData::Weight)'''
+with = '''OpKindData::ClientInput)'''

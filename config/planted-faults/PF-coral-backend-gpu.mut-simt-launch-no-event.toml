@@ -1,0 +1,9 @@
+# Control: launch_op gives a ticket that was asked for though no event came back. launch_op must not verify.
+# Planted negative control `mut-simt-launch-no-event`: a ticket asked for is given though no event came back.
+[planted_features.expect."PF-coral-backend-gpu.mut-simt-launch-no-event"]
+site = "std/backends/gpu/src/backend/vendor.rs::launch_op"
+[[planted_features.expect."PF-coral-backend-gpu.mut-simt-launch-no-event".edit]]
+file = "std/backends/gpu/src/backend/vendor.rs"
+fn = "launch_op"
+replace = 'let t = as_asked(t, c.record)?;'
+with = ''

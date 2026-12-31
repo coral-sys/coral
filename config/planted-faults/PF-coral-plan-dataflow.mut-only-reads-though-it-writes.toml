@@ -1,0 +1,8 @@
+# Control: a plan that writes into the allocation of the pages passes for one that only reads them.
+[planted_features.expect."PF-coral-plan-dataflow.mut-only-reads-though-it-writes"]
+site = "plan/dataflow/src/only_reads_pages.rs::decide_leaves"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-only-reads-though-it-writes".edit]]
+file = "plan/dataflow/src/only_reads_pages.rs"
+fn = "decide_leaves"
+replace = 'if !there || written {'
+with = 'if !there {'

@@ -1,0 +1,50 @@
+coral-code-object 1
+entry fla_gdn_decode_bf16_h16_hv32_k128
+symbol fused_recurrent_gated_delta_rule_packed_decode_kernel
+target cuda:sm_90:32
+code-sha256 ba74e4524163379648c3c6b8cadf8177e25748774627c06affcde5da6782b422
+block 32
+shared 128
+grid ["ceil(p:gvd, 32)", "p:gv", "R"]
+param mixed_qkv ptr 16
+param a ptr 16
+param b ptr 16
+param A_log ptr 16
+param dt_bias ptr 16
+param o ptr 16
+param h0 ptr 16
+param ht ptr 16
+param ssm_state_indices ptr 16
+param scale f32 1
+param global_scratch null 1
+param profile_scratch null 1
+const BK 128
+const BV 32
+const H 16
+const HV 32
+const K 128
+const SOFTPLUS_THRESHOLD 20.0
+const SPLIT_BATCH_HEAD_GRID true
+const USE_QK_L2NORM_IN_KERNEL true
+const V 128
+const stride_a_tok 12352
+const stride_b_tok 12352
+const stride_final_state_token 524288
+const stride_indices_seq 1
+const stride_init_state_token 524288
+const stride_mixed_qkv_tok 8192
+provenance source vllm.third_party.flash_linear_attention.ops.fused_recurrent 9915fb0fe69f3b1205eff1532cb51c4cb640badd4e1bdf8dddced89de6e2ed69
+provenance compiler triton 3.8.0 warps 1 stages 3 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 4
+abi 80 8
+abi 88 8

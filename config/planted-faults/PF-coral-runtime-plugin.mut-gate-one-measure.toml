@@ -1,0 +1,17 @@
+# Control: a token goes out with the claim by the served library's own measure of an acceptable result alone.
+# That one may accept the result of a wrong kernel; the gate asks the claim by every measure that fits.
+[planted_features.expect."PF-coral-runtime-plugin.mut-gate-one-measure"]
+site = "runtime/plugin/src/plugin/serving/gate.rs::control_one_measure"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-gate-one-measure".edit]]
+file = "runtime/plugin/src/plugin/serving/gate.rs"
+after = "lemma_end_is_last"
+with = '''
+fn control_one_measure(g: &mut Gate, q: ReqId, item: StreamItem, Ghost(t): Ghost<SessionTrace>, Tracked(seen): Tracked<&DeviceRecordsSeen>) -> (w: ReleasedToken)
+    requires
+        t.opened == Gate::opened(old(g)) && t.world == DeviceRecordsSeen::says(seen) && t.world.sid == Gate::session(old(g)),
+        t.asked.contains_key(q) && t.asked == Gate::asked(old(g)) && release_claim(t),
+        client_may_have_read(t, q, Gate::given(old(g), q).push(response_item(item))),
+{
+    g.release_token(q, item, Ghost(t), Tracked(seen))
+}
+'''

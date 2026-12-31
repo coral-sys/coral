@@ -1,0 +1,8 @@
+# Control: the claim no longer says that a missing input has a lost value behind it. That a kernel which was handed unwritten bytes breaks it must not verify.
+[planted_features.expect."PF-coral-theorems.mut-ran-unwritten-excused"]
+site = "core/theorems/src/end_to_end/controls/ran.rs::control_unwritten_bytes"
+[[planted_features.expect."PF-coral-theorems.mut-ran-unwritten-excused".edit]]
+file = "core/spec/src/execution/run/calls_ran.rs"
+fn = "call_ran"
+replace = '&&& missing_inputs_explained(sem, d, r, k, u)'
+with = ''

@@ -1,0 +1,8 @@
+# Control: a pass whose tokens stand in the block behind one that took them on the card is let through, so the first table is not that of the first pass (expected refusal: token_tables.rs::token_tables_of).
+[planted_features.expect."PF-coral-plan-dataflow.mut-tokens-behind-the-card"]
+site = "plan/dataflow/src/token_tables.rs::token_tables_of"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-tokens-behind-the-card".edit]]
+file = "plan/dataflow/src/token_tables.rs"
+fn = "token_tables_of"
+replace = 'if card {'
+with = 'if false {'

@@ -1,0 +1,14 @@
+# Control of the session's wait: the outputs' numbers may start again from zero;
+# ExecutionState::collect_last must not verify.
+# Planted control: the numbers may start again from zero. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-observe-numbers-wrap"]
+site = "runtime/session/src/execution_state/observe/read.rs::ExecutionState::collect_last"
+[[planted_features.expect."PF-coral-runtime-session.mut-observe-numbers-wrap".edit]]
+file = "runtime/session/src/execution_state/observe/read.rs"
+fn = "collect_last"
+replace = '''
+if ReadoutCalls::next_number(&self.reads).checked_add(owes as u64).is_none() {
+            return Err(OwnStop::OutputNumbers.why());
+        }
+'''
+with = ''

@@ -1,0 +1,8 @@
+# Control: a pointer is read as a number of 8 bytes, so the launch digest does not tell them apart.
+[planted_features.expect."PF-coral-backend-gpu.mut-lines-pointer-as-number"]
+site = "std/backends/gpu/src/layout/lines.rs::field_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-lines-pointer-as-number".edit]]
+file = "std/backends/gpu/src/layout/lines.rs"
+fn = "field_of"
+replace = 'Some((8, Holds::Pointer { near: false, multiple: n }))'
+with = 'Some((8, Holds::Number))'

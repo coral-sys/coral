@@ -1,0 +1,8 @@
+# The runtime uses the verified pools directly. They depend only on collections.
+[[layer]]
+name = "std/memory/pools"
+dir = "std/memory/pools"
+report_unused = false
+may_depend_on = ["support/collections"]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

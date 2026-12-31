@@ -1,0 +1,8 @@
+# Control: a load by the plan alone in a page pool passes wherever it ends, so a page that a request has is loaded in other requests' steps. The check of verified startup no longer gives `reserved_pages_right`.
+[planted_features.expect."PF-coral-runtime-execution.mut-reserved-pages-any-load"]
+site = "runtime/execution/src/session/homes/reserved_pages.rs::ReservedPagesCheck::check_cell"
+[[planted_features.expect."PF-coral-runtime-execution.mut-reserved-pages-any-load".edit]]
+file = "runtime/execution/src/session/homes/reserved_pages.rs"
+fn = "ReservedPagesCheck::check_cell"
+replace = 'if !inside {'
+with = 'if !inside && reserved_pages > 1 {'

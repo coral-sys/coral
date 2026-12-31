@@ -1,0 +1,8 @@
+# Control: that the claim holds by every measure that fits is not asked for; one client's answer by each of them must not follow from the served one's alone.
+[planted_features.expect."PF-coral-theorems.mut-client-one-measure"]
+site = "core/theorems/src/serving/response/any.rs::theorem_client_answered"
+[[planted_features.expect."PF-coral-theorems.mut-client-one-measure".edit]]
+file = "core/theorems/src/serving/response/any.rs"
+fn = "theorem_client_answered"
+replace = 'release_claim(t) && claimed_by_any(t) && client_may_have_read(t, q, items),'
+with = 'release_claim(t) && client_may_have_read(t, q, items),'

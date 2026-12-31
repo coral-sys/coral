@@ -1,0 +1,44 @@
+coral-code-object 1
+entry gdn_chunk_o_bf16_hv8_k128_bt64
+symbol chunk_fwd_kernel_o
+target cuda:sm_90:32
+code-sha256 99b9a719dcaf7212bbbb060623c9ee8cd9108fc901bdcc2e765447189594cab0
+block 128
+shared 49152
+grid ["p:gvd / 64", "R / 64 + S", "p:gv"]
+param q ptr 16
+param k ptr 16
+param v ptr 16
+param h ptr 16
+param g ptr 16
+param o ptr 16
+param cu_seqlens ptr 16
+param chunk_indices ptr 16
+param scale f32 1
+param T i32 1
+param global_scratch null 1
+param profile_scratch null 1
+const BK 64
+const BT 64
+const BV 64
+const H 8
+const Hg 4
+const IS_VARLEN true
+const K 128
+const USE_G true
+const V 128
+provenance source vllm.third_party.flash_linear_attention.ops.chunk_o 9b8476c16ac6fff9f0a99cac01e540f893bb1cc6cfa48347182386e399ab2133
+provenance compiler triton 3.8.0 warps 4 stages 2 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 4
+abi 68 4
+abi 72 8
+abi 80 8

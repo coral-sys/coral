@@ -1,0 +1,181 @@
+{
+ "entry": "fi_gdn_prefill_rows_bf16",
+ "compiler": "cutedsl",
+ "reason": "FlashInfer's sm90 GDN chunked prefill in one launch, from its pull request 10900 at commit 7eed401d (no release has it; src/UPSTREAM.toml): the last block of a request loads its keys and values up to the request's end, and zeros behind it, so no number of another request reaches it. With the wrapper's own argument `state_indices`: request i's state is row state_indices[i] of a pool f32 [any, HV, 128, 128], read when the launch begins and written when it ends. The reference's call (vLLM v0.34.0, FlashInfer 0.7.3) has no such argument: it gathers the states before the kernel and scatters them after it. The pool's rows (4 here), T and N are no part of the object.",
+ "cutedsl": "4.8.0",
+ "target": "cuda:90a:32",
+ "path": "src/flashinfer",
+ "includes": [
+  "include"
+ ],
+ "trees": [
+  "src/flashinfer"
+ ],
+ "module": "flashinfer.gdn_kernels.delta_rule_dsl.delta_rule_sm90",
+ "source_sha256": "46b8c471f5621d38418c0db9dd2b51392f1b1079b42da34ff60be8d5f8121256",
+ "kernel": "_FullyFusedDeltaRuleSm90",
+ "function": "delta_rule_prefill_dsl_sm90",
+ "args": [
+  {
+   "tensor": [
+    256,
+    32,
+    128
+   ],
+   "dtype": "bfloat16"
+  },
+  {
+   "tensor": [
+    4,
+    32,
+    128,
+    128
+   ],
+   "dtype": "float32"
+  },
+  {
+   "tensor": [
+    256,
+    16,
+    128
+   ],
+   "dtype": "bfloat16"
+  },
+  {
+   "tensor": [
+    256,
+    16,
+    128
+   ],
+   "dtype": "bfloat16"
+  },
+  {
+   "tensor": [
+    256,
+    32,
+    128
+   ],
+   "dtype": "bfloat16"
+  },
+  {
+   "tensor": [
+    4,
+    32,
+    128,
+    128
+   ],
+   "dtype": "float32"
+  },
+  {
+   "tensor": [
+    256,
+    32
+   ],
+   "dtype": "float32"
+  },
+  {
+   "tensor": [
+    256,
+    32
+   ],
+   "dtype": "float32"
+  },
+  {
+   "tensor": [
+    3
+   ],
+   "dtype": "int32",
+   "fill": [
+    0,
+    128,
+    256
+   ]
+  },
+  0.08838834764831845
+ ],
+ "kwargs": {
+  "state_checkpoints": null,
+  "checkpoint_cu_starts": null,
+  "checkpoint_every_n_tokens": 0,
+  "state_indices": {
+   "tensor": [
+    2
+   ],
+   "dtype": "int32",
+   "fill": [
+    1,
+    3
+   ]
+  }
+ },
+ "device": {
+  "sm_count": 132,
+  "name": "NVIDIA H100 80GB HBM3",
+  "capability": [
+   9,
+   0
+  ],
+  "attributes": {
+   "CU_DEVICE_ATTRIBUTE_MAX_SHARED_MEMORY_PER_MULTIPROCESSOR": 233472
+  }
+ },
+ "family": [
+  "dims rows seqs",
+  "param g_alpha blob 16",
+  "param g_beta blob 16",
+  "param tma_atom_q tmap read bf16 row_major mul(rows,2048)",
+  "param tma_tensor_q blob 12",
+  "param tma_atom_k tmap read bf16 row_major mul(rows,2048)",
+  "param tma_tensor_k blob 12",
+  "param tma_atom_v tmap read bf16 row_major mul(rows,4096)",
+  "param tma_tensor_v blob 12",
+  "param tma_atom_o tmap write bf16 row_major mul(rows,4096)",
+  "param tma_tensor_o blob 12",
+  "param g_state blob 48",
+  "param g_init_state blob 48",
+  "param g_state_indices blob 16",
+  "param g_tensormaps blob 16",
+  "param g_load_tensormaps blob 16",
+  "param cu_seqlens blob 16",
+  "param scale f32 scale",
+  "param num_q_heads i32 16",
+  "param num_k_heads i32 16",
+  "param num_v_heads i32 32",
+  "param num_sab_heads i32 32",
+  "param num_seqs i32 seqs",
+  "param total_checkpoints i32 1",
+  "param checkpoint_every_n_tokens i32 0",
+  "carry rows in tma_tensor_q 0",
+  "tmap tma_atom_q bf16 dims 128 rows 16 strides 4096 256 box 64 64 1 swizzle 128b l2 128b",
+  "tmap tma_atom_k bf16 dims 128 rows 16 strides 4096 256 box 64 64 1 swizzle 128b l2 128b",
+  "tmap tma_atom_v bf16 dims 128 rows 32 strides 8192 256 box 64 64 1 swizzle 128b l2 128b",
+  "tmap tma_atom_o bf16 dims 128 rows 32 strides 8192 256 box 16 64 1 swizzle 32b l2 128b",
+  "end"
+ ],
+ "shared_need": {
+  "bytes": 185728,
+  "lines": "src/flashinfer/flashinfer/gdn_kernels/delta_rule_dsl/delta_rule_sm90.py:2341"
+ },
+ "says": {
+  "entry": "fi_gdn_prefill_rows_bf16",
+  "symbol": "{module}{class}_object_at__tensorptrf32gmemalign{g_alpha.align}o1_tensorptrf32gmemalign{g_beta.align}o1_",
+  "args": ["o", "g_state", "q", "k", "v", "g_init_state", "g_alpha", "g_beta", "cu_seqlens", "scale"],
+  "tensors": {
+   "o": ["bf16", "rows", "num_v_heads", "D"],
+   "g_state": ["f32", "", "num_v_heads", "D", "D"],
+   "q": ["bf16", "rows", "num_q_heads", "D"],
+   "k": ["bf16", "rows", "num_k_heads", "D"],
+   "v": ["bf16", "rows", "num_v_heads", "D"],
+   "g_init_state": ["f32", "", "num_v_heads", "D", "D"],
+   "g_alpha": ["f32", "rows", "num_v_heads"],
+   "g_beta": ["f32", "rows", "num_v_heads"],
+   "cu_seqlens": ["i32", ""],
+   "state_indices": ["i32", ""]
+  },
+  "named": {"state_indices": "g_state_indices"},
+  "own": {"g_tensormaps": "i32", "g_load_tensormaps": "i32"},
+  "numbers": ["scale"],
+  "fixed": {"state_checkpoints": null, "checkpoint_cu_starts": null, "checkpoint_every_n_tokens": 0},
+  "consts": ["D", "state_indices", "SHARED"]
+ }
+}

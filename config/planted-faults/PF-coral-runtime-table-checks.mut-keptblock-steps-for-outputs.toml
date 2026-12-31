@@ -1,0 +1,8 @@
+# Control: the values of the outputs are cleared by the count of the steps.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-steps-for-outputs"]
+site = "runtime/table-checks/src/staged_facts/kept_block/block.rs::write_table"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-steps-for-outputs".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/block.rs"
+fn = "write_table"
+replace = 'if picked { was.outputs } else { was.steps }'
+with = 'was.steps'

@@ -1,0 +1,8 @@
+# Control: a map that the kernel writes through is taken for one that it reads.
+[planted_features.expect."PF-coral-backend-gpu.mut-maps-write-as-read"]
+site = "std/backends/gpu/src/layout/maps.rs::ends_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-maps-write-as-read".edit]]
+file = "std/backends/gpu/src/layout/maps.rs"
+fn = "ends_of"
+replace = 'Some(true)'
+with = 'Some(false)'

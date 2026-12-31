@@ -1,0 +1,41 @@
+coral-code-object 1
+entry v4_entry_sums_r128_s16
+symbol _compress_gather_split_sparse_attn
+target cuda:sm_90:32
+code-sha256 0c4a608bb0eb5ee7b5c452d347bb1562e9cce10b78b78c6b8da8cd5043e6febc
+block 128
+shared 1024
+param state_cache_ptr ptr 16
+param state_cache_stride0 i32 16
+param state_cache_stride1 i32 16
+param positions_ptr ptr 16
+param slot_mapping_ptr ptr 16
+param token_to_req_indices_ptr ptr 16
+param block_table_ptr ptr 16
+param block_size i32 16
+param scratch_ptr ptr 16
+param scratch_stride i32 16
+param global_scratch null 1
+param profile_scratch null 1
+const COMPRESS_RATIO 128
+const HEAD_SIZE 512
+const HEAD_TILE 32
+const NUM_SPLITS 16
+const STATE_WIDTH 512
+const block_table_stride 1
+family shared-need 1024
+provenance source vllm.models.deepseek_v4.common.ops.fused_compress_quant_cache 853cee0aa1c27fc02cd17834c64eb28ee8b4f2f2762af317a816c42ba0b8168b
+provenance compiler triton 3.8.0 warps 4 stages 3 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 4
+abi 12 4
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 4
+abi 56 8
+abi 64 4
+abi 72 8
+abi 80 8

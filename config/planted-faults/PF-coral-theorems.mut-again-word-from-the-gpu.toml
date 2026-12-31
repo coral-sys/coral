@@ -1,0 +1,8 @@
+# Control: a later run may take a told word on the GPU, where only what it put out itself lies. That it is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-again-word-from-the-gpu"]
+site = "core/theorems/src/serving/segments.rs::control_output_word_from_the_gpu"
+[[planted_features.expect."PF-coral-theorems.mut-again-word-from-the-gpu".edit]]
+file = "core/spec/src/serving/session.rs"
+fn = "output_chain_valid_from"
+replace = '&&& forall|i: int| 0 < i <= from && i < c.len() ==> token_came_from_host(w, l, #[trigger] c[i])'
+with = ''

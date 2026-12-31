@@ -1,0 +1,42 @@
+# Each wrong text that the crate of the parts asked of the macro before this one (contract-parts/tests/refused.rs): `parts | parts/name | what the first error said`. tests/texts/zz_of_parts.txt has each in the form of today.
+parts | parts/a_constant_that_the_build_does_not_have | the binary has no whole, non-negative constant BLOCKS
+parts | parts/a_size_that_the_shape_does_not_have | no field `GROUPS` on type `base::Shape`: unknown field
+parts | parts/a_slot_given_here_and_by_the_part | given here and by the slot part: stride
+parts | parts/a_slot_part_for_a_build_without_its_slot | the binary has no parameter stride
+parts | parts/a_slot_part_gives_a_number_to_a_pointer | this parameter is a pointer: stride
+parts | parts/a_part_of_facts_that_is_not_there | cannot find module or crate `token` in this scope: use of unresolved module or unlinked crate `token`
+parts | parts/a_slot_left_out | the launch gives no value for parameter rows
+parts | parts/a_bare_number_in_a_grid | a bare number in a contract: declare `64` as a constant of the header
+parts | parts/a_code_object_called_as_a_library | `launch([grid], ..)` runs a code object, `call(..)` a library
+parts | parts/fields_of_two_structs_lie_over_each_other | fields or gaps overlap or pass the end of size
+parts | parts/a_size_that_does_not_divide | 100 does not divide 512
+parts | parts/a_null_for_what_the_build_never_reads | the build never reads this parameter, leave it out: unread
+parts | parts/a_whole_number_given_f32_bits | this parameter is a whole number, not a float: wide
+parts | parts/an_i64_given_an_i32 | this parameter is an i64, the constant given has another type: wide
+parts | parts/a_slot_part_whose_number_does_not_fit | 4294967296 does not fit the parameter stride
+parts | parts/an_f64_given_f32_bits | this parameter is an f64 of 8 bytes, not an f32: factor
+parts | parts/an_f32_given_f64_bits | this parameter is an f32 of 4 bytes, not an f64: eps
+parts | parts/a_whole_number_given_a_flag | this parameter is a whole number, not a flag: wide
+parts | parts/a_struct_whose_fields_no_table_knows | this parameter is a struct whose fields the table does not know: err
+parts | parts/a_tensor_map_for_a_pointer | this parameter is a pointer: w
+parts | parts/a_build_for_another_shape | the build has HEAD = 64, the contract says 32
+parts | parts/a_constant_that_nobody_answers_for | the contract says nothing of the build's TOP_K = 8
+parts | parts/a_build_of_the_list_without_a_slot | the binary has no parameter rows
+parts | parts/a_build_of_the_list_without_a_constant | the binary has no whole, non-negative constant TILE
+parts | parts/a_build_of_the_list_for_another_size | the build has N = 256, the contract says 512
+parts | parts/a_build_of_the_list_that_the_part_does_not_fit | the binary has no parameter stride
+parts | parts/a_build_of_the_list_with_its_slots_turned | the builds take this parameter at different places: x
+parts | parts/a_list_that_does_not_rise | the list is out of order: its builds stand in rising ROWS_HI
+parts | parts/two_rows_for_one_place_and_one_operation | a variant above serves the same place and covers the same: no plan can tell the two apart
+parts | parts/a_fact_after_a_launch_that_writes_none_of_it | no launch writes `most` or another buffer of this fact: it belongs in requires!
+parts | parts/a_fact_before_a_launch_about_what_an_earlier_one_writes | `order` is scratch, which holds nothing before a launch wrote it: this belongs in ensures!
+parts | parts/a_buffer_of_the_part_that_no_launch_is_given | no launch is given the buffer w
+parts | parts/a_buffer_of_the_contract_that_no_launch_is_given | no launch is given the buffer err
+parts | parts/an_operand_given_to_be_written | a launch writes a buffer that is only read: x
+parts | parts/an_output_that_is_only_read | no launch writes the buffer y
+parts | parts/scratch_that_no_launch_reads | no launch reads the buffer most
+parts | parts/scratch_read_before_it_is_written | a launch reads scratch no launch before it wrote: most
+parts | parts/a_state_replaced_in_place | no launch is given all buffers of this fact, `launch 1` not `dst`: say at which it holds, `requires![at L: ..]`
+parts | parts/a_state_whose_old_row_is_not_read | no launch is given all buffers of this fact, `launch 1` not `src`: say at which it holds, `requires![at L: ..]`
+parts | parts/a_block_that_masks_and_does_not_say_which | a block loads positions it masks, say which with masked![..]: MASKED
+parts | parts/a_masked_view_of_a_buffer_that_the_part_speaks_of | a view of a buffer of a part stands in that part, or shows a part of cells

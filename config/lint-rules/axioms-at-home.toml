@@ -1,0 +1,12 @@
+# An `axiom fn` is a fact with no body: Verus believes it and marks nothing. The only facts of that kind are the real
+# functions' (assumption real-functions), in one file. An unproved fact elsewhere is a named premise.
+[ast.rules.axioms-at-home]
+kind = "tcb_boundary"
+level = "deny"
+forbid = ["axiom fn"]
+exclude = [
+  "support/real-axioms/src/lib.rs",  # assumption real-functions
+]
+report_unused_exclude = true
+tests = true
+reason = "outside the one file of trusted facts, which this rule's exclude list names; prove it, or make it a named premise"

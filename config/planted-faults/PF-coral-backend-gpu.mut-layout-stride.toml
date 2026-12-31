@@ -1,0 +1,9 @@
+# Control: a stride of any bytes goes to the driver.
+# Planted negative control `mut-layout-stride`: a stride of any bytes goes to the driver.
+[planted_features.expect."PF-coral-backend-gpu.mut-layout-stride"]
+site = "std/backends/gpu/src/layout.rs::check_map"
+[[planted_features.expect."PF-coral-backend-gpu.mut-layout-stride".edit]]
+file = "std/backends/gpu/src/layout.rs"
+fn = "check_map"
+replace = 'let step: u64 = 16;'
+with = 'let step: u64 = 1;'

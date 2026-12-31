@@ -1,0 +1,12 @@
+# Control: a store is not put behind an earlier load of its tile; lists_of must not verify.
+[planted_features.expect."PF-coral-plan-analysis.mut-met-load-lost"]
+site = "plan/analysis/src/meets_earlier.rs::lists_of"
+[[planted_features.expect."PF-coral-plan-analysis.mut-met-load-lost".edit]]
+file = "plan/analysis/src/meets_earlier.rs"
+fn = "lists_of"
+replace = '''
+        mark(&k.readers, &e.writes, &mut row, steps);
+'''
+with = '''
+
+'''

@@ -1,0 +1,8 @@
+# Control: an element may have any number of bytes.
+[planted_features.expect."PF-coral-plan-devices.mut-box-any-element"]
+site = "plan/devices/src/boxes.rs::compute_side_facts"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-any-element".edit]]
+file = "plan/devices/src/boxes.rs"
+fn = "compute_side_facts"
+replace = 'if k.element_bytes != 1 && k.element_bytes != 2 && k.element_bytes != 4 {'
+with = 'if false {'

@@ -1,0 +1,8 @@
+# Control: the last number of a block is not looked at.
+[planted_features.expect."PF-coral-plan-devices.mut-block-first-axes"]
+site = "plan/devices/src/clusters.rs::check_block_is"
+[[planted_features.expect."PF-coral-plan-devices.mut-block-first-axes".edit]]
+file = "plan/devices/src/clusters.rs"
+fn = "check_block_is"
+replace = 'while k < 3'
+with = 'while k < 2'

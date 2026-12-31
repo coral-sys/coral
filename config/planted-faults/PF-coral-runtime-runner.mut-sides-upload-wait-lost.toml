@@ -1,0 +1,15 @@
+# Control: the upload is handed none of the tickets that the caller named, so its entry's waits lack them.
+[planted_features.expect."PF-coral-runtime-runner.mut-sides-upload-wait-lost"]
+site = "runtime/runner/src/runner/sides.rs::Sides::upload"
+[[planted_features.expect."PF-coral-runtime-runner.mut-sides-upload-wait-lost".edit]]
+file = "runtime/runner/src/runner/sides.rs"
+fn = "upload"
+replace = 'let r = dev.upload(on, at, slot, dst, &w);'
+with = '''
+proof {
+            reveal(coral_runtime_plugin::plugin::held::waits_in);
+        }
+        let none: Vec<&B::Ticket> = Vec::new();
+        let less: Waits<B> = Waits { device: none.as_slice(), host: w.host, sid: w.sid };
+        let r = dev.upload(on, at, slot, dst, &less);
+'''

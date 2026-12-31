@@ -1,0 +1,11 @@
+# The gate and the up may read as many scales as one matrix has, half of theirs. Refused at the function's own promise.
+[planted_features.expect."PF-coral-rewrite-quant.mut-rounded-experts-scales-of-one-matrix"]
+site = "std/rewrites/quant/src/experts_law.rs::units_of"
+[[planted_features.expect."PF-coral-rewrite-quant.mut-rounded-experts-scales-of-one-matrix".edit]]
+file = "std/rewrites/quant/src/experts_law.rs"
+replace = '''
+    let units = [matrix, 2 * scales, matrix / 2, scales];
+'''
+with = '''
+    let units = [matrix, scales, matrix / 2, scales];
+'''

@@ -1,0 +1,8 @@
+# Control: a word of a value's name is left out of what is read: a write there renames the value.
+[planted_features.expect."PF-coral-plan-analysis.mut-reads-no-name-word"]
+site = "plan/analysis/src/read_places.rs::reads_of_value"
+[[planted_features.expect."PF-coral-plan-analysis.mut-reads-no-name-word".edit]]
+file = "plan/analysis/src/read_places.rs"
+fn = "reads_of_value"
+replace = 'list_words(&t.index, bounds, held, &mut rs);'
+with = ''

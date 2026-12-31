@@ -1,0 +1,113 @@
+{
+ "entry": "experts_down_fp8_h2048_i512_t128",
+ "compiler": "nvcc",
+ "reason": "own: down of Qwen3.6's 257 experts on block-scaled FP8 from the middle values that experts_up_fp8_h2048_i512_t128 left, each result times its router's weight, rounded to 16 bits at a place of its own. In place of one launch of vLLM's. Grid (132), 384 threads.",
+ "file": "src/experts_two.cu",
+ "source_sha256": "c39c32698bc320c34a9f2da22b97abe703a5d11644fd121f8d3b21c8c4637e9e",
+ "kernel": "coral_experts_down",
+ "target": "cuda:90a:32",
+ "block": 384,
+ "shared": 196976,
+ "shared_need": {
+  "bytes": 196976,
+  "lines": "src/experts_two.cu:138"
+ },
+ "includes": [],
+ "headers": [],
+ "defines": {
+  "CORAL_HIDDEN": 2048,
+  "CORAL_INNER": 512,
+  "CORAL_TILE": 128
+ },
+ "flags": [
+  "-std=c++17",
+  "-maxrregcount=168"
+ ],
+ "params": [
+  [
+   "mid",
+   "ptr",
+   16
+  ],
+  [
+   "mids",
+   "ptr",
+   4
+  ],
+  [
+   "m2",
+   "b128",
+   1
+  ],
+  [
+   "s2",
+   "ptr",
+   16
+  ],
+  [
+   "weight",
+   "ptr",
+   4
+  ],
+  [
+   "places",
+   "ptr",
+   4
+  ],
+  [
+   "experts",
+   "ptr",
+   4
+  ],
+  [
+   "tiles",
+   "ptr",
+   4
+  ],
+  [
+   "each",
+   "ptr",
+   16
+  ],
+  [
+   "rows",
+   "u32",
+   1
+  ],
+  [
+   "per",
+   "u32",
+   1
+  ],
+  [
+   "n_experts",
+   "u32",
+   1
+  ],
+  [
+   "most",
+   "u32",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows most",
+  "grid 132 1 1",
+  "launch_bounds 384",
+  "param mid buf read fp8e4m3 row_major mul(most,65536)",
+  "param mids buf read f32 row_major mul(most,512)",
+  "param m2 tmap read fp8e4m3 row_major 269484032",
+  "param s2 buf read f32 row_major 16448",
+  "param weight buf read f32 row_major mul(rows,9)",
+  "param places buf read i32 contiguous mul(most,128)",
+  "param experts buf read i32 contiguous most",
+  "param tiles buf read i32 contiguous 1",
+  "param each buf write bf16 row_major mul(rows,18432)",
+  "param rows u32 rows",
+  "param per u32 9",
+  "param n_experts u32 257",
+  "param most u32 most",
+  "tmap m2 u8 dims 512 526336 strides packed box 128 128 swizzle 128b l2 256b",
+  "end"
+ ]
+}

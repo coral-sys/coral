@@ -1,0 +1,8 @@
+# Control: an output may be computed from a value whose step reads no weights; control_value_without_the_load must not verify.
+[planted_features.expect."PF-coral-theorems.mut-answer-value-unloaded"]
+site = "core/theorems/src/end_to_end/controls/aux_input.rs::control_value_without_the_load"
+[[planted_features.expect."PF-coral-theorems.mut-answer-value-unloaded".edit]]
+file = "core/spec/src/model/explanation.rs"
+fn = "explanation_may_read"
+replace = ' && parent(x.step_graph, v.step, l.load_edge) == Some(x.load)'
+with = ''

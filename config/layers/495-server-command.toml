@@ -1,0 +1,11 @@
+# server/command: the command line and the start of the server.
+# The list is exact: a right that no dependency uses is refused (report_unused_edges).
+[[layer]]
+name = "server/command"
+dir = "server/command"
+may_depend_on = [
+  "server/frontends",
+  "server/frontends/traits",
+]
+external_allow = []
+external_build = true

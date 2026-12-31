@@ -1,0 +1,59 @@
+{
+ "entry": "topk_cs4_k512_f32",
+ "compiler": "nvcc",
+ "reason": "vLLM 0.34.0's cooperative_topk_cs4<512, float> (csrc/cooperative_topk.cuh:644), verbatim: for each row the places of its 512 largest scores, by a cluster of 4 blocks a row; vLLM takes it for 9 to 33 rows on an H100 (csrc/cooperative_topk.cu:94-102). A row of at most 512 scores gets 0, 1, .. and then -1. The places come in no order, and of equal scores at the 512th place any may be taken. Grid (rows, 4), 1,024 threads, shared memory kSmemSize4<float>. The extension is vLLM's stable-ABI one, its flags as for the kernels of sm90-vllm034-moe; csrc/cooperative_topk.cu is built for sm_90a (CMakeLists.txt:496).",
+ "file": "src/inst/topk_cs4_k512_f32.cu",
+ "source_sha256": "ee2493fe978fc0e727489798491f69393118e488fe2b8e00c2209514383c83af",
+ "kernel": "_ZN4vllm11cooperative20cooperative_topk_cs4ILj512EfEEvNS0_21CooperativeTopKParamsIXT_ET0_EE",
+ "target": "cuda:90a:32",
+ "block": 1024,
+ "shared": 221952,
+ "shared_need": {
+  "bytes": 221952,
+  "lines": "src/vllm/csrc/cooperative_topk.cuh:663, src/vllm/csrc/cooperative_topk.cuh:318"
+ },
+ "cluster": [
+  1,
+  4,
+  1
+ ],
+ "index64": {},
+ "multiple": {
+  "params.input": [
+   16,
+   "src/vllm/csrc/cooperative_topk.cuh:139, src/vllm/csrc/cooperative_topk.cuh:347"
+  ],
+  "params.output": [
+   4,
+   "src/vllm/csrc/cooperative_topk.cuh:556"
+  ],
+  "params.lengths": [
+   4,
+   "src/vllm/csrc/cooperative_topk.cuh:555"
+  ],
+  "params.tie_ws": [
+   8,
+   "src/vllm/csrc/cooperative_topk.cuh:505"
+  ]
+ },
+ "includes": [],
+ "trees": [
+  "src/vllm/csrc"
+ ],
+ "flags": [
+  "-std=c++20",
+  "-DNDEBUG",
+  "--expt-relaxed-constexpr",
+  "-DENABLE_FP8",
+  "-DTORCH_TARGET_VERSION=0x020B000000000000ULL",
+  "-DUSE_CUDA",
+  "-DTORCH_EXTENSION_NAME=_C_stable_libtorch"
+ ],
+ "params": [
+  [
+   "params",
+   "b40",
+   1
+  ]
+ ]
+}

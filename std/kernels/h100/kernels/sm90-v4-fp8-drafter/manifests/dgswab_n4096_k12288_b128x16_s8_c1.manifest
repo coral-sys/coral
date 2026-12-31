@@ -1,0 +1,35 @@
+coral-code-object 1
+entry dgswab_n4096_k12288_b128x16_s8_c1
+symbol _ZN9deep_gemm22fp8_gemm_kernel_swapABILj4096ELj12288ELj128ELj16ELj128ELj1ELj8ELj128ELj128ELj1ENS_21NormalSchedulerSwapABILj4096ELj128ELj16ELj1ELj1ELj32ELj16EEENS_26NormalSchedulerInputSwapABEEEvP13__nv_bfloat16PfT10_14CUtensorMap_stS8_S8_S8_
+target cuda:sm_90a:32
+code-sha256 799af8434dad952603e6150157102b3f0d58c026e2e6a818a1af8e9dd149d094
+block 384
+shared 153088
+param gmem_d ptr 16 range32
+param scales_a ptr 16 range32
+param problem_input b16 1
+param tensor_map_a tmap 16
+param tensor_map_b tmap 16
+param tensor_map_scales_b tmap 16
+param tensor_map_d tmap 16
+family dims rows
+family grid 132 1 1
+family launch_bounds 384
+family carry rows in problem_input 0
+family tmap tensor_map_a u8 dims 12288 4096 strides packed box 128 128 swizzle 128b l2 256b read
+family tmap tensor_map_b u8 dims 12288 rows strides packed box 128 16 swizzle 128b l2 256b read
+family tmap tensor_map_scales_b f32 dims mul(ceil(rows,4),4) 96 strides packed box 16 1 swizzle none l2 256b read
+family tmap tensor_map_d bf16 dims 4096 rows strides packed box 128 min(16,rows) swizzle none l2 256b write
+family shared-need 153088
+family end
+provenance source src/inst/fp8_gemm_kernel_swapAB_n4096_k12288.cu 29ddf7cdc3b34028d05f953d3426278275559deef81b962798e01afb986a4440
+provenance tree src/flashinfer/nv_internal/tensorrt_llm c6c50c71414c52fbc9a18b362470e527238458ba00df0b3d85f9e1c671989de0
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3 -std=c++17 --ptxas-options=-allow-expensive-optimizations=true --ptxas-options=--register-usage-level=10 --diag-suppress=161,174,177,940 -D__FORCE_INCLUDE_CUDA_FP16_HPP_FROM_FP16_H__=1 -D__FORCE_INCLUDE_CUDA_BF16_HPP_FROM_BF16_H__=1 --expt-relaxed-constexpr --expt-extended-lambda --compiler-options=-fPIC,-O3,-Wno-deprecated-declarations,-Wno-abi -Isrc/flashinfer/nv_internal/tensorrt_llm
+provenance image nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1 module-id _29ddf7cd_38_fp8_gemm_kernel_swapAB_n4096_k12288_cu
+abi 0 8
+abi 8 8
+abi 16 16
+abi 112 128
+abi 240 128
+abi 368 128
+abi 496 128

@@ -1,0 +1,9 @@
+# Control: an upload out of a kept source may copy only a part of the slot (lemma_sends_the_slot must not
+# verify).
+[planted_features.expect."PF-coral-runtime-execution.mut-kept-half-sent"]
+site = "runtime/execution/src/session/rules/uploads_kept.rs::lemma_sends_the_slot"
+[[planted_features.expect."PF-coral-runtime-execution.mut-kept-half-sent".edit]]
+file = "runtime/execution/src/session/rules/uploads_kept.rs"
+fn = "lemma_sends_the_slot"
+replace = 'at.0.addrs() == host_bytes(d, r, e)'
+with = 'at.0.addrs().subset_of(host_bytes(d, r, e))'

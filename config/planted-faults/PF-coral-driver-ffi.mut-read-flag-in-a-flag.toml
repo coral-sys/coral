@@ -1,0 +1,8 @@
+# Control: a flag counts that begins a longer one. Verus refuses finds_flag.
+[planted_features.expect."PF-coral-driver-ffi.mut-read-flag-in-a-flag"]
+site = "std/drivers/ffi/src/checks/read.rs::finds_flag"
+[[planted_features.expect."PF-coral-driver-ffi.mut-read-flag-in-a-flag".edit]]
+file = "std/drivers/ffi/src/checks/read.rs"
+fn = "finds_flag"
+replace = '&& (flag.len() == n - s || name[s + flag.len()] == 58)'
+with = ''

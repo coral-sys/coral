@@ -1,0 +1,8 @@
+# Control: nobody asks from where the first pass takes its tokens (expected refusal: staged_facts/record_writer/plain.rs::open_plain_writer).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-first-tokens-unasked"]
+site = "runtime/table-checks/src/staged_facts/record_writer/plain.rs::open_plain_writer"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-first-tokens-unasked".edit]]
+file = "runtime/table-checks/src/staged_facts/record_writer/plain.rs"
+fn = "open_plain_writer"
+replace = 'check_first_from(d, q, input, us, tokens[0].table, wide, steps)?;'
+with = ''

@@ -1,0 +1,8 @@
+# Control: a block is called usable that the rule was not asked about; `batched_request_out` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-round-called-good"]
+site = "runtime/session/src/execution_state/checked_execution/completed.rs::CheckedExecution::batched_request_out"
+[[planted_features.expect."PF-coral-runtime-session.mut-round-called-good".edit]]
+file = "runtime/session/src/execution_state/checked_execution/completed.rs"
+fn = "CheckedExecution::batched_request_out"
+replace = 'usable = owner.state.waits_valid(ids.as_slice()[k]);'
+with = 'usable = true;'

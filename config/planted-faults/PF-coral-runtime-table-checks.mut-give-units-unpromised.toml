@@ -1,0 +1,8 @@
+# Control: a step passes for whose units nobody promises anything, so two batched requests may write one.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-give-units-unpromised"]
+site = "runtime/table-checks/src/staged_facts/written/rows_give.rs::units_give"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-give-units-unpromised".edit]]
+file = "runtime/table-checks/src/staged_facts/written/rows_give.rs"
+fn = "units_give"
+replace = 'units == 0 || units - 1 > k.most as usize'
+with = '(units > 0 && units - 1 > k.most as usize)'

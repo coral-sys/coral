@@ -1,0 +1,14 @@
+coral witness record v1
+witness: h100-event-probe-stored-again
+vendor: cuda
+commit: 51d8b9766fb141542cfaddc84ddc0bc79e17ba57
+harness: coral/tests/hardware/simt-capture git dc7e80cb252b378ad0b6c82e1bd9cd195873e087
+code: event_probe sha256:d9d0eb5a1f10feddc661918ef39aa29fc90a6268141c638fa0e607e76bf7f50e
+command: event_probe --stored-again --vendor cuda --repo <repo> --root <root> --commit <the commit above>, one GPU
+result: statement 9: bytes that the GPU stored into a host slot, the copy's end seen, are what a later upload from that slot reads: PASS held 20408/20408, 52078837760 bytes
+result: statement 9 by length: 131072 bytes 10000; 49152 bytes 2000; 2097152 bytes 8000; 64389120 bytes 400; 1017118720 bytes 8
+control: statement 9, the upload reads another slot: 82 of 82 gave that slot's bytes, the right bytes 0 CAUGHT
+control: statement 9, the upload does not wait for the copy: 80 of 82 gave the bytes from before, 2 a mixture, the right bytes 0; at 1 of 5 lengths no run was caught and the fault was planted by hand CAUGHT
+verdict: VERDICT PASS start 2026-12-27T09:40:39Z
+exit: 0
+source: log sha256:be70f13835abbc0239d9d9061e621b602b615d9a2f0adfcd6d771b913701900e

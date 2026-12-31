@@ -1,0 +1,15 @@
+# A part may do something else to a row than the whole: other columns, another epsilon, another format.
+[planted_features.expect."PF-coral-rewrite-dense.mut-rows-other-words"]
+site = "std/rewrites/dense/src/partition/law.rs::check_row_parts"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-rows-other-words".edit]]
+file = "std/rewrites/dense/src/partition/law.rs"
+fn = "check_row_parts"
+replace = '''
+!= want || !same_words(
+                rest.as_slice(),
+                more,
+            ) {
+                return false'''
+with = '''
+!= want {
+                return false'''

@@ -1,0 +1,8 @@
+# Control of the look at a record's counts (session/readouts/counted.rs): 256 places that differ have a lowest byte of 0, and are heard.
+[planted_features.expect."PF-coral-runtime-execution.mut-observe-count-low-byte"]
+site = "runtime/execution/src/session/readouts/counted.rs::are_zero"
+[[planted_features.expect."PF-coral-runtime-execution.mut-observe-count-low-byte".edit]]
+file = "runtime/execution/src/session/readouts/counted.rs"
+fn = "are_zero"
+replace = 'let zero = b[at] == 0 && b[at + 1] == 0 && b[at + 2] == 0 && b[at + 3] == 0;'
+with = 'let zero = b[at] == 0;'

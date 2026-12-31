@@ -1,0 +1,10 @@
+# What decides whether a kernel's contract is taken: the rules on a finished contract (plan/schema) and on a card's declaration (plan/devices/src/declared), the parts that contracts are made of, and the attribute that writes `contract()`. A rule that is too strict refuses the contract of a
+# served kernel, and then no plan with that kernel can be built and no server starts. No test of the edited crates builds a served plan, so these are asked before the merge: the plans of the H100's targets, those of DeepSeek-V4 for four
+# GPUs, and those of the MI210's targets.
+[claim]
+"coral/plan/schema/src/**" = ["coral-test-plans/served=h100_lists::a_server_opens_what_the_plans_launch", "coral-deepseek4-h100=tests::the_model_has_plans_for_four_gpus", "coral-test-plans/served=declared_kernels::every_mi210_plan_runs_declared_kernels"]
+"coral/plan/devices/src/declared.rs" = ["coral-test-plans/served=h100_lists::a_server_opens_what_the_plans_launch", "coral-deepseek4-h100=tests::the_model_has_plans_for_four_gpus", "coral-test-plans/served=declared_kernels::every_mi210_plan_runs_declared_kernels"]
+"coral/plan/devices/src/declared/**" = ["coral-test-plans/served=h100_lists::a_server_opens_what_the_plans_launch", "coral-deepseek4-h100=tests::the_model_has_plans_for_four_gpus", "coral-test-plans/served=declared_kernels::every_mi210_plan_runs_declared_kernels"]
+"coral/std/kernels/contract-parts/src/**" = ["coral-test-plans/served=h100_lists::a_server_opens_what_the_plans_launch", "coral-deepseek4-h100=tests::the_model_has_plans_for_four_gpus", "coral-test-plans/served=declared_kernels::every_mi210_plan_runs_declared_kernels"]
+"coral/std/kernels/contract-forms/src/**" = ["coral-test-plans/served=h100_lists::a_server_opens_what_the_plans_launch", "coral-deepseek4-h100=tests::the_model_has_plans_for_four_gpus", "coral-test-plans/served=declared_kernels::every_mi210_plan_runs_declared_kernels"]
+"coral/plan/contract-builders/src/**" = ["coral-test-plans/served=h100_lists::a_server_opens_what_the_plans_launch", "coral-deepseek4-h100=tests::the_model_has_plans_for_four_gpus", "coral-test-plans/served=declared_kernels::every_mi210_plan_runs_declared_kernels"]

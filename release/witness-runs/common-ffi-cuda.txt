@@ -1,0 +1,13 @@
+coral witness record v1
+witness: common-ffi-cuda
+vendor: cuda
+commit: 7f8d6c51f528e1fad212be04df61fe7dd56e034f
+harness: coral/tests/hardware/ffi-contract git 8f7b96bf44825fe943344e0223fe2634171cbd95
+code: ffi-contract sha256:426586a120c54810e1b49ea0f110f7d913b6d27e9c99d7581556cc9a219dd308
+code: libcublasLt.so.13.2.0.9 sha256:5cd9d979d72807f61cd22a5583659a3a0e7988a50e9b051416c46d1d8be31cc8
+code: cublaslt_algo sha256:9a51b095250d49412458e3bb76cfe90232567b565d993b1a4696d680d5e06c1d
+command: env -u LD_LIBRARY_PATH ffi-contract blaslt-pinned --vendor cuda --devices 0 --seed 1 --cases 40 --lib libcublasLt.so.13.2.0.9 --helper cublaslt_algo
+control: pin-mismatch REFUSED
+control: loader-variable REFUSED
+verdict: PASS: pinned path, 39 checks
+exit: 0

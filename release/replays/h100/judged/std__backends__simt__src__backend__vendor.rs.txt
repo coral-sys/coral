@@ -1,0 +1,4 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+moved coral/std/backends/simt/src/backend/vendor.rs coral/std/backends/gpu/src/backend/vendor.rs 82f6d5d8680e76542de2cd6498a6ea5c200c6b1d3091110dbda1586e47c648ca
+owed coral/std/backends/gpu/src/backend/vendor.rs as 82f6d5d8680e76542de2cd6498a6ea5c200c6b1d3091110dbda1586e47c648ca since 0c30a1ce212d596caf7393f0d75cc23a3b5e4156: #25575 rank, stream and waits go to the drivers whole; what a launch hands the vendor is as it was
+owed coral/std/backends/gpu/src/backend/vendor.rs as 0e488ce057b5fe41b8f47a0a45f1ae1e1992b1e11fe2fac852ad0a74b7b1e3aa since 33c8327e6cb735d52011ae802ec6106a43c1f6dc: #26632: the first list for four GPUs, compared by bdf6d86c; what the file changed between that commit and main no reader has judged

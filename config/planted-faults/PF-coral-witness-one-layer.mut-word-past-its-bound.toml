@@ -1,0 +1,8 @@
+# Control: a promised upper bound of a chosen word counts as kept though the word may be larger. Then the fact need not follow from what is written down.
+[planted_features.expect."PF-coral-witness-one-layer.mut-word-past-its-bound"]
+site = "tests/witness/one-layer/src/facts.rs::check_fact_of"
+[[planted_features.expect."PF-coral-witness-one-layer.mut-word-past-its-bound".edit]]
+file = "tests/witness/one-layer/src/facts.rs"
+fn = "check_fact_of"
+replace = "s == -1 && c as i128 >= top as i128 - 1"
+with = "s == -1"

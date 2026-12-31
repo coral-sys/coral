@@ -1,0 +1,9 @@
+# Control: every record counts as a copy, so any number of steps goes out and their staging slots run out.
+# Verus refuses PathParts::copies.
+[planted_features.expect."PF-coral-runtime-execution.mut-way-every-record-light"]
+site = "runtime/execution/src/session/path/outs.rs::PathParts::plan_is_copy"
+[[planted_features.expect."PF-coral-runtime-execution.mut-way-every-record-light".edit]]
+file = "runtime/execution/src/session/path/outs.rs"
+fn = "plan_is_copy"
+replace = 'matches!(self.startup.plans().plan(plan).plan_invocation_kind(), InvocationKind::Copies)'
+with = 'true'

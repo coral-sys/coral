@@ -1,0 +1,8 @@
+# Control: any store may pass as the one whose page table the port reads, so the slots of another one name the write.
+[planted_features.expect."PF-coral-runtime-execution.mut-step-write-any-store"]
+site = "runtime/execution/src/session/names/step_write.rs::has_buffer"
+[[planted_features.expect."PF-coral-runtime-execution.mut-step-write-any-store".edit]]
+file = "runtime/execution/src/session/names/step_write.rs"
+fn = "has_buffer"
+replace = 'if bs[i].0 == b.0 {'
+with = 'if true {'

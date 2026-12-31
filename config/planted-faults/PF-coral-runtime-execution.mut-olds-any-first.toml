@@ -1,0 +1,12 @@
+# Control: a unit of a copy counts its positions from a number that no fact speaks of.
+[planted_features.expect."PF-coral-runtime-execution.mut-olds-any-first"]
+site = "runtime/execution/src/session/opened_plans/olds.rs::counts_as"
+[[planted_features.expect."PF-coral-runtime-execution.mut-olds-any-first".edit]]
+file = "runtime/execution/src/session/opened_plans/olds.rs"
+fn = "counts_as"
+replace = '''
+|| !affine_eq(
+        &target.index,
+        &b.item_index,
+    )'''
+with = ''

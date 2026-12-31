@@ -1,0 +1,8 @@
+# Control: a round's step is judged as one more of the prompt's, and the next round is refused; `verdict` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-round-stands-on-the-prompt"]
+site = "runtime/session/src/execution_state/checked_execution/paged.rs::verdict"
+[[planted_features.expect."PF-coral-runtime-session.mut-round-stands-on-the-prompt".edit]]
+file = "runtime/session/src/execution_state/checked_execution/paged.rs"
+fn = "verdict"
+replace = 'if apart && w.gives == 1 {'
+with = 'if apart && w.gives > 1 {'

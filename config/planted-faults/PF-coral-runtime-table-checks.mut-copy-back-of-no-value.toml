@@ -1,0 +1,8 @@
+# Control: a copy back reads a host cache place where the cache has no value; lacks_in must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-copy-back-of-no-value"]
+site = "runtime/table-checks/src/request_cells/host_transfers/restore.rs::RequestSlotPages::lacks_in"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-copy-back-of-no-value".edit]]
+file = "runtime/table-checks/src/request_cells/host_transfers/restore.rs"
+fn = "lacks_in"
+replace = 'if !host_pools.cache_holds(e, p) {'
+with = 'if false {'

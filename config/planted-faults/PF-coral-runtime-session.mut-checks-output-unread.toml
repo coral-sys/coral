@@ -1,0 +1,14 @@
+# Control: a record whose plan hands no output to the host owes one.
+# Planted control: an output that the plan hands to no host goes out. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-checks-output-unread"]
+site = "runtime/session/src/execution_state/submit/checks.rs::ExecutionState::check_plan"
+[[planted_features.expect."PF-coral-runtime-session.mut-checks-output-unread".edit]]
+file = "runtime/session/src/execution_state/submit/checks.rs"
+fn = "check_plan"
+replace = '''
+                if !silent {
+'''
+with = '''
+                let silent = true;
+                if !silent {
+'''

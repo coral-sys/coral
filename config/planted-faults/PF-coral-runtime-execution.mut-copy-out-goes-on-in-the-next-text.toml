@@ -1,0 +1,9 @@
+# Control: a copy goes on with the page that was given out next, whichever text it is of.
+# Verus refuses run_of: that mark does not stand before the one behind it.
+[planted_features.expect."PF-coral-runtime-execution.mut-copy-out-goes-on-in-the-next-text"]
+site = "runtime/execution/src/session/control/prefix_cache/tiered_marks/run.rs::run_of"
+[[planted_features.expect."PF-coral-runtime-execution.mut-copy-out-goes-on-in-the-next-text".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/tiered_marks/run.rs"
+fn = "run_of"
+replace = 'before == NONE || before != of[n].mark || device_pages[n] == NONE'
+with = 'before == NONE || device_pages[n] == NONE'

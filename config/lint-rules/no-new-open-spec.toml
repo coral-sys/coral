@@ -1,0 +1,25 @@
+# No new open spec fn in the files that `include` names. Every `pub open spec fn` and `pub open(crate) spec fn` with a
+# body there is a finding, light ones too (`max_lines = 0`: one code line is over the cap, so the message reads `1 lines
+# (max 0)`), unless it is `#[verifier::opaque]`. An open body unfolds in every caller's proof; closed-by-default.toml
+# flags only heavy ones. Of core/spec only the files that `include` names are judged: elsewhere in it the public
+# mathematical definitions stay open. std/kernels/manifest is judged by no-new-open-spec-runtime.toml. Write `pub closed
+# spec fn` with a small lemma interface in the same module (an intro lemma and the elim lemmas callers use), or make it
+# opaque and `reveal` it where the body is needed. A spec fn that must stay open (callers need its body) takes the
+# reason line `// verus-lint: allow(no-new-open-spec): <reason>` just above it; an allow comment with no reason is
+# itself a finding.
+# It is a presence ratchet (tools/cap_delta.py, PRESENCE_RATCHET): the open spec fns on the base are the allowlist,
+# keyed by file and function (a function moved to another file keeps its place, a renamed one is new); a pull request
+# that adds one fails, so the count (the ast gate's `NOTE[no-new-open-spec]: N finding(s) on head, M on base` line)
+# only drops. At zero this becomes deny and leaves the ratchet. Before a commit, `tools/open_spec_check.sh FILE..`
+# judges only the given files against the merge base with origin/main (see that script).
+# Controls: tools/lint_tests/test_closed_by_default.py (NoNewOpenSpec), tools/test_cap_delta.py (NoNewOpenSpecGate).
+[ast.rules.no-new-open-spec]
+kind = "heavy_open_spec"
+level = "warn"
+include = ["plan/**", "graph/**", "std/**", "runtime/**", "tests/simulated-backend/**", "tests/simulated-driver/**", "tests/block-diffusion-plugins/**", "server/**", "engines/**", "cli/**", "core/spec/src/model/value.rs", "core/spec/src/serving/links.rs", "core/spec/src/serving/request.rs", "core/spec/src/execution/communicators.rs"]
+exclude = ["runtime/submission/**", "std/kernels/manifest/**"]
+overridable = true
+open_crate = true
+max_lines = 0
+max_conjuncts = 3
+max_inv_conjuncts = 3

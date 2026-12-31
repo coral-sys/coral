@@ -1,0 +1,20 @@
+# Control: a second step is sent before anyone said how the first one's submission went; the compiler
+# refuses.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-send-without-settle"]
+site = "runtime/table-checks/src/staged_facts/record_group.rs::control_send_without_settle"
+by = "compiler"
+obligation = { says = ["error[E0382]"] }
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-send-without-settle".edit]]
+file = "runtime/table-checks/src/staged_facts/record_group.rs"
+after = "lemma_part_noted"
+with = '''
+/// Planted control: a second step is sent while nobody has said how the first one's submission went. The state is used up: the
+/// compiler refuses this function.
+fn control_send_without_settle(s: TableState, c: CheckedStepInvocations, next: CheckedStepInvocations) -> (r: StepInvocationBytes)
+    requires
+        s.wf() && c.checked_against_tables(s) && next.checked_against_tables(s),
+{
+    let (_, out) = s.send_checked(c);
+    s.send_checked(next).0
+}
+'''

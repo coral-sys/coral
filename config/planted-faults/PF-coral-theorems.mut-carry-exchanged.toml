@@ -1,0 +1,8 @@
+# Control: an item that goes on takes the port, and one that starts takes the item before it (lemma_operand_taken).
+[planted_features.expect."PF-coral-theorems.mut-carry-exchanged"]
+site = "core/theorems/src/execution/kernel_contract.rs::lemma_operand_taken"
+[[planted_features.expect."PF-coral-theorems.mut-carry-exchanged".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "carry_vals"
+replace = 'carry_eval(entry(ev), ev.args, k, init, cont, i) matches Some(c) && c >= 0'
+with = 'carry_eval(entry(ev), ev.args, k, init, cont, i) matches Some(c) && c < 0'

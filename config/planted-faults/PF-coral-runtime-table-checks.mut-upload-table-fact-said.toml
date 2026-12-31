@@ -1,0 +1,22 @@
+# Control of what the check of a record's uploads says (staged_facts/record_uploads.rs): a fact that reads the page table is
+# taken from it, though the check leaves it out (expected refusal: record_uploads.rs::control_table_fact_said).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-upload-table-fact-said"]
+site = "runtime/table-checks/src/staged_facts/record_uploads.rs::control_table_fact_said"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-upload-table-fact-said".edit]]
+file = "runtime/table-checks/src/staged_facts/record_uploads.rs"
+after = "lemma_copy_in"
+with = '''
+/// Planted control: a fact of the page table is taken from the record check. `uploads_hold` leaves it out, so this is refused here.
+proof fn control_table_fact_said(m: Mem, args: Args, bytes: Seq<u8>, params: Seq<i64>, g: BlockUploads, i: int)
+    requires
+        uploads_hold(bytes, params, g.contracts@, g.list@),
+        g.list@.len() > 0 && 0 <= i < stated(g.contracts@, g.list@[0].contract as int).len(),
+        block_in(m, args, upload_ends(g.list@[0]), bytes) && params_are(params, args),
+    ensures
+        fact_in(m, args, stated(g.contracts@, g.list@[0].contract as int)[i]),
+{
+    reveal(uploads_hold);
+    reveal(upload_holds);
+    assert(upload_holds(bytes, params, stated(g.contracts@, g.list@[0].contract as int), g.list@[0]));
+}
+'''

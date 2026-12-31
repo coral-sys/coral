@@ -1,0 +1,14 @@
+# Control: admission answers `Busy` to every request (expected refusal: session/control/admission.rs::admit_request).
+# Planted control: `Busy` for every request, whatever room there is. Verus refuses the postcondition (`Busy` only when emit is full).
+[planted_features.expect."PF-coral-runtime-execution.mut-admit-always-busy"]
+site = "runtime/execution/src/session/control/admission.rs::admit_request"
+[[planted_features.expect."PF-coral-runtime-execution.mut-admit-always-busy".edit]]
+file = "runtime/execution/src/session/control/admission.rs"
+fn = "admit_request"
+replace = '''
+    let ghost data_view = r.inputs@[0].data@;
+'''
+with = '''
+    return Err(SubmitError::Busy);
+    let ghost data_view = r.inputs@[0].data@;
+'''

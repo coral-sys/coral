@@ -1,0 +1,22 @@
+# The whole on the first card alone: what the other holds is said of nobody.
+fault picture_rows_join
+in part joint
+-     for q in 0..WORLD {
+-         whole.on(q) = all;
+-     }
++     whole.on(0) = all;
+says a buffer is no value on some GPU, and nothing says so
+
+# What the second card sends, which nobody wrote, left without a word.
+fault patches_join
+in part joint
+-     for q in 1..WORLD {
+-         idle![send.on(q)];
+-     }
+says a buffer is no value on some GPU, and nothing says so
+
+# Each card's half is read out of what is to become the whole.
+fault picture_rows_join
+- recv: &mut io.whole.on(q)
++ recv: &io.whole.on(q)
+says no launch writes the cells of an output

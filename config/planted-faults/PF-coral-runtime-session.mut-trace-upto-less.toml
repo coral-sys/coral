@@ -1,0 +1,9 @@
+# Control: the trace speaks of one record less than the session collected.
+# Verus refuses lemma_shown.
+[planted_features.expect."PF-coral-runtime-session.mut-trace-upto-less"]
+site = "runtime/session/src/execution_state/theorem/shown.rs::lemma_shown"
+[[planted_features.expect."PF-coral-runtime-session.mut-trace-upto-less".edit]]
+file = "runtime/session/src/execution_state/released.rs"
+fn = "trace_from"
+replace = 'upto: (c.1 - 1) as nat,'
+with = 'upto: (c.1 - 2) as nat,'

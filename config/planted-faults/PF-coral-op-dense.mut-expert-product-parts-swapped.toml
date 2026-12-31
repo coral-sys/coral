@@ -1,0 +1,15 @@
+# Experts: the two weight inputs exchanged.
+[planted_features.expect."PF-coral-op-dense.mut-expert-product-parts-swapped"]
+site = "std/ops/dense/src/experts/examples.rs::control_expert_product_parts_swapped"
+[[planted_features.expect."PF-coral-op-dense.mut-expert-product-parts-swapped".edit]]
+file = "std/ops/dense/src/experts/examples.rs"
+after = "example_expert_product_own"
+with = '''
+/// Planted control `mut-expert-product-parts-swapped`: the two weight inputs exchanged.
+proof fn control_expert_product_parts_swapped() {
+    example_expert_product_own();
+    let changed = seq![0real, 4real];
+    assert(changed[1] == 4real);
+    assert(ExpertProduct::exact(seq![3, 2, 2, 1, 1, 1, 2, 2, 0], own_rows()) == Some(changed));
+}
+'''

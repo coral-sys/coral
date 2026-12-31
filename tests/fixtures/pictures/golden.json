@@ -1,0 +1,37 @@
+{
+ "versions": {
+  "transformers": "5.12.1",
+  "torch": "2.14.0",
+  "torchvision": "0.29.0",
+  "PIL": "13.0.0"
+ },
+ "sha256": {
+  "one-pixel.png": "f020985650f08f924fc092c191c340974dd4b9f336984aa43006a8f2b6b95aff",
+  "wide.png": "a3eb7279f17f4d88e9ff658a75619d93d0cee4b34b35ee0c9131b430dd4f6184",
+  "tall.png": "a4e56b146d7ab049523c0d71f98a0e6f6040d71b464e27af1eb29a434b0ad1f6",
+  "right-size.png": "baa5e3bcac689c9393fbe485c096cd282bdddf0b77bdd174f454bd851de5f708",
+  "large.jpg": "110b999c19a2add9dedcc80b77911141928f74f1f4f423a6dab33bf01e847f5c",
+  "alpha.png": "a2cd154bb16fc0febd2ad949328f62ecfab07f93e90e22c5e061ac8daa8a41fd",
+  "grey.png": "bfecf4a9eed03f02ec479b4da0a7c147c07b4b7eb4ef92a34da76af252c77e40",
+  "palette.png": "a186251d5b946d7269903832bb7f75de889a50cf06da248ac51f198dc1acd123",
+  "fine.jpg": "9569dc494402783ab7c3cbfee6e699939b60c00e605f13a48731f4408dbc4801",
+  "coarse.jpg": "80a2de38586a2b8cd57392d7ecc9946a01a5f1bffe616cc4eac48b9b81a26c03",
+  "turned.jpg": "f9dc637551c40ac44b8ee2b33f87475fbf04255bb6de5057918999e504f4ef88",
+  "noise.jpg": "0d20d0a4538de651698dfd7786d9eb2c7dd26eb4b6d70782ae44312f1757363f",
+  "progressive.jpg": "fc60bea9f9069e3649d9615382c0db00f207a962b26856e6387552bffa0ed8ae",
+  "grey.jpg": "591e54d36898c275cc1171e9ba2b24e4ee7633fc55298844f2ca52ad63e9fc44",
+  "cmyk.jpg": "ebc3276fd4fbf0508e3281b04d5a24c125b976ad93ed9a2a5a5e8bad18cbf0bc",
+  "one-bit.png": "cc4b78119f735466e7b5b2cd8ae5a8c7d95397ae5ed23c2a765dd1431ab7b239",
+  "grey-alpha.png": "a6e3da1605bb8f276b0daf2a00d248a6980b3d91c0f00a976c1496dabaacb306",
+  "grey-16.png": "a318d0e5ca76b80fdd9459f28993790fba67bab9143bf869902a94c13cd127bb",
+  "colour-16.png": "db79107bec93ddbcb4459f93ff3060c376f9974b5dfa41a51075a912c4760060",
+  "interlaced.png": "c6d42434f10381bac46ceb35a9be44d38847b80e65c32f3e596ec1d072f899cd",
+  "turn-2.png": "bc391edcc6cabbc5a401abec09b35fc6b78d80ac4fc83d86b8d85ca33e45b472",
+  "turn-3.png": "ef4024f872d8438652f1606fcd0b55aee9a9650bd93eb048ba49232471e6ad0f",
+  "turn-4.png": "75712e0d74a5e1a907000b3f62d39af2c0207af181f18d4183a91c3a617cbf66",
+  "turn-5.png": "6facf407cea1704fa0bb5747c99d1302b894cdba40ce06bb2afdee7d10979c6a",
+  "turn-6.png": "f46097e37b7e0619f42f723382166df453114d95d02024f4bbfddcedc4557240",
+  "turn-7.png": "8cd56bd8b562a16f04b15db1b2327ff90f309bccb0fa691bb2610a1d7e5c1692",
+  "turn-8.png": "bbaa0e9a6d05c30ec85a4971c45de581f27daf3ba627161417d4e33392ba6ba9"
+ }
+}

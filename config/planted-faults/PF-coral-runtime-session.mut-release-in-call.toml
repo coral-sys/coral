@@ -1,0 +1,23 @@
+# Control: items are let out in the middle of a call. All is right but that the session holds, so its claim cannot be shown.
+# If the call then never ended, the token would be out and nothing would ever speak of it. Refused at the call of `let_out`.
+[planted_features.expect."PF-coral-runtime-session.mut-release-in-call"]
+site = "runtime/session/src/execution_state/session_gate.rs::control_open_in_call"
+[[planted_features.expect."PF-coral-runtime-session.mut-release-in-call".edit]]
+file = "runtime/session/src/execution_state/session_gate.rs"
+after = "released_extends"
+with = '''
+fn control_open_in_call<'a, P: PageReusePolicy, L: SessionLibrary, R: StepRule<L::Ops>, F: CheckpointFormat, B: Backend, K: HostKernel<B>, W>(
+    s: &mut ExecutionState<'a, P, L, R, F, B, K, W>,
+    d: &mut SessionGate,
+    q: &ReqId,
+    Tracked(seen): Tracked<&DeviceRecordsSeen>,
+    wake: &mut Vec<W>,
+)
+    requires
+        old(d).fit(*old(s)) && DeviceRecordsSeen::says(seen) == old(s).trace(Gate::opened(&old(d).gate).pins).world,
+        release_claim(old(s).trace(Gate::opened(&old(d).gate).pins)) && claimed_by_any(old(s).trace(Gate::opened(&old(d).gate).pins)),
+{
+    let ghost pins = Gate::opened(&d.gate).pins;
+    let _all = s.let_out(d, Some(q), Ghost(pins), Tracked(seen), wake);
+}
+'''

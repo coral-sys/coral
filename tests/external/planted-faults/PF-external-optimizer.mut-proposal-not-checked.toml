@@ -1,0 +1,10 @@
+# Control of an outside optimizer: its proposal is adopted without a check. Verus has to refuse the promise that the values are kept.
+# refused with: error: postcondition not satisfied
+# refused with: rewrites_keep_reference(
+[planted_features.expect."PF-external-optimizer.mut-proposal-not-checked"]
+site = "optimizer/src/lib.rs::adopt"
+[[planted_features.expect."PF-external-optimizer.mut-proposal-not-checked".edit]]
+file = "optimizer/src/lib.rs"
+fn = "adopt"
+replace = 'check(&graph, rewrites.as_slice(), &policy.lent())?;'
+with = ''

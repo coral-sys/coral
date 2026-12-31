@@ -1,0 +1,24 @@
+# Control: the finite FP8 E4M3 (FiniteOnly) 448 claimed not finite. Refused at its claim.
+[planted_features.expect."PF-coral-math.mut-finite-only-448-non-finite"]
+site = "support/math/src/field.rs::control_finite_only_448_non_finite"
+[[planted_features.expect."PF-coral-math.mut-finite-only-448-non-finite".edit]]
+file = "support/math/src/field.rs"
+after = "lemma_field_val_normal"
+with = '''
+/// `mut-finite-only-448-non-finite`: under the FP8 E4M3 layout (4, 3, bias 7, `FiniteOnly`), `0x7E` (exponent 15, all
+/// ones, mantissa 6) decodes to the finite 448 (proved); claiming it not finite must be refused.
+proof fn control_finite_only_448_non_finite() {
+    let e4m3 = FieldLayout { exp_bits: 4, man_bits: 3, bias: 7, special: Special::FiniteOnly };
+    vstd::arithmetic::power2::lemma2_to64();
+    lemma_field_digits(e4m3, 0x7E, 0, 15, 6);
+    lemma_field_val_normal(e4m3, 0x7E, 0, 15, 6);
+    assert(pow2_real(5) == 32real);
+    assert(((pow2(3) + 6) as real) * pow2_real(5) == 448real) by (nonlinear_arith)
+        requires
+            pow2_real(5) == 32real,
+            pow2(3) == 8,
+    ;
+    assert(field_val(e4m3, 0x7E) == Scalar::Finite(448real));
+    assert(field_val(e4m3, 0x7E) is NonFinite);
+}
+'''

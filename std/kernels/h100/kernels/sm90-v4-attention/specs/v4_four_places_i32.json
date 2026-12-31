@@ -1,0 +1,104 @@
+{
+ "entry": "v4_four_places_i32",
+ "compiler": "nvcc",
+ "reason": "This project's kernel, no vendor's: once in a step of prompts it lists for each block of four rows of one request the unpacked rows that they read, each once, with four bits that say which of them reads it, for FlashMLA's attention with four rows a block. Upstream has no such attention, so no such list.",
+ "file": "src/coral/v4_four_places.cu",
+ "source_sha256": "1e44b62b998baf875ad6d88a1a3bcf80388d66b4a5b76d0b0a8fb92d9cc74432",
+ "kernel": "coral_v4_four_places",
+ "target": "cuda:90:32",
+ "block": 128,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "starts",
+   "ptr",
+   4
+  ],
+  [
+   "lens",
+   "ptr",
+   4
+  ],
+  [
+   "from",
+   "ptr",
+   4
+  ],
+  [
+   "from_2",
+   "ptr",
+   4
+  ],
+  [
+   "list",
+   "ptr",
+   4
+  ],
+  [
+   "lengths",
+   "ptr",
+   4
+  ],
+  [
+   "requests",
+   "i32",
+   1
+  ],
+  [
+   "window",
+   "i32",
+   1
+  ],
+  [
+   "page",
+   "i32",
+   1
+  ],
+  [
+   "behind",
+   "i32",
+   1
+  ],
+  [
+   "every",
+   "i32",
+   1
+  ],
+  [
+   "page_2",
+   "i32",
+   1
+  ],
+  [
+   "rows_2",
+   "i32",
+   1
+  ],
+  [
+   "columns",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims blocks requests columns",
+  "grid blocks 1 1",
+  "launch_bounds 128",
+  "param starts buf read i32 contiguous requests",
+  "param lens buf read i32 contiguous requests",
+  "param from buf read i32 contiguous requests",
+  "param from_2 buf read i32 contiguous requests",
+  "param list buf write i32 row_major columns",
+  "param lengths buf write i32 contiguous blocks",
+  "param requests i32 requests",
+  "param window i32",
+  "param page i32",
+  "param behind i32",
+  "param every i32",
+  "param page_2 i32",
+  "param rows_2 i32",
+  "param columns i32 columns"
+ ]
+}

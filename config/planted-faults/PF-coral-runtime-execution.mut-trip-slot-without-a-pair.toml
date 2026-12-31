@@ -1,0 +1,8 @@
+# Control: a pair of the plans may lack its slot on the list that a copy back reads.
+[planted_features.expect."PF-coral-runtime-execution.mut-trip-slot-without-a-pair"]
+site = "runtime/execution/src/session/path/open/offload_layout.rs::reads_of"
+[[planted_features.expect."PF-coral-runtime-execution.mut-trip-slot-without-a-pair".edit]]
+file = "runtime/execution/src/session/path/open/offload_layout.rs"
+fn = "reads_of"
+replace = 'if check_reads_all(pairs, l.as_slice()) {'
+with = 'if true {'

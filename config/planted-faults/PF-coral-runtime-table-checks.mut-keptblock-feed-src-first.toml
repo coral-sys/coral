@@ -1,0 +1,8 @@
+# Control: every step that the GPU feeds takes the first of the kept outputs.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-feed-src-first"]
+site = "runtime/table-checks/src/staged_facts/kept_block/feed.rs::write_feed"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-feed-src-first".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/feed.rs"
+fn = "write_feed"
+replace = 'Some(i) => i as i64,'
+with = 'Some(_) => 0,'

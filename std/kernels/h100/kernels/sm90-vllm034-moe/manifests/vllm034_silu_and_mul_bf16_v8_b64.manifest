@@ -1,0 +1,24 @@
+coral-code-object 1
+entry vllm034_silu_and_mul_bf16_v8_b64
+symbol _ZN4vllm18act_and_mul_kernelIN3c108BFloat16E14__nv_bfloat162XadL_ZNS_11silu_kernelIS2_EET_RKS5_fEEXadL_ZNS_18packed_silu_kernelIS3_EES5_S7_fEELb1ELb1ELb0ELb0EEEvPS5_PS6_ifff
+target cuda:sm_90:32
+code-sha256 93bcbe523d5b89fdd7e2bf0355361405230b2ff3cc95715d25ef013145cf5a56
+block 64
+shared 0
+param out ptr 16
+param input ptr 16
+param d i32 1
+param limit f32 1
+param alpha f32 1
+param beta f32 1
+provenance source src/vllm/csrc/activation_kernels.cu 27ba079b069fab4fa633b0ed23aad7fee6428c2a31330013dc98a1e2a6ef1e08
+provenance tree src/torch/include 42a3c703c72bf9c29cfea28fbf606a0c9c79dd3bb02d5ba78aae7999a66e1df4
+provenance tree src/vllm/csrc 00847f4f6002849cb2aaab46c0784e9f271c26402fbb28632bfad848e35ec201
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -std=c++20 -DNDEBUG --expt-relaxed-constexpr -DENABLE_FP8 -DTORCH_TARGET_VERSION=0x020B000000000000ULL -DUSE_CUDA -DTORCH_EXTENSION_NAME=_C_stable_libtorch -Isrc/torch/include -Isrc/vllm/csrc
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _27ba079b_21_activation_kernels_cu
+abi 0 8
+abi 8 8
+abi 16 4
+abi 20 4
+abi 24 4
+abi 28 4

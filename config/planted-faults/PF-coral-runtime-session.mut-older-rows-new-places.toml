@@ -1,0 +1,8 @@
+# Control: a record leaves alone the cached positions of its new places too, which it writes.
+[planted_features.expect."PF-coral-runtime-session.mut-older-rows-new-places"]
+site = "runtime/session/src/execution_state/proved/older_rows.rs::lemma_older_left"
+[[planted_features.expect."PF-coral-runtime-session.mut-older-rows-new-places".edit]]
+file = "runtime/session/src/execution_state/proved/older_rows.rs"
+fn = "lemma_older_left"
+replace = " && !is_new_place(z.beside(at.0), pt),"
+with = ","

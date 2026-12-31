@@ -1,0 +1,8 @@
+# Control: a relation may accept a choice that the served one refuses, and still stand in its place. That it does not fit must not verify.
+[planted_features.expect."PF-coral-theorems.mut-fits-any-decision"]
+site = "core/theorems/src/serving/any_relation.rs::control_loosens_a_decision"
+[[planted_features.expect."PF-coral-theorems.mut-fits-any-decision".edit]]
+file = "core/spec/src/serving/any_relation.rs"
+fn = "fits"
+replace = 'is None && rel(op, ins, x) ==>'
+with = 'is None && rel(op, ins, x) && false ==>'

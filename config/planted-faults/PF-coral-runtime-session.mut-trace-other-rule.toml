@@ -1,0 +1,9 @@
+# Control: the trace gives the decode rule another number than the one that the requests name.
+# Verus refuses lemma_asked.
+[planted_features.expect."PF-coral-runtime-session.mut-trace-other-rule"]
+site = "runtime/session/src/execution_state/released.rs::lemma_asked"
+[[planted_features.expect."PF-coral-runtime-session.mut-trace-other-rule".edit]]
+file = "runtime/session/src/execution_state/released.rs"
+fn = "trace_from"
+replace = 'insert(o.2.0 as int,'
+with = 'insert(o.2.0 as int + 1,'

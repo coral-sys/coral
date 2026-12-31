@@ -1,0 +1,12 @@
+# No bound, tolerance or list of mistakes in core/ or std/ops/. What is proved holds for every result of the right form, so a number for how near a
+# kernel comes belongs to the test that reads a kernel's results, and changing it moves no proof and no digest. The rule knows the words by which
+# a bound is named; decides-at-home.toml holds who may state one, whatever a name says. A proof that a wrong result is not the exact one may stand, whatever its name.
+# Left out: the sampled token and the choice of experts, whose own rules say which choices count as tied.
+# Control: tools/lint_tests/test_contract_core.py.
+[ast.rules.no-tolerance-in-core]
+kind = "crate_hygiene"
+level = "deny"
+include = ["core/**", "runtime/submission/**", "std/kernels/manifest/**", "support/**", "graph/ir/**", "plan/ir/**", "std/ops/**"]
+exclude = ["std/ops/dense/src/sample.rs", "std/ops/dense/src/sample/**", "std/ops/dense/src/choice.rs", "std/ops/dense/src/experts/choice.rs"]
+tests = true
+forbid_identifiers = { pattern = '_BOUND$|(^|_)(?i:atol|rtol|tolerances?)(_|$)|^mistakes?$|(Tolerance|Mistake)s?([A-Z0-9_]|$)', strings = false, help = "a number for how near a kernel comes is a row of the tests' policy (tools/coral-oracle), and a planted mistake is a case of it" }

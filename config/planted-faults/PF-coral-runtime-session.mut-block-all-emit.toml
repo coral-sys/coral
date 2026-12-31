@@ -1,0 +1,14 @@
+# Control: every batched request of the batch gives an output.
+# Planted control: every row of the batch gives an output, so the host waits for one that no step puts out. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-block-all-emit"]
+site = "runtime/session/src/execution_state/submit/block.rs::batch_ahead"
+[[planted_features.expect."PF-coral-runtime-session.mut-block-all-emit".edit]]
+file = "runtime/session/src/execution_state/submit/block.rs"
+fn = "batch_ahead"
+replace = '''
+        let request = BatchEntry {
+'''
+with = '''
+        let gives = OutputSteps::last(s.count as usize, true);
+        let request = BatchEntry {
+'''

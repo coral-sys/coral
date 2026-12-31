@@ -1,0 +1,8 @@
+# Control: an output names its step within its own batched request, not within the record.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-picks-row-forgotten"]
+site = "runtime/table-checks/src/staged_facts/kept_block/picks.rs::write_picks"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-picks-row-forgotten".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/picks.rs"
+fn = "write_picks"
+replace = '(total + first) as i64'
+with = 'first as i64'

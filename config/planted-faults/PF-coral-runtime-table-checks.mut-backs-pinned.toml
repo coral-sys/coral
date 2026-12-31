@@ -1,0 +1,8 @@
+# Control: a port that reads the word of a pinned row passes; check_port must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-backs-pinned"]
+site = "runtime/table-checks/src/staged_facts/record_open_backs.rs::check_port"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-backs-pinned".edit]]
+file = "runtime/table-checks/src/staged_facts/record_open_backs.rs"
+fn = "check_port"
+replace = 'if k.inputs[p].pin.is_some() {'
+with = 'if false {'

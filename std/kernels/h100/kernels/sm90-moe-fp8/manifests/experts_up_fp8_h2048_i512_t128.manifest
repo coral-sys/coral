@@ -1,0 +1,45 @@
+coral-code-object 1
+entry experts_up_fp8_h2048_i512_t128
+symbol coral_experts_up
+target cuda:sm_90a:32
+code-sha256 e6ee7cabfaa57b85eacd85f431f9f776d32ba24e661bc3a87f121350246d3851
+block 384
+shared 215136
+param q ptr 16
+param qs ptr 4
+param m1 tmap 16
+param s1 ptr 4
+param places ptr 4
+param experts ptr 4
+param tiles ptr 4
+param mid ptr 16
+param mids ptr 4
+param rows u32 1
+param per u32 1
+param n_experts u32 1
+param most u32 1
+const CORAL_HIDDEN 2048
+const CORAL_INNER 512
+const CORAL_TILE 128
+family dims rows most
+family grid 132 1 1
+family launch_bounds 384
+family tmap m1 u8 dims 2048 263168 strides packed box 128 128 swizzle 128b l2 256b read
+family shared-need 215136
+family end
+provenance source src/experts_two.cu c39c32698bc320c34a9f2da22b97abe703a5d11644fd121f8d3b21c8c4637e9e
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3 -std=c++17 -maxrregcount=168 -DCORAL_HIDDEN=2048 -DCORAL_INNER=512 -DCORAL_TILE=128
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _c39c3269_14_experts_two_cu
+abi 0 8
+abi 8 8
+abi 112 128
+abi 240 8
+abi 248 8
+abi 256 8
+abi 264 8
+abi 272 8
+abi 280 8
+abi 288 4
+abi 292 4
+abi 296 4
+abi 300 4

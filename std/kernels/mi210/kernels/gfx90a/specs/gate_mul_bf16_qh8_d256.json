@@ -1,0 +1,37 @@
+{
+ "entry": "gate_mul_bf16_qh8_d256",
+ "compiler": "hipcc",
+ "reason": "own: the attention output gate after vLLM's unified attention (prefill and mixed steps); vLLM applies it with PyTorch ops (torch.sigmoid then a BF16 multiply), no kernel to adopt; the f32 steps and BF16 roundings follow those ops",
+ "file": "src/gate_mul.hip",
+ "source_sha256": "8e11e0a3200c19fe17f18f7b337655dc6538b9089cd8c6f02d96d388f0067080",
+ "kernel": "coral_gate_mul",
+ "target": "hip:gfx90a:64",
+ "block": 256,
+ "defines": {
+  "CORAL_QH": 8,
+  "CORAL_D": 256,
+  "CORAL_ROW": 4608
+ },
+ "params": [
+  [
+   "attn",
+   "ptr",
+   2
+  ],
+  [
+   "qkv",
+   "ptr",
+   2
+  ],
+  [
+   "out",
+   "ptr",
+   2
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

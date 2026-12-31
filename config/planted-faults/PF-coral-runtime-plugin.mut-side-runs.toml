@@ -1,0 +1,15 @@
+# Control: running code takes the side that a proof built from its parts; Verus's mode check refuses.
+[planted_features.expect."PF-coral-runtime-plugin.mut-side-runs"]
+site = "runtime/plugin/src/plugin/host/built_of.rs::control_side_runs"
+by = "compiler"
+obligation = { says = ["cannot access spec-mode place in executable context"] }
+[[planted_features.expect."PF-coral-runtime-plugin.mut-side-runs".edit]]
+file = "runtime/plugin/src/plugin/host/built_of.rs"
+after = "lemma_host_side_of"
+with = '''
+/// Planted `mut-side-runs`: running code takes the side.
+fn control_side_runs(log: Ghost<Log>) -> HostSide {
+    let ghost x = lemma_host_side_of(log@, Seq::empty(), 0);
+    x
+}
+'''

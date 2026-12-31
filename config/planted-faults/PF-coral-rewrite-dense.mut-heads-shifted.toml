@@ -1,0 +1,20 @@
+# A part of the memory whose heads are taken one key head further than the memory is cut. Refused at the ensures.
+[planted_features.expect."PF-coral-rewrite-dense.mut-heads-shifted"]
+site = "std/rewrites/dense/src/partition/heads.rs::control_heads_shifted"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-heads-shifted".edit]]
+file = "std/rewrites/dense/src/partition/heads.rs"
+after = "lemma_each_same"
+with = '''
+/// `mut-heads-shifted`: value head `i` of a part taken for a head of the key head behind it.
+proof fn control_heads_shifted(x: SplitAxis, z: HeadUnit, n: nat, t: Tensor, k: int, i: nat)
+    requires
+        x.wf() && z.wf(),
+        0 <= k < x.parts@.len(),
+        t.len() == (x.extent * z.per()) * n,
+        i + z.share < units_of(x, k) * z.per(),
+    ensures
+        row(x.cuts(1, z.per() * n).cut(t, k), n, i) == row(t, n, lo_of(x.parts@, k) * z.per() + i + z.share as nat),
+{
+    lemma_each_same(x, z, n, t, k, i);
+}
+'''

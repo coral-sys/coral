@@ -1,0 +1,8 @@
+# cli (cargo-coral): the untrusted outer shell; standard crates for its JSON (serde, serde_json) and its command line
+# (clap) only, and support/sha256's SHA-256 for the meaning digest (`cargo coral meanings`).
+[[layer]]
+name = "tools/cli"
+dir = "tools/cli"
+may_depend_on = ["tools/cli", "support/sha256"]
+external_allow = ["serde", "serde_json", "clap"]
+external_build = true

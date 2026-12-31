@@ -1,0 +1,9 @@
+# Control: the run keeps its old end behind a pass that ended before it, so cached positions that its later stages wrote from draft tokens count.
+# Verus refuses compute_run_after.
+[planted_features.expect."PF-coral-memory-pools.mut-rows-of-later-stages"]
+site = "std/memory/pools/src/pass_positions.rs::compute_run_after"
+[[planted_features.expect."PF-coral-memory-pools.mut-rows-of-later-stages".edit]]
+file = "std/memory/pools/src/pass_positions.rs"
+fn = "compute_run_after"
+replace = 'PassPositionRun { lo: r.lo, hi: b }'
+with = 'PassPositionRun { lo: r.lo, hi: if b < r.hi { r.hi } else { b } }'

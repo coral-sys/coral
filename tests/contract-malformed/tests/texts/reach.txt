@@ -1,0 +1,162 @@
+# How far a kernel reaches from a pointer whose offsets it takes with 32 bits.
+text looks with reaches
+#[part]
+pub fn look<F: Format, const VOCAB: usize, const W: usize, n: Live<ROWS>>(l: Launch, at: In![i32; n], table: In![F; VOCAB, W], out: Out![F; n, W]) {
+    requires![at l: forall |t < n| 0 <= at[t] && at[t] < VOCAB];
+    items![n];
+    let [at, table] = ports![at, flat(table, n)];
+    out = op("o/look", [VOCAB, W], [at, table]);
+}
+#[kernel_contract({ binary: NEAR, VOCAB: 1024, W: 5376, SKIP: 671776769, ON: true, on: UNSERVED },)]
+pub fn c<const VOCAB: usize, const W: usize, const SKIP: usize, const ON: bool, rows: Live<ROWS>>(io: look::Buffers<bf16, VOCAB, W, rows>) {
+    let l = launch([ROWS], binary { at: &io.at, table: &io.table, out: &mut io.out, rows: ROWS });
+    look(l, io);
+    in_ranges![];
+}
+end
+asks c 0 3
+fault reach/0d0817 of looks
+- VOCAB: 1024, W: 5376
++ VOCAB: 4_294_967_296, W: 4_294_967_296
+says does not fit
+fault reach/33bfa4 of looks
+- VOCAB: 1024, W: 5376
++ VOCAB: 2147483647, W: 1
+- Buffers<bf16,
++ Buffers<u8,
+says reaches past 2 GB from a pointer whose build keeps 32-bit distances
+fault reach/374d8c of looks
+- VOCAB: 1024
++ VOCAB: 262208
+- SKIP: 671776769
++ SKIP: 9223372036854775807
+- &io.table
++ &io.table + SKIP
+says a pointer starts past the end of its buffer
+fault reach/7b4c97 of looks
+- VOCAB: 1024
++ VOCAB: 262208
+says reaches past 2 GB from a pointer whose build keeps 32-bit distances
+fault reach/ab7fe4 of looks
+- VOCAB: 1024
++ VOCAB: 262208
+-     look(l, io);
++     if ON {
++         look(l, io);
++     }
+says reaches past 2 GB from a pointer whose build keeps 32-bit distances
+fault reach/b97049 of looks
+- VOCAB: 1024
++ VOCAB: 262208
+- SKIP: 671776769
++ SKIP: 18446744073709551615
+- &io.table
++ &io.table + SKIP
+says a size of 2^63 or more
+fault reach/dc41a9 of looks
+- VOCAB: 1024
++ VOCAB: 262208
+- &io.table
++ &io.table + SKIP
+says reaches past 2 GB from a pointer whose build keeps 32-bit distances
+fault reach/f47c6f of looks
+- VOCAB: 1024
++ VOCAB: 262208
+- SKIP: 671776769
++ SKIP: 2819260417
+- &io.table
++ &io.table + SKIP
+says a pointer starts past the end of its buffer
+text looks_by_a_list of looks
+- binary: NEAR
++ binary: each PAIR
+- rows: Live<ROWS>>(io
++ rows: Live<ROWS>, binary: Each<ROWS>>(io
+fault reach/dc8864 of looks_by_a_list
+- VOCAB: 1024
++ VOCAB: 262208
+asks c 0 7
+says reaches past 2 GB from a pointer whose build keeps 32-bit distances
+text looks_and_spare with reaches_and_spare
+#[part]
+pub fn look<F: Format, const VOCAB: usize, const W: usize, n: Live<ROWS>>(l: Launch, at: In![i32; n], table: In![F; VOCAB, W], out: Out![F; n, W]) {
+    requires![at l: forall |t < n| 0 <= at[t] && at[t] < VOCAB];
+    items![n];
+    let [at, table] = ports![at, flat(table, n)];
+    out = op("o/look", [VOCAB, W], [at, table]);
+}
+#[kernel_contract({ binary: NEAR, VOCAB: 8, W: 1, SKIP: 64, on: UNSERVED },)]
+pub fn c<const VOCAB: usize, const W: usize, const SKIP: usize, rows: Live<ROWS>>(io: look::Buffers<u8, VOCAB, W, rows>, spare: Unread![u8; SKIP]) {
+    let l = launch([ROWS], binary { at: &io.at, table: &io.table, out: &mut io.out, spare: &mut spare, rows: ROWS });
+    look(l, io);
+    in_ranges![];
+}
+end
+asks c 0 3
+fault reach/bcc3ad of looks_and_spare
+- SKIP: 64
++ SKIP: 2147483647
+says reaches past 2 GB from a pointer whose build keeps 32-bit distances
+text pages_near with reaches
+#[part]
+pub fn paged<const S: Pages, n: Live<ROWS>, pages: Param>(l: Launch, at: In![i32; n], kv: Pool![bf16; pages], out: Out![bf16; n, S.Q]) {
+    requires![at l: forall |t < n| 0 <= at[t] && at[t] < pages];
+    reads![at l: kv[S.PAGE_BYTES * at[t] + size(bf16) * el][t < n, _ < 1, el < S.Q]];
+    items![n];
+    let [near] = ports![at];
+    let row = port![kv[S.PAGE_BYTES * at[t] + size(bf16) * el][t < n, _ < 1, el < S.Q] members 1];
+    out = op("o/paged", [S.Q], [near, row]);
+}
+#[kernel_contract({ binary: NEAR, S: FULL, on: UNSERVED },)]
+pub fn c<const S: Pages, rows: Live<ROWS>, pages: Param>(io: paged::Buffers<S, rows, pages>) {
+    let l = launch([ROWS], binary { at: &io.at, table: io.kv, out: &mut io.out, rows: ROWS });
+    requires![at l: pages <= S.MOST];
+    paged(l, io);
+    in_ranges![];
+}
+end
+asks c 0 3
+fault reach/aa0823 of pages_near
+-     requires![at l: pages <= S.MOST];
++
+says no fact bounds the pages of a pool
+fault reach/b107cb of pages_near
+- S: FULL
++ S: OVER
+-     requires![at l: pages <= S.MOST];
++     requires![at l: pages < S.MOST + 1];
+says reaches past 2 GB from a pointer whose build keeps 32-bit distances
+text pages_near_at_the_second of pages_near
+-     let l = launch([ROWS], binary { at: &io.at, table: io.kv, out: &mut io.out, rows: ROWS });
++     let first = launch([ROWS], binary { at: &io.at, table: NULL, out: &mut io.out, rows: ROWS });
++     let l = launch([ROWS], binary { at: &io.at, table: io.kv, out: &mut io.out, rows: ROWS }).after(first);
++     requires![at first: forall |t < rows| 0 <= io.at[t] && io.at[t] < pages];
+fault reach/449bc7 of pages_near_at_the_second
+-     requires![at l: pages <= S.MOST];
++     requires![at first: pages <= S.MOST];
+says no fact bounds the pages of a pool
+fault reach/539cc1 of pages_near
+-     requires![at l: pages <= S.MOST];
++     requires![at l: 0 <= io.at[0] ==> pages <= S.MOST];
+says no fact bounds the pages of a pool
+fault reach/6c99ce of pages_near
+- S: FULL
++ S: OVER
+says reaches past 2 GB from a pointer whose build keeps 32-bit distances
+fault reach/99d4ab of pages_near
+-     requires![at l: pages <= S.MOST];
++     requires![at l: pages <= S.Q * S.Q + S.MOST];
+says reaches past 2 GB from a pointer whose build keeps 32-bit distances
+fault reach/20e079 of pages_near
+- pages: Param>(io
++ pages: Live<PAGES, 1>>(io
+- pages: Param>(l
++ pages: Live<PAGES, 1>>(l
+-     requires![at l: pages <= S.MOST];
++
+asks c 0 3 40000
+says reaches past 2 GB from a pointer whose build keeps 32-bit distances
+fault reach/d91a01 of pages_near
+-     requires![at l: pages <= S.MOST];
++     requires![at l: S.MOST <= pages];
+says no fact bounds the pages of a pool

@@ -1,0 +1,20 @@
+{
+ "entry": "ind_8111ec2b",
+ "compiler": "triton",
+ "reason": "vLLM's generated kernel triton_poi_fused_mul_rocm_unquantized_gemm_sigmoid_view_0 (Inductor, parity run k003-008.hpcfund-p0 compile cache 474d814bc3eb), verbatim; fuses [view, sigmoid, mul, rocm_unquantized_gemm]; block sizes, warps and stages as vLLM's run chose them",
+ "path": "src/inductor",
+ "module": "k_8111ec2b",
+ "source_sha256": "8111ec2b224de3640f96f237273372b6a404025499c46facaa4ffdf27ffca47c",
+ "kernel": "triton_poi_fused_mul_rocm_unquantized_gemm_sigmoid_view_0",
+ "target": "hip:gfx90a:64",
+ "num_warps": 4,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "in_ptr1": "*bf16:16",
+  "out_ptr0": "*bf16:16",
+  "xnumel": "i32:16",
+  "XBLOCK": 1024
+ },
+ "vllm_object_sha256": "8f4cb63a553ece82f187d3bc6c28765c5abfe6482d233778d3403428d73bb7e3"
+}

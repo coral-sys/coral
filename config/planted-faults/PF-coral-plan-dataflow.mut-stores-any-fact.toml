@@ -1,0 +1,8 @@
+# Control: a list of kinds may know a fact that none of its kinds is about.
+[planted_features.expect."PF-coral-plan-dataflow.mut-stores-any-fact"]
+site = "plan/dataflow/src/stores.rs::StoreList::knows_x"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-stores-any-fact".edit]]
+file = "plan/dataflow/src/stores.rs"
+fn = "Cons::knows_x"
+replace = 'A::check_is_about(a, steps) || T::knows_x(a, steps)'
+with = 'true'

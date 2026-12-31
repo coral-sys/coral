@@ -1,0 +1,8 @@
+# Control: a first pass that stores the keys alone counts as one that stores the values too (expected refusal: first_fills.rs::check_pass_stores).
+[planted_features.expect."PF-coral-plan-dataflow.mut-first-pass-of-one-shape"]
+site = "plan/dataflow/src/first_fills.rs::check_pass_stores"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-first-pass-of-one-shape".edit]]
+file = "plan/dataflow/src/first_fills.rs"
+fn = "check_pass_stores"
+replace = 'x.lo == s.lo && '
+with = ''

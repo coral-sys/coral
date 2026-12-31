@@ -1,0 +1,13 @@
+# Control: a launch of another rank than its device joined at is let through; parts_refusal must not
+# verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-parts-other-rank"]
+site = "runtime/plugin/src/plugin/joined.rs::parts_refusal"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-parts-other-rank".edit]]
+file = "runtime/plugin/src/plugin/joined.rs"
+fn = "parts_refusal"
+replace = '''
+if launches[i].rank != j.rank {
+                    return Some((RankRefusal::OtherRank, i));
+                }
+'''
+with = ''

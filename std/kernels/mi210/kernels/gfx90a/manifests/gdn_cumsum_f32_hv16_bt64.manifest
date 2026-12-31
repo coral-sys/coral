@@ -1,0 +1,31 @@
+coral-code-object 1
+entry gdn_cumsum_f32_hv16_bt64
+symbol chunk_local_cumsum_scalar_kernel
+target hip:gfx90a:64
+code-sha256 2fa04108519601a7fc714b2383b44a90218973e6b840d588250c71c766506c0b
+block 64
+shared 0
+param s ptr 16 range32
+param o ptr 16 range32
+param cu_seqlens ptr 16 range32
+param chunk_indices ptr 16 range32
+param T i32 1
+param global_scratch null 1
+param profile_scratch null 1
+const B 1
+const BT 64
+const H 16
+const HEAD_FIRST false
+const IS_VARLEN true
+const REVERSE false
+provenance source vllm.third_party.flash_linear_attention.ops.cumsum 00112b60f4e51ae1f8ee6aa4ce4b3f31fabfad6900e5381c2e205bf69702cb4d
+provenance compiler triton 3.8.0 warps 1 stages 3 line-info off
+provenance triton-cache-key 28f172f3836f03565ee5c77d04b51f292f73fe5446904d764c88902ace668873
+provenance triton-record-sha256 e9412a5d51c7fe3d451ef22633638ef4201f0e69df20144dbb01865f1c84eb69
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 4
+abi 40 8
+abi 48 8

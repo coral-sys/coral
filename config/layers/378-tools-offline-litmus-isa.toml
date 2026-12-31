@@ -1,0 +1,7 @@
+# tools/offline/litmus-isa: the ISA listings of pinned code objects (SASS listings, the PDL wait-first walk, the GCN
+# synchronization listing). A leaf: it depends on no workspace crate, and no litmus crate depends on it; the hardware
+# litmus case that regenerates the listings and kernel-verifiers' checks of them do.
+[[layer]]
+name = "tools/offline/litmus-isa"
+dir = "tools/offline/litmus-isa"
+may_depend_on = []

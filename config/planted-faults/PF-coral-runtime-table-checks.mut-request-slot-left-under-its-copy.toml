@@ -1,0 +1,8 @@
+# Control: a request slot gives its places back while a copy is on its way for it; leave must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slot-left-under-its-copy"]
+site = "runtime/table-checks/src/request_cells/moves.rs::RequestSlotPages::leave"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slot-left-under-its-copy".edit]]
+file = "runtime/table-checks/src/request_cells/moves.rs"
+fn = "leave"
+replace = 'if !self.is_assigned(q) || !self.transfers[q].copies.is_empty() {'
+with = 'if !self.is_assigned(q) {'

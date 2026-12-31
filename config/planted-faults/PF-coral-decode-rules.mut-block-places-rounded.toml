@@ -1,0 +1,9 @@
+# Control: block-places calls itself Rounded, so any numbers of the right length are a right result of it; lemma_block_ops_exact must not verify.
+# The operator's `class_exec` stays as it is, and Verus refuses it too, by its own promise.
+[planted_features.expect."PF-coral-decode-rules.mut-block-places-rounded"]
+site = "std/decode/rules/src/block/families.rs::lemma_block_ops_exact"
+[[planted_features.expect."PF-coral-decode-rules.mut-block-places-rounded".edit]]
+file = "std/decode/rules/src/block/families.rs"
+fn = "BlockPlaces::class"
+replace = 'OpClass::Exact'
+with = 'OpClass::Rounded'

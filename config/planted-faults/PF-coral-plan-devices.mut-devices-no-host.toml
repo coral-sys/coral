@@ -1,0 +1,9 @@
+# Control: a machine with devices and no host passes, though every machine has a host (devices_ok);
+# check_hosts_everywhere must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-devices-no-host"]
+site = "plan/devices/src/device_table.rs::check_hosts_everywhere"
+[[planted_features.expect."PF-coral-plan-devices.mut-devices-no-host".edit]]
+file = "plan/devices/src/device_table.rs"
+fn = "check_hosts_everywhere"
+replace = 'n == 0'
+with = 'true'

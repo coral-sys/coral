@@ -1,0 +1,8 @@
+# Planted negative control `mut-reads-first-store`: every read across steps counts for the first store, whichever keeps its source.
+[planted_features.expect."PF-coral-runtime-session.mut-reads-first-store"]
+site = "runtime/session/src/execution_state/read_stores.rs::store_at"
+[[planted_features.expect."PF-coral-runtime-session.mut-reads-first-store".edit]]
+file = "runtime/session/src/execution_state/read_stores.rs"
+fn = "store_at"
+replace = 'Some(s as u32)'
+with = 'Some(0)'

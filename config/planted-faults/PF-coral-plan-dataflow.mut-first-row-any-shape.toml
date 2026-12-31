@@ -1,0 +1,8 @@
+# Control: rows of another shape are stored where the first write stored its own, and nobody notes it (expected refusal: first_positions/stored.rs::more_said).
+[planted_features.expect."PF-coral-plan-dataflow.mut-first-row-any-shape"]
+site = "plan/dataflow/src/first_positions/stored.rs::more_said"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-first-row-any-shape".edit]]
+file = "plan/dataflow/src/first_positions/stored.rs"
+fn = "more_said"
+replace = '(Some(xs), Some(w)) => if one { with_shape(xs, w) } else { None },'
+with = '(Some(xs), Some(_)) => Some(xs),'

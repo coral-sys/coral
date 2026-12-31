@@ -1,0 +1,11 @@
+# Control: a node that is no copy of the join may look back over a feed edge; lemma_other_node_reads must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-other-looks-back"]
+site = "core/theorems/src/execution/run/read_back/unit.rs::lemma_other_node_reads"
+[[planted_features.expect."PF-coral-theorems.mut-seen-other-looks-back".edit]]
+file = "core/theorems/src/execution/run/read_back.rs"
+fn = "join_placed"
+replace = '''&& (is_feed(
+            a,
+            g.nodes[n].inputs[i].window.edge,
+        ) ==> !looks_back(g.nodes[n].inputs[i]))'''
+with = ''''''

@@ -1,0 +1,10 @@
+# The block of a record of one request is written and then read back word by word (runtime/table-checks/src/staged_facts/last_record.rs). Every other block is right
+# as it is written, by proof, and nobody reads it back. No served plan has records of one request, and none may come to need this road: a plan of that kind that is to be
+# served gets its columns in kept_block first. So only the path's build may call it, for the block diffusion plans that no target serves.
+# Control: tools/lint_tests/test_last_record_callsite.py.
+[ast.rules.last-record-callsite]
+kind = "restricted_constructors"
+include = ["plan/**", "graph/**", "std/**", "runtime/**", "tests/simulated-backend/**", "tests/simulated-driver/**", "tests/block-diffusion-plugins/**", "server/**", "engines/**", "cli/**"]
+constructors = [
+  { name = "build_one_request_record", function = "build_one_request_record", allow = ["runtime/table-checks/src/staged_facts/last_record.rs", "runtime/execution/src/session/path/build.rs"] },
+]

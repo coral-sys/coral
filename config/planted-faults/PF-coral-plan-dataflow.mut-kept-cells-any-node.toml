@@ -1,0 +1,8 @@
+# Control: two values at one place count as one, whatever their nodes.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-any-node"]
+site = "plan/dataflow/src/kept_cells_places.rs::check_same_place"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-any-node".edit]]
+file = "plan/dataflow/src/kept_cells_places.rs"
+fn = "check_same_place"
+replace = 'node_eq(&t.node, &s.node) && c.same(e)'
+with = 'c.same(e)'

@@ -1,0 +1,8 @@
+# Control: a plan says twice what it leaves of a value.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-said-twice"]
+site = "plan/dataflow/src/kept_cells_check.rs::check_plan_keeps"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-said-twice".edit]]
+file = "plan/dataflow/src/kept_cells_check.rs"
+fn = "check_plan_keeps"
+replace = 'if found || !check_leaves_page(a, e, c) {'
+with = 'if !check_leaves_page(a, e, c) {'

@@ -1,0 +1,8 @@
+# Control: a call that left no node is counted as if a replay ran it. Verus refuses took_effect.
+[planted_features.expect."PF-coral-driver-ffi.mut-book-call-without-a-node"]
+site = "std/drivers/ffi/src/checks/book.rs::CaptureBook::took_effect"
+[[planted_features.expect."PF-coral-driver-ffi.mut-book-call-without-a-node".edit]]
+file = "std/drivers/ffi/src/checks/book.rs"
+fn = "CaptureBook::took_effect"
+replace = "nodes == 0 || t.calls == u64::MAX"
+with = "t.calls == u64::MAX"

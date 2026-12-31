@@ -1,0 +1,8 @@
+# Control: the lengths that the facts on a count of closed blocks name are not listed, so a kernel may write them and the count with them (add_count).
+[planted_features.expect."PF-coral-plan-verifier.mut-steady-lengths-unlisted"]
+site = "plan/verifier/src/only_upload.rs::add_count"
+[[planted_features.expect."PF-coral-plan-verifier.mut-steady-lengths-unlisted".edit]]
+file = "plan/verifier/src/only_upload.rs"
+fn = "add_count"
+replace = 'if !check_contains(out, lens) {'
+with = 'if false {'

@@ -1,0 +1,9 @@
+# Control: a step may leave a fed token out of its list, which may then be shorter than the links'
+# (lemma_links_known must not verify).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-fed-row-left-out"]
+site = "runtime/table-checks/src/staged_facts/record_group.rs::lemma_links_known"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-fed-row-left-out".edit]]
+file = "runtime/table-checks/src/staged_facts/record_group.rs"
+fn = "fed_given"
+replace = 'let whole = g.fed@.len() == g.links@.len();'
+with = 'let whole = g.fed@.len() <= g.links@.len();'

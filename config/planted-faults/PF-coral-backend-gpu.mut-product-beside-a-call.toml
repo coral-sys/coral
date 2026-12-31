@@ -1,0 +1,8 @@
+# Control: a product beside another call is taken.
+[planted_features.expect."PF-coral-backend-gpu.mut-product-beside-a-call"]
+site = "std/backends/gpu/src/backend/vendor/checks.rs::ready"
+[[planted_features.expect."PF-coral-backend-gpu.mut-product-beside-a-call".edit]]
+file = "std/backends/gpu/src/backend/vendor/checks.rs"
+fn = "ready"
+replace = '(1, Some(pick), None)'
+with = '(_, Some(pick), None)'

@@ -1,0 +1,13 @@
+# `gated-delta` where the value heads take the key heads in turn.
+[planted_features.expect."PF-coral-op-dense.mut-gated-delta-heads-in-turn"]
+site = "std/ops/dense/src/recurrent/examples.rs::control_gated_delta_heads_in_turn"
+[[planted_features.expect."PF-coral-op-dense.mut-gated-delta-heads-in-turn".edit]]
+file = "std/ops/dense/src/recurrent/examples.rs"
+after = "example_key_heads"
+with = '''
+/// Planted control `mut-gated-delta-heads-in-turn`: the value heads take the key heads in turn.
+proof fn control_gated_delta_heads_in_turn() {
+    example_key_heads();
+    assert(delta_heads_of(seq![2, 4, 1, 1, 1, 1]).key_head(1) == 1);
+}
+'''

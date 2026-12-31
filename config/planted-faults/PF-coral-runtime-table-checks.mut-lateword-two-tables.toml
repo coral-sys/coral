@@ -1,0 +1,8 @@
+# Control: an input with two tables of tokens is taken for one.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-lateword-two-tables"]
+site = "runtime/table-checks/src/staged_facts/kept_block/kept.rs::BlockColumns::take_late"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-lateword-two-tables".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/kept.rs"
+fn = "take_late"
+replace = ' || at.is_some()'
+with = ''

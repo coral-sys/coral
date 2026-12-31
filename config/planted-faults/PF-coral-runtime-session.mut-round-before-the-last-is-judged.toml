@@ -1,0 +1,8 @@
+# Control: a round goes while the one before it was not judged, before the pages were told of that; `first_no` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-round-before-the-last-is-judged"]
+site = "runtime/session/src/execution_state/checked_execution/go.rs::first_no"
+[[planted_features.expect."PF-coral-runtime-session.mut-round-before-the-last-is-judged".edit]]
+file = "runtime/session/src/execution_state/checked_execution/go.rs"
+fn = "first_no"
+replace = ' && lines.made(order[p]) == r.got'
+with = ''

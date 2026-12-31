@@ -1,0 +1,15 @@
+# Control: rows shorter than the rule's output pass as the whole output (expected refusal:
+# session/opened_plans/outputs.rs::check_exit).
+# Planted control: rows of another length than the output's pass. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-output-short"]
+site = "runtime/execution/src/session/opened_plans/outputs.rs::check_exit"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-output-short".edit]]
+file = "runtime/execution/src/session/opened_plans/outputs.rs"
+fn = "check_exit"
+replace = '''
+    if !whole {
+'''
+with = '''
+    let whole = view.bounds.len() == 3;
+    if !whole {
+'''

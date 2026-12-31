@@ -1,0 +1,18 @@
+# Provenance of the vendored vLLM file under this directory. It is never edited; sha256 is of our bytes and is also
+# the source_sha256 of every spec (../../specs/*.json) that compiles from it. Everything else here is this project's
+# import shim (_coral_shim.py and the one-line modules beside it), not vLLM source.
+
+# Users: the Qwen3.6 attention output gate entries sigmoid_gate_mul_bf16_h4096 (one GPU) and sigmoid_gate_mul_bf16_h2048
+# (two GPUs, one rank): the kernel vLLM 0.34's CUDA Qwen3.5/3.6 model runs after every full-attention layer's attention
+# (vllm/model_executor/models/qwen3_next.py, Qwen3NextAttention.forward with use_fused_output_gate).
+
+first_party = ["UPSTREAM.toml", "_coral_shim.py", "**/__init__.py", "torch/__init__.py"]
+
+[[file]]
+path = "vllm/kernels/triton/fused_sigmoid_gate_mul.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "vllm/kernels/triton/fused_sigmoid_gate_mul.py"
+license = "Apache-2.0"
+sha256 = "500408e73eb7a3633e74a0d31ba137657f61976cc1a8dfaa72a123304da0aad0"

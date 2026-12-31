@@ -1,0 +1,10 @@
+# Control: an entry fact without the guard on `has` passes, so a first step reads a state that nobody left (expected refusal: kept_state_check.rs::check_entry_state_guards).
+[planted_features.expect."PF-coral-plan-dataflow.mut-state-guard-free"]
+site = "plan/dataflow/src/kept_state_check.rs::check_entry_state_guards"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-state-guard-free".edit]]
+file = "plan/dataflow/src/kept_state_check.rs"
+fn = "check_entry_state_guards"
+replace = '''if gs.len() == 0 || !affine_eq(&gs[0], &has) {
+        return false;'''
+with = '''if gs.len() == 0 {
+        return true;'''

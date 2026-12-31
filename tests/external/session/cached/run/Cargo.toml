@@ -1,0 +1,11 @@
+[package]
+name = "external-session-cached-run"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+external-session-cached = { path = ".." }
+external-session-run = { path = "../../run" }
+coral = { package = "coral-sdk", path = "CORAL_ROOT/sdk" }
+coral_std = { package = "coral-std", path = "CORAL_ROOT/std", features = ["policy-prefix-cache"] }

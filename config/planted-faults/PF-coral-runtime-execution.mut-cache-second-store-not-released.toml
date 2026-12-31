@@ -1,0 +1,9 @@
+# Control: The last store's pool is not told of the pages that left the tree, so it holds pages for the cache that nobody can find.
+# Verus refuses PrefixCacheCoordinator::apply_evictions.
+[planted_features.expect."PF-coral-runtime-execution.mut-cache-second-store-not-released"]
+site = "runtime/execution/src/session/control/prefix_cache.rs::PrefixCacheCoordinator::apply_evictions"
+[[planted_features.expect."PF-coral-runtime-execution.mut-cache-second-store-not-released".edit]]
+file = "runtime/execution/src/session/control/prefix_cache.rs"
+fn = "PrefixCacheCoordinator::apply_evictions"
+replace = 'while e < stores'
+with = 'while e + 1 < stores'

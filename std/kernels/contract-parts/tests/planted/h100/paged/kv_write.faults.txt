@@ -1,0 +1,145 @@
+# What a buffer holds is not what the build's pointer is to: request 1 would be read out of two words of the table.
+fault kv_write
+- slot_mapping: &io.slots,
++ slot_mapping: &io.table,
+says a buffer is given to a pointer to another format
+
+# A number that its 32 bits do not hold.
+fault kv_write
+- num_heads: S.KV_HEADS,
++ num_heads: 5_000_000_000usize,
+says a size does not fit the parameter it is given to
+
+# A pointer where the build takes a number.
+fault kv_write
+- num_heads: S.KV_HEADS,
++ num_heads: &io.k,
+says a parameter of the build takes another thing than it is given
+
+# A slot that the build has not.
+fault kv_write
+- kv_scale_stride: 0,
++ kv_scale_stride: 0,
++             nobody: 0,
+says the build has no parameter of this name
+
+# One slot twice.
+fault kv_write
+- value: &io.v,
++ value: &io.v,
++             key: &io.v,
+says a parameter of the build is given twice
+
+# A slot left out.
+fault kv_write
+-             kv_scale_stride: 0,
++             // left out
+says a parameter of the build is given nothing
+
+# Nothing bounds the pool rows that the ports are read by.
+fault kv_write
+in part paged
+-     requires![at l: slots_of::<
+-         { S.PAGE },
+-         { S.TABLE_ROW },
+-         { S.MAX_LEN },
+-         { S.MAX_SLOTS },
+-         n,
+-         s,
+-         pages,
+-         held,
+-     >(slots, table, lens, starts)];
++     // no fact about the slots
+says no fact says how far they go
+
+# The pointer starts past the end of its buffer.
+fault kv_write
+- key: &io.k,
++ key: &io.k + S.KV * size(bf16) * ROWS,
+says past the end of its buffer
+
+# The launch is given the values, and nothing says that it reads them.
+fault kv_write
+- value: &io.v,
++ value: io.v,
+says a launch is given a buffer, and no view says what it reads or writes there
+
+# No launch is given the values, though they are an output of the contract.
+fault kv_write
+- value: &io.v,
++ value: NULL,
+says no launch is given a buffer, and no fact speaks of it
+
+# The launch reads the pool rows, and the text does not say it.
+fault kv_write
+- slot_mapping: &io.slots,
++ slot_mapping: io.slots,
+says a launch is given a buffer, and no view says what it reads or writes there
+
+# The launch writes the values into the pool, and the text says it of the keys alone: whoever reads the contract holds those bytes for untouched.
+fault kv_write
+in part paged
+-     writes![at l: k_cell, v_cell];
+-     items![n];
+-     let [key, value] = ports![k, v];
+-     if JOINED {
++     writes![at l: k_cell];
++     items![n];
++     let [key, value] = ports![k, v];
++     if JOINED {
+says no launch writes the cells of an output
+
+# The launch is said to read what it writes, `live` and all.
+fault kv_write
+in part paged
+-     writes![at l: k_cell, v_cell];
+-     items![n];
+-     let [key, value] = ports![k, v];
+-     if JOINED {
++     reads![at l: k_cell, v_cell];
++     items![n];
++     let [key, value] = ports![k, v];
++     if JOINED {
+says `live` belongs to what is written
+
+# The launch is said to write the keys, which the contract only reads.
+fault kv_write
+- key: &io.k,
++ key: &mut io.k,
+says a launch writes a buffer that the contract only reads
+
+# The contract never says what it computes.
+fault kv_write
+- kv_store(l, io);
++ requires![at l: PAGES <= S.MAX_PAGES];
+says nothing says how many items the contract has
+
+# The part forgets that the launch writes the keys; the values lie in the same pool, so by its buffer alone nothing is missing.
+fault kv_write
+in part paged
+-     writes![at l: k_cell, v_cell];
+-     items![n];
+-     let [key, value] = ports![k, v];
+-     if JOINED {
++     writes![at l: v_cell];
++     items![n];
++     let [key, value] = ports![k, v];
++     if JOINED {
+says no launch writes the cells of an output
+
+# The write of the keys is one position a page short of the output.
+fault kv_write
+in part paged
+-     writes![at l: k_cell, v_cell];
+-     items![n];
+-     let [key, value] = ports![k, v];
+-     if JOINED {
++     let short = view![
++         kv[S.PAGE_BYTES * p + S.K_AT + size(F) * (S.KV * i + el)][t < n, _ < 1, el < S.KV, p < pages, i < S.PAGE - 1]
++         live (0 <= slots[t]) where slots[t] <= S.PAGE * p + i && S.PAGE * p + i <= slots[t]
++     ];
++     writes![at l: short, v_cell];
++     items![n];
++     let [key, value] = ports![k, v];
++     if JOINED {
+says no launch writes the cells of an output

@@ -1,0 +1,8 @@
+# Control: every cache write of a copy is judged with the cached positions of the first pass, so the block may have other cached positions than its second pass was said to have.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-pass-judged-with-the-first"]
+site = "runtime/table-checks/src/staged_facts/record_check/plain_pages.rs::check_upload_passes"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-pass-judged-with-the-first".edit]]
+file = "runtime/table-checks/src/staged_facts/record_check/plain_pages.rs"
+fn = "check_upload_passes"
+replace = 'check_ids(block, params, p.passes[n], p.table, u, &ids)'
+with = 'check_ids(block, params, p.passes[0], p.table, u, &ids)'

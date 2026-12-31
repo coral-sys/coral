@@ -1,0 +1,394 @@
+# gdn_v034.family: what each parameter of vLLM 0.34's verbatim GDN decode builds means (the gated delta net's
+# causal_conv1d_update, fused_sigmoid_gating_delta_rule_update, the FLA packed recurrent decode and the FLA gated RMS
+# norm's layer_norm_fwd_kernel).
+# The builds' manifests list the binary's parameters with no roles, so the kernel reader
+# would give every pointer the ReadWrite default; this file gives each pointer its role, which the reader takes
+# for a verbatim build of the same entry name on any target (the gfx90a builds of these names have the same parameters).
+# The weights are read-only (`read`): the conv weight, A_log and dt_bias, and the norm weight, so a launch may bind them
+# to the frozen weights region. The conv window and the recurrent state are read and written in place (`readwrite`; h0
+# and ht are one buffer, vLLM's INPLACE_FINAL_STATE); fused_sigmoid_gating only loads through h0
+# (fused_sigmoid_gating.py l.120) and only stores through ht (l.166, l.170), so its spec-decode and ring builds give h0
+# `read` (the plain decode builds keep `readwrite`, the role their H100 receipts are sealed with, until they are
+# resealed). The FLA packed recurrent decode likewise only loads through h0 (fused_recurrent.py l.308) and only stores
+# through ht (l.341), so its builds give h0 `read` (their H100 receipts must be resealed with this role). Launch
+# geometry is the manifests' and the catalog's (_gdn_mixed_v034_sm90.json has the contracts); these entries carry only
+# the param lines.
+# gdn_mtp_post_conv_f32_vh2_silu_split1 (vLLM 0.34's fused_gdn_decode_post_conv_mtp, the MTP verify step after the in-place
+# speculative conv) reads the post-conv rows, the gates, A_log (f32), dt_bias, the row words and z, reads and writes the
+# recurrent state pool in place, and writes the gated-normed output; its strides are one by-value struct (`blob 40`,
+# field table structs/gdn_mtp_post_conv_f32_vh2_silu_split1.fields) and its contract is in its own declaration.
+# Its symbol says `void` of dt_bias and norm_weight: two arguments say the format, dt_bias_type and norm_weight_is_bf16. This project launches it
+# with 1 and true, bf16 for both, as the checkpoint has them. The builds `_split2` and `_split4` are the same kernel over clusters of 2 and 4 blocks.
+
+entry conv_rows_update_bf16_cd8192_w4
+param x_ptr buf read
+param w_ptr buf read
+param conv_state_ptr buf readwrite
+param conv_state_indices_ptr buf read
+param o_ptr buf write
+param batch i32
+param num_cache_lines i32
+param stride_x_token i64
+param stride_o_token i64
+param global_scratch null
+param profile_scratch null
+end
+
+entry conv_rows_update_bf16_cd4096_w4
+param x_ptr buf read
+param w_ptr buf read
+param conv_state_ptr buf readwrite
+param conv_state_indices_ptr buf read
+param o_ptr buf write
+param batch i32
+param num_cache_lines i32
+param stride_x_token i64
+param stride_o_token i64
+param global_scratch null
+param profile_scratch null
+end
+
+entry gdn_sig_v034_bf16_h16_hv32_k128
+param A_log buf read
+param a buf read
+param b buf read
+param dt_bias buf read
+param beta f32
+param threshold f32
+param q buf read
+param k buf read
+param v buf read
+param o buf write
+param h0 buf readwrite
+param ht buf readwrite
+param cu_seqlens buf read
+param ssm_state_indices buf read
+param scale f32
+param N i64
+param T i64
+param global_scratch null
+param profile_scratch null
+end
+
+entry gdn_sig_v034_bf16_h8_hv16_k128
+param A_log buf read
+param a buf read
+param b buf read
+param dt_bias buf read
+param beta f32
+param threshold f32
+param q buf read
+param k buf read
+param v buf read
+param o buf write
+param h0 buf readwrite
+param ht buf readwrite
+param cu_seqlens buf read
+param ssm_state_indices buf read
+param scale f32
+param N i64
+param T i64
+param global_scratch null
+param profile_scratch null
+end
+
+entry fla_gnorm_rows_bf16_v128_rpb1
+param X buf read
+param Y buf write
+param W buf read
+param Z buf read
+param Rstd buf write
+param M i32
+param eps f32
+param global_scratch null
+param profile_scratch null
+end
+
+entry conv_rows_update_bf16_cd8192_w4_sx12352
+param x_ptr buf read
+param w_ptr buf read
+param conv_state_ptr buf readwrite
+param conv_state_indices_ptr buf read
+param o_ptr buf write
+param batch i32
+param num_cache_lines i32
+param stride_x_token i64
+param stride_o_token i64
+param global_scratch null
+param profile_scratch null
+end
+
+entry conv_rows_update_bf16_cd4096_w4_sx6176
+param x_ptr buf read
+param w_ptr buf read
+param conv_state_ptr buf readwrite
+param conv_state_indices_ptr buf read
+param o_ptr buf write
+param batch i32
+param num_cache_lines i32
+param stride_x_token i64
+param stride_o_token i64
+param global_scratch null
+param profile_scratch null
+end
+
+entry fla_gdn_decode_bf16_h16_hv32_k128_ab12352_i32
+param mixed_qkv buf read
+param a buf read
+param b buf read
+param A_log buf read
+param dt_bias buf read
+param o buf write
+param h0 buf readwrite
+param ht buf readwrite
+param ssm_state_indices buf read
+param scale f32
+param global_scratch null
+param profile_scratch null
+end
+
+entry fla_gdn_decode_bf16_h8_hv16_k128_ab6176_i32
+param mixed_qkv buf read
+param a buf read
+param b buf read
+param A_log buf read
+param dt_bias buf read
+param o buf write
+param h0 buf readwrite
+param ht buf readwrite
+param ssm_state_indices buf read
+param scale f32
+param global_scratch null
+param profile_scratch null
+end
+
+# The builds in vLLM's 2-D state-index form (`_r2`: each run reads ring column num_accepted_tokens - 1 and writes
+# column 0; `_d3`: the drafter's depth-3 chain) take one more read-only word, `num_accepted_tokens`, after the state
+# indices; every other leaf is the plain build's.
+
+entry gdn_sig_v034_bf16_h16_hv32_k128_d3
+param A_log buf read
+param a buf read
+param b buf read
+param dt_bias buf read
+param beta f32
+param threshold f32
+param q buf read
+param k buf read
+param v buf read
+param o buf write
+param h0 buf read
+param ht buf readwrite
+param cu_seqlens buf read
+param ssm_state_indices buf read
+param num_accepted_tokens buf read
+param scale f32
+param N i64
+param T i64
+param global_scratch null
+param profile_scratch null
+end
+
+entry gdn_sig_v034_bf16_h16_hv32_k128_r2
+param A_log buf read
+param a buf read
+param b buf read
+param dt_bias buf read
+param beta f32
+param threshold f32
+param q buf read
+param k buf read
+param v buf read
+param o buf write
+param h0 buf read
+param ht buf readwrite
+param cu_seqlens buf read
+param ssm_state_indices buf read
+param num_accepted_tokens buf read
+param scale f32
+param N i64
+param T i64
+param global_scratch null
+param profile_scratch null
+end
+
+entry gdn_sig_v034_bf16_h8_hv16_k128_r2
+param A_log buf read
+param a buf read
+param b buf read
+param dt_bias buf read
+param beta f32
+param threshold f32
+param q buf read
+param k buf read
+param v buf read
+param o buf write
+param h0 buf read
+param ht buf readwrite
+param cu_seqlens buf read
+param ssm_state_indices buf read
+param num_accepted_tokens buf read
+param scale f32
+param N i64
+param T i64
+param global_scratch null
+param profile_scratch null
+end
+
+# The gated norm at 2 and 4 rows per block (the MI210 gfx90a builds of the same FLA kernel; every leaf is rpb1's).
+
+entry fla_gnorm_rows_bf16_v128_rpb2
+param X buf read
+param Y buf write
+param W buf read
+param Z buf read
+param Rstd buf write
+param M i32
+param eps f32
+param global_scratch null
+param profile_scratch null
+end
+
+entry fla_gnorm_rows_bf16_v128_rpb4
+param X buf read
+param Y buf write
+param W buf read
+param Z buf read
+param Rstd buf write
+param M i32
+param eps f32
+param global_scratch null
+param profile_scratch null
+end
+
+# vLLM v0.34's decode-only GDN step on H100 (`_forward_core_decode_non_spec`): the conv update in place on the q|k|v
+# columns of the projection row (vLLM passes no `out`, so the lowering binds `o_ptr` to `x_ptr`'s rows; the kernel only
+# loads through `x_ptr` and only stores through `o_ptr`, causal_conv1d.py l.938, l.1006-1076 and l.1117), then the
+# packed recurrent decode reading q|k|v from the same row and b, a from the `[b | a]` row.
+
+entry gdn_conv_upd_v034_bf16_cd8192_w4_s3_t1_x12288
+param x_ptr buf read
+param w_ptr buf read
+param conv_state_ptr buf readwrite
+param conv_state_indices_ptr buf read
+param o_ptr buf write
+param batch i32
+param num_cache_lines i32
+param stride_x_token i64
+param stride_o_token i64
+param global_scratch null
+param profile_scratch null
+end
+
+entry gdn_conv_upd_v034_bf16_cd4096_w4_s3_t1_x6144
+param x_ptr buf read
+param w_ptr buf read
+param conv_state_ptr buf readwrite
+param conv_state_indices_ptr buf read
+param o_ptr buf write
+param batch i32
+param num_cache_lines i32
+param stride_x_token i64
+param stride_o_token i64
+param global_scratch null
+param profile_scratch null
+end
+
+entry gdn_packed_v034_bf16_h16_hv32_k128_x12288
+param mixed_qkv buf read
+param a buf read
+param b buf read
+param A_log buf read
+param dt_bias buf read
+param o buf write
+param h0 buf read
+param ht buf readwrite
+param ssm_state_indices buf read
+param scale f32
+param global_scratch null
+param profile_scratch null
+end
+
+entry gdn_packed_v034_bf16_h8_hv16_k128_x6144
+param mixed_qkv buf read
+param a buf read
+param b buf read
+param A_log buf read
+param dt_bias buf read
+param o buf write
+param h0 buf read
+param ht buf readwrite
+param ssm_state_indices buf read
+param scale f32
+param global_scratch null
+param profile_scratch null
+end
+
+entry gdn_mtp_post_conv_f32_vh2_silu_split1
+param mixed_qkv buf read
+param a buf read
+param b buf read
+param a_log buf read
+param dt_bias buf read bf16 contiguous HV
+param state_indices buf read
+param cu_seqlens buf read
+param num_accepted_tokens buf read
+param state buf readwrite
+param output_gate buf read
+param norm_weight buf read bf16 contiguous 128
+param out buf write
+param H i32
+param HV i32
+param state_indices_width i32
+param dt_bias_type i32
+param norm_weight_is_bf16 bool
+param scale f32
+param norm_eps f32
+param strides blob 40
+end
+
+entry gdn_mtp_post_conv_f32_vh2_silu_split2
+param mixed_qkv buf read
+param a buf read
+param b buf read
+param a_log buf read
+param dt_bias buf read bf16 contiguous HV
+param state_indices buf read
+param cu_seqlens buf read
+param num_accepted_tokens buf read
+param state buf readwrite
+param output_gate buf read
+param norm_weight buf read bf16 contiguous 128
+param out buf write
+param H i32
+param HV i32
+param state_indices_width i32
+param dt_bias_type i32
+param norm_weight_is_bf16 bool
+param scale f32
+param norm_eps f32
+param strides blob 40
+end
+
+entry gdn_mtp_post_conv_f32_vh2_silu_split4
+param mixed_qkv buf read
+param a buf read
+param b buf read
+param a_log buf read
+param dt_bias buf read bf16 contiguous HV
+param state_indices buf read
+param cu_seqlens buf read
+param num_accepted_tokens buf read
+param state buf readwrite
+param output_gate buf read
+param norm_weight buf read bf16 contiguous 128
+param out buf write
+param H i32
+param HV i32
+param state_indices_width i32
+param dt_bias_type i32
+param norm_weight_is_bf16 bool
+param scale f32
+param norm_eps f32
+param strides blob 40
+end

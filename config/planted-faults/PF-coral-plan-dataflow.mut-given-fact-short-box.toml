@@ -1,0 +1,12 @@
+# Control: a carried fact becomes a guard of the read though its box does not hold the coordinates of every point.
+[planted_features.expect."PF-coral-plan-dataflow.mut-given-fact-short-box"]
+site = "plan/dataflow/src/given_facts.rs::collect_facts"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-given-fact-short-box".edit]]
+file = "plan/dataflow/src/given_facts.rs"
+fn = "collect_facts"
+replace = '''
+if !check_entry(v, facts, lv, f) || !check_affine_in(conclusion, *rank, np) {
+'''
+with = '''
+if !check_affine_in(conclusion, *rank, np) {
+'''

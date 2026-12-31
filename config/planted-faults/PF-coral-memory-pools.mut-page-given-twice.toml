@@ -1,0 +1,9 @@
+# Control: A page is given to a batched request and stays among the free ones.
+# The next batched request would write the same page. Verus refuses take: the page is still in the list.
+[planted_features.expect."PF-coral-memory-pools.mut-page-given-twice"]
+site = "std/memory/pools/src/pool.rs::PagePool::take"
+[[planted_features.expect."PF-coral-memory-pools.mut-page-given-twice".edit]]
+file = "std/memory/pools/src/pool.rs"
+fn = "PagePool::take"
+replace = 'let p = self.free.pop()?;'
+with = 'let p = self.free[self.free.len() - 1];'

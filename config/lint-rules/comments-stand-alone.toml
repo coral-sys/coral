@@ -1,0 +1,53 @@
+# A comment explains the code to somebody who has this tree and nothing else. So no comment sends the reader to our own
+# work records or papers by a number: a request or an issue of this repository, a decision, a section of one of our
+# pages. The reason itself is said in place, and a page is named by its path (`docs/architecture.md`).
+#
+# What others publish stays a good source, named with its owner: a standard or a paper with its section ("OCP MX section
+# 5.3.3", "RFC 9110 section 15.5"), an issue as `vllm-project/vllm#12345` or "vLLM #12345". A source that a pattern below
+# does not know yet is added to its `allow`.
+#
+# Read are the comments and docstrings of the files in `files`. Not read: Markdown, files that an UPSTREAM.toml lists,
+# and what a kernel vendor or a generator wrote (`skip`).
+# Not seen: a number behind another word ("request 12345"), and a section named by its title.
+# `counts` holds the files that are not mended yet, one a line. A number only falls, and a clean file has no line.
+# Controls: tools/lint_tests/test_comments_stand_alone.py.
+[ast.rules.comments-stand-alone]
+level = "deny"
+kind = "comment_text"
+tests = true
+files = ["**/*.rs", "**/*.rs.txt", "**/*.py", "**/*.sh", "**/*.toml", "**/*.{c,cc,cpp,cu,cuh,h,hip,hpp,inl}"]
+skip = [
+    "**/vendor/**",
+    "std/kernels/h100/kernels/*/src/cutlass/**",  # NVIDIA's headers: some kernel folders link to those of another, whose UPSTREAM.toml lists them
+    "release/replays/**",  # the lists of judged runs name requests by their format
+    "support/sha256/src/digest.rs",  # its head names the standard whose sections it cites at each step
+]
+vendored = "UPSTREAM.toml"
+
+[ast.rules.comments-stand-alone.counts]
+
+[[ast.rules.comments-stand-alone.forbid]]
+pattern = '(?i)(?:^|[^\w/&#])(#\d{3,5})\b'
+allow = ['''(?i)\b(?:vllm|sglang|pytorch|verus|cutlass|flashinfer|flashmla|triton|rocm|hip|transformers|cargo|rust|llvm)(?:'s)?(?: (?:pr|pull request|issue))? #\d+''']
+help = "say the reason itself: the reader of the code has no request at hand (another project's issue: `owner/name#number`)"
+
+[[ast.rules.comments-stand-alone.forbid]]
+pattern = '(?i)\bllm-eq(?:#|/(?:pull|issues)/)\d+|\b(?:pr|pull request|issue) \d{3,5}\b'
+allow = ['''(?i)\b(?:vllm|sglang|pytorch|verus|cutlass|flashinfer|flashmla|triton|rocm|hip|transformers|cargo|rust|llvm)(?:'s)? (?:pr|pull request|issue) \d+''']
+help = "say the reason itself: the reader of the code has no request at hand"
+
+[[ast.rules.comments-stand-alone.forbid]]
+pattern = '\bD-?\d{3,5}\b'
+help = "say what was decided and why it holds: the list of decisions is not in this tree"
+
+[[ast.rules.comments-stand-alone.forbid]]
+pattern = '''(?i)\b(?:spec|specification|design|architecture|guarantee|brief|blueprint|plan)(?:'s)?,? (?:section |§ ?)\d+[a-z]?(?:\.\d+)*|\.md`?\)?,? \(?(?:section |§ ?)\d+[a-z]?(?:\.\d+)*|\bsections? \d+[a-z]?(?:\.\d+)* (?:of|in) (?:the|our) (?:spec|design|architecture|guarantee|brief|blueprint|plan)\b'''
+help = "name the page by its path, or say here what it says: a section's number changes with the page"
+
+[[ast.rules.comments-stand-alone.forbid]]
+pattern = '(?i)\b(sections? \d+(?:\.\d+)+|section \d+[a-z]?)\b|(§ ?\d+)'
+allow = [
+    '(?i)\b(?:OCP|MX|OFP8|IEEE|FIPS|RFC|ISO|POSIX|arXiv|ELF|PTX ISA)\b[^;]{0,120}(?:\bsections? \d+(?:\.\d+)*|§ ?\d+(?:\.\d+)*)',
+    '(?i)\bsections? \d+(?:\.\d+)*,? (?:of|in) (?:the )?(?:https?://|OCP|MX|OFP8|IEEE|FIPS|RFC|ISO|POSIX|arXiv|ELF|PTX ISA)',
+]
+help = "of our own page: name it by its path, or say here what it says. Of a standard or a paper: name that before the section (`OCP MX section 5.3.3`)"

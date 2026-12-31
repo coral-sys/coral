@@ -1,0 +1,9 @@
+# Control: a request that ended by a delivery is noted as faulted.
+# Planted control: a request that ended by a delivery is noted as faulted. Verus refuses `ExecutionState::note_handed`.
+[planted_features.expect."PF-coral-runtime-session.mut-deliver-end-other"]
+site = "runtime/session/src/execution_state/deliver.rs::ExecutionState::note_handed"
+[[planted_features.expect."PF-coral-runtime-session.mut-deliver-end-other".edit]]
+file = "runtime/session/src/execution_state/deliver.rs"
+fn = "note_handed"
+replace = 'self.note_end(q, how);'
+with = 'self.note_end(q, End::Fault);'

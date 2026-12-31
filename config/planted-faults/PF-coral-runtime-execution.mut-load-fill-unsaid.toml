@@ -1,0 +1,14 @@
+# Control: a unit that fills the load's zero block into a slot need not say what it copies (check_fill).
+# Planted control `mut-load-fill-unsaid`: a fill that does not say what it copies passes;
+# `zero_filled` must not follow.
+[planted_features.expect."PF-coral-runtime-execution.mut-load-fill-unsaid"]
+site = "runtime/execution/src/session/opened/load_ints.rs::check_fill"
+[[planted_features.expect."PF-coral-runtime-execution.mut-load-fill-unsaid".edit]]
+file = "runtime/execution/src/session/opened/load_ints.rs"
+fn = "check_fill"
+replace = '''
+if !check_fill_states(d, q, u, slot, inbox, (n / 4) as i64) {
+        return Err(LoadIntsCause::Fill);
+    }
+'''
+with = ''

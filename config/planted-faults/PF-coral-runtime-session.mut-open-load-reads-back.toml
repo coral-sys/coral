@@ -1,0 +1,9 @@
+# Control: nobody heeds what the load at open reads back; run_load must not verify.
+# Planted control: nobody heeds the answer. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-open-load-reads-back"]
+site = "runtime/session/src/execution_state/open.rs::run_load"
+[[planted_features.expect."PF-coral-runtime-session.mut-open-load-reads-back".edit]]
+file = "runtime/session/src/execution_state/open.rs"
+fn = "run_load"
+replace = 'let rests = matches!(again, Ok(None));'
+with = 'let rests = true;'

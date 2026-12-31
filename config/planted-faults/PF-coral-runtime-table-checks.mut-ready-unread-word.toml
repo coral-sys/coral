@@ -1,0 +1,8 @@
+# Control: a step whose fed token the host has not read passes on a plan that cannot take it on the GPU.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-ready-unread-word"]
+site = "runtime/table-checks/src/staged_facts/kept_block/step.rs::BlockBuilder::close_block"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-ready-unread-word".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/step.rs"
+fn = "close_block"
+replace = 'return Err(self.keeps(block, StepFault::FromStep(s)));'
+with = 'let _ = s;'

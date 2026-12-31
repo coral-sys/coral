@@ -1,0 +1,8 @@
+# Control: a pass goes out with a word where the output still waits for its delivery.
+[planted_features.expect."PF-coral-runtime-session.mut-propose-undelivered-word"]
+site = "runtime/session/src/execution_state/propose.rs::ExecutionState::word_of"
+[[planted_features.expect."PF-coral-runtime-session.mut-propose-undelivered-word".edit]]
+file = "runtime/session/src/execution_state/propose.rs"
+fn = "ExecutionState::word_of"
+replace = 'None => Err(CallRefusal::NotCompleted),'
+with = 'None => Ok(0),'

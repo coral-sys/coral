@@ -1,0 +1,8 @@
+# Control: a GPU's code object passes for a library of this processor. Verus refuses loadable_here.
+[planted_features.expect."PF-coral-driver-ffi.mut-elf-any-machine"]
+site = "std/drivers/ffi/src/checks/elf.rs::loadable_here"
+[[planted_features.expect."PF-coral-driver-ffi.mut-elf-any-machine".edit]]
+file = "std/drivers/ffi/src/checks/elf.rs"
+fn = "loadable_here"
+replace = 'machine == X86_64'
+with = 'true'

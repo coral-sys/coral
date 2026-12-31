@@ -1,0 +1,29 @@
+# Control: the GPU is made ready without the checked picks. GpuTarget::openers must not verify.
+[planted_features.expect."PF-coral-backend-gpu-init.mut-target-opener-no-pick"]
+site = "std/backends/gpu-init/src/target.rs::GpuTarget::openers"
+[[planted_features.expect."PF-coral-backend-gpu-init.mut-target-opener-no-pick".edit]]
+file = "std/backends/gpu-init/src/target.rs"
+fn = "GpuTarget::openers"
+replace = '''
+::Driver>>, TargetRefused>) {
+        let ghost (given, plan) = (f, *d);
+        check_tables::<V>(&f, d)?;
+        let out = openers_by(
+            &Real::<V> {
+                bands: self.pins.bands,
+                untested_driver: self.untested_driver,
+                vendor: PhantomData,
+            },
+            &'''
+with = '''
+::Driver>>, TargetRefused>) {
+        let ghost (given, plan) = (f, *d);
+        check_tables::<V>(&f, d)?;
+        let f = CheckedDeviceFiles { picks: Vec::new(), ..f };
+        let out = openers_by(
+            &Real::<V> {
+                bands: self.pins.bands,
+                untested_driver: self.untested_driver,
+                vendor: PhantomData,
+            },
+            &'''

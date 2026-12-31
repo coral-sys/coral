@@ -1,0 +1,8 @@
+# Control: an object passes by a sealed file's name while it maps another file.
+[planted_features.expect."PF-coral-driver-ffi.mut-loaded-unsealed-passes"]
+site = "std/drivers/ffi/src/checks/loaded.rs::first_outside"
+[[planted_features.expect."PF-coral-driver-ffi.mut-loaded-unsealed-passes".edit]]
+file = "std/drivers/ffi/src/checks/loaded.rs"
+fn = "first_outside"
+replace = 'is_one_of(o, may.sealed) && (in_folder('
+with = '(in_folder('

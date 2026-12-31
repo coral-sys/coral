@@ -1,0 +1,18 @@
+coral-code-object 1
+entry moe_pick9_clamp_e256_k8
+symbol coral_moe_pick_clamp
+target cuda:sm_90:32
+code-sha256 0d7efdd624b1acd53e671ce603e19b79b21187278c47d7f61ab7757bea387439
+block 32
+shared 0
+param ids ptr 4
+param picks ptr 4
+param rows i64 1
+const CORAL_EXPERTS 256
+const CORAL_TOP_K 8
+provenance source src/coral/moe_pick_clamp.cu 1a21c52074873355e17032b5e6f7be70d9f5e4076a7e557a0cffe84eea4fdbd4
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -DCORAL_EXPERTS=256 -DCORAL_TOP_K=8
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _1a21c520_17_moe_pick_clamp_cu
+abi 0 8
+abi 8 8
+abi 16 8

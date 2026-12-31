@@ -1,0 +1,10 @@
+# Control: a record whose plan has slices and that keeps the places of the capture goes launch by launch. Every other statement holds of such
+# a record; only the exact answer of `replays`, on which `records_replayed` rests, refuses it.
+# Planted control: a record that keeps the places goes launch by launch. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-prepare-never-replays"]
+site = "runtime/execution/src/session/path/prepare.rs::replays"
+[[planted_features.expect."PF-coral-runtime-execution.mut-prepare-never-replays".edit]]
+file = "runtime/execution/src/session/path/prepare.rs"
+fn = "replays"
+replace = '!runs.slices.is_empty()'
+with = 'false'

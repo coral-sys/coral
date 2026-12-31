@@ -1,0 +1,8 @@
+# Control: the table keeps for each batched request that all its pages are its own (expected refusal: staged_facts/block_table.rs::submitted).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-table-own-too-early"]
+site = "runtime/table-checks/src/staged_facts/block_table.rs::submitted"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-table-own-too-early".edit]]
+file = "runtime/table-checks/src/staged_facts/block_table.rs"
+fn = "submitted"
+replace = 'self.own = rows.1;'
+with = 'self.own = vec![0; self.used.len()];'

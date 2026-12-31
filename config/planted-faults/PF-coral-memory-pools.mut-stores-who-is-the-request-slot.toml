@@ -1,0 +1,9 @@
+# Control: The number that holds a request slot's pages is the request slot's own, so the next request there has it too.
+# A page that waits for the last request would count as the next one's. Verus refuses try_assign_request_slot_with: nobody had the number before.
+[planted_features.expect."PF-coral-memory-pools.mut-stores-who-is-the-request-slot"]
+site = "std/memory/pools/src/request_slots.rs::Stores::try_assign_request_slot_with"
+[[planted_features.expect."PF-coral-memory-pools.mut-stores-who-is-the-request-slot".edit]]
+file = "std/memory/pools/src/request_slots.rs"
+fn = "Stores::try_assign_request_slot_with"
+replace = 'holder_id: was.next@,'
+with = 'holder_id: q as int,'

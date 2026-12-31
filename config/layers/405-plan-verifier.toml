@@ -1,0 +1,24 @@
+# plan/verifier (coral-plan-verifier): the plan verifier, a pure-CPU library over the core's types. It
+# depends on core crates with no vendor binding only (the core's types and proofs, the math base for arithmetic lemmas, the
+# graph's and the plan's crates): never on coral-runtime-plugin, coral-runtime-execution, a plugin, an FFI crate or
+# HTTP. Refused control: tools/lint_tests (a dependency on coral-runtime-plugin).
+[[layer]]
+name = "plan/verifier"
+dir = "plan/verifier"
+may_depend_on = [
+  "core/spec",
+  "core/theorems",
+  "graph/rewrites",
+  "graph/verifier",
+  "plan/analysis",
+  "plan/dataflow",
+  "plan/devices",
+  "graph/ir",
+  "plan/ir",
+  "plan/schema",
+  "plan/units",
+  "plan/verifier",
+  "support/math",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

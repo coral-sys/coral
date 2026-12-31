@@ -1,0 +1,18 @@
+coral-code-object 1
+entry gdn_z_compact_bf16_hv16_v128
+symbol coral_gdn_z_compact
+target hip:gfx90a:64
+code-sha256 4801a4b4ba8e0c752d84a53f540abad5ca3c61cfd52e242963f0203ec34b0daa
+block 256
+shared 0
+param src ptr 2
+param dst ptr 2
+param rows i64 1
+const CORAL_W 2048
+const stride_src_row 6176
+provenance source src/gdn_z_compact.hip e1d0cd0bbae91d09ce491689cbee585c25393ebb3886a31413f99af1038edf6a
+provenance compiler hipcc 6.4.43483-a187df25c --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=gdn_z_compact_bf16_hv16_v128 -O3 -DCORAL_W=2048 -Dstride_src_row=6176
+provenance environment toolchains.json hipcc 6.4.43483-a187df25c: ROCm 6.4.1 on the cluster login node under env -i (ROCM_PATH, HIP_PATH and PATH set to the 6.4.1 install, no LD_LIBRARY_PATH); not the rocm/dev-ubuntu image; two builds byte-identical
+abi 0 8
+abi 8 8
+abi 16 8

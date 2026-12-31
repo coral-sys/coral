@@ -1,0 +1,68 @@
+{
+ "entry": "v4_unpacked_from_i32",
+ "compiler": "nvcc",
+ "reason": "This project's kernel, no vendor's: once in a step of prompts it says where the unpacked entries of each request begin, all of them or 512 for each of its rows, whichever are fewer. vLLM unpacks every entry of a text and has none.",
+ "file": "src/coral/v4_unpacked_from.cu",
+ "source_sha256": "066535ee1475fc1b393d3ca02ad22e0201f6b999abf6137141a52c386dcef43f",
+ "kernel": "coral_v4_unpacked_from",
+ "target": "cuda:90:32",
+ "block": 1,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "starts",
+   "ptr",
+   4
+  ],
+  [
+   "closed",
+   "ptr",
+   4
+  ],
+  [
+   "from",
+   "ptr",
+   4
+  ],
+  [
+   "requests",
+   "i32",
+   1
+  ],
+  [
+   "columns",
+   "i32",
+   1
+  ],
+  [
+   "piece",
+   "i32",
+   1
+  ],
+  [
+   "pieces",
+   "i32",
+   1
+  ],
+  [
+   "places",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows requests columns",
+  "grid 1 1 1",
+  "launch_bounds 1",
+  "param starts buf read i32 contiguous requests",
+  "param closed buf read i32 contiguous rows",
+  "param from buf write i32 contiguous requests",
+  "param requests i32 requests",
+  "param columns i32 columns",
+  "param piece i32",
+  "param pieces i32",
+  "param places i32"
+ ]
+}

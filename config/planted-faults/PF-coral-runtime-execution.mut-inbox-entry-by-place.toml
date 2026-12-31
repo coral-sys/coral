@@ -1,0 +1,16 @@
+# The entries held would be read as if no slice was left out, so a part read after a slice would not be found: check_part_taken must not verify.
+# Planted control (mut-inbox-entry-by-place): the entries are read as if no slice was left out. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-inbox-entry-by-place"]
+site = "runtime/execution/src/session/control/inbox_given.rs::check_part_taken"
+[[planted_features.expect."PF-coral-runtime-execution.mut-inbox-entry-by-place".edit]]
+file = "runtime/execution/src/session/control/inbox_given.rs"
+fn = "check_part_taken"
+replace = '''
+    while j < own.len()
+'''
+with = '''
+    if own.len() != ws.len() {
+        return false;
+    }
+    while j < own.len()
+'''

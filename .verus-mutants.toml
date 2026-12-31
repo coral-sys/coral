@@ -1,0 +1,1429 @@
+# cargo verus-mutants (uw-syfi/verus-mutants, pinned in tools/lint-tools.env; `cargo coral mutate` runs it).
+#
+# Planted negative controls: each breaks a property the proofs claim, so building its package with the feature `mutant` and
+# the control's value of the compiler cfg `coral_mut` must fail, with a Verus proof error or a compiler error in the
+# source (for a capability the sabotage forges). A control that builds means the property is no longer checked; any other
+# failure (a package without `mutant`, a manifest error) is a broken control. Both fail CI.
+#
+# A new control stands outside the source: its file (below) holds the edits that plant it (`edit`: a file, a text in a
+# function or a function to stand next to, and the planted text). It runs in a private copy of the sources, built into the
+# same target directory. An edit whose place is not found exactly once is refused by the control's name in `list`, so a
+# change of the source never makes a control do nothing. An older one is code in the source, under
+# `#[cfg(all(feature = "mutant", coral_mut = "mut-<name>"))]`. Those only become fewer: lint.sh's `sites` step refuses a new
+# one. To write a control there first and move it out (the tool writes the edits and takes the code out of the source):
+#   eval "$(coral/tools/lint.sh tools)"
+#   "$VERUS_MUTANTS" verus-mutants convert-planted --mutant PF-<package>.mut-<name> --manifest-path coral
+# `kept --since origin/main` checks that no control was lost or changed.
+#
+# Each control's expected refusal site is one file, config/planted-faults/PF-<package>.mut-<name>.toml, holding its one
+# `[planted_features.expect]` entry. These files are the list of controls: add a control by adding its file. The tool
+# refuses a name in the source without a file and a file without edits whose name is not in the source, a file named after
+# another id, a file with more than that entry, and an id defined twice. Run one by
+# hand with `cargo coral mutate -p <package> --mutant <id>`, never with a raw `cargo verus` command: Cargo does not see
+# the cfg, so after a control that passes the raw command replays that result and verifies nothing.
+include = ["config/planted-faults"]
+
+[planted_features]
+prefix = "mut-"
+cfg_key = "coral_mut"
+# Every control names the function whose check must refuse it. A control refused only somewhere else fails as
+# `killed-elsewhere`, so a control cannot keep passing after its target check dies.
+require_sites = true
+# The commands of a run that names no profile: those of `premerge`, below. So a run by hand is a fast one too. What it leaves to main: the proofs of the package's dependencies, which are built and not verified.
+command = ["cargo", "verus", "focus", "-p", "{package}", "--features", "mutant", "--", "--cfg", 'coral_mut="{control}"']
+baseline_command = ["cargo", "verus", "focus", "-p", "{package}", "--features", "mutant"]
+scoped_command = ["cargo", "verus", "focus", "-p", "{package}", "--features", "mutant", "--", "--cfg",
+  'coral_mut="{control}"', "--verify-module", "{site_module}"]
+# A control whose edit stands in a crate below its own: the crates that hold it are built first, with nothing proved, in
+# `baseline_timeout_seconds`; that decides nothing. Without it their build ate the 300 s of the site's module, and the whole
+# crate was proved behind it. Every profile has it from here.
+build_command = ["cargo", "verus", "focus", "-p", "{package}", "--features", "mutant", "--", "--cfg", 'coral_mut="{control}"', "--no-verify"]
+
+# The profile of main's planted runs (coral-mutants.yml runs `cargo coral mutate --planted-profile premerge`; the pre-merge
+# bar, tools/bar.sh, runs no control). A control is refused in its own package (`mutant` turns on no dependency's
+# feature), so `focus` verifies that package only; its dependencies are built, not verified. Verifying
+# them is coral-main-verus's job. Each control
+# first verifies only the module holding its expected site (scoped_command); a refusal at the site there passes, and
+# anything else verifies the whole package, whose verdict stands (uw-syfi/verus-mutants README, "Verifying only the
+# site's module"). The baseline has the switch `mutant` on and no control: it verifies the clean code in the build slot
+# that the controls use, so a clean build another run left there without verifying it is never taken for a verified one.
+[planted_features.profiles.premerge]
+command = ["cargo", "verus", "focus", "-p", "{package}", "--features", "mutant", "--", "--cfg", 'coral_mut="{control}"']
+baseline_command = ["cargo", "verus", "focus", "-p", "{package}", "--features", "mutant"]
+scoped_command = ["cargo", "verus", "focus", "-p", "{package}", "--features", "mutant", "--", "--cfg",
+  'coral_mut="{control}"', "--verify-module", "{site_module}"]
+
+# The same commands for a package a Verus run of the same tree verified just before: its
+# baseline would verify the same package on the same tree again (85 s a bar on average, up to 344 s), so it
+# only names why.
+[planted_features.profiles.premerge-verified]
+command = ["cargo", "verus", "focus", "-p", "{package}", "--features", "mutant", "--", "--cfg", 'coral_mut="{control}"']
+baseline_command = ["echo", "baseline of {package}: verified by the bar's Verus step in this run"]
+scoped_command = ["cargo", "verus", "focus", "-p", "{package}", "--features", "mutant", "--", "--cfg",
+  'coral_mut="{control}"', "--verify-module", "{site_module}"]
+
+# The nightly planted shards' later pieces (coral-mutants.yml; `cargo coral mutate --shard` names the run's profile
+# plus `-later-piece`): a package is verified clean once a run, by the shard holding its first piece with the premerge
+# profile, so the shards holding its later pieces do not verify it again. Their baseline only builds the package and
+# its dependencies (`--no-verify`): a target directory another commit left stale is rebuilt there, outside the first
+# control's per-control timeout (without it, a scoped first control spent its 300 s rebuilding, timed out and verified the
+# whole package again). A failing baseline fails the run.
+[planted_features.profiles.premerge-later-piece]
+command = ["cargo", "verus", "focus", "-p", "{package}", "--features", "mutant", "--", "--cfg", 'coral_mut="{control}"']
+baseline_command = ["cargo", "verus", "focus", "-p", "{package}", "--features", "mutant", "--", "--no-verify"]
+scoped_command = ["cargo", "verus", "focus", "-p", "{package}", "--features", "mutant", "--", "--cfg",
+  'coral_mut="{control}"', "--verify-module", "{site_module}"]
+
+[verification]
+# An automatic mutant re-verifies its own package only (`focus`: dependencies built, not verified), as the baseline does.
+# The tool's default, `cargo verus build -p {package}`, also verifies every dependency, so each worker's first mutant
+# re-verified the whole dependency graph (about 280 s on the mainq runners) before the later ones took 3-6 s.
+command = ["cargo", "verus", "focus", "-p", "{package}"]
+# It edits one exec function's body, and Verus checks other modules against that function's contract only, so its own module
+# decides (on coral-runtime-execution the whole package took 120 s a mutant on a CI runner). The tool runs `command` instead when
+# other modules may see the body, and its report names which of the two judged each mutant.
+exec_command = ["cargo", "verus", "focus", "-p", "{package}", "--", "--verify-module", "{module}"]
+# The vacuity probe (`--operator vacuous-requires`, .github/workflows/coral-mutants.yml job `vacuity`): the probed files of
+# one package run in one verification of their modules (dependencies built, not verified), since whether a function's
+# requires prove false does not depend on other modules. No clean baseline runs first: no verdict uses one. Each function
+# gets a solver of its own (`-V spinoff-all`), in parallel: a module's functions otherwise share one, in turn, and what it
+# learned from the earlier probes sent later ones over the limit. In the engine's session/control/writes.rs 5 of 16
+# probes had no verdict in 427 s without this, and all have one in 156 s with it. A module is verified without those below it, since every probe
+# stands in the module that is named: with them the three probes of the engine's session.rs, the parent of all session modules,
+# had no verdict in 540 s, and take 98 s so.
+vacuity_command = ["cargo", "verus", "focus", "-p", "{package}", "--", "--verify-only-module", "{module}", "-V", "spinoff-all"]
+# A probe over the solver's limit is asked once more with another seed, same limit: coral-spec's lemma_kept_start has
+# no verdict at seed 0 and is refused at seed 1.
+vacuity_retry_command = ["cargo", "verus", "focus", "-p", "{package}", "--", "--verify-only-module", "{module}", "-V", "spinoff-all",
+  "--smt-option", "smt.random_seed=1"]
+# These probes are asked before their function's leading reveals at once. After them each runs into the solver's limit (about
+# 150 s on a CI runner) and then decides before them anyway. The tool refuses an entry whose function has no leading reveal.
+# Requires that are false only with those definitions opened are not seen here. So the daily run asks each of these files once more
+# without this list (coral-mutants.yml, a part of its own a file), after the reveals first; one that is still over the limit there
+# is decided before them.
+vacuity_before_reveals = [
+  "core/theorems/src/execution/run/physical_safety/int_pre_step.rs::lemma_tl_post_at_source",
+  "core/theorems/src/execution/run/physical_safety/int_pre_step.rs::lemma_tl_post_source",
+  "core/theorems/src/execution/run/physical_safety/int_pre_step.rs::lemma_tl_post_writers",
+  "runtime/runner/src/runner/record/between.rs::lemma_handed",
+  "runtime/runner/src/runner/record/between.rs::lemma_listed_sent",
+  "runtime/runner/src/runner/record/between.rs::lemma_read_right",
+  "runtime/runner/src/runner/record/between.rs::lemma_same_tickets",
+  "runtime/runner/src/runner/record/between/took.rs::lemma_back_ticket",
+  "runtime/runner/src/runner/record/between/took.rs::lemma_up_ticket",
+  "runtime/runner/src/runner/record/loop_proof.rs::lemma_loop_upload",
+  "runtime/runner/src/runner/record/loop_proof/loop_end.rs::lemma_loop_end",
+  "runtime/runner/src/runner/record/loop_proof/slice_quiet.rs::lemma_slice_quiet",
+  "runtime/session/src/execution_state/submit/block/fed.rs::lemma_whose_batched_request",
+  "runtime/session/src/execution_state/submit/cells.rs::lemma_entry_free",
+  "runtime/session/src/execution_state/submit/runs.rs::lemma_nobody",
+  "runtime/session/src/execution_state/submit/send.rs::lemma_left_right",
+  "runtime/session/src/execution_state/submit/sent.rs::lemma_may_send",
+  "runtime/session/src/execution_state/submit/sent.rs::lemma_notes_sent",
+  "runtime/session/src/execution_state/submit/sent.rs::lemma_values_of",
+  "runtime/session/src/execution_state/submit/unread.rs::lemma_batched_requests_may_come",
+]
+baseline_command = ["cargo", "verus", "focus", "-p", "{package}"]
+# One control re-verifies one crate (its dependencies stay built). The clean build before a package's first control
+# is warm in CI, where the Verus step built the same crates into the same target directory.
+timeout_seconds = 300
+baseline_timeout_seconds = 540
+
+# Manual mutants (`[[manual_mutant]]`): each names the function it edits (`fn`), and its `replace` text is matched as
+# Rust tokens inside that function only, so whitespace, line breaks and comments do not matter and the same text in
+# another function is not edited. A Verus oracle names where verification must fail (`[manual_mutant.oracle] expect =
+# "path.rs::function"`); it verifies that function's module, and a proof failure only elsewhere fails the run.
+
+# Negative controls of the driver's books (assumption std/drivers/ffi, `std/drivers/ffi/src/checks/book.rs`): Verus proves what a book
+# answers, and nothing proves that the trusted caller asks it or tells it. Each sabotage leaves out one such call and must fail a test.
+[[manual_mutant]]
+id = "M-ffi-common-launch-asks-no-book"
+file = "std/drivers/ffi/src/runtime.rs"
+fn = "DriverRuntime::launch_on"
+replace = "if !ks.registry.may_launch(at, pushed) {"
+with = "if false && !ks.registry.may_launch(at, pushed) {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "blob_launch_checks_param_size_and_readback_checks_bytes"]
+
+[[manual_mutant]]
+id = "M-ffi-common-rows-with-the-other-distance"
+file = "std/drivers/ffi/src/runtime/rows.rs"
+fn = "Copy3d::of"
+replace = "Copy3dSide::of(c.dst, c.width, c.dst_rows)?"
+with = "Copy3dSide::of(c.dst, c.width, c.src_rows)?"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "a_page_goes_by_one_call"]
+
+[[manual_mutant]]
+id = "M-ffi-common-rows-leave-out-what-goes-alone"
+file = "std/drivers/ffi/src/runtime/rows.rs"
+fn = "DriverRuntime::copy_by_rows"
+replace = "self.copy_one(s, first)?;"
+with = "let _left_out = first;"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "what_does_not_lie_even_goes_piece_by_piece"]
+
+[[manual_mutant]]
+id = "M-ffi-common-capture-call-not-counted"
+file = "std/drivers/ffi/src/runtime/capture.rs"
+fn = "DriverRuntime::record_capture_nodes"
+replace = "lock(&self.capture).took_effect(added.len())"
+with = "Some(0)"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "recording_calls_take_consecutive_ordinals"]
+
+[[manual_mutant]]
+id = "M-ffi-common-launch-node-is-any-end"
+file = "std/drivers/ffi/src/runtime/capture.rs"
+fn = "DriverRuntime::new_capture_nodes"
+replace = "ends.find(is_new)"
+with = "ends.next()"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "an_end_that_is_not_new_is_not_the_node"]
+
+[[manual_mutant]]
+id = "M-ffi-common-launch-node-of-one-stream"
+file = "std/drivers/ffi/src/runtime/capture.rs"
+fn = "DriverRuntime::new_capture_nodes"
+replace = "[self.stream, self.side]"
+with = "[self.stream]"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "a_launch_on_the_side_stream_is_told_by_that_stream"]
+
+[[manual_mutant]]
+id = "M-ffi-common-captured-record-completes"
+file = "std/drivers/ffi/src/runtime/capture.rs"
+fn = "DriverRuntime::close_capture"
+replace = "ended.may_wait(at)"
+with = "false && ended.may_wait(at)"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "a_fork_and_join_inside_a_capture_reach_the_vendor"]
+
+[[manual_mutant]]
+id = "M-ffi-common-capture-end-asks-no-book"
+file = "std/drivers/ffi/src/runtime.rs"
+fn = "DriverRuntime::end_capture_with"
+replace = "!lock(&self.capture).makes_a_graph()"
+with = "false"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "an_unjoined_end_is_refused_and_ends_the_capture"]
+
+[[manual_mutant]]
+id = "M-ffi-common-side-op-not-told"
+file = "std/drivers/ffi/src/runtime/branch.rs"
+fn = "DriverRuntime::note_side_op"
+replace = "lock(&self.capture).side_op();"
+with = ""
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "an_unjoined_end_is_refused_and_ends_the_capture"]
+
+[[manual_mutant]]
+id = "M-ffi-common-captured-wait-asks-no-book"
+file = "std/drivers/ffi/src/runtime/branch.rs"
+fn = "DriverRuntime::stream_wait_event"
+replace = "!here || "
+with = ""
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "a_capture_branches_only_from_its_own_events_and_never_on_hip"]
+
+[[manual_mutant]]
+id = "M-ffi-common-graph-launch-asks-no-book"
+file = "std/drivers/ffi/src/runtime.rs"
+fn = "DriverRuntime::graph_launch"
+replace = "matches!(own(&mut self.graphs).book.to_end(at), GraphEnd::Refused)"
+with = "false"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "a_destroyed_graph_is_destroyed_once_and_never_used_again"]
+
+[[manual_mutant]]
+id = "M-ffi-common-event-ended-twice"
+file = "std/drivers/ffi/src/runtime.rs"
+fn = "DriverRuntime::drop"
+replace = "if events.book.is_live(at) {"
+with = "if true || events.book.is_live(at) {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "an_event_is_destroyed_once_whoever_ends_it"]
+
+[[manual_mutant]]
+id = "M-ffi-common-capture-book-kept-over"
+file = "std/drivers/ffi/src/runtime/capture.rs"
+fn = "DriverRuntime::close_capture"
+replace = "std::mem::replace(&mut *lock(&self.capture), CaptureBook::new());"
+with = "{ let _ = CaptureBook::new(); lock(&self.capture) };"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "a_recording_call_that_adds_no_node_poisons_the_capture"]
+
+# When a call of NCCL or RCCL is followed by the look at what is loaded (assumption std/drivers/hip, `CollLibrary::run_coll`): left out after a sum of our own
+# alone. The first leaves it out after any call behind a sum of our own, the second after a sum of the library's too.
+[[manual_mutant]]
+id = "M-ffi-common-coll-no-look-after-any-call"
+file = "std/drivers/ffi/src/coll_lib.rs"
+fn = "CollLibrary::run_coll"
+replace = "if a.op == CollOp::AllReduceSum && r.is_ok() && ours()"
+with = "if (a.op == CollOp::AllReduceSum || r.is_ok()) && r.is_ok() && ours()"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "only_a_sum_of_our_own_goes_without_the_look"]
+
+[[manual_mutant]]
+id = "M-ffi-common-coll-librarys-sum-without-a-look"
+file = "std/drivers/ffi/src/coll_lib.rs"
+fn = "CollLibrary::run_coll"
+replace = "unsafe { f() } == 0)"
+with = "unsafe { f() } < 2)"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "only_a_sum_of_our_own_goes_without_the_look"]
+
+# The question that the driver's own list asks (assumption std/drivers/ffi, `DriverRuntime::copy_batch`): Verus proves what its yes means.
+[[manual_mutant]]
+id = "M-ffi-common-batch-asks-no-order"
+file = "std/drivers/ffi/src/runtime.rs"
+fn = "DriverRuntime::copy_batch"
+replace = "&& in_any_order(pieces)"
+with = "&& (true || in_any_order(pieces))"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "a_list_whose_order_matters_goes_copy_by_copy"]
+
+# Negative controls of blob arguments (assumption std/drivers/ffi, `KernelArgs::push_blob`): trusted Rust, so each
+# sabotage builds and must instead fail `blob_launch_checks_param_size_and_readback_checks_bytes`.
+# A copy that failed after a part of it went (assumption simt-launch): its slot must not come back as if nothing ran.
+[[manual_mutant]]
+id = "M-simt-copy-in-part-not-in-flight"
+file = "std/backends/gpu/src/backend/vendor/raw/launch.rs"
+fn = "copy_failed"
+replace = "f.enqueued > 0 || "
+with = ""
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-gpu", "--lib", "a_copy_that_went_in_part_may_run"]
+
+# A copy's two ends (assumption simt-launch): the pairs come as (source, destination) and go to the device as (destination, source, bytes).
+[[manual_mutant]]
+id = "M-simt-copy-ends-exchanged"
+file = "std/backends/gpu/src/backend/vendor/checks.rs"
+fn = "copy_pairs"
+replace = "out.push((d, s, n as usize))"
+with = "out.push((s, d, n as usize))"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-gpu", "--lib", "a_copy"]
+
+# The plain calls that ask checked code (assumptions std/drivers/ffi, cuda and hip): the answers are proved, and nothing but a test sees that a call is left out.
+[[manual_mutant]]
+id = "M-ffi-common-closure-order-ignored"
+file = "std/drivers/ffi/src/pinned_closure.rs"
+fn = "PinnedClosure::open_with_env"
+replace = "for i in plan.order {"
+with = "for i in 0..plan.order.len() {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "a_closure_loads_leaves_first_from_sealed_files"]
+
+[[manual_mutant]]
+id = "M-ffi-common-closure-system-not-loaded"
+file = "std/drivers/ffi/src/pinned_closure.rs"
+fn = "PinnedClosure::open_with_env"
+replace = "plan.system.iter().map("
+with = "plan.system.iter().take(0).map("
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "the_systems_libraries_are_loaded_before_the_closure"]
+
+[[manual_mutant]]
+id = "M-cuda-driver-order-ignored"
+file = "std/drivers/cuda/src/driver.rs"
+fn = "Files::read"
+replace = "            .order\n            .into_iter()"
+with = "            .order\n            .into_iter()\n            .enumerate()\n            .map(|(i, _)| i)"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-cuda", "--lib", "the_driver_loads_what_it_needs_first"]
+
+[[manual_mutant]]
+id = "M-cuda-driver-system-not-loaded"
+file = "std/drivers/cuda/src/driver.rs"
+fn = "Files::read"
+replace = "system: plan.system,"
+with = "system: Vec::new(),"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-cuda", "--lib", "the_driver_loads_what_it_needs_first"]
+
+[[manual_mutant]]
+id = "M-ffi-common-closure-later-needs-unasked"
+file = "std/drivers/ffi/src/pinned_closure.rs"
+fn = "PinnedClosure::check_needed"
+replace = "for n in &d.needed {"
+with = "for n in d.needed.iter().take(0) {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "a_library_loaded_later_needs_only_the_closure"]
+
+[[manual_mutant]]
+id = "M-hip-param-sizes-reader-left-out"
+file = "std/drivers/hip/src/lib.rs"
+fn = "resolve"
+replace = "Some(|code, name| param_sizes(code, name).ok())"
+with = "{ let _ = param_sizes; None }"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-hip", "--lib", "every_bound_symbol_loads_from_a_stub_library"]
+
+[[manual_mutant]]
+id = "M-hip-blaslt-other-bytes-than-the-closure"
+file = "std/drivers/hip/src/hipblaslt.rs"
+fn = "HipblasLt::open_pinned"
+replace = "if c.digest_of(name) != Some(b.digest()) {"
+with = "if c.digest_of(name).is_none() {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-hip", "--test", "later_loads"]
+
+[[manual_mutant]]
+id = "M-hip-blaslt-tree-library-not-asked-for"
+file = "std/drivers/hip/src/hipblaslt.rs"
+fn = "HipblasLt::open_pinned"
+replace = "*rel != so && loadable_here(b.bytes())"
+with = "*rel != so && b.bytes().is_empty() && loadable_here(b.bytes())"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-hip", "--test", "later_loads"]
+
+# Mapped pinned memory is cut from blocks (assumption std/drivers/ffi, mapped-disjoint): a cut that moves on by a page too few gives two allocations one page.
+[[manual_mutant]]
+id = "M-ffi-common-cut-a-page-short"
+file = "std/drivers/ffi/src/mem/blocks.rs"
+fn = "Cut::take"
+replace = "*given = at + len;"
+with = "*given = (at + len).saturating_sub(PAGE);"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "slots_are_cut_from_blocks_one_behind_the_other"]
+
+# A block of mapped pinned memory is freed while its runtime is open only if each allocation of it was given back while nothing ran (assumption std/drivers/ffi): a block that does not ask frees memory
+# which a queued copy may still use.
+[[manual_mutant]]
+id = "M-ffi-common-give-back-under-a-copy"
+file = "std/drivers/ffi/src/mem/blocks.rs"
+fn = "Block::drop"
+replace = "if self.dropped.load(Ordering::Acquire) {"
+with = "if self.dropped.load(Ordering::Acquire) && self.dev == 0 {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "what_is_given_back_while_nothing_runs_is_freed_before_teardown"]
+
+# The ring that sends a load's buffers (assumption std/drivers/ffi, `Ring::send`): each fault leaves other bytes on the card, or the buffer's memory held.
+# A piece is written again though its last copy still runs.
+[[manual_mutant]]
+id = "M-ffi-common-ring-piece-too-early"
+file = "std/drivers/ffi/src/one_copy.rs"
+fn = "Ring::send"
+replace = "rt.event_sync(piece.done)?;"
+with = "let _ = piece.done;"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "a_ring_brings_every_byte_to_its_place_under_late_copies"]
+
+# The copy of the last, shorter piece ends a byte too early.
+[[manual_mutant]]
+id = "M-ffi-common-ring-last-byte-lost"
+file = "std/drivers/ffi/src/one_copy.rs"
+fn = "Ring::send"
+replace = '''
+.dev_addr()),
+                        part.len(),
+                    )?;
+                    rt.event_record_on(s, piece'''
+with = '''
+.dev_addr()),
+                        part.len() - usize::from(part.len() < size && part.len() > 1),
+                    )?;
+                    rt.event_record_on(s, piece'''
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "a_ring_brings_every_byte_to_its_place_under_late_copies"]
+
+# Each piece of a group goes to the place of the first.
+[[manual_mutant]]
+id = "M-ffi-common-ring-at-the-neighbour"
+file = "std/drivers/ffi/src/one_copy.rs"
+fn = "Ring::send"
+replace = "to += part.len() as u64;"
+with = "to += part.len() as u64 * u64::from(part.len() < size);"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "a_ring_brings_every_byte_to_its_place_under_late_copies"]
+
+# The pages go back before their bytes are in the ring.
+[[manual_mutant]]
+id = "M-ffi-common-ring-pages-first"
+file = "std/drivers/ffi/src/one_copy.rs"
+fn = "Ring::send"
+replace = "piece.mem.write(0, part);"
+with = "unsafe { let_go(part) };\n                        piece.mem.write(0, part);"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "a_ring_brings_every_byte_to_its_place_under_late_copies"]
+
+# The pages never go back.
+[[manual_mutant]]
+id = "M-ffi-common-ring-keeps-the-pages"
+file = "std/drivers/ffi/src/one_copy.rs"
+fn = "let_go"
+replace = "madvise(part.as_mut_ptr().cast(), part.len(), NOT_NEEDED)"
+with = "madvise(part.as_mut_ptr().cast(), 0, NOT_NEEDED)"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "a_buffer_has_memory_only_between_its_fill_and_its_send"]
+
+[[manual_mutant]]
+id = "M-ffi-common-blob-readback-unchecked"
+file = "std/drivers/ffi/src/runtime/graph_read.rs"
+fn = "DriverRuntime::read_node"
+replace = "            if sha256(&b) != digest {"
+with = "            if sha256(&b) != digest && b.is_empty() {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "blob_launch_checks_param_size_and_readback_checks_bytes"]
+
+# What the driver's table points at, and what a launch does with a refusal: the plain calls around the checked list of arguments
+# (`std/drivers/ffi/src/checks/args.rs`). Each sabotage leaves one out.
+[[manual_mutant]]
+id = "M-ffi-common-table-without-structs"
+file = "std/drivers/ffi/src/mem.rs"
+fn = "KernelArgs::pointer_table"
+replace = "for b in self.blobs() {"
+with = "for b in self.blobs().iter().take(0) {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "the_table_points_at_each_arguments_bytes"]
+
+[[manual_mutant]]
+id = "M-ffi-common-captured-struct-without-digest"
+file = "std/drivers/ffi/src/mem.rs"
+fn = "KernelArgs::by_value_records"
+replace = "if capturing {"
+with = "if capturing && bytes.is_empty() {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "blob_launch_checks_param_size_and_readback_checks_bytes"]
+
+# Negative controls of cluster launches (assumption std/drivers/ffi, `DriverRuntime::set_cluster`, assumption cluster-launch):
+# trusted Rust, so each sabotage builds and must fail its test.
+[[manual_mutant]]
+id = "M-ffi-common-cluster-shape-unchecked"
+file = "std/drivers/ffi/src/runtime/cluster.rs"
+fn = "DriverRuntime::set_cluster"
+replace = "fixed.is_some_and(|d| d != dims)"
+with = "fixed.is_some_and(|_| false)"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "cluster_kernels_launch_and_read_back_with_their_cluster"]
+
+[[manual_mutant]]
+id = "M-ffi-common-cluster-readback-unchecked"
+file = "std/drivers/ffi/src/runtime/cluster.rs"
+fn = "node_cluster_ok"
+replace = "(Some(want), Ok(())) => shape == want,"
+with = "(Some(_), Ok(())) => true,"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "cluster_kernels_launch_and_read_back_with_their_cluster"]
+
+# Negative control of device binding (assumption std/drivers/ffi, `DriverRuntime::bind_device`): a bind that makes no
+# `set_device` call leaves each call on the device the other runtime made current, and must fail the two-runtime test.
+[[manual_mutant]]
+id = "M-ffi-common-bind-noop"
+file = "std/drivers/ffi/src/runtime.rs"
+fn = "DriverRuntime::bind_device"
+replace = "        crate::mem::make_current(self.sym.set_device, self.sym.get_device, self.device)"
+with = "        Ok(())"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "two_runtimes_on_one_thread_bind_before_every_call"]
+
+# Negative control of the drop's queue (assumptions std/drivers/ffi and graph-buffer-liveness,
+# `DeviceFree::release`): a drop that frees at once while the runtime is open may free memory a queued copy or a
+# live graph still uses, and must fail the freed-at-teardown test.
+[[manual_mutant]]
+id = "M-ffi-common-free-while-open"
+file = "std/drivers/ffi/src/mem.rs"
+fn = "DeviceFree::release"
+replace = "        if !s.closed {"
+with = "        if false && !s.closed {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "a_mapped_buffer_dropped_while_its_runtime_is_open_is_freed_once_at_teardown"]
+
+# The same, one step weaker: a drop that queues only while a capture is open must fail the same test.
+[[manual_mutant]]
+id = "M-ffi-common-queue-only-in-capture"
+file = "std/drivers/ffi/src/mem.rs"
+fn = "DeviceFree::release"
+replace = "        if !s.closed {"
+with = "        if !s.closed && self.capturing.load(Ordering::Acquire) {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "a_mapped_buffer_dropped_while_its_runtime_is_open_is_freed_once_at_teardown"]
+
+# Negative control of the drop after teardown (assumption std/drivers/ffi, `DeviceFree::release`): one that still
+# queues leaks the allocation, as no teardown comes after it, and must fail the dropped-after-teardown test.
+[[manual_mutant]]
+id = "M-ffi-common-late-drop-leaks"
+file = "std/drivers/ffi/src/mem.rs"
+fn = "DeviceFree::release"
+replace = "        if !s.closed {"
+with = "        if true || !s.closed {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "a_mapped_buffer_dropped_after_teardown_is_freed_with_no_stream_wait"]
+
+# Negative control of a teardown that cannot end the capture (assumption graph-buffer-liveness, `Drop for DriverRuntime`): going on
+# would free memory while a stream still captures, and must fail the capture-stays-open test.
+[[manual_mutant]]
+id = "M-ffi-common-teardown-ignores-open-capture"
+file = "std/drivers/ffi/src/runtime.rs"
+fn = "DriverRuntime::drop"
+replace = "            if !self.close_capture() {"
+with = "            if !self.close_capture() && false {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "end_that_leaves_the_stream_capturing_keeps_the_capture_open"]
+
+# A collective on a stream of another GPU than its communicator's: the check is handed the stream's own device, so it always agrees.
+[[manual_mutant]]
+id = "M-ffi-common-coll-any-gpu"
+file = "std/drivers/ffi/src/coll.rs"
+fn = "CollEntries::enqueue"
+replace = "admitted(cell.device(), at, a, stream)?"
+with = "admitted(stream.device(), at, a, stream)?"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "a_stream_of_another_gpu_than_its_communicators_is_refused"]
+
+# Negative controls of the kernel and graph names (assumption std/drivers/ffi, `KernelHandle` and `GraphHandle`): a lookup that
+# ignores the serial takes another runtime's kernel or graph for its own at the same place.
+[[manual_mutant]]
+id = "M-ffi-common-foreign-kernel"
+file = "std/drivers/ffi/src/runtime/ids.rs"
+fn = "DriverRuntime::kernel_at"
+replace = "        if id.serial == self.serial {"
+with = "        if id.serial == self.serial || true {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "another_runtimes_kernel_and_graph_are_refused_before_any_vendor_call"]
+
+[[manual_mutant]]
+id = "M-ffi-common-foreign-graph"
+file = "std/drivers/ffi/src/runtime/ids.rs"
+fn = "DriverRuntime::graph_at"
+replace = "        if id.serial == self.serial {"
+with = "        if id.serial == self.serial || true {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "another_runtimes_kernel_and_graph_are_refused_before_any_vendor_call"]
+
+# Negative controls of the claim on a physical GPU (assumption std/drivers/ffi, `GpuClaim`): each takes one part of the guard
+# away and must fail the test of that part. This one binds no name, so a second session of this process opens the GPU.
+[[manual_mutant]]
+id = "M-ffi-common-gpu-claim-not-bound"
+file = "std/drivers/ffi/src/gpu_claim.rs"
+fn = "hold"
+replace = "        .and_then(|name| UnixDatagram::bind_addr(&name))"
+with = "        .and_then(|_| UnixDatagram::unbound())"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "gpu_claim", "a_second_session_on_one_gpu_is_refused_by_its_index"]
+
+# A name made from the device's index lets two indices of one physical GPU both open.
+[[manual_mutant]]
+id = "M-ffi-common-gpu-claim-by-index"
+file = "std/drivers/ffi/src/gpu_claim.rs"
+fn = "GpuClaim::take"
+replace = "format!(\"coral-gpu-{gpu}\")"
+with = "format!(\"coral-gpu-{gpu}-{device}\")"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "gpu_claim", "two_indices_with_one_address_are_one_gpu"]
+
+# A name each process has to itself refuses a second session of this process only, so another process opens the GPU.
+[[manual_mutant]]
+id = "M-ffi-common-gpu-claim-per-process"
+file = "std/drivers/ffi/src/gpu_claim.rs"
+fn = "GpuClaim::take"
+replace = "format!(\"coral-gpu-{gpu}\")"
+with = "format!(\"coral-gpu-{gpu}-{}\", std::process::id())"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "gpu_claim", "a_second_process_on_one_gpu_is_refused"]
+
+# A socket that is a file stays when its process is killed, so the GPU would be refused for ever.
+[[manual_mutant]]
+id = "M-ffi-common-gpu-claim-outlives-process"
+file = "std/drivers/ffi/src/gpu_claim.rs"
+fn = "hold"
+replace = "SocketAddr::from_abstract_name(name)"
+with = "SocketAddr::from_abstract_name(b\"\").and_then(|_| SocketAddr::from_pathname(std::env::temp_dir().join(name)))"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "gpu_claim", "a_killed_process_frees_its_gpu"]
+
+# A session alone that does not look for testers comes beside them.
+[[manual_mutant]]
+id = "M-ffi-common-gpu-claim-alone-beside-testers"
+file = "std/drivers/ffi/src/gpu_claim.rs"
+fn = "GpuClaim::alone"
+replace = "for place in 0..TESTERS {"
+with = "for place in 0..0 {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "gpu_claim", "a_session_alone_and_a_tester_refuse_each_other"]
+
+# A tester that takes its place without the GPU's own name comes beside a session alone.
+[[manual_mutant]]
+id = "M-ffi-common-gpu-claim-tester-without-turn"
+file = "std/drivers/ffi/src/gpu_claim.rs"
+fn = "GpuClaim::beside_testers"
+replace = "match hold_if_free(&gpu)? {"
+with = "match hold_if_free(&format!(\"{gpu}-turn\"))? {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "gpu_claim", "a_session_alone_and_a_tester_refuse_each_other"]
+
+# A tester that is given what is left, though it asks for more: together they ask for more than the GPU has.
+[[manual_mutant]]
+id = "M-ffi-common-gpu-claim-memory-not-summed"
+file = "std/drivers/ffi/src/gpu_claim.rs"
+fn = "GpuClaim::take_memory"
+replace = "0 => Ok(()),"
+with = "0.. => Ok(()),\n            #[allow(unreachable_patterns)]"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "gpu_claim", "testers_that_ask_for_too_much_memory_are_refused"]
+
+# A runtime given up lets go of the GPU while its work may still run.
+[[manual_mutant]]
+id = "M-ffi-common-gpu-claim-freed-when-abandoned"
+file = "std/drivers/ffi/src/mem.rs"
+fn = "DeviceFree::abandon"
+replace = "        s.deferred.clear();\n        s.keep_claim();"
+with = "        s.deferred.clear();\n        s.claim = None;"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "gpu_claim", "an_abandoned_runtime_keeps_its_gpu"]
+
+# What is leaked on a GPU lets go of its claim (`DeviceBind::keep`): a communicator, then a BLASLt handle of each vendor.
+[[manual_mutant]]
+id = "M-ffi-common-gpu-claim-leaked-comm"
+file = "std/drivers/ffi/src/comm_cell.rs"
+fn = "CommCell::drop"
+replace = "= taken {\n            self.bind.keep();\n"
+with = "= taken {\n"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "gpu_claim", "a_leaked_communicator_keeps_its_gpu"]
+
+# Negative controls of the plain calls that ask a checked function of an opening (`checks/env.rs`, `checks/loaded.rs`; assumptions std/drivers/ffi,
+# std/drivers/hip and std/drivers/cuda): the function is proved, and nobody proves that it is asked. Each fault leaves out one call, or its answer.
+[[manual_mutant]]
+id = "M-ffi-common-open-variable-unheld"
+file = "std/drivers/ffi/src/opening.rs"
+fn = "OpeningEnv::set_always"
+replace = "Some(same) => self.note(name, &same)"
+with = "Some(_) => Ok(())"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--test", "opening_env"]
+
+[[manual_mutant]]
+id = "M-ffi-common-loader-start-unread"
+file = "std/drivers/ffi/src/pinned_tree.rs"
+fn = "LoaderEnv::of_process"
+replace = "Ok(raw) => env.0.extend(env_lines(&raw))"
+with = "Ok(raw) => drop(env_lines(&raw))"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "the_process_loader_environment_is_read_by_build"]
+
+[[manual_mutant]]
+id = "M-ffi-common-open-fd-unasked"
+file = "std/drivers/ffi/src/pinned_tree.rs"
+fn = "PinnedTree::open_library_fd"
+replace = "self.check_fd_mapping(rel, &fd_name(&f._file))?;"
+with = ""
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "an_open_under_a_reused_name_is_refused"]
+
+[[manual_mutant]]
+id = "M-ffi-common-closure-open-unasked"
+file = "std/drivers/ffi/src/pinned_closure.rs"
+fn = "PinnedClosure::open_with_env"
+replace = "closure.check_process()?;"
+with = ""
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "a_second_copy_that_is_loaded_is_refused"]
+
+[[manual_mutant]]
+id = "M-ffi-common-closure-answer-lost"
+file = "std/drivers/ffi/src/pinned_closure.rs"
+fn = "PinnedClosure::check_process"
+replace = ".map_err(|why| in_words(why, &objects, &closure))"
+with = ".map_err(|why| in_words(why, &objects, &closure)).or(Ok(()))"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "a_second_copy_that_is_loaded_is_refused"]
+
+[[manual_mutant]]
+id = "M-hip-ffi-archives-unheld"
+file = "std/drivers/hip/src/closure.rs"
+fn = "RocmClosure::require_where"
+replace = "VARS.note(KPACK_VAR, &archives)?;"
+with = "let _ = archives;"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-hip", "--test", "later_loads"]
+
+[[manual_mutant]]
+id = "M-hip-ffi-lt-environment-unasked"
+file = "std/drivers/hip/src/hipblaslt.rs"
+fn = "HipblasLt::open_pinned"
+replace = "crate::closure::check_env()?;"
+with = ""
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-hip", "--test", "later_loads"]
+
+[[manual_mutant]]
+id = "M-hip-ffi-lt-tree-unasked"
+file = "std/drivers/hip/src/hipblaslt.rs"
+fn = "HipblasLt::open_pinned"
+replace = "tree.check_loaded(&names)?;"
+with = ""
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-hip", "--test", "later_loads"]
+
+[[manual_mutant]]
+id = "M-hip-ffi-open-override-unasked"
+file = "std/drivers/hip/src/lib.rs"
+fn = "LiveHipFfi::open_on_device"
+replace = "        refuse_override(HIP_LIB_ENV)?;"
+with = "        refuse_override(HIP_LIB_ENV).ok();"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-hip", "--test", "override_refused"]
+
+[[manual_mutant]]
+id = "M-hip-ffi-open-environment-unasked"
+file = "std/drivers/hip/src/lib.rs"
+fn = "LiveHipFfi::open_on_device"
+replace = "closure::prepare_alone()?;"
+with = ""
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-hip", "--test", "override_refused"]
+
+[[manual_mutant]]
+id = "M-cuda-ffi-open-runtime-override-unasked"
+file = "std/drivers/cuda/src/lib.rs"
+fn = "LiveCudaFfi::open_on_device"
+replace = "refuse_override(CUDART_LIB_ENV)?;"
+with = ""
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-cuda", "--test", "override_refused"]
+
+[[manual_mutant]]
+id = "M-cuda-ffi-open-driver-override-unasked"
+file = "std/drivers/cuda/src/lib.rs"
+fn = "LiveCudaFfi::open_on_device"
+replace = "refuse_override(CUDA_LIB_ENV)?;"
+with = ""
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-cuda", "--test", "override_refused"]
+
+[[manual_mutant]]
+id = "M-cuda-ffi-driver-file-unasked"
+file = "std/drivers/cuda/src/driver.rs"
+fn = "Seen::load"
+replace = "self.check_loaded(&name)?;"
+with = "self.check_loaded(&name).ok();"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-cuda", "--lib", "a_load_under_a_reused_name_is_refused"]
+
+# Negative controls of the edges that leave a captured graph (assumption std/drivers/hip, `take_out`): the vendor's status, the second read, and the
+# numbers and calls of the edges named are each asked. Each sabotage builds and must fail its test.
+[[manual_mutant]]
+id = "M-hip-ffi-edges-out-status"
+file = "std/drivers/hip/src/graph.rs"
+fn = "take_out"
+replace = "    VendorError::check(unsafe { remove(graph, from.as_ptr(), to.as_ptr(), from.len()) })?;"
+with = "    let _ = unsafe { remove(graph, from.as_ptr(), to.as_ptr(), from.len()) };"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-hip", "--lib", "a_removal_that_did_something_else_is_an_error"]
+
+[[manual_mutant]]
+id = "M-hip-ffi-edges-out-second-read"
+file = "std/drivers/hip/src/graph.rs"
+fn = "take_out"
+replace = "    if read()? == left.collect::<Vec<_>>() {"
+with = "    if read()?.len() == left.count() {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-hip", "--lib", "a_removal_that_did_something_else_is_an_error"]
+
+[[manual_mutant]]
+id = "M-hip-ffi-edges-out-any-number"
+file = "std/drivers/hip/src/graph.rs"
+fn = "take_out"
+replace = "    if !out.iter().all(|&k| numbered.get(k).is_some_and(between)) {"
+with = "    if !out.iter().all(|&k| numbered.get(k).is_none_or(between)) {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-hip", "--lib", "a_number_of_no_edge_and_an_edge_inside_a_call_are_refused_before_the_vendor"]
+
+[[manual_mutant]]
+id = "M-hip-ffi-edges-out-inside-a-call"
+file = "std/drivers/hip/src/graph.rs"
+fn = "take_out"
+replace = "    if !out.iter().all(|&k| numbered.get(k).is_some_and(between)) {"
+with = "    if !out.iter().all(|&k| numbered.get(k).is_some()) {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-hip", "--lib", "a_number_of_no_edge_and_an_edge_inside_a_call_are_refused_before_the_vendor"]
+
+[[manual_mutant]]
+id = "M-hip-ffi-edges-out-asked-twice"
+file = "std/drivers/hip/src/graph.rs"
+fn = "take_out"
+replace = "    named.dedup();"
+with = "    // the copies stay"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-hip", "--lib", "an_edge_named_or_listed_twice_is_asked_for_once"]
+
+# Negative control of the device buffer's drop (assumption graph-buffer-liveness, the drop of the last `DeviceBuffer` of an allocation): a drop that gives
+# nothing up leaks device memory for good, and must fail the freed-once test.
+[[manual_mutant]]
+id = "M-ffi-common-device-drop-leaks"
+file = "std/drivers/ffi/src/mem.rs"
+fn = "Whole::drop"
+replace = "        self.owner.release(self.ptr, at, self.owner.free);"
+with = "        let _ = self.owner.free;"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "device_buffers_are_freed_once_at_teardown_or_after_it"]
+
+# Negative control of the group's abort flag (assumption std/drivers/ffi, `CommCell`): an abort that reaches the vendor
+# before the flag is up lets a reader take an aborted collective's completed event for work done.
+[[manual_mutant]]
+id = "M-ffi-common-abort-before-flag"
+file = "std/drivers/ffi/src/comm_cell.rs"
+fn = "CommCell::abort_locked"
+replace = "        self.group.raise();\n"
+with = ""
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "the_groups_flag_is_up_before_the_vendor_aborts"]
+
+# Negative control of a runtime given up (assumption std/drivers/ffi, `DriverRuntime::abandon`): a drop that still waits for the
+# streams may never return.
+[[manual_mutant]]
+id = "M-ffi-common-abandoned-drop-waits"
+file = "std/drivers/ffi/src/runtime.rs"
+fn = "DriverRuntime::drop"
+replace = "        if self.device_free.abandoned() {"
+with = "        if false && self.device_free.abandoned() {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "an_abandoned_runtime_makes_no_vendor_call_when_dropped"]
+
+# A failed vendor call of a teardown lets go of the GPU: an abort, then a destroy, then a free.
+[[manual_mutant]]
+id = "M-ffi-common-gpu-claim-failed-abort"
+file = "std/drivers/ffi/src/comm_cell.rs"
+fn = "CommCell::abort_locked"
+replace = "        let rc = self.bind.ended(unsafe { (self.abort)(h) });"
+with = "        let rc = unsafe { (self.abort)(h) };"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "gpu_claim", "a_leaked_communicator_keeps_its_gpu"]
+
+[[manual_mutant]]
+id = "M-ffi-common-gpu-claim-failed-destroy"
+file = "std/drivers/ffi/src/mem.rs"
+fn = "DeviceFree::ended"
+replace = "        if status != 0 {\n            self.keep_claim();"
+with = "        if status != 0 && false {\n            self.keep_claim();"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "gpu_claim", "a_failed_teardown_call_keeps_the_gpu"]
+
+[[manual_mutant]]
+id = "M-ffi-common-gpu-claim-failed-free"
+file = "std/drivers/ffi/src/mem.rs"
+fn = "DeviceFree::free_now"
+replace = "            self.keep_claim();\n            crate::report("
+with = "            crate::report("
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "gpu_claim", "a_failed_teardown_call_keeps_the_gpu"]
+
+[[manual_mutant]]
+id = "M-ffi-common-gpu-claim-failed-host-bind"
+file = "std/drivers/ffi/src/runtime/host.rs"
+fn = "DriverRuntime::host_free"
+replace = "self.bind_device().inspect_err(|_| self.device_free.keep_claim())?;"
+with = "self.bind_device()?;"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "gpu_claim", "a_failed_teardown_call_keeps_the_gpu"]
+
+# The function in the name gives two partitions of one GPU two claims.
+[[manual_mutant]]
+id = "M-ffi-common-gpu-claim-by-function"
+file = "std/drivers/ffi/src/gpu_claim.rs"
+fn = "gpu_of"
+replace = "format!(\"{domain:0>8}:{bus}:{device}\")"
+with = "format!(\"{domain:0>8}:{bus}:{device}.{function}\")"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "gpu_claim", "every_form_of_an_address_is_one_gpu_and_no_other_text_is_one"]
+
+# A report that panics on a closed stderr cuts the drop that makes it short.
+[[manual_mutant]]
+id = "M-ffi-common-report-panics"
+file = "std/drivers/ffi/src/lib.rs"
+fn = "report"
+replace = "format_args!(\"{line}\\n\")).ok();"
+with = "format_args!(\"{line}\\n\")).unwrap();"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "gpu_claim", "a_closed_stderr_does_not_free_the_gpu"]
+
+# Negative control of the event wait (assumption std/drivers/ffi, `DriverRuntime::event_sync`): waiting on an event that was
+# never recorded (a silent no-op on CUDA and HIP) must fail the unrecorded-event test.
+[[manual_mutant]]
+id = "M-ffi-common-event-sync-unrecorded"
+file = "std/drivers/ffi/src/runtime/events.rs"
+fn = "DriverRuntime::event_sync"
+replace = "        let h = self.recorded_event(event)?;\n        self.bind_device()?;\n        // SAFETY: the event is live.\n        VendorError::check(unsafe { (self.sym.event_synchronize)(h) })"
+with = "        let h = self.event(event)?;\n        self.bind_device()?;\n        // SAFETY: the event is live.\n        VendorError::check(unsafe { (self.sym.event_synchronize)(h) })"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "event_sync_refuses_an_event_never_recorded"]
+
+# Negative control of the mapped drop (assumption std/drivers/ffi, the drop of a block of mapped memory): a drop that frees nothing
+# leaks pinned memory on every early return, and must fail the freed-at-teardown test.
+[[manual_mutant]]
+id = "M-ffi-common-mapped-drop-leaks"
+file = "std/drivers/ffi/src/mem/blocks.rs"
+fn = "Block::drop"
+replace = "            self.owner.release(ptr, self.dev, free);"
+with = "            let _ = (ptr, free);"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "a_mapped_buffer_dropped_while_its_runtime_is_open_is_freed_once_at_teardown"]
+
+# **The calls around the proved checks of a matrix product** (assumptions std/drivers/ffi, cuda and hip; std/drivers/ffi/src/checks/lt.rs has the checks).
+# Plain code asks them and hands their answer to the library. Each fault leaves one such line out, or drops its answer.
+
+[[manual_mutant]]
+id = "M-ffi-common-lt-call-not-checked"
+file = "std/drivers/ffi/src/lib_call.rs"
+fn = "call_is_live"
+replace = "    call.check()?;"
+with = "    // the call, not checked"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-ffi", "--lib", "a_library_product_names_only_live_allocations_of_its_runtime"]
+
+# Negative control of the hipBLASLt boot (assumption std/drivers/hip via `coral_backend_hip::vendor::open_hip`): the opened
+# tree's digest must be the one the library-call manifests name, so the picks admitted are the ones recorded on this
+# tree.
+# Negative control of the scheduling hint `PagedKv::caches_prefixes` (trusted Rust, no proof reads it): a windowed
+# pool reporting no prefix cache makes Gemma 3's list skip publishing and every hit on its live tail; the store test
+# must fail.
+# Negative controls of the HTTP server's answers (every request read whole is answered): plain Rust, so each sabotage
+# (the silent drop it replaced: no response, the connection closed) builds and must instead fail its socket test.
+
+# Negative controls of the server's library-call argument maps (`lib_words.rs`): the two unit tests of the backend state which word of a launch is which operand, and a
+# wrong map must fail them. The maps are held besides against the names in the kernels' tables (tools/contract-scaffold, `the_server_reads_a_library_call_as_its_table_names_it`).
+# On a CPU no value is computed through them; on a card `qualify` runs the server's own session, and judges what came of them.
+[[manual_mutant]]
+id = "M-simt-pick-run-weight-input-swapped"
+file = "std/backends/gpu/src/lib_words.rs"
+fn = "product"
+replace = "operands: [weight, x, d, d]"
+with = "operands: [x, weight, d, d]"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-gpu", "--lib", "a_picks_words_become_its_run"]
+
+[[manual_mutant]]
+id = "M-simt-coll-words-send-receive-swapped"
+file = "std/backends/gpu/src/lib_words.rs"
+fn = "coll"
+replace = "(address(&w[0], dev)?, address(&w[1], dev)?)"
+with = "(address(&w[1], dev)?, address(&w[0], dev)?)"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-gpu", "--lib", "a_collectives_words_become_its_call"]
+
+[[manual_mutant]]
+id = "M-simt-coll-words-count-halved"
+file = "std/backends/gpu/src/lib_words.rs"
+fn = "coll"
+replace = "recv: at, count: number(&w[1])? }"
+with = "recv: at, count: number(&w[1])? / 2 }"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-gpu", "--lib", "a_collectives_words_become_its_call"]
+
+[[manual_mutant]]
+id = "M-simt-coll-words-other-type"
+file = "std/backends/gpu/src/backend/vendor/checks.rs"
+fn = "coll_words"
+replace = "count: c.count as usize, dtype }"
+with = "count: c.count as usize, dtype: dtype.wrapping_add(1) }"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-gpu", "--lib", "a_collectives_words_become_its_call"]
+
+# Negative controls of the sum that an H100 makes of FP8 numbers (assumption h100-fp8-sums): the new sum left whole, a small code counted
+# by its own size, and a block whose numbers leave the small codes open given a sum all the same.
+[[manual_mutant]]
+id = "M-fp8-sum-last-cut-left-out"
+file = "tools/coral-oracle/src/oracle/cuts.rs"
+fn = "block"
+replace = "cut(all, exponent(all), bits)"
+with = "all"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-oracle", "--lib", "a_unit_without_its_last_cut_is_refused"]
+
+[[manual_mutant]]
+id = "M-fp8-sum-small-code-by-its-own-size"
+file = "tools/coral-oracle/src/oracle/cuts.rs"
+fn = "block"
+replace = "exponent(*x).max(small_x[s])"
+with = "exponent(*x).max(small_x[s] - 99)"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-oracle", "--lib", "a_small_code_counts_as_the_smallest_normal_one"]
+
+[[manual_mutant]]
+id = "M-fp8-sum-open-reading-taken"
+file = "tools/coral-oracle/src/oracle/cuts.rs"
+fn = "block"
+replace = "[0, 1].map(|s| {"
+with = "[0, 0].map(|s| {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-oracle", "--lib", "a_small_code_counts_as_the_smallest_normal_one"]
+
+# Negative controls of the one check of an op at pack, launch and capture (assumption simt-launch): it takes a product beside another
+# call, and `pack` is told that nothing is wrong.
+[[manual_mutant]]
+id = "M-simt-ready-product-beside-a-call"
+file = "std/backends/gpu/src/backend/vendor/checks.rs"
+fn = "ready"
+replace = "(1, Some(pick), None)"
+with = "(_, Some(pick), None)"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-gpu", "--lib", "an_op_is_refused_at_its_first_wrong_call"]
+
+[[manual_mutant]]
+id = "M-simt-op-refusal-never"
+file = "std/backends/gpu/src/backend/vendor.rs"
+fn = "op_refusal"
+replace = "checks::ready(calls, dev_id, 0, &none).err()"
+with = "checks::ready(calls, dev_id, 0, &none).err().filter(|_| false)"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-gpu", "--lib", "an_op_is_refused_at_its_first_wrong_call"]
+
+# Negative control of a join's wait: one that ends at its limit asks whether the group was refused and does not refuse it.
+[[manual_mutant]]
+id = "M-simt-join-unmet-not-refused"
+file = "std/backends/gpu/src/device/comm/join.rs"
+fn = "wait"
+replace = "s.ends_unmet()"
+with = "s.is_refused()"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-backend-gpu", "--lib", "a_wait_that_ends_at_its_limit_refuses_its_group"]
+
+# Negative controls of the one BLASLt handle of both vendors (assumptions std/drivers/ffi, std/drivers/cuda and std/drivers/hip) and of what each vendor says of its own library: each plain call of a
+# check left out once, and each thing that the library is asked or handed, another one. The bucket and the workspace of a pick are proved (`coral_driver_ffi::checks::lt`, its faults in
+# config/planted-faults). That no pick can be made outside the handle's module is the compile_fail doctest on `LtPick`.
+[[manual_mutant]]
+id = "M-ffi-lt-run-other-handle"
+file = "std/drivers/ffi/src/blaslt.rs"
+fn = "LtHandle::matmul_call"
+replace = "if pick.handle != self.serial || pick.library"
+with = "if pick.library"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "blaslt", "a_call_outside_its_pick_is_refused"]
+
+[[manual_mutant]]
+id = "M-ffi-lt-pins-unchecked"
+file = "std/drivers/ffi/src/blaslt.rs"
+fn = "LtHandle::matmul_call"
+replace = "self.pins()?.check(run, pick.index, &pick.pick)?;"
+with = "// the pinned pick, not checked"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "blaslt", "unpinned_algo_refused"]
+
+[[manual_mutant]]
+id = "M-ffi-lt-memory-not-asked"
+file = "std/drivers/ffi/src/blaslt.rs"
+fn = "LtHandle::matmul_call"
+replace = "call_is_live(&call, rt)?;"
+with = "call_is_live(&call, rt).ok();"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "blaslt", "a_call_outside_its_pick_is_refused"]
+
+[[manual_mutant]]
+id = "M-ffi-lt-asked-at-one-row-count"
+file = "std/drivers/ffi/src/blaslt.rs"
+fn = "LtHandle::admit_pick"
+replace = "t.mats_at(m)"
+with = "t.mats_at(rows.1 + 0 * m)"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "blaslt", "the_library_is_asked_and_handed_what_was_checked"]
+
+[[manual_mutant]]
+id = "M-ffi-lt-other-scalars"
+file = "std/drivers/ffi/src/blaslt.rs"
+fn = "LtHandle::matmul_call"
+replace = "let (alpha, beta) = call.scalars();"
+with = "let (alpha, beta) = (1.0f32, 0.0f32);"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "blaslt", "the_library_is_asked_and_handed_what_was_checked"]
+
+[[manual_mutant]]
+id = "M-ffi-lt-asked-with-other-scalars"
+file = "std/drivers/ffi/src/blaslt.rs"
+fn = "LtHandle::admit_pick"
+replace = "t.scalars()"
+with = "(1.0, 0.0)"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "blaslt", "the_library_is_asked_and_handed_what_was_checked"]
+
+[[manual_mutant]]
+id = "M-ffi-lt-other-algorithm"
+file = "std/drivers/ffi/src/blaslt.rs"
+fn = "LtHandle::matmul_call"
+replace = "call.algo.as_ptr().cast(),"
+with = "[0u64; 8].as_ptr().cast(),"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "blaslt", "the_library_is_asked_and_handed_what_was_checked"]
+
+[[manual_mutant]]
+id = "M-ffi-lt-workspace-not-handed"
+file = "std/drivers/ffi/src/blaslt.rs"
+fn = "LtHandle::matmul_call"
+replace = "call.workspace as P,"
+with = "std::ptr::null_mut(),"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "blaslt", "the_library_is_asked_and_handed_what_was_checked"]
+
+[[manual_mutant]]
+id = "M-ffi-lt-batch-unset"
+file = "std/drivers/ffi/src/blaslt.rs"
+fn = "LtHandle::fills"
+replace = "if batch.count != 1 {"
+with = "if batch.count != 1 && stride == u64::MAX {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "blaslt", "a_batch_is_told_to_every_layout"]
+
+[[manual_mutant]]
+id = "M-ffi-gpu-claim-leaked-lt"
+file = "std/drivers/ffi/src/blaslt.rs"
+fn = "LtHandle::drop"
+replace = "            self.device.keep();\n"
+with = ""
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "blaslt", "a_leaked_handle_keeps_its_gpu"]
+
+[[manual_mutant]]
+id = "M-cuda-ffi-lt-any-d"
+file = "std/drivers/cuda/src/cublaslt.rs"
+fn = "CublasLt::may_run"
+replace = "if d_is_aligned(&call.mats[3]) {"
+with = "if true || d_is_aligned(&call.mats[3]) {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-cuda", "--lib", "only_a_16_bit_d_with_an_odd_leading_dimension_is_refused"]
+
+[[manual_mutant]]
+id = "M-cuda-ffi-lt-state-unread"
+file = "std/drivers/cuda/src/cublaslt.rs"
+fn = "CublasLt::asks"
+replace = "VendorError::check(r.state)?;"
+with = "// the state, not read"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-cuda", "--lib", "the_library_is_asked_with_everything_in_its_place"]
+
+[[manual_mutant]]
+id = "M-hip-ffi-lt-changed-algorithm"
+file = "std/drivers/hip/src/hipblaslt.rs"
+fn = "HipblasLt::asks"
+replace = "if same_algo(q.algo, &copy) {"
+with = "if same_algo(q.algo, &copy) || need > 0 {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-hip", "--lib", "the_library_is_asked_with_everything_in_its_place"]
+
+[[manual_mutant]]
+id = "M-hip-ffi-lt-batch-taken"
+file = "std/drivers/hip/src/hipblaslt.rs"
+fn = "HipblasLt::takes"
+replace = "if batch.count != 1 {"
+with = "if batch.count == 0 {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-hip", "--lib", "a_batch_and_an_algorithm_of_the_other_vendor_are_refused"]
+
+[[manual_mutant]]
+id = "M-ffi-lt-takes-unasked"
+file = "std/drivers/ffi/src/blaslt.rs"
+fn = "LtHandle::made"
+replace = "self.library.takes(shape, algo)?;"
+with = "self.library.takes(shape, algo).ok();"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "blaslt", "what_the_vendors_own_checks_refuse_is_refused"]
+
+[[manual_mutant]]
+id = "M-ffi-lt-may-run-unasked"
+file = "std/drivers/ffi/src/blaslt.rs"
+fn = "LtHandle::matmul_call"
+replace = "self.library.may_run(&call)?;"
+with = "self.library.may_run(&call).ok();"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "blaslt", "what_the_vendors_own_checks_refuse_is_refused"]
+
+[[manual_mutant]]
+id = "M-ffi-lt-may-make-unasked"
+file = "std/drivers/ffi/src/blaslt.rs"
+fn = "LtHandle::blas_on"
+replace = "library.may_make()?;"
+with = "library.may_make().ok();"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "blaslt", "what_the_vendors_own_checks_refuse_is_refused"]
+
+[[manual_mutant]]
+id = "M-ffi-lt-was-made-unasked"
+file = "std/drivers/ffi/src/blaslt.rs"
+fn = "LtHandle::blas_on"
+replace = "lt.library.was_made()?;"
+with = "lt.library.was_made().ok();"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "blaslt", "what_the_vendors_own_checks_refuse_is_refused"]
+
+[[manual_mutant]]
+id = "M-ffi-lt-asked-on-another-gpu"
+file = "std/drivers/ffi/src/blaslt.rs"
+fn = "LtHandle::asked"
+replace = "        handle_on(&self.device, rt.device())?;\n        rt.bind_device()?;\n        let q"
+with = "        rt.bind_device()?;\n        let q"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "blaslt", "another_devices_stream_is_refused_before_the_vendor"]
+
+[[manual_mutant]]
+id = "M-ffi-lt-run-on-another-gpu"
+file = "std/drivers/ffi/src/blaslt.rs"
+fn = "LtHandle::matmul_call"
+replace = "        handle_on(&self.device, rt.device())?;\n        // The GPU"
+with = "        // The GPU"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "blaslt", "another_devices_stream_is_refused_before_the_vendor"]
+
+[[manual_mutant]]
+id = "M-ffi-lt-asked-unbound"
+file = "std/drivers/ffi/src/blaslt.rs"
+fn = "LtHandle::asked"
+replace = "        rt.bind_device()?;\n        let q"
+with = "        let q"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "blaslt", "two_ranks_on_one_thread_bind_before_every_pinned_call"]
+
+[[manual_mutant]]
+id = "M-ffi-lt-span-unasked"
+file = "std/drivers/ffi/src/blaslt.rs"
+fn = "LtHandle::fills"
+replace = "batch_span_bytes(m, batch.count, stride).ok_or(wrong)?;"
+with = "batch_span_bytes(m, batch.count, stride);"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-ffi-fakes", "--test", "blaslt", "a_matrix_that_is_none_is_refused"]
+
+[[manual_mutant]]
+id = "M-cuda-ffi-lt-alignment-unasked"
+file = "std/drivers/cuda/src/cublaslt.rs"
+fn = "CublasLt::may_run"
+replace = "aligned(call)?;"
+with = "aligned(call).ok();"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-cuda", "--lib", "a_product_with_an_address_off_its_alignment_is_refused"]
+
+[[manual_mutant]]
+id = "M-cuda-ffi-lt-transposes-unasked"
+file = "std/drivers/cuda/src/cublaslt.rs"
+fn = "CublasLt::takes"
+replace = "if !words[2..]"
+with = "if false && !words[2..]"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-cuda", "--lib", "a_product_that_the_library_does_not_know_is_refused"]
+
+[[manual_mutant]]
+id = "M-hip-ffi-lt-any-algorithm"
+file = "std/drivers/hip/src/hipblaslt.rs"
+fn = "HipblasLt::takes"
+replace = "if three_words(algo) {"
+with = "if true || three_words(algo) {"
+[manual_mutant.oracle]
+kind = "test"
+command = ["cargo", "test", "-p", "coral-driver-hip", "--lib", "a_batch_and_an_algorithm_of_the_other_vendor_are_refused"]

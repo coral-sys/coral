@@ -1,0 +1,37 @@
+{
+ "entry": "conv_taps_scatter_bf16_cd4096_w4",
+ "compiler": "hipcc",
+ "reason": "gfx90a build (hipcc of ROCm 7.1: the 6.4.1 install the older own entries name is no longer on the build node) of the sm_90 entry of the same name (same verbatim source, same constants and launch; Triton warps are 64-lane waves here). sm_90 build of the own gdn_state_copy source (the GDN prefill's state gather and scatter, unchanged) at one conv taps slot: CORAL_STATE 6144 F32 words = 24576 bytes = [4096][3] bf16 (TP2), copied as bytes; CORAL_SCATTER 1. Use: the accept-side copy: the last kept draft node's taps slot copied into the owner's ring slot, one launch over every draft slot (entry 0 skips the slot). The pool pointer is one slot before the state pool and entries are slot + 1, so no real slot is the copy's null entry 0.",
+ "file": "src/gdn_state_copy.hip",
+ "source_sha256": "399c5b2003e2ecd7f504dabb35e255c4d657331a2f16d841d9b7e10682f3b725",
+ "kernel": "coral_gdn_state_copy",
+ "target": "hip:gfx90a:64",
+ "block": 256,
+ "defines": {
+  "CORAL_STATE": 6144,
+  "CORAL_SCATTER": 1
+ },
+ "hipcc": "7.1.25424-4179531dcd",
+ "params": [
+  [
+   "pool",
+   "ptr",
+   16
+  ],
+  [
+   "buf",
+   "ptr",
+   16
+  ],
+  [
+   "entries",
+   "ptr",
+   8
+  ],
+  [
+   "seqs",
+   "i64",
+   1
+  ]
+ ]
+}

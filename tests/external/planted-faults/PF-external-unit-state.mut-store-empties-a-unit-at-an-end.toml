@@ -1,0 +1,10 @@
+# A store empties the unit of who has left when its last record ends, and says nothing of that in `takes`. A row that `takes` accepted before the end is then no longer accepted, and a record may be made before a wait and go after it.
+# refused with: error: invariant not satisfied at end of loop body
+# refused with: same_steps(was, *self),
+[planted_features.expect."PF-external-unit-state.mut-store-empties-a-unit-at-an-end"]
+site = "unit-state/src/store.rs::UnitStore::complete_records_below"
+[[planted_features.expect."PF-external-unit-state.mut-store-empties-a-unit-at-an-end".edit]]
+file = "unit-state/src/store.rs"
+fn = "UnitStore::complete_records_below"
+replace = 'self.give_back(u);'
+with = 'self.give_back(u); self.held.set(u, None);'

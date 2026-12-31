@@ -1,0 +1,15 @@
+# Control: a port may read more elements of a cached position than the store's fact keeps there.
+[planted_features.expect."PF-coral-plan-dataflow.mut-store-cells-other-elements"]
+site = "plan/dataflow/src/store_cells.rs::check_reads_store"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-store-cells-other-elements".edit]]
+file = "plan/dataflow/src/store_cells.rs"
+fn = "check_reads_store"
+replace = '''
+linear_eq(
+                &v.bounds[2],
+                &view.bounds[1],
+            ) && paged_x(&es[x]) && check_cell_on(&v.cells[0], &view.cells[0]'''
+with = '''
+paged_x(&es[x]) && check_cell_on(
+                &v.cells[0],
+                &view.cells[0],'''

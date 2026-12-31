@@ -1,0 +1,21 @@
+# Hand-written, not generated: a planted negative control for the pdl wait-first walk (coral_offline_litmus::sass::pdl,
+# test negctl_a_break_past_the_wait_to_a_load_is_refused). Written in the sm_90 cuobjdump -sass shape of
+# pdl_plant.sass.txt. It needs no GPU host, because the test only reads its control flow. At 0x0040, `@P0 BREAK B0`
+# sends threads to the reconvergence address 0x0070 that `BSSY B0` named at 0x0030. That skips the ACQBULK at 0x0050
+# and reaches the LDG at 0x0070 before the wait. Read as a plain fall-through, every path would meet the wait first.
+
+	code for sm_90
+	.target	sm_90
+
+		Function : pdl_break_past_wait
+	.headerflags	@"EF_CUDA_SM90 EF_CUDA_VIRTUAL_SM(EF_CUDA_SM90)"
+        /*0000*/                   LDC R1, c[0x0][0x28] ;        /* 0x0 */
+        /*0010*/                   S2R R0, SR_TID.X ;            /* 0x0 */
+        /*0020*/                   ISETP.NE.AND P0, PT, R0, RZ, PT ;  /* 0x0 */
+        /*0030*/                   BSSY B0, 0x70 ;               /* 0x0 */
+        /*0040*/               @P0 BREAK B0 ;                    /* 0x0 */
+        /*0050*/                   ACQBULK ;                     /* 0x0 */
+        /*0060*/                   BSYNC B0 ;                    /* 0x0 */
+        /*0070*/                   LDG.E R2, desc[UR4][R4.64] ;  /* 0x0 */
+        /*0080*/                   EXIT ;                        /* 0x0 */
+		..........

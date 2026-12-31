@@ -1,0 +1,9 @@
+# Control: nothing is asked of the client's second item, so it may be any chunk, with another
+# client's token or with none; lemma_two_chunks_in_output must not verify.
+[planted_features.expect."PF-coral-witness-one-gpu.mut-client-word-unread"]
+site = "tests/witness/one-gpu/src/claimed.rs::lemma_two_chunks_in_output"
+[[planted_features.expect."PF-coral-witness-one-gpu.mut-client-word-unread".edit]]
+file = "tests/witness/one-gpu/src/claimed.rs"
+fn = "read_two"
+replace = 'TensorDataV::words(b.data) == seq![1int]'
+with = 'true'

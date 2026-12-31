@@ -1,0 +1,8 @@
+# A plan whose records run no batch is opened with a table of an own store: its kernels would read words that nobody wrote.
+[planted_features.expect."PF-coral-runtime-execution.mut-own-store-no-batch-plan"]
+site = "runtime/execution/src/session/opened_plans.rs::check_no_store"
+[[planted_features.expect."PF-coral-runtime-execution.mut-own-store-no-batch-plan".edit]]
+file = "runtime/execution/src/session/opened_plans.rs"
+fn = "check_no_store"
+replace = 'if tables[g].is_some() {'
+with = 'if false {'

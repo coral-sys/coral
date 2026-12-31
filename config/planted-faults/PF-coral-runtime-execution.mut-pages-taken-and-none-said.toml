@@ -1,0 +1,8 @@
+# Control: a request that got some of its pages is told that nothing was taken, so whoever asked would count too few pages as gone. Verus refuses EngineHandle::try_allocate_pages.
+[planted_features.expect."PF-coral-runtime-execution.mut-pages-taken-and-none-said"]
+site = "runtime/execution/src/session/control/request_slot_ops.rs::EngineHandle::try_allocate_pages"
+[[planted_features.expect."PF-coral-runtime-execution.mut-pages-taken-and-none-said".edit]]
+file = "runtime/execution/src/session/control/request_slot_ops.rs"
+fn = "EngineHandle::try_allocate_pages"
+replace = 'return Some(got);'
+with = 'return None;'

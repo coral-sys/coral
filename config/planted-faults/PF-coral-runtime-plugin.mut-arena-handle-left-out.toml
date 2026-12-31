@@ -1,0 +1,14 @@
+# Control: the runner is made without one handle of the session, whose log no run then has;
+# lemma_handle_left_out must not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-arena-handle-left-out"]
+site = "runtime/plugin/src/plugin/arena.rs::lemma_handle_left_out"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-arena-handle-left-out".edit]]
+file = "runtime/plugin/src/plugin/arena.rs"
+fn = "all_there"
+replace = '''
+    now == m
+'''
+with = '''
+    let m = Members { devs: m.devs.take(devs.len() as int), ..m };
+    now == m
+'''

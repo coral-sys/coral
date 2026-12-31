@@ -1,0 +1,124 @@
+# Provenance of the vendored files under this directory. They are never edited; sha256 is of our bytes, and `git_blob` is the file's name in
+# the commit's own tree, so either can be checked against FlashInfer's repository.
+#
+# **Not a release.** These are the files of FlashInfer's pull request 10900 ("fix(gdn): isolate SM90 non-CP, prefix_lens, and CP
+# tail/cross-sequence NaN/Inf leaks", https://github.com/flashinfer-ai/flashinfer/pull/10900) at its commit 7eed401d3e417b6e00d714f4ce4e6a7aa5ab1168 of
+# 2026-12-15, on FlashInfer's main da7bbfb6f3b8555499d8657f54c10661c2572204. Taken on 2026-12-26, when the pull request was open and approved.
+# The commit lies in the author's fork, https://github.com/TheBasy/flashinfer; FlashInfer's repository serves it under the pull request.
+#
+# Every other FlashInfer file of this project is of the release that vLLM v0.34.0 pins, 0.7.3. This kernel is newer because 0.7.3's loads the
+# rows behind a request with its last block: a NaN or an infinity in the next request's rows spoils it. No release up to 0.7.8 has the change
+# for this GPU. A release that carries it takes this one's place; if the compiled code changes with it, the kernel's runs are made again.
+#
+# The files are delta_rule_sm90.py and all that it imports, from the one commit, and the license. `__init__.py`, `alpha.py`,
+# `collective_inverse_hmma.py`, `collective_store_tma.py` and `schedule.py` have the same bytes in 0.7.3.
+
+[[file]]
+path = "flashinfer/LICENSE"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+commit = "7eed401d3e417b6e00d714f4ce4e6a7aa5ab1168"
+pull_request = "https://github.com/flashinfer-ai/flashinfer/pull/10900"
+upstream_path = "LICENSE"
+license = "Apache-2.0"
+sha256 = "dc0db549d8bce24355964e74f56f4709819ffc3549618af3f2595ae2833f5a9c"
+git_blob = "31b8706f4b3d85ae00f84df8e9a8f306a570ccb9"
+
+[[file]]
+path = "flashinfer/flashinfer/gdn_kernels/delta_rule_dsl/__init__.py"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+commit = "7eed401d3e417b6e00d714f4ce4e6a7aa5ab1168"
+pull_request = "https://github.com/flashinfer-ai/flashinfer/pull/10900"
+upstream_path = "flashinfer/gdn_kernels/delta_rule_dsl/__init__.py"
+license = "Apache-2.0"
+sha256 = "4231059dbae6f7bcdd5dc88d34636d6bf46764bc21f8104da3883214e60ea391"
+git_blob = "31f1d62a8ed6e2c81860301296a5927927fc7e5f"
+
+[[file]]
+path = "flashinfer/flashinfer/gdn_kernels/delta_rule_dsl/alpha.py"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+commit = "7eed401d3e417b6e00d714f4ce4e6a7aa5ab1168"
+pull_request = "https://github.com/flashinfer-ai/flashinfer/pull/10900"
+upstream_path = "flashinfer/gdn_kernels/delta_rule_dsl/alpha.py"
+license = "Apache-2.0"
+sha256 = "7f40522b7c7b49f4ffed29d3998bccea56f2acc22224ecd0b4429e3f0ce0befb"
+git_blob = "db66a4ab5c8f582d8766311aa8404cadfb4f80dc"
+
+[[file]]
+path = "flashinfer/flashinfer/gdn_kernels/delta_rule_dsl/collective_inverse_hmma.py"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+commit = "7eed401d3e417b6e00d714f4ce4e6a7aa5ab1168"
+pull_request = "https://github.com/flashinfer-ai/flashinfer/pull/10900"
+upstream_path = "flashinfer/gdn_kernels/delta_rule_dsl/collective_inverse_hmma.py"
+license = "Apache-2.0"
+sha256 = "6780b86259f297a86ef977ecd71c6a06a217355aef45c08c08c3b48f14f9208d"
+git_blob = "33d26a991ae1c1ebb320fcb1d7bebd04a9b93381"
+
+[[file]]
+path = "flashinfer/flashinfer/gdn_kernels/delta_rule_dsl/collective_store_tma.py"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+commit = "7eed401d3e417b6e00d714f4ce4e6a7aa5ab1168"
+pull_request = "https://github.com/flashinfer-ai/flashinfer/pull/10900"
+upstream_path = "flashinfer/gdn_kernels/delta_rule_dsl/collective_store_tma.py"
+license = "Apache-2.0"
+sha256 = "f02c8c25863717216c651c5f8bc4bdbf32994060c7792fdbf7bac6449b371bfb"
+git_blob = "7f561946bdc8f5432723a06ae3bae127a8e2f115"
+
+[[file]]
+path = "flashinfer/flashinfer/gdn_kernels/delta_rule_dsl/custom_compile_cache.py"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+commit = "7eed401d3e417b6e00d714f4ce4e6a7aa5ab1168"
+pull_request = "https://github.com/flashinfer-ai/flashinfer/pull/10900"
+upstream_path = "flashinfer/gdn_kernels/delta_rule_dsl/custom_compile_cache.py"
+license = "Apache-2.0"
+sha256 = "5efa20069ee6111b54013e4cf74340e2c1b5012d42fad358ca2a35c6b007db79"
+git_blob = "44df27f15b9b5df7200a2c5194320cd0341eb00b"
+
+[[file]]
+path = "flashinfer/flashinfer/gdn_kernels/delta_rule_dsl/delta_rule_sm90.py"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+commit = "7eed401d3e417b6e00d714f4ce4e6a7aa5ab1168"
+pull_request = "https://github.com/flashinfer-ai/flashinfer/pull/10900"
+upstream_path = "flashinfer/gdn_kernels/delta_rule_dsl/delta_rule_sm90.py"
+license = "Apache-2.0"
+sha256 = "46b8c471f5621d38418c0db9dd2b51392f1b1079b42da34ff60be8d5f8121256"
+git_blob = "a35d8a7ac8c77cf1295bc2840b2a0a701d0060a4"
+
+[[file]]
+path = "flashinfer/flashinfer/gdn_kernels/delta_rule_dsl/helpers.py"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+commit = "7eed401d3e417b6e00d714f4ce4e6a7aa5ab1168"
+pull_request = "https://github.com/flashinfer-ai/flashinfer/pull/10900"
+upstream_path = "flashinfer/gdn_kernels/delta_rule_dsl/helpers.py"
+license = "Apache-2.0"
+sha256 = "3e971fe5b4de9f925c6e2623423a188aea382e2e6a1b9580d9132e9ac255aeab"
+git_blob = "74031e6cea2f81eae8f275824df9c933a1ed020b"
+
+[[file]]
+path = "flashinfer/flashinfer/gdn_kernels/delta_rule_dsl/schedule.py"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+commit = "7eed401d3e417b6e00d714f4ce4e6a7aa5ab1168"
+pull_request = "https://github.com/flashinfer-ai/flashinfer/pull/10900"
+upstream_path = "flashinfer/gdn_kernels/delta_rule_dsl/schedule.py"
+license = "Apache-2.0"
+sha256 = "f6fb70e4778ac0bfdf1395202407ed3f1c13992a97f9b27eeb187e89b02d118a"
+git_blob = "4314e18c83fa92df7d473fb4aa4520d2366a2e85"
+
+[[file]]
+path = "flashinfer/flashinfer/gdn_kernels/delta_rule_dsl/varlen_helper.py"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+commit = "7eed401d3e417b6e00d714f4ce4e6a7aa5ab1168"
+pull_request = "https://github.com/flashinfer-ai/flashinfer/pull/10900"
+upstream_path = "flashinfer/gdn_kernels/delta_rule_dsl/varlen_helper.py"
+license = "Apache-2.0"
+sha256 = "682ef6a8f0087f39f832bec9c28efff0f8db521c4ae929e299c0aa7486ee9b5c"
+git_blob = "a6c9341c627afa481326a16577b13007701c6d10"

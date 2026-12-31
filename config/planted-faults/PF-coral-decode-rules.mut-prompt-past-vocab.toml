@@ -1,0 +1,9 @@
+# Control: admission takes a prompt token equal to the vocabulary's size, since the comparison is one too
+# wide. Verus refuses the loop's invariant in shared::prompt_check.
+[planted_features.expect."PF-coral-decode-rules.mut-prompt-past-vocab"]
+site = "std/decode/rules/src/token/shared.rs::prompt_check"
+[[planted_features.expect."PF-coral-decode-rules.mut-prompt-past-vocab".edit]]
+file = "std/decode/rules/src/token/shared.rs"
+fn = "prompt_check"
+replace = 'let past = w >= vocab as i128;'
+with = 'let past = w > vocab as i128;'

@@ -1,0 +1,38 @@
+{
+ "entry": "ind_5e0a4a05",
+ "module": "k_5e0a4a05",
+ "ours": "The lines of PyTorch operations are ours; the kernel's text is TorchInductor's.",
+ "given": {
+  "op_file": "src/torch_ops/mean_patches.py",
+  "op": "mean_patches",
+  "image": "vllm-openai-rocm-v0.35.0.sif@sha256:20262ee1796fbc74f9f704719bd3e8f53fde88a184ada616ae5618e9bb1e6946",
+  "torch": "2.13.0+rocm10.1.0",
+  "torch_git": "a8ec1f47c5b233927bf23f5cd8f68db3475af226",
+  "triton": "3.8.0",
+  "backend": "inductor",
+  "options": {},
+  "dtype": "bfloat16",
+  "example_rows": {},
+  "inputs": {
+   "x": [
+    4096,
+    1152
+   ]
+  },
+  "constants": {}
+ },
+ "given_sha256": "138afd1067af64f32c9bba9c373b351b4d9a02934e97aea69e3bf9b77e5f49f4",
+ "source_sha256": "5e0a4a059cf944867c80cc8e37662d78986f8c1339456a3c12ee52d74e457be2",
+ "choice": {
+  "XBLOCK": 256,
+  "num_warps": 4,
+  "num_stages": 1
+ },
+ "tuner_picks": [
+  {
+   "XBLOCK": 256,
+   "num_warps": 4,
+   "num_stages": 1
+  }
+ ]
+}

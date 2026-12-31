@@ -1,0 +1,8 @@
+# Control: the cluster's second side is the first once more.
+[planted_features.expect."PF-coral-backend-gpu.mut-facts-side-changed"]
+site = "std/backends/gpu/src/files/facts.rs::cluster_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-facts-side-changed".edit]]
+file = "std/backends/gpu/src/files/facts.rs"
+fn = "cluster_of"
+replace = 'parse_cluster_side(b, f[1])'
+with = 'parse_cluster_side(b, f[0])'

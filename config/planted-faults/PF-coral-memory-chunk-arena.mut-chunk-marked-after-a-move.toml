@@ -1,0 +1,9 @@
+# Control: A place counts as filled by the last launch though another chunk came to it since, so old bytes would be read.
+# Verus refuses cool.
+[planted_features.expect."PF-coral-memory-chunk-arena.mut-chunk-marked-after-a-move"]
+site = "std/memory/chunk-arena/src/arena/leases.rs::ChunkArena::cool"
+[[planted_features.expect."PF-coral-memory-chunk-arena.mut-chunk-marked-after-a-move".edit]]
+file = "std/memory/chunk-arena/src/arena/leases.rs"
+fn = "ChunkArena::cool"
+replace = 'self.last@ = None::<LastLaunch>;'
+with = ''

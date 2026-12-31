@@ -1,0 +1,8 @@
+# Control: a drafter whose kernel loads the first page whatever its list says opens over a store that gives this page to a request (expected refusal: session/path/open/tables.rs::check_passes_aside).
+[planted_features.expect."PF-coral-runtime-execution.mut-open-front-not-aside"]
+site = "runtime/execution/src/session/path/open/tables.rs::check_passes_aside"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-front-not-aside".edit]]
+file = "runtime/execution/src/session/path/open/tables.rs"
+fn = "check_passes_aside"
+replace = 'if w.aside > kept {'
+with = 'if false {'

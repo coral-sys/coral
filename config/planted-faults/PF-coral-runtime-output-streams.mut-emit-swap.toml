@@ -1,0 +1,49 @@
+# Control: admission returns the stream of another pair, with the same request and input, as two equal
+# prompts with swapped receivers would get. Verus refuses `Outgoing::open`'s precondition (the entry names
+# the list's book).
+[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-swap"]
+site = "runtime/output-streams/src/emit.rs::Emitter::admit"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-swap".edit]]
+file = "runtime/output-streams/src/emit.rs"
+replace = '''
+use vstd::resource::map::{GhostMapAuth, GhostPointsTo};
+'''
+with = '''
+use vstd::resource::map::{GhostMapAuth, GhostPointsTo};
+use vstd::resource::map::GhostPersistentSubmap;
+'''
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-swap".edit]]
+file = "runtime/output-streams/src/emit.rs"
+replace = '''
+#[cfg_attr(not(verus_keep_ghost), allow(dead_code, reason = "ghost fields, erased by plain cargo"))]
+'''
+with = '''
+/// A new book_id's empty piece, for the planted control `mut-emit-swap`.
+fn fresh_book() -> (b: Tracked<GhostPersistentSubmap<nat, StreamItem>>)
+    ensures
+        b@@ == Map::<nat, StreamItem>::empty(),
+{
+    let tracked (_auth, empty) = GhostMapAuth::<nat, StreamItem>::new(Map::empty());
+    Tracked(empty.persist())
+}
+#[cfg_attr(not(verus_keep_ghost), allow(dead_code, reason = "ghost fields, erased by plain cargo"))]
+'''
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-swap".edit]]
+file = "runtime/output-streams/src/emit.rs"
+fn = "admit"
+replace = '''
+, inbox, released_items) = self.out.open(
+            ReqId(id),
+            Tracked(known),
+            Tracked(mine),
+            Ghost(of),
+        );
+        let stream ='''
+with = '''
+, inbox, released_items) = self.out.open(
+            ReqId(id),
+            fresh_book(),
+            Tracked(mine),
+            Ghost(of),
+        );
+        let stream ='''

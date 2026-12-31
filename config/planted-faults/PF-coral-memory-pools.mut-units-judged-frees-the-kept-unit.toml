@@ -1,0 +1,11 @@
+# Control: The verdict gives a state that stays for others back to the stock.
+# Verus refuses commit_last_proposed_state.
+[planted_features.expect."PF-coral-memory-pools.mut-units-judged-frees-the-kept-unit"]
+site = "std/memory/pools/src/units/proposed_steps.rs::RecurrentStatePool::commit_last_proposed_state"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-judged-frees-the-kept-unit".edit]]
+file = "std/memory/pools/src/units/proposed_steps.rs"
+fn = "RecurrentStatePool::commit_last_proposed_state"
+replace = '''
+        self.release_unit_after_record(own, until);'''
+with = '''
+        self.release_unit_after_record(if r > 0 { r } else { own }, until);'''

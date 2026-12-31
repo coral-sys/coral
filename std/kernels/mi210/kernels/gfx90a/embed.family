@@ -1,0 +1,82 @@
+# embed.family: the MI210 (gfx90a) embedding gather `coral_embed_gather` (src/embed.hip, this project's own kernel,
+# built by specs/embed_gather_bf16.json with hipcc 6.4.1) as an own kernel: what each parameter means. Read by
+# tools/kbuild/family.py --triton with the build's manifest (manifests/embed_gather_bf16.manifest: the kernel's
+# arguments in order and its symbol) and its code object (embed_gather_bf16.hsaco); it writes
+# own/embed/embed_gather_bf16.manifest. The served contract of `embed_gather_bf16` is in the crate's src/contracts/rows/embed.rs.
+#
+# The scaled gather `coral_embed_gather_scaled` (src/embed_scaled.hip, built by specs/embed_gather_scaled_bf16_g3.json) takes
+# the same parameters: its rows are the table's times the model's embedding scale, a compile-time constant (Gemma 3 27B's
+# 73.5; hidden size 5376, vocabulary 262208), each value rounded once to bf16.
+#
+# The operation: out[r][:] = table[tok[r]][:] for r < rows, rows of n bf16 values. A token outside [0, vocab) reads no
+# table byte: its output row is written zero and bit 0 of the sticky error word is set (an atomic or; the kernel never
+# clears it), so the read footprint stays inside the table for any token values.
+#
+# Dims: rows = the launch's token rows; n = the row width (the model's hidden size: Llama 3.1 8B 4096, either TP, the
+# embedding is whole on every rank); vocab = the table's rows (Llama 3.1 8B 128256).
+#
+# Conventions:
+# - One 256-thread block per row (grid rows 1 1); a block past rows returns at once.
+# - rows * 256 < 2^32: HIP starts no launch with 2^32 threads or more in one dimension (hipModuleLaunchKernel).
+# - tok is int32 (vLLM's input_ids); rows, n and vocab are i64 words, bound to the dims.
+# - err is one u32 word, read and written (atomic or of bit 0 only).
+# - The build compiled table and out as 16-byte aligned (its manifest's align 16): the 16-byte copy runs when n is a
+#   multiple of 8, the per-value path otherwise; both write the same bits.
+
+entry embed_gather_bf16
+dims rows n vocab
+grid rows 1 1
+block 256
+param tok buf read i32 contiguous rows
+param table buf read bf16 row_major vocab*n
+param out buf write bf16 row_major rows*n
+param err buf readwrite u32 contiguous 1
+param rows i64 rows
+param n i64 n
+param vocab i64 vocab
+rel AtLeast rows 1
+rel AtLeast n 1
+rel AtLeast vocab 1
+rel AtMost rows 16777215
+built ROWS_MOST
+end
+
+entry embed_gather_scaled_bf16_g3
+dims rows n vocab
+grid rows 1 1
+block 256
+param tok buf read i32 contiguous rows
+param table buf read bf16 row_major vocab*n
+param out buf write bf16 row_major rows*n
+param err buf readwrite u32 contiguous 1
+param rows i64 rows
+param n i64 n
+param vocab i64 vocab
+rel AtLeast rows 1
+rel AtLeast n 1
+rel AtLeast vocab 1
+rel AtMost rows 16777215
+built ROWS_MOST
+end
+
+# One card's part of the gather, where the table is split over the cards: `coral_embed_rows` (src/embed_rows.hip, built by
+# specs/embed_rows_bf16.json). `held` are the rows first .. first + rows_held of the whole table. A token whose row another card
+# holds gets a row of zeros and reads no byte of the table; so does one that is no row at all: it has no error word, the bound of a
+# token is a fact of the contract.
+entry embed_rows_bf16
+dims rows n first rows_held
+grid rows 1 1
+block 256
+param tok buf read i32 contiguous rows
+param held buf read bf16 row_major rows_held*n
+param out buf write bf16 row_major rows*n
+param rows i64 rows
+param n i64 n
+param first i64 first
+param rows_held i64 rows_held
+rel AtLeast rows 1
+rel AtLeast n 1
+rel AtLeast rows_held 1
+rel AtMost rows 16777215
+built ROWS_MOST
+end

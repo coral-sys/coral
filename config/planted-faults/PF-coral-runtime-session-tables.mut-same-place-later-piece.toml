@@ -1,0 +1,17 @@
+# Control: a piece of a prompt that ends later stands for the one that was looked up, so it may take in the last token unseen; lemma_late_stages must not verify.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-same-place-later-piece"]
+site = "runtime/session-tables/src/lineage/late_token.rs::Lineage::lemma_late_stages"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-same-place-later-piece".edit]]
+file = "runtime/session-tables/src/lineage/late_token.rs"
+replace = '''
+hi: h },
+        ) => r.place() == root.place() && l == lo && h == hi,
+        (
+            LinkInputs::Delivered { root, lo, hi },
+            LinkInputs::Delivered { root: r, lo: l'''
+with = '''
+hi: h },
+        ) => r.place() == root.place() && l == lo,
+        (
+            LinkInputs::Delivered { root, lo, hi },
+            LinkInputs::Delivered { root: r, lo: l'''

@@ -1,0 +1,14 @@
+# Each ghost entry of a slice left out would be the slice's first launch: record_works must not verify.
+# Planted control (mut-works-slice-other-launch): each entry of a slice is its first launch's. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-works-slice-other-launch"]
+site = "runtime/execution/src/session/control/record_works.rs::record_works"
+[[planted_features.expect."PF-coral-runtime-execution.mut-works-slice-other-launch".edit]]
+file = "runtime/execution/src/session/control/record_works.rs"
+fn = "record_works"
+replace = '''
+            ws.skip(&skip[s], es, done);
+'''
+with = '''
+            let es: Ghost<Seq<EventWork<'a>>> = Ghost(Seq::new(es@.len(), |j: int| es@[0]));
+            ws.skip(&skip[s], es, done);
+'''

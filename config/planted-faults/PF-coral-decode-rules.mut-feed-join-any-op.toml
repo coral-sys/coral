@@ -1,0 +1,13 @@
+# Control: the op of the node that joins a step's two words is not checked; rule::feed_op_check must fail.
+[planted_features.expect."PF-coral-decode-rules.mut-feed-join-any-op"]
+site = "std/decode/rules/src/token/rule.rs::feed_op_check"
+[[planted_features.expect."PF-coral-decode-rules.mut-feed-join-any-op".edit]]
+file = "std/decode/rules/src/token/rule.rs"
+fn = "feed_op_check"
+replace = '''
+    if feeds {
+'''
+with = '''
+    let feeds = false;
+    if feeds {
+'''

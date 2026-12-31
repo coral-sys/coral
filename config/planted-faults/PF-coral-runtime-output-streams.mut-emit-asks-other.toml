@@ -1,0 +1,9 @@
+# Control: the gate is asked another request than the one that is admitted, an empty one that names the same rule.
+# The stream would answer a question that its client never asked. Verus refuses the note that the stream is made with.
+[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-asks-other"]
+site = "runtime/output-streams/src/emit.rs::Emitter::admit"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-asks-other".edit]]
+file = "runtime/output-streams/src/emit.rs"
+fn = "admit"
+replace = 'let asked = gate.ask(ReqId(id), &r);'
+with = 'let asked = gate.ask(ReqId(id), &Request { inputs: Vec::new(), params: Vec::new(), rule: coral_spec::model::value::RuleIx(r.rule.0) });'

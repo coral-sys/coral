@@ -1,0 +1,90 @@
+{
+ "entry": "flashmla_v4_prompt_four",
+ "compiler": "nvcc",
+ "reason": "FlashMLA's attention for prompts with 64 heads (vllm-project/FlashMLA at the commit vLLM v0.34.0 pins, 847ef308bb7a; csrc/cuda_kernels/legacy/sm90/prefill/sparse/phase1.cuh, KernelTemplate<512, true>), with 18 lines of ours: its 64 heads are four rows of one request with 16 heads each, a key of the list has four bits that say which of the rows read it, and queries and results lie as 16 of the 64 places of each row. vLLM launches the kernel for 16 heads, a row a block, which loads every kept row again for each row that reads it; upstream has no form for rows that share their keys. Built as vLLM builds _flashmla_C: sm_90a, C++20, -O3, torch's nvcc flags, no fast math. A block's place in the grid is its place in the lists; grid (blocks), block 384, dynamic shared memory sizeof(SharedMemoryPlan).",
+ "file": "src/four/prompt_four.cu",
+ "source_sha256": "2a0dfb5210deebf5284862b56cdc983f30b85a63034658c647439a809085e5f9",
+ "kernel": "_ZN6legacy4sm907prefill11sparse_four22sparse_attn_fwd_kernelINS2_14KernelTemplateILi512ELb1EEEEEv19SparseAttnFwdParams14CUtensorMap_stS7_",
+ "target": "cuda:90a:32",
+ "block": 384,
+ "index64": {
+  "params.kv": "src/four/four.cuh:466",
+  "params.indices": "src/four/four.cuh:463"
+ },
+ "multiple": {
+  "params.kv": [
+   16,
+   "src/four/four.cuh:498"
+  ],
+  "params.indices": [
+   4,
+   "src/flashmla/csrc/params.h:76"
+  ],
+  "params.attn_sink": [
+   4,
+   "src/flashmla/csrc/params.h:77"
+  ],
+  "params.topk_length": [
+   4,
+   "src/flashmla/csrc/params.h:78"
+  ],
+  "params.max_logits": [
+   4,
+   "src/flashmla/csrc/params.h:87"
+  ],
+  "params.lse": [
+   4,
+   "src/flashmla/csrc/params.h:88"
+  ]
+ },
+ "shared": 214480,
+ "shared_need": {
+  "bytes": 214480,
+  "lines": "src/four/four_config.h:69, src/four/four.cuh:53"
+ },
+ "trees": [
+  "src/four",
+  "src/prompt/flashmla/csrc",
+  "src/v4/flashmla/csrc",
+  "src/flashmla/csrc",
+  "src/flashmla/csrc/3rdparty/kerutils/include",
+  "src/prompt/cutlass/include",
+  "src/v4/cutlass/include",
+  "src/cutlass/include"
+ ],
+ "flags": [
+  "-std=c++20",
+  "--expt-relaxed-constexpr",
+  "-DENABLE_FP8",
+  "-DFLASH_MLA_IS_BUILD_ON_CUDA",
+  "-DUSE_CUDA",
+  "-DNDEBUG"
+ ],
+ "params": [
+  [
+   "params",
+   "b152",
+   1
+  ],
+  [
+   "tensor_map_q",
+   "b128",
+   1
+  ],
+  [
+   "tensor_map_o",
+   "b128",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows",
+  "param params blob 152",
+  "param tensor_map_q tmap read bf16 row_major mul(rows,32768)",
+  "param tensor_map_o tmap write bf16 row_major mul(rows,32768)",
+  "carry rows in params 80",
+  "tmap tensor_map_q bf16 dims 512 64 rows strides packed box 64 16 4 swizzle 128b l2 256b",
+  "tmap tensor_map_o bf16 dims 512 64 rows strides packed box 64 16 1 swizzle 128b l2 256b"
+ ],
+ "family_note": "The two maps as the contract makes them: the queries and the results over [512, 64, rows], packed, 16 of a row's 64 places; a box of four rows for the queries, whose places past the last row are 0, and of one row for the results, so that nothing is written for a place of a block that has no row. Their number of rows stands in params.stride_q_s_q (byte 80), which the kernel does not read."
+}

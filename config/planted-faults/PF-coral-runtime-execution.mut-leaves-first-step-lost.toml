@@ -1,0 +1,16 @@
+# Control: a record's first step takes in no value beside its batched request (expected refusal:
+# session/leaves_given.rs::lemma_leaves_added).
+# Planted control: a record's first step takes in no value beside its token. Verus refuses
+# `lemma_leaves_added`.
+[planted_features.expect."PF-coral-runtime-execution.mut-leaves-first-step-lost"]
+site = "runtime/execution/src/session/leaves_given/run.rs::lemma_leaves_added"
+[[planted_features.expect."PF-coral-runtime-execution.mut-leaves-first-step-lost".edit]]
+file = "runtime/execution/src/session/leaves_given.rs"
+fn = "leaves_from"
+replace = '''
+    IMap::new(
+'''
+with = '''
+    let n0 = n0 + 1;
+    IMap::new(
+'''

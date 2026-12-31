@@ -1,0 +1,9 @@
+# Control: The first of several steps is written over the state before the batched request.
+# Verus refuses take_unit_for_proposed_step.
+[planted_features.expect."PF-coral-memory-pools.mut-units-first-step-into-its-own-unit"]
+site = "std/memory/pools/src/units/proposed_steps.rs::RecurrentStatePool::take_unit_for_proposed_step"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-first-step-into-its-own-unit".edit]]
+file = "std/memory/pools/src/units/proposed_steps.rs"
+fn = "RecurrentStatePool::take_unit_for_proposed_step"
+replace = 'self.unjudged_units.push(s, u);'
+with = 'self.unjudged_units.push(s, if self.waiting(s) == 0 { self.own[s] } else { u });'

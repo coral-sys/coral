@@ -1,0 +1,8 @@
+# Control: the claim's line that every unit runs a declared contract, without verified startup's check behind it. Verus refuses lemma_all_declared.
+[planted_features.expect."PF-coral-runtime-session.mut-claim-declared-unread"]
+site = "runtime/session/src/execution_state/theorem/shown.rs::lemma_all_declared"
+[[planted_features.expect."PF-coral-runtime-session.mut-claim-declared-unread".edit]]
+file = "runtime/session/src/execution_state/theorem/shown.rs"
+fn = "lemma_all_declared"
+replace = 'lemma_contracts_declared::<L>(v.raw());'
+with = ''

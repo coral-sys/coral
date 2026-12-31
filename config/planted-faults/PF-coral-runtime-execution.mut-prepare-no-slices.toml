@@ -1,0 +1,9 @@
+# Control: the list with each GPU's launches together goes out for a plan of which one slice was not captured (prepare.rs::replays).
+# Planted control: a plan with no slice sends that list too. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-prepare-no-slices"]
+site = "runtime/execution/src/session/path/prepare.rs::replays"
+[[planted_features.expect."PF-coral-runtime-execution.mut-prepare-no-slices".edit]]
+file = "runtime/execution/src/session/path/prepare.rs"
+fn = "replays"
+replace = '!runs.slices.is_empty()'
+with = 'true'

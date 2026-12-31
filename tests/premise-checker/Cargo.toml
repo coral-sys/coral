@@ -1,0 +1,46 @@
+[package]
+name = "coral-premise-checker"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral's runtime premise checker: records every call a run makes to a Backend, rebuilds the run from them, and evaluates plain-Rust copies of the core's premises on it. Test code: it finds false premises, it proves nothing."
+
+[lib]
+name = "coral_premise_checker"
+path = "src/lib.rs"
+
+[dependencies]
+coral-runtime-plugin = { path = "../../runtime/plugin", version = "0.1.0" }
+# src/recording.rs, mirrors.rs, batches.rs, requests.rs: lists of byte rows and the like.
+coral-collections = { path = "../../support/collections", version = "0.1.0" }
+# src/works.rs: the engine's list of a plan's events.
+coral-runtime-runner = { path = "../../runtime/runner", version = "0.1.0" }
+# The plans and their data, read by src/print.rs, judge.rs, places.rs, works.rs and batches.rs.
+coral-plan-analysis = { path = "../../plan/analysis", version = "0.1.0" }
+coral-plan-ir = { path = "../../plan/ir", version = "0.1.0" }
+coral-plan-units = { path = "../../plan/units", version = "0.1.0" }
+coral-planner-lm = { path = "../../std/planners/lm", version = "0.1.0" }
+
+[dev-dependencies]
+coral-graph-ir = { path = "../../graph/ir", version = "0.1.0" }
+coral-plan-dataflow = { path = "../../plan/dataflow", version = "0.1.0" }
+coral-plan-verifier = { path = "../../plan/verifier", version = "0.1.0" }
+# tests/support/recorder.rs: the recorder over any Backend (test code: an impl of a trait with ghost items);
+# tests/recorder.rs drives it over the CPU backend.
+coral-simulated-backend = { path = "../simulated-backend", version = "0.1.0" }
+coral-simulated-driver = { path = "../simulated-driver", version = "0.1.0" }
+coral-cpu-kernels = { path = "../cpu-kernels", version = "0.1.0" }
+coral-runtime-submission = { path = "../../runtime/submission", version = "0.1.0" }
+coral-spec = { path = "../../core/spec", version = "0.1.0" }
+vstd.workspace = true
+
+[package.metadata.coral]
+# tests/mirrors.rs: the definition that each mirror copies, read to compare its digest. tests/recorder.rs: the device table it opens
+# from, and the script that starts a recording server.
+reads = ["../../core/spec/src", "../../core/theorems/src", "../../plan/devices/src/host_static/uses", "../../runtime/session-tables/src", "../../runtime/runner/src", "../../runtime/execution/src", "../../runtime/plugin/src/plugin", "../plans/tests/support", "../hardware/live-server"]
+
+[lints]
+workspace = true

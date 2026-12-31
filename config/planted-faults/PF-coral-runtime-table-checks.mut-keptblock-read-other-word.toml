@@ -1,0 +1,8 @@
+# Control: the cell that a batched request starts from is told as its unit.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-read-other-word"]
+site = "runtime/table-checks/src/staged_facts/kept_block/units.rs::read_number"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-read-other-word".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/units.rs"
+fn = "read_number"
+replace = 'ReadWord::Cell => x.cell,'
+with = 'ReadWord::Cell => x.from,'

@@ -1,0 +1,35 @@
+{
+  "times-ms": {
+    "estimated-cpu-time": 2210,
+    "total": 2480,
+    "smt": {
+      "smt-init": 31,
+      "smt-run": 2050,
+      "smt-run-module-times": [
+        {
+          "module": "srv::regress",
+          "time": 1690,
+          "function-breakdown": [
+            {"function": "srv::regress::f", "time": 610, "rlimit": 1200000, "success": true},
+            {"function": "srv::regress::g", "time": 95, "rlimit": 130000, "success": true}
+          ]
+        },
+        {
+          "module": "srv::steady",
+          "time": 360,
+          "function-breakdown": [
+            {"function": "srv::steady::h", "time": 980, "rlimit": 1600000, "success": true},
+            {"function": "srv::steady::tiny", "time": 2, "rlimit": 9000, "success": true}
+          ]
+        }
+      ]
+    }
+  },
+  "verification-results": {
+    "encountered-vir-error": false,
+    "success": true,
+    "verified": 4,
+    "errors": 0,
+    "is-verifying-entire-crate": true
+  }
+}

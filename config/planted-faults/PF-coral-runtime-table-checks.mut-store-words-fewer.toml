@@ -1,0 +1,8 @@
+# A store need not give one word a batched request, so items may be left over whose words read zero.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-store-words-fewer"]
+site = "runtime/table-checks/src/store_driver/requests.rs::StoreCons::actions"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-store-words-fewer".edit]]
+file = "runtime/table-checks/src/store_driver/requests.rs"
+fn = "RequestStore::actions"
+replace = ' && Self::words_of(x).reads.len() == batch.den().len(),'
+with = ','

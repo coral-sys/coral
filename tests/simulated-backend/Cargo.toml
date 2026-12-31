@@ -1,0 +1,42 @@
+[package]
+name = "coral-simulated-backend"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral CPU device backend: a simulated device over host memory, for tests and planted controls."
+
+[lib]
+name = "coral_simulated_backend"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-collections = { path = "../../support/collections", version = "0.1.0" }
+coral-runtime-plugin = { path = "../../runtime/plugin", version = "0.1.0" }
+coral-runtime-submission = { path = "../../runtime/submission", version = "0.1.0" }
+coral-simulated-driver = { path = "../simulated-driver", version = "0.1.0" }
+coral-spec = { path = "../../core/spec", version = "0.1.0" }
+
+[dev-dependencies]
+coral-graph-ir = { path = "../../graph/ir", version = "0.1.0" }
+coral-plan-ir = { path = "../../plan/ir", version = "0.1.0" }
+coral-plan-dataflow = { path = "../../plan/dataflow", version = "0.1.0" }
+coral-plan-verifier = { path = "../../plan/verifier", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus. A new
+# control adds no line here: its name is the value of the compiler cfg `coral_mut`.
+mutant = []
+
+[package.metadata.coral]
+# src/backend/test_open.rs: the device table the tests' handles open from.
+reads = ["../plans/tests/support"]
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

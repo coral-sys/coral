@@ -1,0 +1,8 @@
+# Control: a list is the same as a longer one that begins with it. Verus refuses same.
+[planted_features.expect."PF-coral-collections.mut-containers-same-any-length"]
+site = "support/collections/src/same.rs::same"
+[[planted_features.expect."PF-coral-collections.mut-containers-same-any-length".edit]]
+file = "support/collections/src/same.rs"
+fn = "same"
+replace = 'if a.len() != b.len() {'
+with = 'if a.len() > b.len() {'

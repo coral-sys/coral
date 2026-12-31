@@ -1,0 +1,34 @@
+[package]
+name = "coral-witness-miniature"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral test crate: a miniature two-GPU deployment and its serial runs as data, with proofs that the core theorems' premises hold of them."
+
+[lib]
+name = "coral_witness_miniature"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-decode-rules = { path = "../../../std/decode/rules", version = "0.1.0" }
+coral-runtime-execution = { path = "../../../runtime/execution", version = "0.1.0" }
+coral-runtime-runner = { path = "../../../runtime/runner", version = "0.1.0" }
+coral-format-tensor = { path = "../../../std/formats/tensor", version = "0.1.0" }
+coral-graph-ir = { path = "../../../graph/ir", version = "0.1.0" }
+coral-math = { path = "../../../support/math", version = "0.1.0" }
+coral-plan-ir = { path = "../../../plan/ir", version = "0.1.0" }
+coral-plan-dataflow = { path = "../../../plan/dataflow", version = "0.1.0" }
+coral-plan-verifier = { path = "../../../plan/verifier", version = "0.1.0" }
+coral-runtime-plugin = { path = "../../../runtime/plugin", version = "0.1.0" }
+coral-theorems = { path = "../../../core/theorems", version = "0.1.0" }
+coral-spec = { path = "../../../core/spec", version = "0.1.0" }
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

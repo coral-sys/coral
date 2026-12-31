@@ -1,0 +1,12 @@
+# Control: a build stands under another one's name, right in every field, and is taken.
+[planted_features.expect."PF-coral-backend-gpu-init.mut-tables-name-unasked"]
+site = "std/backends/gpu-init/src/tables.rs::check_kernel"
+[[planted_features.expect."PF-coral-backend-gpu-init.mut-tables-name-unasked".edit]]
+file = "std/backends/gpu-init/src/tables.rs"
+fn = "check_kernel"
+replace = '''
+                if !check_named(&rows[g], all[m], card.listed) {
+                    let build = all[m].entry.to_owned();
+                    return Err(TableRefused { build, field: Some(TableField::Name) });
+                }'''
+with = ''

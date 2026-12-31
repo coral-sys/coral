@@ -1,0 +1,15 @@
+# plan/schema/src/binary/early.rs and declared/early.rs only refuse, and what they refuse others refuse too: a start, or the building of a contract. So no function there,
+# public or not, gives a number, a flag, a word, a format or a build, and the file holds no constant of one: such a value could be in a contract. `()`, `!`, a refusal's words (`Text`) and `Result<(), String>` pass.
+# Not seen: a value given through a `&mut` parameter, and one in a type that the file itself defines.
+# Controls: tools/lint_tests/test_early_refusals.py.
+[ast.rules.early-refusals-give-no-value]
+kind = "forbid_type_pattern"
+level = "deny"
+public_only = false
+include = ["plan/schema/src/binary/early.rs", "plan/schema/src/declared/early.rs"]
+positions = ["return", "const", "static"]
+patterns = [
+  "u8", "u16", "u32", "u64", "u128", "usize", "i8", "i16", "i32", "i64", "i128", "isize", "f32", "f64", "bool", "char", "&str", "str",
+  "Binary", "BinaryParam", "BinaryParamKind", "BinaryField", "BinaryFormat", "BinaryStruct", "BinaryTensorMap", "BinaryTensorElem", "BinaryCall",
+]
+help = "a function that gives a value to a contract stands in plan/schema/src/binary.rs, which is counted; here a function refuses or gives nothing"

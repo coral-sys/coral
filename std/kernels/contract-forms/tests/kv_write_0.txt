@@ -1,0 +1,45 @@
+live tokens 0 <= ROWS
+live requests 0 <= REQS
+live pages 1 <= PAGES
+param slots
+input k bf16 [tokens, 1024]
+input v bf16 [tokens, 1024] 6144 apart
+pool kv bf16 [pages]
+input slots i64 [tokens]
+table table i32 [REQUESTS of slots <= 256, 512]
+facts lens i32 [REQUESTS]
+facts starts i32 [(REQUESTS + 1)]
+launch [TOKENS] VLLM_KV_WRITE_FLASH_BF16_B512
+slot key: &k
+slot value: &v@6144
+slot key_cache: kv + 0 bytes
+slot value_cache: kv + 32768 bytes
+slot slot_mapping: &slots
+slot block_stride: (65536 / 2)
+slot page_stride: 1024
+slot head_stride: 128
+slot key_stride: 1024
+slot value_stride: 6144
+slot num_heads: 8
+slot head_size: 128
+slot block_size: 16
+slot k_scale: null
+slot v_scale: null
+slot kv_scale_stride: 0
+requires l: all [c0 < tokens] ((0 <= slots[c0]) ==> (slots[c0] < (16 * pages)))
+requires l: distinct [c0 < tokens] ((0 <= slots[c0]) ==> slots[c0])
+requires l: all [c0 < (TOKENS - tokens)] (slots[(c0 + tokens)] < 0)
+requires l: apart [c0 < tokens] ((0 <= slots[c0]) ==> slots[c0]) | [c0 < requests, c1 < 512, c2 < 16] ((((16 * c1) + c2) < ((lens[c0] - starts[(c0 + 1)]) + starts[c0])) ==> ((16 * table[((c0 * 512) + c1)]) + c2))
+requires l: all [c0 < tokens, c1 < requests, c2 < 512, c3 < 16] (((((starts[c1] <= c0) && (c0 < starts[(c1 + 1)])) && (((lens[c1] - starts[(c1 + 1)]) + c0) <= ((16 * c2) + c3))) && (((16 * c2) + c3) <= ((lens[c1] - starts[(c1 + 1)]) + c0))) ==> ((((16 * table[((c1 * 512) + c2)]) + c3) <= slots[c0]) && (slots[c0] <= ((16 * table[((c1 * 512) + c2)]) + c3))))
+requires l: all [c0 < REQUESTS] ((0 <= lens[c0]) && (lens[c0] <= 8192))
+requires l: all [c0 < requests] (starts[(c0 + 1)] <= tokens)
+writes l: [c0 < tokens, c1 < 1, c2 < 1024, c3 < pages, c4 < 16] kv[(((65536 * c3) + 0) + (2 * ((1024 * c4) + c2)))] live (0 <= slots[c0]) only ((slots[c0] <= ((16 * c3) + c4)) && (((16 * c3) + c4) <= slots[c0]))
+writes l: [c0 < tokens, c1 < 1, c2 < 1024, c3 < pages, c4 < 16] kv[(((65536 * c3) + 32768) + (2 * ((1024 * c4) + c2)))] live (0 <= slots[c0]) only ((slots[c0] <= ((16 * c3) + c4)) && (((16 * c3) + c4) <= slots[c0]))
+items tokens
+port live_rows k
+port live_rows v@6144
+store [c0 < tokens, c1 < 1, c2 < 1024, c3 < pages, c4 < 16] kv[(((65536 * c3) + 0) + (2 * ((1024 * c4) + c2)))] live (0 <= slots[c0]) only ((slots[c0] <= ((16 * c3) + c4)) && (((16 * c3) + c4) <= slots[c0])) = coral/rotate [1, 8, 128, code(bf16)] of line 39
+store [c0 < tokens, c1 < 1, c2 < 1024, c3 < pages, c4 < 16] kv[(((65536 * c3) + 32768) + (2 * ((1024 * c4) + c2)))] live (0 <= slots[c0]) only ((slots[c0] <= ((16 * c3) + c4)) && (((16 * c3) + c4) <= slots[c0])) = coral/matmul [1, 1024, 4096, code(bf16)] of line 40
+in_ranges
+requires: all [] (PAGES <= 100000)
+kv_write on One

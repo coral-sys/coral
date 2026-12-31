@@ -1,0 +1,8 @@
+# Control: verified startup counts the page that a store sets aside among those that a request can have, so a request is let in that waits for its last page for ever.
+[planted_features.expect."PF-coral-runtime-session.mut-room-with-the-reserved-page"]
+site = "runtime/session/src/execution_state/rooms.rs::rooms_fit"
+[[planted_features.expect."PF-coral-runtime-session.mut-room-with-the-reserved-page".edit]]
+file = "runtime/session/src/execution_state/rooms.rs"
+fn = "rooms_fit"
+replace = 'count_allocatable_units(x.units as u64, x.reserved_pages as u64)'
+with = 'count_allocatable_units(x.units as u64, 0)'

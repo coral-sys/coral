@@ -1,0 +1,9 @@
+# Control: unfinished_physical asks no record to be complete, and no other conjunct gives records 0..k complete;
+# lemma_unfinished_complete, from which lemma_unfinished hands them to the cut proofs, must not verify.
+[planted_features.expect."PF-coral-theorems.mut-cut-no-complete"]
+site = "core/theorems/src/execution/run/unfinished_run.rs::lemma_unfinished_complete"
+[[planted_features.expect."PF-coral-theorems.mut-cut-no-complete".edit]]
+file = "core/spec/src/execution/run/unfinished_run.rs"
+fn = "last_complete_invocation"
+replace = 'let last = k as int;'
+with = 'let last = -1;'

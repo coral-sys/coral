@@ -1,0 +1,8 @@
+# Control: no launch is asked whether its grid has work.
+[planted_features.expect."PF-coral-plan-devices.mut-grid-empty-unasked"]
+site = "plan/devices/src/marked_pointers.rs::check_launch_slots"
+[[planted_features.expect."PF-coral-plan-devices.mut-grid-empty-unasked".edit]]
+file = "plan/devices/src/marked_pointers.rs"
+fn = "check_launch_slots"
+replace = 'if let Err(cause) = check_grid_full(f, x.grid.as_slice()) {'
+with = "if let Err(cause) = Ok::<(), &'static str>(()) {"

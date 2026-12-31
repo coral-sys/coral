@@ -1,0 +1,20 @@
+# plan/dataflow (coral-plan-dataflow): a part of the plan verifier, the checks that every value a unit reads was written, and lasts until the read. The same rule as
+# plan/verifier: core crates with no vendor binding, and the parts below it. What a plugin writes into a step's block (`TableWriter`) it says in the columns of plan/input-tables.
+[[layer]]
+name = "plan/dataflow"
+dir = "plan/dataflow"
+may_depend_on = [
+  "core/spec",
+  "core/theorems",
+  "graph/rewrites",
+  "plan/analysis",
+  "plan/dataflow",
+  "plan/input-tables",
+  "graph/ir",
+  "plan/ir",
+  "plan/units",
+  "support/collections",
+  "support/math",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

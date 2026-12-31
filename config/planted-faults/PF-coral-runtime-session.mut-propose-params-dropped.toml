@@ -1,0 +1,8 @@
+# Control: the record runs with no parameters in place of those that the caller gave.
+[planted_features.expect."PF-coral-runtime-session.mut-propose-params-dropped"]
+site = "runtime/session/src/execution_state/propose.rs::ExecutionState::propose"
+[[planted_features.expect."PF-coral-runtime-session.mut-propose-params-dropped".edit]]
+file = "runtime/session/src/execution_state/propose.rs"
+fn = "ExecutionState::propose"
+replace = 'let (b, Ghost(first)) = match self.block_asked(q, params, runs, stages, scratch) {'
+with = 'let (b, Ghost(first)) = match self.block_asked(q, &[], runs, stages, scratch) {'

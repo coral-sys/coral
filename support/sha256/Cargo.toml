@@ -1,0 +1,36 @@
+[package]
+name = "coral-tcb"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+keywords = ["verus", "verification", "sha256", "formal-methods"]
+categories = ["cryptography", "development-tools"]
+description = "Coral's one SHA-256: its definition (FIPS 180-4), which is trusted, and its code, which Verus proves against it."
+
+[lib]
+name = "coral_tcb"
+path = "src/lib.rs"
+
+# This crate depends only on Verus's standard library.
+[dependencies]
+vstd.workspace = true
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus. A new
+# control adds no line here: its name is the value of the compiler cfg `coral_mut`.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+# Nothing here uses `unsafe`, so the crate inherits [workspace.lints], which forbids it. A crate
+# that needs `unsafe` cannot inherit them and restates the table (see std/drivers/ffi/Cargo.toml).
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false

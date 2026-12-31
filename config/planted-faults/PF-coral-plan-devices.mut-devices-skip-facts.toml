@@ -1,0 +1,15 @@
+# Control: the device check skips the integer facts of an event; check_event_on_devices must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-devices-skip-facts"]
+site = "plan/devices/src/devices.rs::check_event_on_devices"
+[[planted_features.expect."PF-coral-plan-devices.mut-devices-skip-facts".edit]]
+file = "plan/devices/src/devices.rs"
+fn = "check_event_on_devices"
+replace = '''
+if !check_facts_on_event_devices(f, es, j, j + 1, &e.int_pre, steps, fail) || !check_facts_on_event_devices(f, es, j, j + 1, &e.int_post, steps, fail) {
+        if !fail.missing {
+            fail.cause = fact_off_device();
+        }
+        return false;
+    }
+'''
+with = ''

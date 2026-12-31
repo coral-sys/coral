@@ -1,0 +1,17 @@
+# Control: every buffer gets the address of the first slot taken, so one slot stands for two buffers (take_one).
+# Planted control `mut-take-slot-twice`: the address is that of the first slot taken, for each buffer (take_one must not verify).
+[planted_features.expect."PF-coral-runtime-execution.mut-take-slot-twice"]
+site = "runtime/execution/src/session/path/take.rs::take_one"
+[[planted_features.expect."PF-coral-runtime-execution.mut-take-slot-twice".edit]]
+file = "runtime/execution/src/session/path/take.rs"
+fn = "take_one"
+replace = '''
+let at = B::slot_range(&x.slot);
+        to.stage.push(x);
+        (
+'''
+with = '''
+        to.stage.push(x);
+        let at = B::slot_range(&to.stage[0].slot);
+(
+'''

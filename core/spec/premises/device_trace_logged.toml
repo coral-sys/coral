@@ -1,0 +1,7 @@
+names = ["device_trace_logged"]
+kind = "predicate"
+crate = "coral-spec"
+status = "Trusted"
+trust_row = "device-runs"
+owner = "coral-runtime-runner::runner (the logging wrapper), backend plugins (the vendor)"
+note = "Every op of the trace is named by an Op or Replay entry of some log; its plan number is its invocation's plan; and no two ops name one occurrence, if each occurrence is the work of one op. The vendor's half: a GPU runs only what was handed to it, once, and the library joins the n-th calls of a communicator's GPUs (assumption device-runs). Our half is the six conditions of the third clause: submissions_at_most_once, submitted_launches_ok, replays_match, comm_ordered, seal_physical and host_buffers_have_one_use; each is proved without this assumption. Each collective makes one call on each GPU of the group: collectives_call_every_device in the seal, handles_cover_collectives at startup, lemma_every_rank_called for the run. That host work runs only inside HostSide's calls, which log it: assumptions run-host and run-host-truthful. The plan number is a rule of how a run is written down, no fact about a GPU. That the log records the calls made is trusted: assumptions record-op, record-replay, record-saw and record-capture. It reads no op's parts, so it covers an op whose name is out of range. The claim asks it only of a deployment in which each unit runs a declared contract but those whose launches are all the host's (contracts_declared, in front of it in execution::session::execution_assumptions): of any other nothing is assumed."

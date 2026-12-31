@@ -1,0 +1,8 @@
+# Control: the table of lengths stands in the place of the first first positions (expected refusal: first_positions.rs::check_read).
+[planted_features.expect."PF-coral-plan-dataflow.mut-first-row-of-lengths"]
+site = "plan/dataflow/src/first_positions.rs::check_read"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-first-row-of-lengths".edit]]
+file = "plan/dataflow/src/first_positions.rs"
+fn = "check_read"
+replace = 'let same = t.at.buf == t.ends.buf && t.at.at == t.ends.at;'
+with = 'let same = false;'

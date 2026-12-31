@@ -1,0 +1,8 @@
+# Control: a session gets a prefix cache where the request slots follow rounds; marks_open must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-cache-opened-under-rounds"]
+site = "runtime/session/src/execution_state/marks.rs::ExecutionState::marks_open"
+[[planted_features.expect."PF-coral-runtime-session.mut-cache-opened-under-rounds".edit]]
+file = "runtime/session/src/execution_state/marks.rs"
+fn = "marks_open"
+replace = 'if self.handle.request_slots_follow_rounds() {'
+with = 'if false {'

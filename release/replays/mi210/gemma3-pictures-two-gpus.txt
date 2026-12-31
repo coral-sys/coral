@@ -1,0 +1,29 @@
+# Eight step plans of Gemma 3 27B with pictures on two MI210s with their collectives (24,020 pages of 16 rows for the whole chat and 3,264 behind the window, half of each page on either GPU), by coral_plan_schema::steps::lines: <requests> <steps> <launches>
+# <SHA-256>, then `compared <job> <commit>`. The launches of both GPUs are in the count and in the hash.
+# 32 48 is one of the eight plans of this target with the most launches, 1,630. The seven others are all plans of the target for steps in which some row reads a picture's. At 512, 1,024 and 2,048 rows there is a plan without a picture too, with another hash: it was not compared.
+# compared: the launches of the step's one graph on each GPU, in order; the plan's waits, streams and preds are in the hash and were not compared.
+# Each round compared the record's storage, the words read back, and K and V of the step's pages in every layer with those of the same launches made one at a time, in turn for two sets of requests of other lengths, and no byte differed.
+# Of a collective both halves were sent, then both waited for.
+# round: 2026-12-30 from 20:34 to 20:57 (UTC), by the program of 7a228541; 420 of 420 kinds of planted faults were seen in every round of theirs; the GPUs' firmware: MEC 0x60
+# 32 48 two ways, with draft tokens alone (8 requests) and beside a prompt (5 requests in all); the seven others one way each: 32 requests that end their prompts there, the last of them with a picture of 256 places. Each way: 300 rounds of the graph queued by four, 100 one at a time, and 100 of its launches with no wait between them.
+# A second program compared saved copies too, after it had seen a planted change in them.
+# The pages of other requests, in both stores, were looked at behind the graphs of 32 48 with draft tokens alone, of 32 320, of 32 384 and of 32 2048, and stood unchanged; behind the others nobody looked.
+# Compared besides, on 30 December 2026 by the program of 5d382540 (main c6916c12 with these cases; jobs 639367 and 638059), 3,500 rounds, no byte differed, 310 of 310 kinds of planted faults seen: the last request with two pictures at 32 704, 32 1024 and 32 2048, and 32 prompts
+# that fill 32 320, 32 384, 32 576 and 32 704 without a picture. The plans are those of the lines below.
+# And by the program of b2c8a742 (main 649decb2 with these cases; jobs 639367 and 639440), 4,000 rounds, no byte differed, 371 of 371 kinds of planted faults seen: the last request's picture behind rows of its text that an earlier step took in, beside 31 requests that go on, at
+# 32 320, 32 384, 32 512, 32 576, 32 704, 32 1024 and 32 2048; and that earlier step. Other requests' pages were looked at behind 32 320, 32 384 and the earlier step alone, and stood unchanged. The plans are those of the lines below, but the earlier step's, which reads no picture and has no line:
+# 32 2048 1506 944c2215dad71008dc7b0987f3ccdabc365735f72e1bdf2cceb438d8791c9b95
+# Not compared: the plan that makes a picture's rows, which is no graph: its launches go one by one.
+# What was not looked at (the weights, the pool and the block table as a whole, buffers that hold no value after the step) is in the trust assumption graph-faithful-replay.
+# The hash is of the plan. How its graph is captured, instantiated and launched, and the ROCm runtime that does it, are not in it, but in programs.txt.
+# A card's comparison shows the replay for the longest plan of each number of GPUs (README.md): a plan that was not compared has no line, and a server starts with it all the same.
+# Earlier comparisons are in this file's history.
+gpus 2
+32 48 1630 b850199380b5597a724548307bfc774e7b047d32fcee0f28741cbf3cbc67525a compared 639372 7a228541e7c51ccf383b3100fab5a0cd2c6bd488
+32 320 1506 23d062baf2f70f27de3ea5de044f3145dbb6ac3153a469ab95994d285185725e compared 639408 7a228541e7c51ccf383b3100fab5a0cd2c6bd488
+32 384 1506 8777fdacb4ac59f8dd24befb27cc9d476eb8701ce464394f62338bb31cea7344 compared 639372 7a228541e7c51ccf383b3100fab5a0cd2c6bd488
+32 512 1506 3b82e000441785049b80dbce222a23bf0402055ee657e3942b610c2d54ae5956 compared 639408 7a228541e7c51ccf383b3100fab5a0cd2c6bd488
+32 576 1506 edda08ff963e687ef19d02613a0198ee17cf8dbde1dff9965bf9da4a189b0b8a compared 639408 7a228541e7c51ccf383b3100fab5a0cd2c6bd488
+32 704 1506 5a18243dde947cc8b2013beee475be7eebc6db7b89adbfcfab42bceecc468541 compared 639408 7a228541e7c51ccf383b3100fab5a0cd2c6bd488
+32 1024 1506 3031806fc67e855085b6c579ffed9978cb4386f9686f0b6b96c40f0e84729705 compared 639408 7a228541e7c51ccf383b3100fab5a0cd2c6bd488
+32 2048 1506 5cb4dd2cffbe0cce7090f6390356c16b7742c681c7bc1ced23b225f6e046d1d5 compared 639408 7a228541e7c51ccf383b3100fab5a0cd2c6bd488

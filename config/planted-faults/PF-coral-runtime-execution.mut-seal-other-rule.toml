@@ -1,0 +1,8 @@
+# Control: the seal says a rule with the served one's id and words, and not the served one. seal_of must not verify (seal_right).
+[planted_features.expect."PF-coral-runtime-execution.mut-seal-other-rule"]
+site = "runtime/execution/src/session/startup_rows.rs::seal_of"
+[[planted_features.expect."PF-coral-runtime-execution.mut-seal-other-rule".edit]]
+file = "runtime/execution/src/session/startup_rows.rs"
+fn = "seal_of"
+replace = 'rule: (o.spec_rule_index(), o.step_rule())'
+with = 'rule: (o.spec_rule_index(), choose|x: R| coral_runtime_plugin::plugin::step_rule::rule_of_row::<L::Ops, R>(o.served().raw(), x, o.spec_rule_index()))'

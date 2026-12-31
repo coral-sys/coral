@@ -1,0 +1,14 @@
+# Control: a plan that runs one request gets two batched requests.
+# Planted control: a plan of one request gets two rows. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-checks-two-rows-one-plan"]
+site = "runtime/session/src/execution_state/submit/checks.rs::ExecutionState::check_plan"
+[[planted_features.expect."PF-coral-runtime-session.mut-checks-two-rows-one-plan".edit]]
+file = "runtime/session/src/execution_state/submit/checks.rs"
+fn = "check_plan"
+replace = '''
+        if !one {
+'''
+with = '''
+        let one = true;
+        if !one {
+'''

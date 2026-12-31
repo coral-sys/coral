@@ -1,0 +1,9 @@
+# Control: copy_op's entry forgets the bytes an upload staged. copy_op must not verify.
+# Planted negative control `mut-simt-copy-drops-staged`: an upload's entry forgets the bytes it staged.
+[planted_features.expect."PF-coral-backend-gpu.mut-simt-copy-drops-staged"]
+site = "std/backends/gpu/src/backend/vendor.rs::copy_op"
+[[planted_features.expect."PF-coral-backend-gpu.mut-simt-copy-drops-staged".edit]]
+file = "std/backends/gpu/src/backend/vendor.rs"
+fn = "copy_op"
+replace = 'let drop = false;'
+with = 'let drop = true;'

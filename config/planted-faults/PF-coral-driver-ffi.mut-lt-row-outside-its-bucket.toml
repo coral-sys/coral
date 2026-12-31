@@ -1,0 +1,8 @@
+# Control: a call runs at a row count that nobody asked for. Verus refuses call.
+[planted_features.expect."PF-coral-driver-ffi.mut-lt-row-outside-its-bucket"]
+site = "std/drivers/ffi/src/checks/lt.rs::LtAdmitted::call"
+[[planted_features.expect."PF-coral-driver-ffi.mut-lt-row-outside-its-bucket".edit]]
+file = "std/drivers/ffi/src/checks/lt.rs"
+fn = "LtAdmitted::call"
+replace = 'if run.m <= self.lo || run.m > self.hi {'
+with = 'if false {'

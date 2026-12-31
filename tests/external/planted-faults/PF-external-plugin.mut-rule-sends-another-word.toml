@@ -1,0 +1,11 @@
+# Control of a third party's step rule: the one chunk of a request holds another word than the request's output.
+# Verus names the clause that fails, which stands in Coral's trait. Only this crate is verified, so only its impl can fail it.
+# refused with: error: postcondition not satisfied
+# refused with: self.cut_ok(
+[planted_features.expect."PF-external-plugin.mut-rule-sends-another-word"]
+site = "CORAL_ROOT/runtime/plugin/src/plugin/step_rule.rs::StepRule::cut"
+[[planted_features.expect."PF-external-plugin.mut-rule-sends-another-word".edit]]
+file = "plugin/src/one_answer.rs"
+fn = "OneAnswer::cut"
+replace = 'StepOutput::of(outs[0].to_data())'
+with = 'StepOutput::of_u32s(&[0])'

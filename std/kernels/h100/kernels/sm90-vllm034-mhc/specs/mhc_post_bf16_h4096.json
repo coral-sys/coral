@@ -1,0 +1,67 @@
+{
+ "entry": "mhc_post_bf16_h4096",
+ "compiler": "nvcc",
+ "reason": "vLLM v0.34.0's vllm/model_executor/kernels/mhc/tilelang_kernels.py, mhc_post_tilelang (l. 814) at hidden 4096, 4 copies: the hyper-connections' mix out alone, x[j] = c[j] d + sum over i of a[i][j] b[i], which vLLM runs above 32 rows and behind the last layer at every size. One block a row. It reads all copies of 1,024 columns before it writes them. Reads and writes go 16 bytes at a time. The source is the C++ text that TileLang 0.1.12 writes from it for sm_90a, byte for byte as vLLM's own run on an H100 kept it.",
+ "file": "src/inst/mhc_post_bf16_h4096.cu",
+ "source_sha256": "6efa8af278710cf82a8aa282149df67706d0ade3c2e3f76fe7d27ca6f5220472",
+ "kernel": "mhc_post_tilelang_kernel",
+ "target": "cuda:90a:32",
+ "block": 128,
+ "shared": 10240,
+ "shared_need": {
+  "bytes": 10240,
+  "lines": "src/inst/mhc_post_bf16_h4096.cu:21, src/inst/mhc_post_bf16_h4096.cu:41, src/inst/mhc_post_bf16_h4096.cu:53"
+ },
+ "includes": [],
+ "trees": [
+  "src/tilelang/include"
+ ],
+ "flags": [
+  "-std=c++20",
+  "--ptxas-options=--register-usage-level=10"
+ ],
+ "params": [
+  [
+   "a",
+   "ptr",
+   16
+  ],
+  [
+   "b",
+   "ptr",
+   16
+  ],
+  [
+   "c",
+   "ptr",
+   16
+  ],
+  [
+   "d",
+   "ptr",
+   16
+  ],
+  [
+   "x",
+   "ptr",
+   16
+  ],
+  [
+   "num_tokens",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows",
+  "grid rows 1 1",
+  "launch_bounds 128",
+  "param a buf read f32 row_major mul(rows,16)",
+  "param b buf read bf16 row_major mul(rows,16384)",
+  "param c buf read f32 row_major mul(rows,4)",
+  "param d buf read bf16 row_major mul(rows,4096)",
+  "param x buf write bf16 row_major mul(rows,16384)",
+  "param num_tokens i32 rows",
+  "end"
+ ]
+}

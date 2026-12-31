@@ -1,0 +1,8 @@
+# Control: the digests kept are of nothing. weight_digests must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-open-digests-zero"]
+site = "runtime/serving/src/opened.rs::weight_digests"
+[[planted_features.expect."PF-coral-runtime-serving.mut-open-digests-zero".edit]]
+file = "runtime/serving/src/opened.rs"
+fn = "weight_digests"
+replace = 'out.push(files[i].digest());'
+with = 'out.push([0; 32]);'

@@ -1,0 +1,2 @@
+prefix cache for sliding-window stores: on, 64 pages beside those of the running requests
+h100-deepseek4-drafts: 40 plans for 4 GPUs, 35840 pages of 128 rows

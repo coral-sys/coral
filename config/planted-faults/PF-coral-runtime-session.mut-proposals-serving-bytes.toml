@@ -1,0 +1,8 @@
+# Control: every record's bytes count as a pass's, so the tokens of a record that serves are given out before their gate.
+[planted_features.expect."PF-coral-runtime-session.mut-proposals-serving-bytes"]
+site = "runtime/session/src/execution_state/observe/read.rs::ExecutionState::read_outboxes"
+[[planted_features.expect."PF-coral-runtime-session.mut-proposals-serving-bytes".edit]]
+file = "runtime/session/src/execution_state/observe/read.rs"
+fn = "ExecutionState::read_outboxes"
+replace = 'let unnamed = matches!(po.reads()[0].1, HostReadContent::Bytes);'
+with = 'let unnamed = true;'

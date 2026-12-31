@@ -1,0 +1,16 @@
+# Control: a close of no device at all gives a `Closed`, which is told as the close of the devices
+# that opened; OpenedParts::close must not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-close-of-nothing"]
+site = "runtime/plugin/src/plugin/close.rs::OpenedParts::close"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-close-of-nothing".edit]]
+file = "runtime/plugin/src/plugin/close.rs"
+fn = "close"
+replace = 'let (devs, comms) = (self.devs, self.comms);'
+with = '''
+let (devs, comms) = {
+            proof {
+                reveal(tokens_right);
+            }
+            (Vec::<B>::new(), super::joined::SealedCommunicators::<B>::none())
+        };
+'''

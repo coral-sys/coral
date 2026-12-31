@@ -1,0 +1,81 @@
+{
+ "entry": "wvsplitk_hf_bf16_k2048_y2_u2_n2",
+ "compiler": "hipcc",
+ "rocm_image": "rocm/dev-ubuntu-22.04@sha256:f55ecea640588a014b9a0fcaba596ed9f79656bffea23644e73f9928280103a5",
+ "reason": "vLLM's skinny decode GEMM wvSplitK_hf_ (csrc/rocm/skinny_gemms.cu, a2bcb5657, device code copied verbatim by aot/vllm_excerpt.py), the kernel vLLM's wvSplitK launcher takes on gfx90a when M is not a multiple of YTILE (wave 64, 16 waves per group, A_CHUNK 8; YTILE 2, UNRL 2, N 2 rows); BF16, K 2048 (activations held in LDS); launched with vLLM's (64, 16) block; built with ROCm 7.1 (rocm_image), as the sml entries (hipcc 6.4 truncates the source's float DPP moves)",
+ "file": "src/wvsplitk_hf.hip",
+ "source_sha256": "0a6cc4bb307e70ee89bb801e9b1825f84c32b21090a74067970cde4007c4225c",
+ "kernel": "_Z12wvSplitK_hf_I14__hip_bfloat16Li64ELi2ELi16ELi8ELi2ELi2EEviiiiiiPKT_S3_S3_PS1_ii",
+ "target": "hip:gfx90a:64",
+ "block": [
+  64,
+  16
+ ],
+ "defines": {
+  "WV_N": 2,
+  "WV_UNRL": 2,
+  "WV_YTILE": 2
+ },
+ "params": [
+  [
+   "K",
+   "i32",
+   1
+  ],
+  [
+   "Kbp",
+   "i32",
+   1
+  ],
+  [
+   "Kap",
+   "i32",
+   1
+  ],
+  [
+   "M",
+   "i32",
+   1
+  ],
+  [
+   "Bx",
+   "i32",
+   1
+  ],
+  [
+   "By",
+   "i32",
+   1
+  ],
+  [
+   "B",
+   "ptr",
+   16
+  ],
+  [
+   "A",
+   "ptr",
+   16
+  ],
+  [
+   "BIAS",
+   "ptr",
+   1
+  ],
+  [
+   "C",
+   "ptr",
+   2
+  ],
+  [
+   "_WvPrGrp",
+   "i32",
+   1
+  ],
+  [
+   "CuCount",
+   "i32",
+   1
+  ]
+ ]
+}

@@ -1,0 +1,8 @@
+# Control: a rule with rounds opens over a plan that only proposes tokens; check_no_pass must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-pass-beside-rounds"]
+site = "runtime/session/src/execution_state/open/own_units.rs::check_no_pass"
+[[planted_features.expect."PF-coral-runtime-session.mut-pass-beside-rounds".edit]]
+file = "runtime/session/src/execution_state/open/own_units.rs"
+fn = "check_no_pass"
+replace = 'if rounds && matches!('
+with = 'if false && matches!('

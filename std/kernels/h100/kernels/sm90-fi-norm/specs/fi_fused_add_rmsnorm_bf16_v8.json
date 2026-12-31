@@ -1,0 +1,75 @@
+{
+ "entry": "fi_fused_add_rmsnorm_bf16_v8",
+ "compiler": "nvcc",
+ "reason": "This project's own copy (src/fi_norm_nf.cu) of FlashInfer 0.7.3's FusedAddRMSNormKernel<8, bf16> (include/flashinfer/norm.cuh, vendored verbatim in src/flashinfer), with one more pointer, err (the step's sticky u32 error word, after the last tensor pointer), into which a row whose f32 sum of squares is not finite ORs ERR_NONFINITE_NORM (16; open item 090-280 S1), the kernel of flashinfer.norm.gemma_fused_add_rmsnorm, which vLLM 0.34's Qwen3.5/3.6 NVIDIA model runs for every Qwen3_5RMSNorm (vllm/models/qwen3_5/nvidia/model.py:199-210). Instantiated at VEC_SIZE 8, bf16 (FlashInfer's launcher picks VEC_SIZE = gcd(8, d), 8 at hidden 2048; src/fi_norm_nf.cu). Flags: FlashInfer's JIT for its norm module (jit/core.py gen_jit_spec: -std=c++17 -use_fast_math, the FLASHINFER_ENABLE_* defines, -DNDEBUG -O3; jit/norm.py: -DENABLE_BF16 -DENABLE_FP8) but for -use_fast_math, which is left out (a deviation: with it the kernel reads and stores every value below 2^-126 as 0), target sm_90a as its JIT builds for SM 9.x. Launch as FlashInfer's GemmaFusedAddRMSNorm: grid (rows), block (32, d / 8 / 32) = (32, 8) at d 2048, dynamic shared (ceil(num_warps / 4) * 4 + d) * 4 = 8224 bytes; weight_bias is a launch word: 1.0 for the Gemma form (x * (1 + w)) vLLM runs, 0.0 for the plain form. Deviation: on sm90 with nvidia-cutlass-dsl installed FlashInfer dispatches to its CuTe DSL norms; these CUDA kernels are its documented fallback (_use_cuda_norm), adopted because the object builder has no CuTe DSL toolchain",
+ "file": "src/fi_norm_nf.cu",
+ "source_sha256": "b257db9d21a8c52083072e880e41e6e428fc18e37c009a68b68f24421608d508",
+ "kernel": "_ZN10flashinfer4norm23FusedAddRMSNormKernelNfILj8E13__nv_bfloat16EEvPT0_S4_S4_Pjjjjff",
+ "target": "cuda:90a:32",
+ "block": [
+  32,
+  8
+ ],
+ "shared": 8224,
+ "shared_need": {"bytes": 32, "per": {"d": 4}, "lines": "src/fi_norm_nf.cu:110, src/fi_norm_nf.cu:140"},
+ "trees": [
+  "src/flashinfer/include"
+ ],
+ "flags": [
+  "-std=c++17",
+  "-DFLASHINFER_ENABLE_F16",
+  "-DFLASHINFER_ENABLE_BF16",
+  "-DFLASHINFER_ENABLE_FP8_E4M3",
+  "-DFLASHINFER_ENABLE_FP8_E5M2",
+  "-DNDEBUG",
+  "-DENABLE_BF16",
+  "-DENABLE_FP8"
+ ],
+ "params": [
+  [
+   "input",
+   "ptr",
+   16
+  ],
+  [
+   "residual",
+   "ptr",
+   16
+  ],
+  [
+   "weight",
+   "ptr",
+   16
+  ],
+  [
+   "err",
+   "ptr",
+   4
+  ],
+  [
+   "d",
+   "u32",
+   1
+  ],
+  [
+   "stride_input",
+   "u32",
+   1
+  ],
+  [
+   "stride_residual",
+   "u32",
+   1
+  ],
+  [
+   "weight_bias",
+   "f32",
+   1
+  ],
+  [
+   "eps",
+   "f32",
+   1
+  ]
+ ]
+}

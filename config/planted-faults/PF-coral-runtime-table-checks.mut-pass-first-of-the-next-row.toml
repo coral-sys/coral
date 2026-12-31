@@ -1,0 +1,8 @@
+# Control: the first first position of batched request s + 1 stands at batched request s in the block of a pass, so a request reads cached positions that were made for nobody or for another (expected refusal: staged_facts/record_check/plain_pages/first_rows.rs::check_table).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-pass-first-of-the-next-row"]
+site = "runtime/table-checks/src/staged_facts/record_check/plain_pages/first_rows.rs::check_table"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-pass-first-of-the-next-row".edit]]
+file = "runtime/table-checks/src/staged_facts/record_check/plain_pages/first_rows.rs"
+fn = "check_table"
+replace = 'want[s as usize]'
+with = 'want[if (s as u64) + 1 < len as u64 { s as usize + 1 } else { s as usize }]'

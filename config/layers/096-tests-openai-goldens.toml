@@ -1,0 +1,11 @@
+# tests/openai-goldens (coral-openai-goldens): the OpenAI frontend against the tokenizers, templates and pictures of the models' authors. Tests alone, never reached by a build that ships.
+# The list is exact: a right that no dependency uses is refused (report_unused_edges).
+[[layer]]
+name = "tests/openai-goldens"
+dir = "tests/openai-goldens"
+may_depend_on = [
+  "runtime/requests",
+  "server/frontends",
+]
+external_allow = ["allocation-counter", "flate2", "serde_json"]
+external_build = true

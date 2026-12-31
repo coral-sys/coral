@@ -1,0 +1,8 @@
+# Control: that a slice stores numbers is claimed without a look at what the bytes of its points say.
+[planted_features.expect."PF-coral-kernel-host.mut-host-slice-no-numbers"]
+site = "std/kernels/host/src/meets.rs::lemma_host_slice_numbers"
+[[planted_features.expect."PF-coral-kernel-host.mut-host-slice-no-numbers".edit]]
+file = "std/kernels/host/src/meets.rs"
+fn = "lemma_host_slice_numbers"
+replace = 'lemma_out_point(sem, u, ev, t, pt);'
+with = ''

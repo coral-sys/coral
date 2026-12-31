@@ -1,0 +1,8 @@
+# Control: THE STATEMENT lets a box start before its buffer.
+[planted_features.expect."PF-coral-plan-devices.mut-box-said-any-start"]
+site = "plan/devices/src/boxes.rs::lemma_box_in_buffer"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-said-any-start".edit]]
+file = "plan/devices/src/boxes.rs"
+fn = "box_inside"
+replace = 'matches Some(o) && 0 <= o && o'
+with = 'matches Some(o) && o'

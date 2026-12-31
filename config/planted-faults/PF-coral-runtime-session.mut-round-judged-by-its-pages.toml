@@ -1,0 +1,8 @@
+# Control: whether a round goes on is asked of the pages, which a request that goes on never spoils, and not of its block; `hears` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-round-judged-by-its-pages"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests/heard.rs::ActiveRequestTable::hears"
+[[planted_features.expect."PF-coral-runtime-session.mut-round-judged-by-its-pages".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests/heard.rs"
+fn = "ActiveRequestTable::hears"
+replace = 'if !self.shape.form.words && !j.usable {'
+with = 'if !self.shape.form.words && !j.pages_reusable {'

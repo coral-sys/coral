@@ -1,0 +1,13 @@
+# Experts: twice the slack.
+[planted_features.expect."PF-coral-op-dense.mut-expert-choice-wider"]
+site = "std/ops/dense/src/experts/examples.rs::control_expert_choice_wider"
+[[planted_features.expect."PF-coral-op-dense.mut-expert-choice-wider".edit]]
+file = "std/ops/dense/src/experts/examples.rs"
+after = "example_group_choice"
+with = '''
+/// Planted control `mut-expert-choice-wider`: twice the slack.
+proof fn control_expert_choice_wider() {
+    example_choice_slack();
+    assert(acceptable::<ExpertChoice>(three(), biased(seq![1real, 2real / 32768real, 0real]), held(seq![0int, 2int])));
+}
+'''

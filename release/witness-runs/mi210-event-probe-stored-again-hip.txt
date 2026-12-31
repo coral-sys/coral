@@ -1,0 +1,14 @@
+coral witness record v1
+witness: mi210-event-probe-stored-again
+vendor: hip
+commit: 61c99ca5d86f1db1468c6017b1105a8f6352a05c
+harness: coral/tests/hardware/simt-capture git 296a24d532b38e7ef921d4975ebf82237e80fc62
+code: event_probe sha256:907fb29e22db82611bb45ff7079e2d595f7d7e37b755bfbc700c3dc784d13151
+command: event_probe --stored-again --vendor hip --repo <repo> --root <root> --commit <the commit above>, one GPU
+result: statement 9: bytes that the GPU stored into a host slot, the copy's end seen, are what a later upload from that slot reads: PASS held 20408/20408, 52078837760 bytes
+result: statement 9 by length: 131072 bytes 10000; 49152 bytes 2000; 2097152 bytes 8000; 64389120 bytes 400; 1017118720 bytes 8
+control: statement 9, the upload reads another slot: 82 of 82 gave that slot's bytes, the right bytes 0 CAUGHT
+control: statement 9, the upload does not wait for the copy: 66 of 82 gave the bytes from before, 16 a mixture, the right bytes 0 CAUGHT
+verdict: VERDICT PASS end 2026-12-27T06:12:14Z
+exit: 0
+source: log sha256:90e64d47434b0c1b02f9b07170bfc95c6af5d9370242a65c5117666a8cb73c43

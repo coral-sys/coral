@@ -1,0 +1,8 @@
+# Control: a session opens over a store with its own units beside one that offers its units to the request slots, as if the request slots had them all; assign_units_to_request_slots must not verify, since the stores follow no request slot.
+[planted_features.expect."PF-coral-runtime-session.mut-open-mixed-stores"]
+site = "runtime/session/src/execution_state/open/own_units.rs::assign_units_to_request_slots"
+[[planted_features.expect."PF-coral-runtime-session.mut-open-mixed-stores".edit]]
+file = "runtime/session/src/execution_state/open/own_units.rs"
+fn = "assign_units_to_request_slots"
+replace = 'Err(SessionRefused::MixedStores)'
+with = 'Ok(StateStorage::NoStore)'

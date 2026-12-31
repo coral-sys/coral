@@ -1,0 +1,8 @@
+# Control: the handles of a group are given up with no abort before.
+[planted_features.expect."PF-coral-runtime-plugin.mut-give-up-no-abort"]
+site = "runtime/plugin/src/plugin/close.rs::give_up"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-give-up-no-abort".edit]]
+file = "runtime/plugin/src/plugin/close.rs"
+fn = "give_up"
+replace = 'let _asked = dev.abort_comm();'
+with = ''

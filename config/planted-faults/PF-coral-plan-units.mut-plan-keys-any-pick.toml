@@ -1,0 +1,8 @@
+# Control: a port's key is taken whatever steps of its range the graph picks.
+[planted_features.expect."PF-coral-plan-units.mut-plan-keys-any-pick"]
+site = "plan/units/src/key_forms.rs::check_reaches"
+[[planted_features.expect."PF-coral-plan-units.mut-plan-keys-any-pick".edit]]
+file = "plan/units/src/key_forms.rs"
+fn = "check_reaches"
+replace = ' && w.hi.is_none() && check_takes_ends(&w.pick, *block),'
+with = ' && w.hi.is_none(),'

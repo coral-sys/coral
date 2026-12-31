@@ -1,0 +1,8 @@
+# Control: the edge between rounds is taken for the one inside a record; `follows` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-round-edges-unnamed"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests/edges.rs::follows"
+[[planted_features.expect."PF-coral-runtime-session.mut-round-edges-unnamed".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests/edges.rs"
+fn = "follows"
+replace = '} else if e == links.across {'
+with = '} else if e == links.within {'

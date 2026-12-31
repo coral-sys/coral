@@ -1,0 +1,8 @@
+# Control of the formats whose bytes are all numbers (session/startup/counts.rs): a floating-point format is none, since two copies of a value that is no number may differ and nobody would say so.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-count-any-format"]
+site = "runtime/execution/src/session/startup/counts.rs::number_formats"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-count-any-format".edit]]
+file = "runtime/execution/src/session/startup/counts.rs"
+fn = "number_formats"
+replace = 'r.push(whole);'
+with = 'r.push(true);'

@@ -1,0 +1,8 @@
+# Control: two units make one node, whatever their rows are.
+[planted_features.expect."PF-coral-plan-units.mut-apart-unasked"]
+site = "plan/units/src/key_plans.rs::others_apart"
+[[planted_features.expect."PF-coral-plan-units.mut-apart-unasked".edit]]
+file = "plan/units/src/key_plans.rs"
+fn = "others_apart"
+replace = 'if !check_shard_ranges_apart(&p.frame, (k1, &other.binding), (k2, &mine.binding)) {'
+with = 'if false {'

@@ -1,0 +1,8 @@
+# Control: the kernel is judged as if a run went on one item later than the binding says (lemma_operand_taken).
+[planted_features.expect."PF-coral-theorems.mut-carry-one-late"]
+site = "core/theorems/src/execution/kernel_contract.rs::lemma_operand_taken"
+[[planted_features.expect."PF-coral-theorems.mut-carry-one-late".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "carry_vals"
+replace = 'cont, i) matches Some(c) && c >= 0 {'
+with = 'cont, i) matches Some(c) && c >= 1 {'

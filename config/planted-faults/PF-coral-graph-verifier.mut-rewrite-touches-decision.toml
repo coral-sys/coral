@@ -1,0 +1,9 @@
+# Control: a split or a law may replace or bring a decision (a router, a drawn token), of which the laws say
+# nothing: the plan check counts a discrete operation among those that a rewrite may touch (rewrite_ok).
+[planted_features.expect."PF-coral-graph-verifier.mut-rewrite-touches-decision"]
+site = "graph/verifier/src/split.rs::computed"
+[[planted_features.expect."PF-coral-graph-verifier.mut-rewrite-touches-decision".edit]]
+file = "graph/verifier/src/split.rs"
+fn = "computed"
+replace = 'matches!(g.kinds[op as usize], OpKindData::Continuous)'
+with = 'matches!(g.kinds[op as usize], OpKindData::Continuous | OpKindData::Discrete)'

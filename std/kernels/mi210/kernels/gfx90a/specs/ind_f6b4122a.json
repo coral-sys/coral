@@ -1,0 +1,21 @@
+{
+ "entry": "ind_f6b4122a",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "the rows of three layers in one, what a draft head starts from as whole numbers of 32 bits, two numbers of 16 in each, so that no bit changes (src/torch_ops/three_rows.py): what TorchInductor makes of PyTorch's own operations (the recipe: src/inductor/k_f6b4122a.recipe.json, run by tools/kbuild/inductor_op.py in vLLM's pinned ROCm image on one MI210); block, warps and stages as Inductor's tuner chose them",
+ "path": "src/inductor",
+ "module": "k_f6b4122a",
+ "source_sha256": "f6b4122a86413809e9641e5f35125092a363f89612f8ed73559fbebbe39d7a7c",
+ "kernel": "triton_poi_fused_cat_0",
+ "target": "hip:gfx90a:64",
+ "num_warps": 4,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*i32:16",
+  "in_ptr1": "*i32:16",
+  "in_ptr2": "*i32:16",
+  "out_ptr0": "*i32:16",
+  "xnumel": "i32:16",
+  "XBLOCK": 8192
+ }
+}

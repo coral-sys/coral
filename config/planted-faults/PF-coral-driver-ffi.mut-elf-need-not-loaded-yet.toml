@@ -1,0 +1,8 @@
+# Control: a file goes before one that it needs. Verus refuses is_ready.
+[planted_features.expect."PF-coral-driver-ffi.mut-elf-need-not-loaded-yet"]
+site = "std/drivers/ffi/src/checks/elf.rs::is_ready"
+[[planted_features.expect."PF-coral-driver-ffi.mut-elf-need-not-loaded-yet".edit]]
+file = "std/drivers/ffi/src/checks/elf.rs"
+fn = "is_ready"
+replace = 'if !placed[j]'
+with = 'if false'

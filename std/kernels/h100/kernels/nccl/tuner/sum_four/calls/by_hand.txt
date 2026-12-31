@@ -1,0 +1,25 @@
+# plan by hand, 192 rows with drafts: small sums, large ones, halves, a gather alone, the head's scores
+reduce 9 32768 ours
+reduce 9 786432 ours
+
+# 4,096 rows
+scatter 9 4194304 ours
+gather 9 4194304 ours
+reduce 9 16777216 ours
+gather 9 4194304 ours
+gather 2 1572864 nccl
+gather 9 6205440 nccl
+gather 9 12410880 nccl
+gather 9 193920 nccl
+scatter 9 524288 ours
+gather 9 524288 ours
+gather 9 524288 ours
+
+# In the form of the plans own test, in place and apart
+STEP	3	serves 512 rows	4 calls
+CALL	3	1	7	nccl_all_gather_w4_h4096_bf16	524288	apart
+CALL	3	2	9	nccl_reduce_scatter_sum_w4_h4096_bf16	524288	in place
+CALL	3	3	10	nccl_all_gather_w4_h4096_bf16	524288	in place
+CALL	3	4	11	nccl_all_reduce_sum_w4_h4096_bf16	4096	in place
+CALL	3	5	12	nccl_all_gather_w4_vh6_i32	768	apart
+CALL	3	6	13	nccl_all_gather_w4_vh32320_bf16	6205440	apart

@@ -1,0 +1,11 @@
+# engines/deepseek4/h100-policy (coral-deepseek4-h100-policy): what DeepSeek-V4-Flash decides of each step on four H100s. It opens nothing: no root, no card and no kernel.
+# The list is exact: a right that no dependency uses is refused (report_unused_edges).
+# Controls: tools/lint_tests/test_applications.py.
+[[layer]]
+name = "engines/deepseek4/h100-policy"
+dir = "engines/deepseek4/h100-policy"
+may_depend_on = [
+  "server/startup",
+]
+external_allow = []
+external_build = true

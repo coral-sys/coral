@@ -1,0 +1,10 @@
+# Control of a third party's number format: a weight that holds an infinity or a NaN passes as finite numbers.
+# refused with: error: invariant not satisfied at end of loop body
+# refused with: half_ends(
+[planted_features.expect."PF-external-plugin.mut-format-all-finite"]
+site = "plugin/src/half.rs::Half::all_finite"
+[[planted_features.expect."PF-external-plugin.mut-format-all-finite".edit]]
+file = "plugin/src/half.rs"
+fn = "Half::all_finite"
+replace = '== 31'
+with = '== 32'

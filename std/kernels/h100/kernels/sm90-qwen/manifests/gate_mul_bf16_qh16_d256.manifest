@@ -1,0 +1,23 @@
+coral-code-object 1
+entry gate_mul_bf16_qh16_d256
+symbol coral_gate_mul
+target cuda:sm_90:32
+code-sha256 3d9e344ef12a154d91ade907ab4f02950f8bc6d680243a096d5cc5972609b166
+block 256
+shared 0
+param attn ptr 2
+param qkv ptr 2
+param out ptr 2
+param rows i64 1
+const CORAL_D 256
+const CORAL_QH 16
+const CORAL_ROW 9216
+provenance source ../../../mi210/kernels/gfx90a/src/gate_mul.hip 8e11e0a3200c19fe17f18f7b337655dc6538b9089cd8c6f02d96d388f0067080
+provenance include bf16_rne.h 8a55c84fe6564d609dfb5506ad023197a4dd0f99c26b14c0e0a9a1f55c41fbc5
+provenance shim include/hip/hip_runtime.h 3a9adc4003bede132ae0ea2152ec8bc8e57848418758711efc598b4a69fe422a
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 --fmad=false -Iinclude -DCORAL_QH=16 -DCORAL_D=256 -DCORAL_ROW=9216
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _8e11e0a3_12_gate_mul_hip
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8

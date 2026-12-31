@@ -1,0 +1,53 @@
+{
+ "entry": "sample_bf16_mut_next_row_by_zero",
+ "planted": "contract",
+ "refused_with": "follows what other items read",
+ "compiler": "nvcc",
+ "reason": "planted control of sample_bf16 on sm_90 (never declared or deployed): each row but the last also looks for a NaN or an infinity in the row behind it: right until one stands there; `qualify` must refuse it",
+ "file": "../../../mi210/kernels/gfx90a/src/sample.cu",
+ "source_sha256": "9ebf93ba97d5d04a992dc6e7c29b346f16372db1222de8d7ebb1b9585fdf1558",
+ "kernel": "coral_sample_bf16",
+ "target": "cuda:90:32",
+ "block": 1024,
+ "headers": [
+  "sample.cuh"
+ ],
+ "defines": {},
+ "patch": [
+  "../../../mi210/kernels/gfx90a/src/sample.cu",
+  "  sample_row_bf16(logits + r * vocab, vocab, words + 7 * r, pos[r], reinterpret_cast<long long*>(out + r), sh);",
+  "  sample_row_bf16(logits + r * vocab, vocab, words + 7 * r, pos[r], reinterpret_cast<long long*>(out + r), sh);\n  __syncthreads();\n  for (int64_t j = threadIdx.x; r + 1 < rows && j < vocab; j += SAMPLE_THREADS) if (sample_nonfinite(logits[(r + 1) * vocab + j])) out[r] = -2;"
+ ],
+ "params": [
+  [
+   "logits",
+   "ptr",
+   2
+  ],
+  [
+   "words",
+   "ptr",
+   4
+  ],
+  [
+   "pos",
+   "ptr",
+   8
+  ],
+  [
+   "out",
+   "ptr",
+   8
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "vocab",
+   "i64",
+   1
+  ]
+ ]
+}

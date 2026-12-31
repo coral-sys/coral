@@ -1,0 +1,8 @@
+# A word leaves the server by `Gate::release_token` alone, and one place calls it: the release of a request's queue, which lets out what the engine kept back
+# after the call that sent it. A second caller could give a client a token out of its turn, or beside its stream, so it is the Core lead's to allow.
+# The function has a name that no other has, so its bare name finds each call. Controls: tools/lint_tests/test_gate_release.py.
+[ast.rules.gate-release-callsite]
+kind = "restricted_constructors"
+constructors = [
+  { name = "Gate::release_token", function = "release_token", home = ["runtime/plugin/src/plugin/serving/gate.rs"], allow = ["runtime/output-streams/src/release.rs"] },
+]

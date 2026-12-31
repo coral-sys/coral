@@ -1,0 +1,8 @@
+# Control: a plugin's writer is taken for a plan whose pages have another size than those that it was found for, and no step asks again.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-writer-page-unasked"]
+site = "runtime/table-checks/src/staged_facts/written/own_laws.rs::fits"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-writer-page-unasked".edit]]
+file = "runtime/table-checks/src/staged_facts/written/own_laws.rs"
+fn = "fits"
+replace = 'k.cells.is_empty() || k.cells[0].w.cells != page || k.cells[0].w.tokens > most'
+with = 'k.cells.is_empty() || k.cells[0].w.tokens > most'

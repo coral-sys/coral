@@ -1,0 +1,59 @@
+[package]
+name = "coral-backend-gpu"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral's SIMT device backend (CUDA and HIP GPUs): the Backend trait over the vendors' bindings (std/drivers). Today: argument packing and the device calls (open with the GPU lease check, alloc, load, launch, copy, events)."
+
+[lib]
+name = "coral_backend_gpu"
+path = "src/lib.rs"
+
+# No vendor's binding is here: the crate of each vendor (std/backends/hip, std/backends/cuda)
+# depends on this one.
+[dependencies]
+vstd.workspace = true
+coral-collections = { path = "../../../support/collections", version = "0.1.0" }
+coral-kernel-manifest = { path = "../../kernels/manifest", version = "0.1.0" }
+coral-driver-ffi = { path = "../../drivers/ffi", version = "0.1.0" }
+# SHA-256, for the files that the backend checks.
+coral-tcb = { path = "../../../support/sha256", version = "0.1.0" }
+# The Backend trait, its records and the core's terms.
+coral-runtime-plugin = { path = "../../../runtime/plugin", version = "0.1.0" }
+coral-runtime-submission = { path = "../../../runtime/submission", version = "0.1.0" }
+coral-spec = { path = "../../../core/spec", version = "0.1.0" }
+# The plan's data and its checks: what a plan may ask of a kernel (src/backend/marks.rs), and which
+# of its launches the kernel table lacks (src/table.rs).
+coral-plan-analysis = { path = "../../../plan/analysis", version = "0.1.0" }
+coral-plan-ir = { path = "../../../plan/ir", version = "0.1.0" }
+coral-plan-devices = { path = "../../../plan/devices", version = "0.1.0" }
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+
+[dev-dependencies]
+coral-graph-ir = { path = "../../../graph/ir", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus. A new
+# control adds no line here: its name is the value of the compiler cfg `coral_mut`.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[package.metadata.coral]
+# Directories outside this crate that it reads by path (include_str!, fs::read), relative to this
+# crate: a change under one selects this crate (tools/affected.py); the lint rule declared-reads
+# checks the list. The BLASLt reader's test (tests/lt_lines.rs) reads every committed library-call
+# manifest of both targets, the struct table test (src/layout/lines/tests.rs) every struct table of
+# both, and tests/image_manifests the model images' manifests.
+reads = [
+  "../../kernels/h100/images/manifests",
+  "../../kernels/h100/kernels",
+  "../../kernels/mi210/kernels",
+]
+
+[lints]
+workspace = true

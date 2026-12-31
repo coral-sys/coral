@@ -1,0 +1,9 @@
+# Control: the slot is sent back before the end of the copy that fills it was seen, so the call of
+# the copy back holds no `Done` of the copy out; lemma_kept_from must not verify.
+[planted_features.expect."PF-coral-witness-offload.mut-copy-back-before-the-end"]
+site = "tests/witness/offload/src/kept.rs::lemma_kept_from"
+[[planted_features.expect."PF-coral-witness-offload.mut-copy-back-before-the-end".edit]]
+file = "tests/witness/offload/src/run.rs"
+fn = "end_held"
+replace = 'let back = Some(1int);'
+with = 'let back: Option<int> = None;'

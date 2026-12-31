@@ -1,0 +1,28 @@
+coral-code-object 1
+entry add_rmsnorm_fp8_bf16_h2048
+symbol coral_add_rmsnorm_fp8
+target cuda:sm_90:32
+code-sha256 2b5420cdd66831d9820cfa64ca2278bf653226d2bfaa43149235500dd8b9647c
+block 256
+shared 0
+param x ptr 16
+param residual ptr 16
+param w ptr 16
+param codes ptr 8
+param scales ptr 4
+param step_g i64 1
+param step_m i64 1
+param eps f32 1
+const CORAL_HIDDEN 2048
+const CORAL_WEIGHT_BIAS 1
+provenance source src/coral/add_rmsnorm_fp8.cu b1e01706c64b74d5c7d04d355b7d7acfc09e09e6685ec2c9e627df89126c5f12
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -DCORAL_HIDDEN=2048 -DCORAL_WEIGHT_BIAS=1
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _b1e01706_18_add_rmsnorm_fp8_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 4

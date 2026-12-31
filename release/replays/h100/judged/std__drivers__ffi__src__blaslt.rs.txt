@@ -1,0 +1,2 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+owed coral/std/drivers/ffi/src/blaslt.rs as none since 4daaba57175352a704c18d04f5b58f93ef752b2e: #27079: one BLASLt binding for both cards; the pretend libraries are called as before, no card has run it

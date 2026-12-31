@@ -1,0 +1,14 @@
+# Core, the serving blocks, every plugin under std/, the roots that several models share (engines/shared/), the shared server (server/), the `coral` binary
+# (cli/) and the tools take a model as data and never name one (docs/architecture.md): a model's name belongs in the model's own places (std/models,
+# std/rewrites/deepseek4 whose laws are of one architecture, and engines/<model>/). Identifiers and strings are judged; comments and doc comments are
+# not, and test code is not. The identifier `coral_model_` begins the name of every model crate, so a model with a new name needs no new word here.
+# `dsv` with a number is DeepSeek's name too, but not directly behind `lt_`: `lt_dsv2_q_m8_..` is the name under which a build of the matrix library was recorded, in its manifest and in the contracts' texts.
+# Left out beside the models' places, each by its one file: the binary's list of its applications, each named by its crate, and the facade of the standard library (std/src/lib.rs), which names
+# each model's crate and holds no code (tools/hygiene.py, crate-features). The rest of cli/ and of std/ is judged.
+# Controls: tools/lint_tests/test_boundaries.py, test_card_support.py and test_hygiene.py.
+[ast.rules.model-name]
+kind = "crate_hygiene"
+include = ["core/**", "support/**", "plan/**", "graph/**", "runtime/**", "std/**", "engines/shared/**", "server/**", "cli/**", "tools/cli/**", "tests/simulated-driver/**"]
+report_unused_exclude = true
+exclude = ["cli/src/lib.rs", "std/models/**", "std/rewrites/deepseek4/**", "std/src/lib.rs"]
+forbid_identifiers = { pattern = "(?i)coral_model_|qwen|gemma|llama|deep[-_.]?seek|flux|mi[sx]tral|(^|[^_]|[^t]_)dsv[0-9]", strings = true, help = "take the model's numbers as a parameter (a certified package)" }

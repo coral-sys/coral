@@ -1,0 +1,8 @@
+# Control: a plugin's writer is told the batched requests of this step as those of the last one, so the words of a batched request that went would stay.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-writer-was-other-step"]
+site = "runtime/table-checks/src/staged_facts/kept_block/kept.rs::ReusedBlock::write_record"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-writer-was-other-step".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/kept.rs"
+fn = "write_record"
+replace = 'w.write_in(self.bytes.as_mut_slice(), batch, was.requests);'
+with = 'w.write_in(self.bytes.as_mut_slice(), batch, batch.request_count());'

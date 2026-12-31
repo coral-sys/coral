@@ -1,0 +1,14 @@
+# Control: device_trace_logged's "no two ops name one occurrence" holds for no run, as if two ops could name one
+# occurrence even when each occurrence is the work of one op; lemma_ops_named_by_logs must not verify.
+[planted_features.expect."PF-coral-theorems.mut-named-no-once"]
+site = "core/theorems/src/execution/run/submit.rs::lemma_ops_named_by_logs"
+[[planted_features.expect."PF-coral-theorems.mut-named-no-once".edit]]
+file = "core/spec/src/execution/run/submit.rs"
+fn = "device_trace_logged"
+replace = '''
+let once = submissions_at_most_once(r) && submitted_launches_ok(d, r) && replays_match(d, r)
+        && comm_ordered(d, r) && seal_physical(d) && host_buffers_have_one_use(d);
+    &&&'''
+with = '''
+let once = false;
+    &&&'''

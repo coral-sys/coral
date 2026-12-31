@@ -1,0 +1,8 @@
+# Control: a buffer that no write was asked about counts as one that none touches, once another was found so (expected refusal: is_quiet).
+[planted_features.expect."PF-coral-plan-units.mut-writes-seen-other-buffer"]
+site = "plan/units/src/words.rs::WritesSeen::is_quiet"
+[[planted_features.expect."PF-coral-plan-units.mut-writes-seen-other-buffer".edit]]
+file = "plan/units/src/words.rs"
+fn = "WritesSeen::is_quiet"
+replace = 'if self.quiet[i] == b {'
+with = 'if self.quiet[i] <= b {'

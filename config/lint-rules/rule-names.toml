@@ -1,0 +1,9 @@
+# A rule that names an item which is gone guards nothing, and nothing else notices. Every name the instances of this
+# directory use (functions, types, fields, features, instance ids, the words of a
+# token pattern, the code `help` and `reason` name) resolves to something in the tree, read the way its own rule reads
+# it. A name that no item may define goes into its instance's `absent` list, and the check then demands that it stays so.
+# Paths and globs are hygiene.py's (rule-refs).
+# Controls: tools/lint_tests/test_rule_names.py.
+[ast.rules.rule-names]
+kind = "rule_names"
+level = "deny"

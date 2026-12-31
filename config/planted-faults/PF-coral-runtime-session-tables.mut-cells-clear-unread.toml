@@ -1,0 +1,11 @@
+# A record clears every cell that it writes over, also one whose value it does not read: another request's state is gone without a word.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-cells-clear-unread"]
+site = "runtime/session-tables/src/cells.rs::lemma_occupied_unit_refused"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-cells-clear-unread".edit]]
+file = "runtime/session-tables/src/cells.rs"
+fn = "cleared_by"
+replace = '''
+&& rec.reads(
+            (at, StepId(held(at)->0 as nat)),
+        )'''
+with = ''

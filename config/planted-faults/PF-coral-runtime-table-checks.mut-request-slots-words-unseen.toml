@@ -1,0 +1,9 @@
+# Control: The words of a record at the request slots go in without a look whether the store has such units.
+# Verus refuses `actions_for_request_slots`.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slots-words-unseen"]
+site = "runtime/table-checks/src/store_driver/state_store.rs::StateStore::actions_for_request_slots"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slots-words-unseen".edit]]
+file = "runtime/table-checks/src/store_driver/state_store.rs"
+fn = "StateStore::actions_for_request_slots"
+replace = ' if words.inside(self.units) =>'
+with = ' =>'

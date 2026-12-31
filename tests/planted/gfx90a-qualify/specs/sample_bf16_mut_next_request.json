@@ -1,0 +1,51 @@
+{
+ "entry": "sample_bf16_mut_next_request",
+ "planted": "contract",
+ "refused_with": "out0: ",
+ "compiler": "hipcc",
+ "reason": "planted control of sample_bf16 (never declared or deployed): each row but the last picks from the scores of the row behind it",
+ "file": "src/sample.hip",
+ "source_sha256": "9d2137b633d939cb05d52418990414745a599d49dd99b4a11ccb1a80bc884c64",
+ "patch": [
+  "src/sample.hip",
+  "  sample_row_bf16(logits + r * vocab, vocab, words + 7 * r, pos[r], reinterpret_cast<long long*>(out + r), sh);",
+  "  sample_row_bf16(logits + (r + 1 < rows ? r + 1 : r) * vocab, vocab, words + 7 * r, pos[r], reinterpret_cast<long long*>(out + r), sh);"
+ ],
+ "kernel": "coral_sample_bf16",
+ "target": "hip:gfx90a:64",
+ "block": 1024,
+ "defines": {},
+ "hipcc": "7.1.25424-4179531dcd",
+ "params": [
+  [
+   "logits",
+   "ptr",
+   2
+  ],
+  [
+   "words",
+   "ptr",
+   4
+  ],
+  [
+   "pos",
+   "ptr",
+   8
+  ],
+  [
+   "out",
+   "ptr",
+   8
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "vocab",
+   "i64",
+   1
+  ]
+ ]
+}

@@ -1,0 +1,22 @@
+# Control: a view that leaves its buffer passes the contract rule; check_views must not verify.
+[planted_features.expect."PF-coral-plan-analysis.mut-contract-view-leaves-buffer"]
+site = "plan/analysis/src/contract_check.rs::check_views"
+[[planted_features.expect."PF-coral-plan-analysis.mut-contract-view-leaves-buffer".edit]]
+file = "plan/analysis/src/contract_check.rs"
+fn = "check_views"
+replace = '''
+check_view_fits_given_facts(f, v, pre, steps) {
+            let b = match blame(f, &v.cells, v, pre) {
+                Some(b) => Some(b),
+                None => blame(f, &v.write_units, v, pre),
+            };
+            return Err(
+                refuse(
+                    LEAVES_BUFFER,
+                    Site { buffer: b, ..l.at },
+                    vec![l.event as i64, l.kind, k as i64],
+                ),
+            );
+        }
+        if !'''
+with = ''

@@ -1,0 +1,17 @@
+coral witness record v1
+witness: mi210-abort-probe
+vendor: hip
+commit: 58128d5d806d4e780515a696f5a1c9c79f6977db
+harness: coral/tests/hardware/simt-capture git 74ae828a41359bce56fa52bff521667821b437ff
+code: abort_probe sha256:6c9b0cf6bf573c706dbb5c8bf4d7901e8c148ded337fea7495cb6a5bea24f1a3
+code: librccl.so.1 sha256:807affd27507b36ef46be64d523c9e27af9f8582bfb2b52f025403d8c5c17fe4
+command: abort_probe --case <case> --count <4096|edge|524288> --rocm-root <root> --closure closure-files --rccl librccl.so.1 --rccl-sha256 <pin> --tuner <tuner>, one process a case, with NCCL_DEBUG=INFO NCCL_DEBUG_SUBSYS=TUNING
+result: all-reduce of 8192 bytes, RCCL's log RING LL: PASS both=2 half=3 graphs=3 replay=3
+result: all-reduce of 163840 bytes, RCCL's log RING LL: PASS both=1 half=3 graphs=3 replay=3
+result: all-reduce of 1048576 bytes, RCCL's log RING SIMPLE: PASS both=1 half=1 graphs=1 replay=1
+result: 42 drains after an abort, 1.1 to 3.2 ms; 21 waits on the lone half refused
+result: one process, one node; late writes of an aborted half not looked for
+control: no-abort CAUGHT
+verdict: VERDICT PASS end 2026-12-24T04:33:39Z
+exit: 0
+source: log sha256:90c8e17879b0e99862bda05c3fd7b1ed11e3fe6c05beb5a0f856ef68bdf4aa5f

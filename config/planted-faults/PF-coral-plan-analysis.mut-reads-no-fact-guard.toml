@@ -1,0 +1,8 @@
+# Control: the words of a fact's guards are left out of what is read.
+[planted_features.expect."PF-coral-plan-analysis.mut-reads-no-fact-guard"]
+site = "plan/analysis/src/read_places.rs::list_family"
+[[planted_features.expect."PF-coral-plan-analysis.mut-reads-no-fact-guard".edit]]
+file = "plan/analysis/src/read_places.rs"
+fn = "list_family"
+replace = 'list_guards(guards, bounds, rs);'
+with = ''

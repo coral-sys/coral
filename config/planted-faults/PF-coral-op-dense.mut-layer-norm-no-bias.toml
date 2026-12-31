@@ -1,0 +1,14 @@
+# `layer-norm` without its bias.
+[planted_features.expect."PF-coral-op-dense.mut-layer-norm-no-bias"]
+site = "std/ops/dense/src/layer_norm.rs::control_layer_norm_no_bias"
+[[planted_features.expect."PF-coral-op-dense.mut-layer-norm-no-bias".edit]]
+file = "std/ops/dense/src/layer_norm.rs"
+after = "example_layer_norm"
+with = '''
+/// Planted control `mut-layer-norm-no-bias`: `layer-norm` without its bias.
+proof fn control_layer_norm_no_bias() {
+    example_layer_norm();
+    let (x, g, b) = (seq![2real, 8real], seq![5real, 10real], seq![1real, 2real]);
+    assert(LayerNorm::exact(seq![1, 2, 16, 1, 0], seq![seq![x], seq![g], seq![b]]) == Some(seq![-3real, 6real]));
+}
+'''

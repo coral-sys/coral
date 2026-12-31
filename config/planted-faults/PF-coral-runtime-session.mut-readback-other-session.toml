@@ -1,0 +1,14 @@
+# Control: a name of another session names an output here (expected refusal: ExecutionState::readback).
+# Planted control: a name of another session names an output here. Verus refuses `ExecutionState::readback`.
+[planted_features.expect."PF-coral-runtime-session.mut-readback-other-session"]
+site = "runtime/session/src/execution_state/deliver.rs::ExecutionState::readback"
+[[planted_features.expect."PF-coral-runtime-session.mut-readback-other-session".edit]]
+file = "runtime/session/src/execution_state/deliver.rs"
+fn = "readback"
+replace = '''
+        if other {
+'''
+with = '''
+        let other = false;
+        if other {
+'''

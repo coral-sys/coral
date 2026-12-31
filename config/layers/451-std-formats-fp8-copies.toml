@@ -1,0 +1,13 @@
+# std/formats/fp8-copies (coral-format-fp8-copies): writes a matrix of a checkpoint once more in FP8, before a server starts. Plain Rust beside the proved formats, so a layer of its own: it knows
+# what a model says of such a copy, and nothing else.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+# Controls: tools/lint_tests/test_applications.py (NamedFormats).
+[[layer]]
+name = "std/formats/fp8-copies"
+dir = "std/formats/fp8-copies"
+report_unused = false
+may_depend_on = [
+  "plan/schema",
+]
+external_allow = []
+external_build = true

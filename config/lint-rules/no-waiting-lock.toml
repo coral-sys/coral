@@ -1,0 +1,14 @@
+# No `RwLock` and no `Mutex` in the verified engine (runtime/). vstd's lock spins until whoever holds it gives it back. A client's thread that the
+# system puts to sleep with such a lock would stop the thread of the steps, and with it every other client. What a client and that thread
+# share lies behind `coral_collections::try_lock::TryLock`: the thread of the steps asks for it a few times and goes on without it.
+# Not judged: test code. `RwLockPredicate`, the trait that says what a lock's value is, is another word.
+# Deny: no file holds one, so a new one fails at once.
+# Controls: tools/lint_tests/test_day0_ratchets.py (Day0Ratchets).
+[ast.rules.no-waiting-lock]
+kind = "quarantined_syntax"
+level = "deny"
+include = ["graph/**", "runtime/**", "std/memory/**", "plan/**"]
+patterns = ["RwLock", "Mutex"]
+absent = ["RwLock"]  # vstd's and the library's, which no file writes
+reason = "is a lock that is waited for"
+help = "use coral_collections::try_lock::TryLock: the thread of the steps asks for it a few times and goes on without it"

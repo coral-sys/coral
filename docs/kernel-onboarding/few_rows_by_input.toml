@@ -1,0 +1,40 @@
+# Two launches of one product, so one log. Only the build was timed, by the times of the commits; a 0 below says that nobody wrote the number down.
+entry = "few_rows_by_input_n8"
+contracts = ["by_input::few_rows1_by_input", "by_input::few_rows3_by_input"]
+device = "hip:gfx90a"
+date = 2026-12-28
+case = "known"
+agent = "gemma-step"
+
+[minutes]
+source = 0
+build = 6
+contract = 0
+checks = 0
+oracle = 0
+hardware = 0
+land = 0
+
+[lines]
+contract = 0
+part = 0
+oracle = 0
+other = 0
+
+[scaffold]
+slots = 0
+filled = 0
+corrected = 0
+
+[[fault]]
+what = "a counter that is not 0 before one launch gives wrong sums in every launch behind it"
+caught = "review"
+
+[[fault]]
+what = "outputs that are no multiple of a group's 64 were written into the next row"
+caught = "review"
+
+[[friction]]
+kind = "build"
+minutes = 5
+note = "the build wants a git checkout that knows main, and hipcc 7.1 stands on the cluster alone: a small checkout was staged there by hand"

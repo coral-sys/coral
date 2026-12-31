@@ -1,0 +1,17 @@
+# Control: a handle whose abort did not begin is told as one whose abort did; begin_all must not
+# verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-begin-all-leaves-one"]
+site = "runtime/plugin/src/plugin/joined.rs::begin_all"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-begin-all-leaves-one".edit]]
+file = "runtime/plugin/src/plugin/joined.rs"
+fn = "begin_all"
+replace = '''
+        match dev.abort_comm() {
+'''
+with = '''
+        if asked.len() > 0 {
+            asked.push(dev);
+            continue;
+        }
+        match dev.abort_comm() {
+'''

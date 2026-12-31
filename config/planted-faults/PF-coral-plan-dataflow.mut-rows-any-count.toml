@@ -1,0 +1,12 @@
+# Control: the batch tokens of a step are read by a count that no fact fixes (check_readable_rows_facts).
+[planted_features.expect."PF-coral-plan-dataflow.mut-rows-any-count"]
+site = "plan/dataflow/src/same_step_kv_read_check.rs::check_readable_rows_facts"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-rows-any-count".edit]]
+file = "plan/dataflow/src/same_step_kv_read_check.rs"
+fn = "check_readable_rows_facts"
+replace = '''
+(w) => check_same_fact(&facts[5], &window_start_fact_data(kv, w)) && check_same_fact(
+            &facts[6],
+            &readable_rows_fact_data(kv, w),
+        ),'''
+with = '(_) => true,'

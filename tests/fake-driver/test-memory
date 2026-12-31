@@ -1,0 +1,32 @@
+# The memory of each test file of run.sh that takes 2 GB or more, in GB: the most that its process held in a whole run, rounded up. run.sh
+# starts no file beside others when they would hold more than FAKE_DRIVER_GB together by this list, and cuts the parts and the lots so that
+# the large ones do not meet. A file without a line counts as 1 GB. Measured from outside (its private memory, every 5 s), not written by run.sh.
+tests/fake-driver/alike_h100_deepseek	15
+tests/fake-driver/alike_h100_fp8	12
+tests/fake-driver/alike_h100_qwen36	14
+tests/fake-driver/alike_mi210	5
+tests/fake-driver/alike_mi210_window	6
+tests/fake-driver/drafts_beside_h100_fp8	12
+tests/fake-driver/fake_serve_h100_deepseek	13
+tests/fake-driver/fake_serve_h100_deepseek4	11
+tests/fake-driver/fake_serve_h100_fp8	18
+tests/fake-driver/fake_serve_h100_fp8_wait	12
+tests/fake-driver/fake_serve_h100_qwen36	24
+tests/fake-driver/fake_serve_h100_qwen36_wait	26
+tests/fake-driver/fake_serve_mi210_two	4
+tests/fake-driver/fake_serve_mi210_two_host_cache	9
+tests/fake-driver/fake_serve_mi210_two_host_cache_comes_back	8
+tests/fake-driver/fake_serve_mi210_two_host_cache_drafts	6
+tests/fake-driver/fake_serve_mi210_two_host_cache_drafts_planted	8
+tests/fake-driver/fake_serve_mi210_two_host_cache_loads	17
+tests/fake-driver/fake_serve_mi210_two_host_cache_loads_more	12
+tests/fake-driver/fake_serve_mi210_two_host_cache_planted	12
+tests/fake-driver/fake_serve_mi210_two_host_cache_planted_places	10
+tests/fake-driver/newcomers_mi210_two	4
+tests/fake-driver/open_four_gpus	4
+tests/fake-driver/pictures_mi210_two	6
+tests/fake-driver/pictures_mi210_two_refused	6
+tests/fake-driver/recorded_replays	4
+tests/fake-driver/scheduler_gemma	4
+tests/fake-driver/stalls_mi210	4
+tests/fake-driver/step_four_gpus	4

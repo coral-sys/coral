@@ -1,0 +1,8 @@
+# Control: a unit that does not fit its table is taken.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-unit-any-size"]
+site = "runtime/table-checks/src/staged_facts/kept_block/units.rs::units_have_room"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-unit-any-size".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/units.rs"
+fn = "units_have_room"
+replace = ' || !check_word_fits(k, units[i] as i64)'
+with = ''

@@ -1,0 +1,8 @@
+# Control: an address is not told as one. Verus refuses add_address.
+[planted_features.expect."PF-coral-driver-ffi.mut-args-address-as-number"]
+site = "std/drivers/ffi/src/checks/args.rs::KernelArgs::add_address"
+[[planted_features.expect."PF-coral-driver-ffi.mut-args-address-as-number".edit]]
+file = "std/drivers/ffi/src/checks/args.rs"
+fn = "KernelArgs::add_address"
+replace = 'self.put(addr, 8, true, true,'
+with = 'self.put(addr, 8, false, true,'

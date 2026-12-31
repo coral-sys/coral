@@ -1,0 +1,50 @@
+{
+ "entry": "sample_bf16_mut_wrong_key",
+ "planted": "draw",
+ "refused_with": "is none of",
+ "compiler": "nvcc",
+ "reason": "planted control of sample_bf16 on sm_90 (never declared or deployed): the same source under SAMPLE_MUT_WRONG_KEY; `qualify` must refuse it",
+ "file": "../../../mi210/kernels/gfx90a/src/sample.cu",
+ "source_sha256": "9ebf93ba97d5d04a992dc6e7c29b346f16372db1222de8d7ebb1b9585fdf1558",
+ "kernel": "coral_sample_bf16",
+ "target": "cuda:90:32",
+ "block": 1024,
+ "headers": [
+  "sample.cuh"
+ ],
+ "defines": {
+  "SAMPLE_MUT_WRONG_KEY": 1
+ },
+ "params": [
+  [
+   "logits",
+   "ptr",
+   2
+  ],
+  [
+   "words",
+   "ptr",
+   4
+  ],
+  [
+   "pos",
+   "ptr",
+   8
+  ],
+  [
+   "out",
+   "ptr",
+   8
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "vocab",
+   "i64",
+   1
+  ]
+ ]
+}

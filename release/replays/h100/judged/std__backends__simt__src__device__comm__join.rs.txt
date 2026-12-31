@@ -1,0 +1,4 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+moved coral/std/backends/simt/src/device/comm/join.rs coral/std/backends/gpu/src/device/comm/join.rs 80bf4e35287bd59529b229a9b121aeec137ffd6a5d9dce0250aba9d731c344ed
+owed coral/std/backends/gpu/src/device/comm/join.rs as 80bf4e35287bd59529b229a9b121aeec137ffd6a5d9dce0250aba9d731c344ed since 0c30a1ce212d596caf7393f0d75cc23a3b5e4156: #25575 rank, stream and waits go to the drivers whole; what a launch hands the vendor is as it was
+owed coral/std/backends/gpu/src/device/comm/join.rs as 0e487857553bbf4a5692eca90b120b55ab7a19ec79b1d67d4297861011811d48 since 47a5fb40e446a0dd6acd74bba2ca91e7debb0104: #26832 the device split into files, and its decisions asked of verified code

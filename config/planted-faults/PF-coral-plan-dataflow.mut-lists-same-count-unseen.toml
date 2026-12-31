@@ -1,0 +1,8 @@
+# Control: a count need only be there, not be 0; then no record's devices are shown to have decided the same.
+[planted_features.expect."PF-coral-plan-dataflow.mut-lists-same-count-unseen"]
+site = "plan/dataflow/src/lists_same.rs::lemma_stored_same"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-lists-same-count-unseen".edit]]
+file = "plan/dataflow/src/lists_same.rs"
+fn = "counts_are_zero"
+replace = '== Some(0int)'
+with = 'is Some'

@@ -1,0 +1,18 @@
+[package]
+name = "external-state-plan"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+coral-graph-ir = { path = "CORAL_ROOT/graph/ir" }
+
+[dev-dependencies]
+mamba2-run = { path = "../../mamba2/run" }
+rwkv7-run = { path = "../../rwkv7/run" }
+coral-plan-ir = { path = "CORAL_ROOT/plan/ir" }
+coral-plan-schema = { path = "CORAL_ROOT/plan/schema" }
+coral-plan-units = { path = "CORAL_ROOT/plan/units" }
+coral-plan-verifier = { path = "CORAL_ROOT/plan/verifier" }
+# Made-up kernels, so that the plan's own check is what answers.
+coral-test-plans = { path = "CORAL_ROOT/tests/plans" }

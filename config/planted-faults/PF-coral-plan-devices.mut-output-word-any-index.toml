@@ -1,0 +1,8 @@
+# Control: an index word counts as the same whatever index it is read at.
+[planted_features.expect."PF-coral-plan-devices.mut-output-word-any-index"]
+site = "plan/devices/src/outputs/places.rs::check_words_named"
+[[planted_features.expect."PF-coral-plan-devices.mut-output-word-any-index".edit]]
+file = "plan/devices/src/outputs/places.rs"
+fn = "check_words_named"
+replace = '!check_linear_named(ns, o, w, names, &a.1.index, &b.1.index, steps)'
+with = 'false && !check_linear_named(ns, o, w, names, &a.1.index, &b.1.index, steps)'

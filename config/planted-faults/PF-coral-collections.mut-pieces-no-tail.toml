@@ -1,0 +1,8 @@
+# Control: what stands behind the pieces, the scales of a weight, is left out.
+[planted_features.expect."PF-coral-collections.mut-pieces-no-tail"]
+site = "support/collections/src/pieces.rs::BytePieces::of_list"
+[[planted_features.expect."PF-coral-collections.mut-pieces-no-tail".edit]]
+file = "support/collections/src/pieces.rs"
+fn = "of_list"
+replace = 'len: all + tail.len()'
+with = 'len: all'

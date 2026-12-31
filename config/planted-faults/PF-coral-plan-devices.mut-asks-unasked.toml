@@ -1,0 +1,20 @@
+# Control: a launch is found in the list and nothing is asked of its arguments.
+[planted_features.expect."PF-coral-plan-devices.mut-asks-unasked"]
+site = "plan/devices/src/marked_pointers.rs::check_launch_slots"
+[[planted_features.expect."PF-coral-plan-devices.mut-asks-unasked".edit]]
+file = "plan/devices/src/marked_pointers.rs"
+fn = "check_launch_slots"
+replace = '''
+= check_arguments(
+                devices,
+                f,
+                codes[i].slots.as_slice(),
+                codes[i].boxes.as_slice(),
+                e,
+                x.args.as_slice(),
+                steps,
+            ) {
+                return Err((Some'''
+with = '''
+= check_arguments(devices, f, &[], &[], e, &[], steps) {
+                return Err((Some'''

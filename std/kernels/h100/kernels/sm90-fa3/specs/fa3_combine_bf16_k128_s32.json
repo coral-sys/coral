@@ -1,0 +1,60 @@
+{
+ "entry": "fa3_combine_bf16_k128_s32",
+ "compiler": "nvcc",
+ "reason": "vLLM's FlashAttention-3 (vllm-project/flash-attention at the commit vLLM v0.34.0 pins, built as vLLM builds _vllm_fa3_C: sm_90a, C++20, its defines and fast-math), the split-KV combine kernel FlashAttnFwdCombine<tile 8 x 128, kLogMaxSplits 5, 256 threads, varlen, bf16 out, f32 partials> (flash_fwd_combine.cu's run_mha_fwd_combine_<bfloat16_t, float, 128>, the instantiation for head dim V above 64 and num_splits 17 to 32). mha_fwd runs it after every split forward: it merges each row's per-split partial outputs by their log-sum-exp into the bf16 output and zeroes the tile semaphore. One by-value argument, its Params (288 bytes); block 256; grid from total_q, max_seqlen_q and the runs (StaticVarlenTileScheduler); dynamic shared memory CombineKernel::SharedStorageSize.",
+ "file": "src/flash-attention/hopper/flash_fwd_combine.cu",
+ "source_sha256": "da80474797410132e881625b14352eb8f2b78a5535a965f0c0ef6f3898f19825",
+ "kernel": "_ZN7cutlass13device_kernelIN5flash19FlashAttnFwdCombineIN4cute5tupleIJNS3_1CILi8EEENS5_ILi128EEEEEELi5ELi256ELi1ELb0ELb1ENS_10bfloat16_tEfNS_4arch4Sm90EEEEEvNT_6ParamsE",
+ "target": "cuda:90a:32",
+ "block": 256,
+ "index64": {},
+ "multiple": {
+  "params.ptr_O_partial": [16, "src/flash-attention/hopper/flash_fwd_combine_kernel.h:54"],
+  "params.ptr_LSE_partial": [4, "src/flash-attention/hopper/flash_fwd_combine_kernel.h:34, src/flash-attention/hopper/flash_fwd_combine_kernel.h:69, src/flash-attention/hopper/flash_fwd_combine_kernel.h:81"],
+  "params.ptr_O": [16, "src/flash-attention/hopper/flash_fwd_combine_kernel.h:65"],
+  "params.ptr_LSE": [4, "src/flash-attention/hopper/flash_fwd_combine_kernel.h:171"],
+  "params.cu_seqlens": [4, "src/flash-attention/hopper/flash_fwd_combine_kernel.h:174"],
+  "params.seqused": [4, "src/flash-attention/hopper/flash_fwd_combine_kernel.h:175"],
+  "params.num_splits_dynamic_ptr": [4, "src/flash-attention/hopper/flash_fwd_combine_kernel.h:176"],
+  "params.varlen_batch_idx_ptr": [4, "src/flash-attention/hopper/flash_fwd_combine_kernel.h:177"],
+  "params.semaphore_to_reset": [4, "src/flash-attention/hopper/flash_fwd_combine_kernel.h:178"],
+  "scheduler_params.cu_seqlens_q": [4, "src/flash-attention/hopper/flash_fwd_combine_kernel.h:266"],
+  "scheduler_params.seqused_q": [4, "src/flash-attention/hopper/flash_fwd_combine_kernel.h:267"],
+  "scheduler_params.prepare_seqlen_q_ptr": [4, "src/flash-attention/hopper/flash_fwd_combine_kernel.h:268"]
+ },
+ "shared": 17536,
+ "includes": [
+  "include"
+ ],
+ "trees": [
+  "src/flash-attention/hopper",
+  "src/cutlass/include"
+ ],
+ "flags": [
+  "-std=c++20",
+  "--expt-relaxed-constexpr",
+  "--expt-extended-lambda",
+  "--use_fast_math",
+  "-DFLASHATTENTION_DISABLE_BACKWARD",
+  "-DFLASHATTENTION_DISABLE_DROPOUT",
+  "-DFLASHATTENTION_DISABLE_UNEVEN_K",
+  "-DFLASHATTENTION_DISABLE_PYBIND",
+  "-DFLASHATTENTION_VARLEN_ONLY",
+  "-DFLASHATTENTION_PACKGQA_ONLY",
+  "-DFLASHATTENTION_DISABLE_CLUSTER",
+  "-DFLASHATTENTION_DISABLE_SM8x",
+  "-DFLASHATTENTION_DISABLE_APPENDKV",
+  "-DCUTE_SM90_EXTENDED_MMA_SHAPES_ENABLED",
+  "-DCUTLASS_ENABLE_GDC_FOR_SM90",
+  "-DCUTLASS_ENABLE_DIRECT_CUDA_DRIVER_CALL=1",
+  "-DENABLE_FP8",
+  "-DNDEBUG"
+ ],
+ "params": [
+  [
+   "params",
+   "b288",
+   1
+  ]
+ ]
+}

@@ -1,0 +1,13 @@
+# Permanent names only: a crate, module, file, type or trait is named for the role it plays, never for an era of the
+# project or for a seam between two of them. Refused as a word of the name: proto-v11, v2, v5, legacy, new, clean
+# (era tokens), and a name ending in bridge, adapter or compat (a translation layer between two representations: the
+# code uses one representation directly instead). A word means a snake_case or kebab-case part (`legacy_store`,
+# `coral-new-x`) or a CamelCase part (`LegacyPlan`, `ProtoV11Core`), never letters inside another word (`renewal`,
+# `Newton`). Function names, fields and locals are not judged (`fn new` is Rust's constructor). No allow list: rename.
+# Controls: tools/lint_tests/test_permanent_names.py.
+[ast.rules.permanent-names]
+level = "deny"
+kind = "crate_hygiene"
+tests = true
+forbid_crate_names = "(?i)(^|[-_])(proto[-_]?v11|v2|v5|legacy|new|clean)([-_]|$)|(bridge|adapter|compat)$"
+forbid_item_names = { pattern = '(^|_)(?i:proto_?v11|v2|v5|legacy|new|clean)(_|$)|(ProtoV11|V2|V5|Legacy|New|Clean)([A-Z0-9]|$)|(?i:bridge|adapter|compat)$', help = "name it for the permanent role it plays; translate nothing: use the one representation directly" }

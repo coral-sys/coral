@@ -1,0 +1,8 @@
+# Control: what a proposing plan wrote into host memory counts as words that arrived with the record (expected refusal: first_positions.rs::check_read).
+[planted_features.expect."PF-coral-plan-dataflow.mut-host-memory-of-a-plan"]
+site = "plan/dataflow/src/first_positions.rs::check_read"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-host-memory-of-a-plan".edit]]
+file = "plan/dataflow/src/first_positions.rs"
+fn = "check_read"
+replace = 'if check_on_host(d, q, b) && no_host_write(d, home.alloc) {'
+with = 'if check_on_host(d, q, b) {'

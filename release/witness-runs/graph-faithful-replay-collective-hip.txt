@@ -1,0 +1,12 @@
+coral witness record v1
+witness: graph-faithful-replay-collective-hip
+vendor: hip
+commit: 292a6ee7ddf4610269c9350c781952695693cf4a
+harness: coral/tests/hardware/graph-replay git 3de9b20a6483186d91ad3b88c5c06a626b821a8a
+code: graph_coll sha256:e329e828c6bd92f55a28b8785ce71cac62f868398a885722314fb86671aa30e0
+code: graph-replay sha256:118b96b8fab719cee6c55809fdb50472b8cff61223c1a7e736a87d6be5aad43c
+code: librccl.so.1 sha256:807affd27507b36ef46be64d523c9e27af9f8582bfb2b52f025403d8c5c17fe4
+command: graph-replay --coll --probe graph_coll --nccl librccl.so.1 --devices 0,1 --rounds 50 --dir files
+control: stale-input CAUGHT
+verdict: 0 failure(s)
+exit: 0

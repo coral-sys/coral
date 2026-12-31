@@ -1,0 +1,9 @@
+# Control: a slot of another length serves a take (find_staging_slot).
+# Planted control `mut-take-any-length`: a slot of another length serves too (stage_for must not verify).
+[planted_features.expect."PF-coral-runtime-execution.mut-take-any-length"]
+site = "runtime/execution/src/session/path/take.rs::find_staging_slot"
+[[planted_features.expect."PF-coral-runtime-execution.mut-take-any-length".edit]]
+file = "runtime/execution/src/session/path/take.rs"
+fn = "find_staging_slot"
+replace = 'let fits = at.length() == t.len;'
+with = 'let fits = true;'

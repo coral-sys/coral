@@ -1,0 +1,8 @@
+# Control: a flag may be any number, 256 among them.
+[planted_features.expect."PF-coral-plan-devices.mut-slot-flag-any"]
+site = "plan/devices/src/slot_asks.rs::check_argument_kind"
+[[planted_features.expect."PF-coral-plan-devices.mut-slot-flag-any".edit]]
+file = "plan/devices/src/slot_asks.rs"
+fn = "check_argument_kind"
+replace = 'if !check_always_in_range(f, &value.linear, lo, hi) {'
+with = 'if false {'

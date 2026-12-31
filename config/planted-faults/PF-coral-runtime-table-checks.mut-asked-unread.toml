@@ -1,0 +1,8 @@
+# Control: the facts without a law are written down at verified startup, and no block is asked for them.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-asked-unread"]
+site = "runtime/table-checks/src/staged_facts/written/uploads.rs::ask_facts"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-asked-unread".edit]]
+file = "runtime/table-checks/src/staged_facts/written/uploads.rs"
+fn = "ask_facts"
+replace = 'check_fact(block, params, u.contracts, &u.list[x], i, &mut scratch)?;'
+with = 'let _ = check_fact(block, params, u.contracts, &u.list[x], i, &mut scratch);'

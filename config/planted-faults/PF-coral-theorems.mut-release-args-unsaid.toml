@@ -1,0 +1,8 @@
+# Control: neither the engine nor the claim says that the arguments of every record are right. That a number out of its range is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-release-args-unsaid"]
+site = "core/theorems/src/end_to_end/controls/load.rs::control_number_out_of_range"
+[[planted_features.expect."PF-coral-theorems.mut-release-args-unsaid".edit]]
+file = "core/spec/src/claim.rs"
+fn = "submitted_work_follows_plans"
+replace = ' && invocations_args_ok(t.opened.d, w.r)'
+with = ''

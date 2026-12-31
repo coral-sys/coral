@@ -1,0 +1,12 @@
+# Control: a buffer that a word is loaded from, anywhere in the contract, may stand in turns with another. check_in_turns must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-columns-word-elsewhere"]
+site = "plan/devices/src/declared/columns.rs::check_in_turns"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-columns-word-elsewhere".edit]]
+file = "plan/devices/src/declared/columns.rs"
+fn = "check_in_turns"
+replace = '''
+    if !x.contract.check_no_word(nth) || !x.contract.check_no_word(other) {
+'''
+with = '''
+    if false {
+'''

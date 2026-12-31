@@ -1,0 +1,14 @@
+# Control: every fault of a readback is told as `NotEnqueued`, also one of a readback that may be in flight.
+[planted_features.expect."PF-coral-runtime-runner.mut-sides-read-reported-not-enqueued"]
+site = "runtime/runner/src/runner/sides.rs::Sides::submit_readback"
+[[planted_features.expect."PF-coral-runtime-runner.mut-sides-read-reported-not-enqueued".edit]]
+file = "runtime/runner/src/runner/sides.rs"
+fn = "submit_readback"
+replace = 'let r = dev.read_into(on, at, src, slot, &w);'
+with = '''
+let r = dev.read_into(on, at, src, slot, &w);
+        let r = match r {
+            Ok(t) => Ok(t),
+            Err((f, back)) => Err((Fault { kind: coral_runtime_plugin::plugin::backend::FaultKind::NotEnqueued, origin: f.origin, driver_code: f.driver_code, reason: f.reason, index: f.index }, back)),
+        };
+'''

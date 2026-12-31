@@ -1,0 +1,8 @@
+# Control: a token that came behind the wait is not held to the range that the plan asks.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-lateword-unjudged"]
+site = "runtime/table-checks/src/staged_facts/kept_block/step.rs::BlockBuilder::write_late_tokens"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-lateword-unjudged".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/step.rs"
+fn = "write_late_tokens"
+replace = 'late_tokens_fit(&self.plan.asks, late, &alone)'
+with = 'Ok::<(), StepFault>(())'

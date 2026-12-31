@@ -1,0 +1,9 @@
+# Control: A record is over and the units that waited for it are not given back.
+# Verus refuses finish_invocations_in_units.
+[planted_features.expect."PF-coral-memory-pools.mut-units-done-does-nothing"]
+site = "std/memory/pools/src/units.rs::RecurrentStatePool::finish_invocations_in_units"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-done-does-nothing".edit]]
+file = "std/memory/pools/src/units.rs"
+fn = "RecurrentStatePool::finish_invocations_in_units"
+replace = 'if until <= record {'
+with = 'if false {'

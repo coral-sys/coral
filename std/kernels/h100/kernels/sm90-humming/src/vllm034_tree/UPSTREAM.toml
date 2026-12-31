@@ -1,0 +1,14 @@
+# Provenance of the vendored vLLM file under this directory. It is never edited; sha256 is of our bytes and is also the source_sha256 of the spec
+# (../../specs/vllm034_moe_mul_sum_bf16_k6_h4096.json) that compiles from it. Everything else here is this project's import shim (_coral_shim.py and the
+# one-line modules beside it), not vLLM source.
+
+first_party = ["UPSTREAM.toml", "_coral_shim.py", "**/__init__.py", "torch/__init__.py", "torch/_subclasses/fake_tensor.py"]
+
+[[file]]
+path = "vllm/model_executor/layers/fused_moe/moe_fused_mul_sum.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "vllm/model_executor/layers/fused_moe/moe_fused_mul_sum.py"
+license = "Apache-2.0"
+sha256 = "8a1533d09fecc43dc317419187ea02b5029bc5d177b8ce6b364c85bd2c495a32"

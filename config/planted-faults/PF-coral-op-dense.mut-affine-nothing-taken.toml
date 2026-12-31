@@ -1,0 +1,13 @@
+# `affine` with nothing taken away.
+[planted_features.expect."PF-coral-op-dense.mut-affine-nothing-taken"]
+site = "std/ops/dense/src/affine.rs::control_affine_nothing_taken"
+[[planted_features.expect."PF-coral-op-dense.mut-affine-nothing-taken".edit]]
+file = "std/ops/dense/src/affine.rs"
+after = "example_affine"
+with = '''
+/// Planted control `mut-affine-nothing-taken`: `affine` with nothing taken away.
+proof fn control_affine_nothing_taken() {
+    example_affine();
+    assert(AffineMap::exact(seq![2, 2, 255, 255, 0], seq![seq![seq![0real, 255real]]]) == Some(seq![0real, 2real]));
+}
+'''

@@ -1,0 +1,22 @@
+# Control: a record goes out under a number after which there is none (expected refusal:
+# ExecutionState::has_record_numbers_left).
+# Planted control: a record goes out under a number after which there is none. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-submit-last-number"]
+site = "runtime/session/src/execution_state/submit.rs::ExecutionState::has_record_numbers_left"
+[[planted_features.expect."PF-coral-runtime-session.mut-submit-last-number".edit]]
+file = "runtime/session/src/execution_state/submit.rs"
+fn = "has_record_numbers_left"
+replace = '''
+        match c.runs() {
+            Some(runs) => match self.path.next_record().checked_add(runs) {
+                Some(n) => n < u64::MAX - 1,
+                None => false,
+            },
+            None => false,
+        }
+    }
+'''
+with = '''
+        true
+    }
+'''

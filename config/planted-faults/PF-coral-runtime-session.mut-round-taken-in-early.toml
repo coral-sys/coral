@@ -1,0 +1,8 @@
+# Control: a round's output is taken in as a token before anybody was told of it; `take_token` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-round-taken-in-early"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests.rs::ActiveRequestTable::take_token"
+[[planted_features.expect."PF-coral-runtime-session.mut-round-taken-in-early".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests.rs"
+fn = "ActiveRequestTable::take_token"
+replace = '!self.shape.form.words || '
+with = ''

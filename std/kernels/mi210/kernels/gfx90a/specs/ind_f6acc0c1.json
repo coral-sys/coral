@@ -1,0 +1,22 @@
+{
+ "entry": "ind_f6acc0c1",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "vLLM's own op rms_norm behind the vision tower of Gemma 3, 1,152 wide, eps 1e-6, weights by 1 + w: what TorchInductor makes of vLLM's own op; the recipe: src/inductor/k_f6acc0c1.recipe.json, run by tools/kbuild/inductor_op.py in vLLM's pinned ROCm image on one MI210. Block, warps and stages are the ones that Inductor launched there.",
+ "path": "src/inductor",
+ "module": "k_f6acc0c1",
+ "source_sha256": "f6acc0c1eb3d21ec7b8889a3a23ab1feb45539182a0e59889a4d45319d6dd83b",
+ "kernel": "triton_red_fused__to_copy_add_mean_mul_pow_rsqrt_0",
+ "target": "hip:gfx90a:64",
+ "num_warps": 8,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "in_ptr1": "*bf16:16S",
+  "out_ptr1": "*bf16:16",
+  "xnumel": "i32",
+  "r0_numel": "i32:16",
+  "XBLOCK": 2,
+  "R0_BLOCK": 2048
+ }
+}

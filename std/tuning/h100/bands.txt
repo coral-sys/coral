@@ -1,0 +1,1 @@
+world=2;ar:0:2097152:ring:ll;ar:2097153:6291456:ring:ll128;ar:6291457:max:ring:simple;ag:0:2097152:ring:ll;ag:2097153:25165824:ring:ll128;ag:25165825:max:ring:simple;bc:0:2097152:ring:ll;bc:2097153:33554432:ring:ll128;bc:33554433:max:ring:simple

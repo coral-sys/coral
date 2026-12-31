@@ -1,0 +1,46 @@
+{
+ "entry": "ranges_added",
+ "compiler": "hipcc",
+ "hipcc": "7.1.25424-4179531dcd",
+ "reason": "own: the second launch behind few_rows_by_input: adds the sums of the ranges in their order and rounds once",
+ "file": "src/ranges_added.hip",
+ "source_sha256": "1e673daa28a0574a8503edd4d2580f3ffa9f9a89db68ee420bae4d24535eef13",
+ "kernel": "coral_ranges_added",
+ "target": "hip:gfx90a:64",
+ "block": 256,
+ "defines": {
+  "BLOCK": 256
+ },
+ "params": [
+  [
+   "shares",
+   "ptr",
+   4
+  ],
+  [
+   "y",
+   "ptr",
+   2
+  ],
+  [
+   "rows",
+   "i32",
+   1
+  ],
+  [
+   "held",
+   "i32",
+   1
+  ],
+  [
+   "M",
+   "i32",
+   1
+  ],
+  [
+   "parts",
+   "i32",
+   1
+  ]
+ ]
+}

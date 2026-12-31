@@ -1,0 +1,13 @@
+# Control: the claim does not ask that the answer is cut as the rule says of all its outputs. That an end read off a part is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-again-cut-unasked"]
+site = "core/theorems/src/serving/segments.rs::control_cut_of_a_part"
+[[planted_features.expect."PF-coral-theorems.mut-again-cut-unasked".edit]]
+file = "core/spec/src/serving/session.rs"
+fn = "client_output_valid"
+replace = '''
+&& (rule.cut)(
+            w.m[q].input,
+            x,
+            outs,
+        )'''
+with = ''

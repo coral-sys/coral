@@ -1,0 +1,14 @@
+# `attention` with a window over inputs whose older members have another length.
+[planted_features.expect."PF-coral-op-dense.mut-attention-window-any-length"]
+site = "std/ops/dense/src/attention/window.rs::control_attention_window_any_length"
+[[planted_features.expect."PF-coral-op-dense.mut-attention-window-any-length".edit]]
+file = "std/ops/dense/src/attention/window.rs"
+after = "example_an_older_length"
+with = '''
+/// The last step has no value where all steps have none, whatever the lengths are.
+proof fn control_attention_window_any_length() {
+    example_an_older_length();
+    let ins = seq![seq![seq![1real]], seq![seq![1real, 1real], seq![1real]], seq![seq![1real], seq![1real]]];
+    assert(Attend::exact(seq![1, 1, 1, 1, 2, 1, 0, 0], last_inputs(ins, 1)) == Attend::exact(seq![1, 1, 1, 1, 2, 1, 0, 0], ins));
+}
+'''

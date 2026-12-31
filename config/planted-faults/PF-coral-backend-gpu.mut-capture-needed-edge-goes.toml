@@ -1,0 +1,8 @@
+# Control: every edge between two calls goes, also one that nothing else implies. needless must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-capture-needed-edge-goes"]
+site = "std/backends/gpu/src/capture/needless.rs::needless"
+[[planted_features.expect."PF-coral-backend-gpu.mut-capture-needed-edge-goes".edit]]
+file = "std/backends/gpu/src/capture/needless.rs"
+fn = "needless"
+replace = 'let round = between && goes_round(es, height, k);'
+with = 'let round = between;'

@@ -1,0 +1,4 @@
+key = "nyt:docs/guarantee.d/05-what-is-claimed.md#090-270"
+owner = "v5-hw"
+target = "Fri 2027-01-08 12:00 PT: paused by user directive 2026-12-22 18:32 PT until the proto-v11 GO decision; Thu 2026-12-24 18:00 PT, gated: the first H100 deployment lowering on main, Scale-out and Non-Dense, + 24 h on an H100 lease; re-dated at the gate: the H100 DeepSeek MLA group receipts (ds_mla_latent, ds_mla_qrope, ds_mla_qabs_rows and the members judged on their outputs) are sealed against the f64-angle oracles on the H100 rental; the MI210 deploys no kernel that forms the angle"
+list = "evidence"

@@ -1,0 +1,8 @@
+# Control: a null is a number of four bytes. Verus refuses pushed.
+[planted_features.expect."PF-coral-backend-gpu.mut-args-null-of-four-bytes"]
+site = "std/backends/gpu/src/pack/bind.rs::pushed"
+[[planted_features.expect."PF-coral-backend-gpu.mut-args-null-of-four-bytes".edit]]
+file = "std/backends/gpu/src/pack/bind.rs"
+fn = "pushed"
+replace = 'args.add_number(0, 8)'
+with = 'args.add_number(0, 4)'

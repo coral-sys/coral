@@ -1,0 +1,14 @@
+# Control: the steps of an entry need not follow each other, so one may stand there twice. That the steps of an entry rise (lemma_rises_within) must not verify.
+[planted_features.expect."PF-coral-decode-rules.mut-log-step-twice"]
+site = "std/decode/rules/src/token/stream.rs::lemma_rises_within"
+[[planted_features.expect."PF-coral-decode-rules.mut-log-step-twice".edit]]
+file = "std/decode/rules/src/token/stream.rs"
+fn = "within_chain"
+replace = '''
+follows(
+            w.r.step_graph,
+            s.commit.steps[k],
+            s.commit.steps[k - 1],
+            l.within,
+        )'''
+with = 'true'

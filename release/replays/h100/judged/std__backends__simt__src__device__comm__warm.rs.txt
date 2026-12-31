@@ -1,0 +1,4 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+moved coral/std/backends/simt/src/device/comm/warm.rs coral/std/backends/gpu/src/device/comm/warm.rs f3eab3d919c46f2b847ff42b4e7918ddf9bfc9fb4df03cd6055a515ab58a1edf
+owed coral/std/backends/gpu/src/device/comm/warm.rs as f3eab3d919c46f2b847ff42b4e7918ddf9bfc9fb4df03cd6055a515ab58a1edf since 0c30a1ce212d596caf7393f0d75cc23a3b5e4156: #25635: names only in the watch over the driver calls (Seat is Watched, Gpu::seated is Gpu::watched); no call, limit or order of calls changes
+owed coral/std/backends/gpu/src/device/comm/warm.rs as 80ecc98f3775186e082028731ae85afff9e226873abd793551b752a870dd8344 since 47a5fb40e446a0dd6acd74bba2ca91e7debb0104: #26832 the device split into files, and its decisions asked of verified code

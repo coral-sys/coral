@@ -1,0 +1,8 @@
+# A format says "not finite" of finite numbers too, so a list of its finite codes would leave them out. Verus refuses the promise of a `No`.
+[planted_features.expect."PF-coral-format-tensor.mut-finite-says-no"]
+site = "std/formats/tensor/src/finite.rs::exponents_finite"
+[[planted_features.expect."PF-coral-format-tensor.mut-finite-says-no".edit]]
+file = "std/formats/tensor/src/finite.rs"
+fn = "exponents_finite"
+replace = 'answer(ok)'
+with = 'answer(ok && false)'

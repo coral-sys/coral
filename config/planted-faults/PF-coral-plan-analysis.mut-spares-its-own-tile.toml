@@ -1,0 +1,8 @@
+# Control: an event is said to write on other tiles because its writes stay in their own buffers; nobody asks whether these are the buffers that are read.
+[planted_features.expect."PF-coral-plan-analysis.mut-spares-its-own-tile"]
+site = "plan/analysis/src/write_spares.rs::check_event_on_other_tiles"
+[[planted_features.expect."PF-coral-plan-analysis.mut-spares-its-own-tile".edit]]
+file = "plan/analysis/src/write_spares.rs"
+fn = "check_event_on_other_tiles"
+replace = '!check_view_on_other_tiles(f, v, rs, steps) || '
+with = ''

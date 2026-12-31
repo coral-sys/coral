@@ -1,0 +1,9 @@
+# Control: two calls of one record that share a host byte are given no order; lemma_byte_ordered, from
+# which contracts_apart comes, must not verify.
+[planted_features.expect."PF-coral-theorems.mut-apart-one-record"]
+site = "core/theorems/src/execution/run/physical_safety/ownership.rs::lemma_byte_ordered"
+[[planted_features.expect."PF-coral-theorems.mut-apart-one-record".edit]]
+file = "core/theorems/src/execution/run/physical_safety/ownership.rs"
+fn = "lemma_byte_ordered"
+replace = 'lemma_host_invocation_ordered(d, r, i, i2, x);'
+with = ''

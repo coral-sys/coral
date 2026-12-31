@@ -1,0 +1,12 @@
+# Control: a pin's guard loads a word that no fact of the first event speaks of (`pin_loaded`).
+[planted_features.expect."PF-coral-plan-units.mut-port-pin-unloaded"]
+site = "plan/units/src/pin_loads.rs::check_pin_loaded"
+[[planted_features.expect."PF-coral-plan-units.mut-port-pin-unloaded".edit]]
+file = "plan/units/src/pin_loads.rs"
+fn = "check_pin_loaded"
+replace = '''
+if !found {
+                return false;
+            }
+'''
+with = ''''''

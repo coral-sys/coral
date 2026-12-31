@@ -1,0 +1,7 @@
+# What a server of one model opens, pinned, is data in a crate of its own beside the model's root (a root shows no open data: serving-surface.toml). Such a crate holds no function: what checks a file against its
+# pin is runtime/plugin's, and what opens the card std/devices/<card>'s. The crates are named one by one: an ending gives nobody this place. Which crate may use one is said by its layer (config/layers).
+# uw-syfi/verus-lint `no_exec_layers`. Controls: tools/lint_tests/test_applications.py (ModelPins).
+[ast.rules.model-pins-no-code]
+level = "deny"
+kind = "no_exec_layers"
+include = ["engines/deepseek4/h100-pins/**", "engines/qwen36/h100-fp8-pins/**"]

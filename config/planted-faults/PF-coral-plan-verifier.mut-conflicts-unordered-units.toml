@@ -1,0 +1,14 @@
+# Control: two clashing units pass with no order between them (plan_accesses_safe); check_plan_conflicts must not
+# verify.
+[planted_features.expect."PF-coral-plan-verifier.mut-conflicts-unordered-units"]
+site = "plan/verifier/src/conflict_seal.rs::check_plan_conflicts"
+[[planted_features.expect."PF-coral-plan-verifier.mut-conflicts-unordered-units".edit]]
+file = "plan/verifier/src/conflict_seal.rs"
+fn = "check_plan_conflicts"
+replace = '''
+    *steps = add_steps(*steps, s);
+'''
+with = '''
+    let ok = true;
+    *steps = add_steps(*steps, s);
+'''

@@ -1,0 +1,10 @@
+# The kernel of this folder is a changed copy of vLLM's.
+
+[[file]]
+path = "fused_moe_gated.py"
+kind = "ported"
+repo = "https://github.com/vllm-project/vllm"
+commit = "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
+upstream_path = "vllm/model_executor/layers/fused_moe/fused_moe.py"
+license = "Apache-2.0"
+changes = "Only fused_moe_kernel and what it calls. The block writes silu(gate) * partner in the place of both; what is added stands under GATED."

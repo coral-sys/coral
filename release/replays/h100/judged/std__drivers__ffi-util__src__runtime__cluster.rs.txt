@@ -1,0 +1,4 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+moved coral/std/drivers/ffi-util/src/runtime/cluster.rs coral/std/drivers/ffi/src/runtime/cluster.rs 924bd8c5e3380eea24381fcc3f83d9540b54a22b463059b4313dedc27a77e13e
+owed coral/std/drivers/ffi/src/runtime/cluster.rs as 924bd8c5e3380eea24381fcc3f83d9540b54a22b463059b4313dedc27a77e13e since c063b3a9de8f19d030e206c46cadb40e1ff9311d: #25486: names only, coral_ffi_common Runtime is DriverRuntime; no launch, graph or plan changes
+owed coral/std/drivers/ffi/src/runtime/cluster.rs as 41d326c89f92e06e6aeeff7cf246339837a26f55c3d8f6901177cec31eefffe7 since 863cf835f74cd06dd2db17b93cf6ab59a77a139d: #26808 the driver runtime asks a checked book for its events, graphs, captures and launches

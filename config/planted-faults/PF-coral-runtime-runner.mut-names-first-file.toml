@@ -1,0 +1,8 @@
+# Control: the place that is found has file 0, whichever file holds the name.
+[planted_features.expect."PF-coral-runtime-runner.mut-names-first-file"]
+site = "runtime/runner/src/loader/weights.rs::find_tensor"
+[[planted_features.expect."PF-coral-runtime-runner.mut-names-first-file".edit]]
+file = "runtime/runner/src/loader/weights.rs"
+fn = "find_tensor"
+replace = 'found = Some((g, t));'
+with = 'found = Some((0, t));'

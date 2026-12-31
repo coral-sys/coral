@@ -1,0 +1,10 @@
+# Control: a leaf that the rule does not say to stay is kept all the same, so a later step has the first one's value; take_leaf must not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-kept-though-it-moves"]
+site = "runtime/plugin/src/plugin/kept_leaves.rs::take_leaf"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-kept-though-it-moves".edit]]
+file = "runtime/plugin/src/plugin/kept_leaves.rs"
+fn = "take_leaf"
+replace = '''if !rule.leaf_stays_exec(n) {
+        return Err(LeafUnkept::Moves);
+    }'''
+with = ''

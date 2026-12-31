@@ -1,0 +1,12 @@
+# Control: the next number is one less than the one that the next output gets. Verus refuses `next_number`.
+[planted_features.expect."PF-coral-runtime-execution.mut-readouts-next-number-off"]
+site = "runtime/execution/src/session/readouts/live.rs::Readouts::next_number"
+[[planted_features.expect."PF-coral-runtime-execution.mut-readouts-next-number-off".edit]]
+file = "runtime/execution/src/session/readouts/live.rs"
+fn = "next_number"
+replace = '''
+self.next_number
+'''
+with = '''
+self.next_number.saturating_sub(1)
+'''

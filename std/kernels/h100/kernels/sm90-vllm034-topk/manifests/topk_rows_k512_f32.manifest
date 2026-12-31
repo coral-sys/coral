@@ -1,0 +1,24 @@
+coral-code-object 1
+entry topk_rows_k512_f32
+symbol _ZN4vllm13filtered_topk25FilteredTopKUnifiedKernelIfiLi4ELj512ELb0ELb0EEEvPKT_PT0_PKS5_jjj
+target cuda:sm_90:32
+code-sha256 760aec6c0d922b34dc21188a516377b7776ec48d393a950b0ac805123b998c17
+block 1024
+shared 131072
+param input ptr 16
+param output ptr 4
+param lengths ptr 4
+param num_rows u32 1
+param top_k u32 1
+param max_len u32 1
+family shared-need 131072
+provenance source src/inst/topk_rows_k512_f32.cu d6f7ada752de78f3e26a22f059bf164334f64f590cc8a77a023ec0e39fb0f564
+provenance tree src/vllm/csrc 8f402b2f29b8292e768cdc9a3a71594295e0b72f3bff734efe2160eecb395285
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -std=c++20 -DNDEBUG --expt-relaxed-constexpr -DENABLE_FP8 -DTORCH_TARGET_VERSION=0x020B000000000000ULL -DUSE_CUDA -DTORCH_EXTENSION_NAME=_C_stable_libtorch -Isrc/vllm/csrc
+provenance image nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1 module-id _d6f7ada7_21_topk_rows_k512_f32_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 4
+abi 28 4
+abi 32 4

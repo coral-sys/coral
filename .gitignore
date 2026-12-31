@@ -1,2 +1,9 @@
-/target
-Cargo.lock
+# Coral-local ignore rules; the first four are in the top-level .gitignore of llm-eq too, which a checkout of coral/ alone lacks.
+/target/
+/Cargo.lock
+/.verus-lint/
+__pycache__/
+# The pre-merge bar's controls rerun writes this configuration while it runs (tools/bar.sh controls_rerun).
+/.verus-mutants.bar.toml
+# Built from the source beside it.
+std/kernels/*/kernels/*/tuner/*.so

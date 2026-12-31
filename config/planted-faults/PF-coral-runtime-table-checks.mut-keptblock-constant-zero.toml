@@ -1,0 +1,8 @@
+# Control: a word that the plan fixes is 0.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-constant-zero"]
+site = "runtime/table-checks/src/staged_facts/kept_block/tables.rs::add_plain"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-constant-zero".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/tables.rs"
+fn = "add_plain"
+replace = 'what: ColumnContent::Word(c.value) }'
+with = 'what: ColumnContent::Word(0) }'

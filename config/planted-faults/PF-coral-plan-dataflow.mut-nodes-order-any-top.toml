@@ -1,0 +1,13 @@
+# Control: the word that picks an entry may lie past the entry fact's box.
+[planted_features.expect."PF-coral-plan-dataflow.mut-nodes-order-any-top"]
+site = "plan/dataflow/src/nodes_order.rs::check_word_kept_inside"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-nodes-order-any-top".edit]]
+file = "plan/dataflow/src/nodes_order.rs"
+fn = "check_word_kept_inside"
+replace = '''
+    low && high
+'''
+with = '''
+    let high = true;
+    low && high
+'''

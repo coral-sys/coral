@@ -1,0 +1,15 @@
+# Control: two collectives of two units pass with no order between them (joints_ordered); check_plan_joints must not
+# verify.
+[planted_features.expect."PF-coral-plan-verifier.mut-joints-any-order"]
+site = "plan/verifier/src/joints_ordered.rs::check_plan_joints"
+[[planted_features.expect."PF-coral-plan-verifier.mut-joints-any-order".edit]]
+file = "plan/verifier/src/joints_ordered.rs"
+fn = "check_plan_joints"
+replace = '''
+    if !ok {
+        return Err(JointsRefusal::Units(clash));
+    }
+'''
+with = '''
+
+'''

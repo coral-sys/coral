@@ -1,0 +1,8 @@
+# Control: a word comes over the feed edge through a window that reads the ends of blocks.
+[planted_features.expect."PF-coral-plan-ir.mut-links-feed-any-pick"]
+site = "plan/ir/src/plugin/links.rs::input_reads_feed"
+[[planted_features.expect."PF-coral-plan-ir.mut-links-feed-any-pick".edit]]
+file = "plan/ir/src/plugin/links.rs"
+fn = "input_reads_feed"
+replace = 'on && i.source.sub == 0 && i.lo == 1 && two && i.pick.is_each()'
+with = 'on && i.source.sub == 0 && i.lo == 1 && two'

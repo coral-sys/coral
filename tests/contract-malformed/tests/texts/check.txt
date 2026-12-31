@@ -1,0 +1,389 @@
+# What a contract and a part hold as a whole: their header, their buffers, their clauses.
+# It stands behind affine.txt, whose piece `one_build` it uses.
+text whole with one_build
+#[derive(Clone, Copy)]
+pub struct Pool { pub Q: usize, pub AT: usize }
+pub const POOL: Pool = Pool { Q: 4096, AT: 0 };
+use coral_plan_schema::binary::{BinaryTensorElem, BinaryTensorMap};
+const MAP_: BinaryParam = BinaryParam { kind: BinaryParamKind::TensorMap(BinaryTensorMap { elem: BinaryTensorElem::Bf16, sizes: &[4096, 0] }), ..ptr_("map") };
+pub const IND: Binary = Binary { consts: &[("R0", 4096)], ..of_(&[ptr_("x"), ptr_("w"), ptr_("y"), ptr_("err"), ptr_("ids"), MAP_]) };
+#[part]
+pub fn rms_norm<F: Format, const W: usize, const Q: usize, n: Live<ROWS>>(x: In![F; n, W], w: In![F; W], y: Out![F; n, W]) {
+    items![n];
+    let [x, w] = ports![x, flat(w, n)];
+    y = op("o/norm", [1, W, code(F)], [x, w]);
+}
+#[part]
+pub fn add_norm<F: Format, const W: usize, const Q: usize, n: Live<ROWS>>(x: In![F; n, W], w: In![F; W], y: Out![F; n, W]) {
+    items![n];
+    let [x, w] = ports![x, flat(w, n)];
+    y = op("o/add-norm", [1, W, code(F)], [x, w]);
+}
+#[kernel_contract(
+    { binary: IND, WIDTH: 4096, BITS: 0x3F80_0000, PICKED: true, S: POOL, BLOCKS: ROWS / 8, on: ONE },
+    { binary: IND, WIDTH: 4096, BITS: 1, PICKED: false, S: POOL, BLOCKS: 2, on: [ONE, TWO] },
+)]
+pub fn c<const WIDTH: usize, const BITS: u32, const PICKED: bool, const S: Pool, const BLOCKS: usize, rows: Live<ROWS>>(
+    io: rms_norm::Buffers<bf16, WIDTH, { S.Q }, rows>,
+    err: Flag![u32],
+    ids: Index![i32; rows],
+    #[when(PICKED)] more: Facts![i32; rows],
+) {
+    built(binary { R0: WIDTH });
+    let l = launch([ROWS, WIDTH], binary { x: &io.x, w: &io.w, y: &mut io.y + S.AT, err: both(err), ids: &mut ids, map: tmap(&io.x, [WIDTH, 0]) });
+    ensures![at l: forall |t < rows| ids[t] == t];
+    if PICKED {
+        requires![at l: forall |t < rows| 0 <= more[t]];
+    }
+    rms_norm(io);
+    in_ranges![];
+}
+end
+asks c 0 16
+fault check/158bcd of whole
+- tmap(&io.x, [WIDTH, 0])
++ tmap(&io.x, [WIDTH, BLOCKS])
+says the build does not fix
+fault check/b4e81e of whole
+- tmap(&io.x, [WIDTH, 0])
++ tmap(&io.x, [WIDTH, ROWS])
+says the build does not fix
+fault check/16aa95 of whole
+- err: Flag![u32],
++ err: Out![u32; 1],
+says an output buffer without a value
+fault check/5b7f3a of whole
+- err: Flag![u32],
++ err: InOut![u32; 1],
+says an output buffer without a value
+fault check/6d4dbb of whole
+- err: Flag![u32],
++ err: Store![u32; 1, 1],
+says an output buffer without a value
+fault check/3bb890 of whole
+- PICKED: true, S: POOL,
++ PICKED: true,
+says rustc cannot find value `S`
+fault check/408fa8 of whole
+- #[when(PICKED)] more
++ #[when(WIDTH)] more
+says rustc mismatched types
+fault check/4c0ac5 of whole
+-     { binary: IND, WIDTH: 4096, BITS: 1,
++     { binary: IND, two: IND, WIDTH: 4096, BITS: 1,
+says rustc 
+fault check/acfc93 of whole
+-     { binary: IND, WIDTH: 4096, BITS: 1,
++     { other: IND, WIDTH: 4096, BITS: 1,
+says rustc 
+fault check/50a349 of whole
+-     ensures![at l: forall |t < rows| ids[t] == t];
++
+says words that a launch leaves, and no fact of them
+fault check/d41225 of whole
+-     ensures![at l: forall |t < rows| ids[t] == t];
++     requires![at l: forall |t < rows| ids[t] == t];
+says words that a launch leaves, and no fact of them
+right check/51aa1d of whole
+- BITS: 0x3F80_0000, PICKED: true, S: POOL, BLOCKS: ROWS / 8
++ BLOCKS: ROWS / 8, BITS: bits_of(BLOCKS, 1), PICKED: true, S: POOL
+- #[part]
+- pub fn rms_norm
++ pub const fn bits_of(num: usize, den: usize) -> u32 { ((num as f64 / den as f64) as f32).to_bits() }
++ #[part]
++ pub fn rms_norm
+for a row is reckoned when it is built, at the sizes of the caller, so each of its constants is known then
+right check/8f4885 of whole
+- BITS: 0x3F80_0000, PICKED: true, S: POOL, BLOCKS: ROWS / 8
++ BITS: bits_of(ROWS, 1), PICKED: true, S: POOL, BLOCKS: ROWS / 8
+- #[part]
+- pub fn rms_norm
++ pub const fn bits_of(num: usize, den: usize) -> u32 { ((num as f64 / den as f64) as f32).to_bits() }
++ #[part]
++ pub fn rms_norm
+for a row is reckoned when it is built, at the sizes of the caller, so each of its constants is known then
+cannot check/c0ad3b a constant of a row is a number, a name or a sum of them: there is no comparison that gives a flag
+fault check/66e4af of whole
+-     rms_norm(io);
++     add_norm(io);
+says rustc mismatched types
+fault check/b28237 of whole
+-     rms_norm(io);
++
+says nothing says how many items
+fault check/694e6b of whole
+- err: Flag![u32],
++ err: Flag![u32; stride WIDTH],
+says form the end
+cannot check/6db562 there is no clause `at` of a shape: where a cell lies is said by the view
+cannot check/f46f6a there is no clause `at` of a shape: where a cell lies is said by the view
+fault check/cbe1f1 of whole
+- err: Flag![u32],
++ err: Flag![u32; hold 0],
+says form the end
+cannot check/ef9dfb there is no clause `holds` of a shape: what a word holds is a fact at the launch
+cannot check/5eb85c there is no clause `holds` of a shape: what a word holds is a fact at the launch
+fault check/846dfd of whole
+- WIDTH: 4096, BITS: 0x3F80_0000
++ WIDTH: BLOCKS, BITS: 0x3F80_0000
+- BLOCKS: ROWS / 8
++ BLOCKS: WIDTH
+says rustc cannot find value
+fault check/8afeff of whole
+- pub fn c<const
++ pub fn c<F: Format, const
+says form 
+fault check/b7a602 of whole
+- err: Flag![u32],
++ err: usize,
+says form 
+fault check/b862a5 of whole
+- err: Flag![u32],
++ err: Flags![u32],
+says form 
+fault check/b898ad of whole
+- R0: WIDTH }
++ R0: BLOCKS }
+says another number than the contract says
+fault check/e0813f of whole
+- R0: WIDTH }
++ R0: ROWS }
+says another number than the contract says
+fault check/cba46f of whole
+- R0: WIDTH }
++ R0: PICKED }
+says rustc `bool: 
+fault check/c2be67 of whole
+- more: Facts![i32; rows],
+- ) {
++ more: Facts![i32; rows],
++ ) -> Cells![t] {
+says form 
+fault check/ce8887 of whole
+- err: Flag![u32],
++ err: Flag![u32],
++     none: Facts![],
+says form 
+fault check/0b6211 of whole
+- pub fn add_norm<F: Format, const W: usize, const Q: usize, n: Live<ROWS>>
++ pub fn add_norm<F: Format, const W: usize, const Q: usize, n: Live<ROWS>, BLOCKS: Size>
+says form 
+text slots_named with one_build
+pub const IND: Binary = of_(&[ptr_("x"), ptr_("y"), BinaryParam { kind: BinaryParamKind::I32, ..ptr_("a") }, ptr_("b"), BinaryParam { kind: BinaryParamKind::I32, ..ptr_("c") }]);
+#[part]
+pub fn strides<F: Format, const W: usize, const U: usize, n: Param>() -> SlotSet { SlotSet { a: W / size(F), b: NULL, c: U } }
+#[part]
+pub fn copy<F: Format, const W: usize, n: Live<ROWS>>(x: In![F; n, W], y: Out![F; n, W]) {
+    items![n];
+    let [x] = ports![x];
+    y = op("o/f", [W], [x]);
+}
+#[kernel_contract({ binary: IND, W: 8, on: ONE },)]
+pub fn c<const W: usize, rows: Live<ROWS>, slots: Param>(io: copy::Buffers<bf16, W, rows>) {
+    launch([1], binary { x: &io.x, y: &mut io.y, ..strides::<bf16, W, 3, slots>() });
+    copy(io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault check/029b7f of slots_named
+- c: U } }
++ c: n } }
+says rustc 
+fault check/3e47fb of slots_named
+- n: Param>() -> SlotSet
++ n: Param>(x: In![F; n]) -> SlotSet
+says rustc this function takes 6 arguments but 5
+text slots_that_take_a_buffer of slots_named
+- n: Param>() -> SlotSet { SlotSet { a: W
++ n: Live<ROWS>>(x: In![F; n, W]) -> SlotSet { SlotSet { x: &x, a: W
+- , slots: Param>(io
++ >(io
+- x: &io.x, y: &mut io.y, ..strides::<bf16, W, 3, slots>()
++ y: &mut io.y, ..strides::<bf16, W, 3, rows>(io.x)
+fault beside/slots_given_a_buffer_of_another_shape of slots_named
+- n: Param>() -> SlotSet { SlotSet { a: W
++ n: Live<ROWS>>(x: In![F; n, W]) -> SlotSet { SlotSet { x: &x, a: W
+- , slots: Param>(io
++ >(io
+- x: &io.x, y: &mut io.y, ..strides::<bf16, W, 3, slots>()
++ y: &mut io.y, ..strides::<bf16, 4, 3, rows>(io.x)
+says a part is given a buffer of another shape or format than it says
+fault beside/slots_given_a_buffer_of_another_format of slots_named
+- n: Param>() -> SlotSet { SlotSet { a: W
++ n: Live<ROWS>>(x: In![F; n, W]) -> SlotSet { SlotSet { x: &x, a: W
+- , slots: Param>(io
++ >(io
+- x: &io.x, y: &mut io.y, ..strides::<bf16, W, 3, slots>()
++ y: &mut io.y, ..strides::<f16, W, 3, rows>(io.x)
+says a part is given a buffer of another shape or format than it says
+fault beside/a_slot_said_here_and_in_the_list of slots_named
+- n: Param>() -> SlotSet { SlotSet { a: W
++ n: Live<ROWS>>(x: In![F; n, W]) -> SlotSet { SlotSet { x: &x, a: W
+- , slots: Param>(io
++ >(io
+- y: &mut io.y, ..strides::<bf16, W, 3, slots>()
++ y: &mut io.y, ..strides::<bf16, W, 3, rows>(io.x)
+says a parameter of the build is given twice
+fault check/6e7e49 of slots_named
+- -> SlotSet { SlotSet {
++ -> BuildSet { BuildSet {
+- ..strides::<bf16, W, 3, slots>()
++ a: 4, b: NULL, c: 3
+says rustc cannot find value `NULL`
+right check/5d0abd of slots_named
+- b: NULL, c: U } }
++ b: NULL, ..last::<U>() } }
+- #[part]
+- pub fn copy<
++ #[part]
++ pub fn last<const U: usize>() -> SlotSet { SlotSet { c: U } }
++ #[part]
++ pub fn copy<
+for a part of slots may take in another one: the table of the build is asked of all slots together, and one that is left out or given twice is refused there
+fault check/83f360 of slots_named
+- -> SlotSet { SlotSet {
++ -> SlotSet { slots {
+says form `SlotSet`
+text turns with one_build
+pub const IND: Binary = of_(&[ptr_("x"), ptr_("scale"), ptr_("y"), ptr_("z"), ptr_("spare")]);
+#[part]
+pub fn turn<F: Format, const W: usize, const ON: bool, n: Live<ROWS>>(x: In![F; n, W], scale: In![f32; n, 1], y: Out![F; n, W], z: Out![F; n, 1], #[when(ON)] ids: Facts![i32; n]) {
+    items![n];
+    let [a, b] = ports![x, scale];
+    y = op("o/turn", [W], [a, b]);
+    z = op("o/one", [], [b]);
+}
+#[kernel_contract({ binary: IND, W: 8, ON: true, on: ONE },)]
+pub fn c<const W: usize, const ON: bool, rows: Live<ROWS>>(io: turn::Buffers<bf16, W, ON, rows>, spare: Unread![f32; rows]) {
+    launch([1], binary { x: &io.x, scale: &io.scale, y: &mut io.y, z: &mut io.z, spare: &mut spare });
+    turn(io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault check/0c279e of turns
+- scale: In![f32; n, 1]
++ scale: In![f32; n, 1; within W]
+says form 
+fault check/89c769 of turns
+- scale: In![f32; n, 1]
++ scale: In![f32; n, 1; strde W]
+says form 
+fault check/1332dc of turns
+- ids: Facts![i32; n]) {
++ ids: Facts![i32; n]) -> usize {
+says form 
+fault check/3961a9 of turns
+- scale: In![f32; n, 1]
++ scale: In![f32; n, 1; stride W; (W)]
+says form 
+fault check/42be66 of turns
+- scale: In![f32; n, 1]
++ scale: Bytes
+says form 
+fault check/928a06 of turns
+- scale: In![f32; n, 1]
++ scale: [f32]
+says form 
+fault check/4c7ebd of turns
+- scale: In![f32; n, 1]
++ scale: In![f32; n, 1; stride W; stride W]
+says form 
+fault check/4d4e8a of turns
+- scale: In![f32; n, 1]
++ scale: Inn![f32; n, 1]
+says form 
+fault check/48e7b4 of turns
+-     z = op("o/one", [], [b]);
++
+says an output buffer without a value
+fault check/4e422a of turns
+-     y = op("o/turn", [W], [a, b]);
+-
++
+-     z = op("o/one", [], [b]);
++     z = op("o/one", [], [a, b]);
+says an output buffer without a value
+fault check/6cebc2 of turns
+- z: Out![F; n, 1]
++ z: InOut![F; n, 1]
+-     z = op("o/one", [], [b]);
++
+says an output buffer without a value
+text turns_with_one_more of turns
+- y: Out![F; n, W], z
++ more: In![F; n, 2 * W], y: Out![F; n, W], z
+- ports![x, scale];
++ ports![x, scale];
++     let [c] = ports![more];
+- [W], [a, b]
++ [W], [a, b, c]
+- ptr_("spare")]
++ ptr_("spare"), ptr_("more")]
+- spare: &mut spare }
++ spare: &mut spare, more: &io.more }
+fault check/705f67 of turns_with_one_more
+-
+-     let [c] = ports![more];
++
+- [W], [a, b, c]
++ [W], [a, b]
+says a buffer that no value and no fact speaks of
+text turns_with_two_pieces of turns_with_one_more
+- let [c] = ports![more];
++ let c = port![more[size(F) * (2 * W * t + e)][t < n, _ < 1, e < W] members 1];
++     let d = port![more[size(F) * (2 * W * t + W + e)][t < n, _ < 1, e < W] members 1];
+- [a, b, c]
++ [a, b, c, d]
+fault check/8ad2fc of turns_with_two_pieces
+-
+-     let c = port![more[size(F) * (2 * W * t + e)][t < n, _ < 1, e < W] members 1];
+-     let d = port![more[size(F) * (2 * W * t + W + e)][t < n, _ < 1, e < W] members 1];
++
+- [a, b, c, d]
++ [a, b]
+says a buffer that no value and no fact speaks of
+right check/72f89b of turns
+- scale: In![f32; n, 1]
++ scale: In![f32; n; stride 4]
+for a row may be one element, and the rows of such a buffer may lie apart: the stride is said and the view keeps it
+fault check/8a1bc4 of turns
+- #[when(ON)]
++ #[when(W)]
+says rustc mismatched types
+cannot check/f2cfdf there is no clause `by` of a shape: a scale is said by one of four named laws of a view, and a law asks for the sizes that it divides
+fault check/fcad8c of turns
+- #[part]
++ #[part(any words)]
+says form the end
+fault check/e9e49f of turns
+-     items![n];
+-     let [a, b] = ports![x, scale];
+-     y = op("o/turn", [W], [a, b]);
+-     z = op("o/one", [], [b]);
++
+says nothing says how many items
+cannot check/2f5aa7 there is no barrier word and no `.then(..)`: a call that all GPUs make together is one event, `call(build, each![q < N: ..])`
+cannot check/347ad8 there is no barrier word and no `.then(..)`: a call that all GPUs make together is one event, `call(build, each![q < N: ..])`
+cannot check/41f933 there is no barrier word and no `.then(..)`: a call that all GPUs make together is one event, `call(build, each![q < N: ..])`
+cannot check/4988fa there is no barrier word and no `.then(..)`: a call that all GPUs make together is one event, `call(build, each![q < N: ..])`
+cannot check/b11369 there is no `rank()`: a launch says on which GPU it stands, `launch_on(q, ..)`
+text two_builds of turns
+- { binary: IND,
++ { binary: IND, more: OTHER,
+- pub const IND: Binary
++ pub const OTHER: Binary = of_(&[ptr_("x")]);
++ pub const IND: Binary
+-     turn(io);
++     launch([1], more { x: &io.x });
++     turn(io);
+fault check/32a9ae of two_builds
+-     launch([1], more { x: &io.x });
+-
++
+says rustc unused variable: `more`
+fault check/bc2e48 of turns
+- #[kernel_contract({ binary
++ #[kernel_contract(alike = ROWS, { binary
+says rustc no field `ROWS`

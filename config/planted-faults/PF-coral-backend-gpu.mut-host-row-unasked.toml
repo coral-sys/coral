@@ -1,0 +1,8 @@
+# Control: a range of any row passes for host memory.
+[planted_features.expect."PF-coral-backend-gpu.mut-host-row-unasked"]
+site = "std/backends/gpu/src/backend/vendor/checks.rs::raw_addr"
+[[planted_features.expect."PF-coral-backend-gpu.mut-host-row-unasked".edit]]
+file = "std/backends/gpu/src/backend/vendor/checks.rs"
+fn = "raw_addr"
+replace = 'row == device && base <= first'
+with = 'base <= first'

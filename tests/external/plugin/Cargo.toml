@@ -1,0 +1,24 @@
+[package]
+name = "external-plugin"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+vstd = { workspace = true }
+coral-decode-rules = { path = "CORAL_ROOT/std/decode/rules" }
+coral-graph-ir = { path = "CORAL_ROOT/graph/ir" }
+coral-math = { path = "CORAL_ROOT/support/math" }
+coral-spec = { path = "CORAL_ROOT/core/spec" }
+coral-plan-ir = { path = "CORAL_ROOT/plan/ir" }
+coral-runtime-plugin = { path = "CORAL_ROOT/runtime/plugin" }
+
+[features]
+# On only while a planted control runs.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_keep_ghost)", "cfg(verus_keep_ghost_body)"] }

@@ -1,0 +1,14 @@
+# From how many rows of a step GPUs share a value, and how many GPUs a model is spread over, are its application's to say (engines/<model>/<card>), as its step sizes are (step-sizes-at-home). Three models had such a
+# number in a card's kernel crate, where the next model would have run by it without a word. A step's rows and a group's GPUs are `u64` in a plan, and what a build of a kernel is made for is `usize`: so no constant
+# and no static with a `u64` in its type stands where the entries of the catalogs and their places do, public or not.
+# Not seen: such a number in a `usize`, one written into a place (`EntrySteps`) or a call, and one inside a function.
+# Controls: tools/lint_tests/test_applications.py (StepNumbers).
+[ast.rules.step-numbers-at-home]
+kind = "forbid_type_pattern"
+level = "deny"
+public_only = false
+include = ["std/kernels/*/src/catalog.rs", "std/kernels/*/src/catalog/**", "std/kernels/*/src/places.rs"]
+exclude = ["std/kernels/*/src/**/*_tests.rs"]  # a test names the sizes that it asks at
+positions = ["const", "static"]
+patterns = ["u64"]
+help = "let the entry take its place from who asks (`for p: PlaceAmong<'_>`), and name the number in the application's crate (engines/<model>/<card>)"

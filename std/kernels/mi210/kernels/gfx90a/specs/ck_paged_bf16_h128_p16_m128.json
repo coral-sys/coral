@@ -1,0 +1,117 @@
+{
+ "entry": "ck_paged_bf16_h128_p16_m128",
+ "compiler": "hipcc",
+ "hipcc": "7.1.25424-4179531dcd",
+ "reason": "AMD's own paged attention for prompts, FmhaBatchPrefillWithPagedKVCacheKernel of Composable Kernel at f8d3f0dae030d2eb8ca0b61df5ec4e1f46beed90 (MIT), no line of it changed: src/composable_kernel/paged_attention.hip instantiates it and gives it an entry with plain arguments, its headers are read from that commit's include tree at build time. Rounding to the nearest is the build option CK_TILE_FLOAT_TO_BFLOAT16_DEFAULT=3; the flags beside it are those of its own fmha example, but for -ffp-contract=off: with the multiplication and the subtraction of tmp = exp2(scale * m_old - scale * m) joined into one operation the rounding error of the second product stays, and the sum is multiplied by it at each block of keys, so with large scores a long text is off by some 10 %",
+ "file": "src/composable_kernel/paged_attention.hip",
+ "source_sha256": "6073568afe813e8574ad6d177ce34469ba52f24430ea0081d8e46fa254f9f56f",
+ "kernel": "_Z14coral_ck_pagedPK14__hip_bfloat16S1_S1_PS_PKiS4_S4_S4_iiiiiiif",
+ "target": "hip:gfx90a:64",
+ "block": 256,
+ "flags": [
+  "-std=c++20",
+  "-fgpu-flush-denormals-to-zero",
+  "-ffp-contract=off",
+  "-Wno-undefined-func-template",
+  "-Wno-float-equal",
+  "-mllvm",
+  "-enable-post-misched=0",
+  "-mllvm",
+  "-amdgpu-early-inline-all=true",
+  "-mllvm",
+  "-amdgpu-function-calls=false"
+ ],
+ "defines": {
+  "CK_TILE_FMHA_FWD_FAST_EXP2": "1",
+  "CK_TILE_FLOAT_TO_BFLOAT16_DEFAULT": "3"
+ },
+ "params": [
+  [
+   "q",
+   "ptr",
+   16
+  ],
+  [
+   "k",
+   "ptr",
+   16
+  ],
+  [
+   "v",
+   "ptr",
+   16
+  ],
+  [
+   "o",
+   "ptr",
+   16
+  ],
+  [
+   "table",
+   "ptr",
+   4
+  ],
+  [
+   "told",
+   "ptr",
+   4
+  ],
+  [
+   "lens",
+   "ptr",
+   4
+  ],
+  [
+   "starts",
+   "ptr",
+   4
+  ],
+  [
+   "heads",
+   "i32",
+   1
+  ],
+  [
+   "ratio",
+   "i32",
+   1
+  ],
+  [
+   "pages",
+   "i32",
+   1
+  ],
+  [
+   "table_row",
+   "i32",
+   1
+  ],
+  [
+   "stride_q",
+   "i32",
+   1
+  ],
+  [
+   "stride_kv",
+   "i32",
+   1
+  ],
+  [
+   "page_stride",
+   "i32",
+   1
+  ],
+  [
+   "scale",
+   "f32",
+   1
+  ]
+ ],
+ "image_trees": [
+  {
+   "name": "composable_kernel",
+   "image": "github.com/ROCm/composable_kernel@f8d3f0dae030d2eb8ca0b61df5ec4e1f46beed90",
+   "path": "include"
+  }
+ ]
+}

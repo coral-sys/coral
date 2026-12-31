@@ -1,0 +1,8 @@
+# Control: a round rotates its word by 7 bits where the standard says 6 (equation 4.5).
+[planted_features.expect."PF-coral-tcb.mut-digest-rotates-seven"]
+site = "support/sha256/src/digest/compute.rs::compute_round"
+[[planted_features.expect."PF-coral-tcb.mut-digest-rotates-seven".edit]]
+file = "support/sha256/src/digest/compute.rs"
+fn = "compute_round"
+replace = 'compute_rotr(v.e, 6)'
+with = 'compute_rotr(v.e, 7)'

@@ -1,0 +1,42 @@
+entry = "scale_rows_bf16_g3"
+contracts = ["embed_scaled::scale_rows"]
+device = "hip:gfx90a"
+date = 2026-12-28
+case = "new"
+agent = "turned-law"
+
+[minutes]
+source = 3
+build = 2
+contract = 3
+checks = 4
+oracle = 0
+hardware = 1
+land = 1
+
+[lines]
+contract = 17
+part = 8
+oracle = 0
+other = 5
+
+[scaffold]
+slots = 3
+filled = 0
+corrected = 0
+
+[[outside]]
+path = "coral/std/kernels/mi210/src/declared.rs"
+why = "the table of the card's kernels has a line for each contract, written by hand"
+
+[[outside]]
+path = "coral/std/devices/mi210/src/pins.rs"
+why = "the pin of the kernel folder counts the new manifest"
+
+[[outside]]
+path = "coral/tests/plans/tests/served/vendor_grids/mi210.rs"
+why = "the list of the programs that take a block a row names each of them"
+
+[[fault]]
+what = "the planted faults of embed_scaled name its scale by a text that stood in the file twice now"
+caught = "check"

@@ -1,0 +1,8 @@
+# Control: the port passes without a pinned request, so nothing says whose piece it is (expected refusal: check_port_key).
+[planted_features.expect."PF-coral-plan-units.mut-keys-piece-unpinned"]
+site = "plan/units/src/key_forms.rs::check_port_key"
+[[planted_features.expect."PF-coral-plan-units.mut-keys-piece-unpinned".edit]]
+file = "plan/units/src/key_forms.rs"
+fn = "check_port_key"
+replace = 'check_previous_step_key(ns, n, u, p, steps)'
+with = 'check_piece_key(ns, n, u, p, steps) || check_previous_step_key(ns, n, u, p, steps)'

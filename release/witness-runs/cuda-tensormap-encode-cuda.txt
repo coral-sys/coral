@@ -1,0 +1,11 @@
+coral witness record v1
+witness: cuda-tensormap-encode
+vendor: cuda
+commit: 10a7e18dfe8e0516525715a15b4a2a7ee06a4412
+harness: coral/engines/clean/simt/witness/tma_witness.cu git 5722df3aaa8081a8155cc5fee03239d0afd1ae3a
+harness: coral/engines/clean/simt/witness/run.sh git 117e3051c19d981e9789c8d915366f0a1ad5db68
+command: ssh <redacted> cd ~wrec-10a7e18dfe8e && WHO=kp-tma CLASS=parity NGPU=1 ~gpuq.sh run bash ./run.sh tma_witness
+control: reach_past_buffer CAUGHT
+result: store_in_bounds_wrong=0 guard_bytes_changed=0 load_wrong=0
+verdict: PASS
+exit: 0

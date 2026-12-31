@@ -1,0 +1,8 @@
+# Control: a kernel that is built for a cluster is asked of a plan as one that is built for none, so any grid is taken.
+[planted_features.expect."PF-coral-backend-gpu.mut-marks-cluster-launched"]
+site = "std/backends/gpu/src/backend/marks.rs::code_marks"
+[[planted_features.expect."PF-coral-backend-gpu.mut-marks-cluster-launched".edit]]
+file = "std/backends/gpu/src/backend/marks.rs"
+fn = "code_marks"
+replace = 'shared_memory_need: k.need, cluster: k.cluster'
+with = 'shared_memory_need: k.need, cluster: [1, 1, 1]'

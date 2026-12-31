@@ -1,0 +1,8 @@
+# Control: a weight is read from the load step through a window that reads the ends of blocks.
+[planted_features.expect."PF-coral-plan-ir.mut-links-load-any-pick"]
+site = "plan/ir/src/plugin/links.rs::check_load_input"
+[[planted_features.expect."PF-coral-plan-ir.mut-links-load-any-pick".edit]]
+file = "plan/ir/src/plugin/links.rs"
+fn = "check_load_input"
+replace = 'i.edge == l.load_edge && i.lo == 1 && two && i.pick.is_each()'
+with = 'i.edge == l.load_edge && i.lo == 1 && two'

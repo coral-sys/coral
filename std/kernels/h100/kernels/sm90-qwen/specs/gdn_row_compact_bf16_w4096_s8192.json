@@ -1,0 +1,35 @@
+{
+ "entry": "gdn_row_compact_bf16_w4096_s8192",
+ "compiler": "nvcc",
+ "reason": "own: the row compaction vLLM's GDN mixed step makes with PyTorch before its decode-row update (v of the conv output, rows of 8192, Qwen3.6-35B-A3B TP1 (one H100)); vLLM's copy is an Inductor cat kernel (rearrange_mixed_qkv) or an aten .contiguous() copy, no vendored kernel exists for it, so this is the copy alone: the own gdn_z_compact source (bytes in, the same bytes out, no arithmetic) at CORAL_W 4096 bf16 lanes per row from rows of stride 8192 lanes into contiguous rows; grid (rows), 256 threads. src and dst start at a multiple of 16: the copy moves 16 bytes at a time (gdn_z_compact.hip:20-21).",
+ "file": "../../../mi210/kernels/gfx90a/src/gdn_z_compact.hip",
+ "source_sha256": "e1d0cd0bbae91d09ce491689cbee585c25393ebb3886a31413f99af1038edf6a",
+ "kernel": "coral_gdn_z_compact",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "defines": {
+  "CORAL_W": 4096,
+  "stride_src_row": 8192
+ },
+ "params": [
+  [
+   "src",
+   "ptr",
+   16
+  ],
+  [
+   "dst",
+   "ptr",
+   16
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

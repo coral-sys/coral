@@ -1,0 +1,41 @@
+# rope_gather.family: the MI210 (gfx90a) RoPE row gather `coral_rope_rows_gather` (src/rope_gather.hip, this
+# project's own kernel, built by specs/rope_rows_gather_bf16.json with hipcc of ROCm 7.1) as an own kernel. Read by
+# tools/kbuild/family.py with the build's manifest (manifests/<entry>.manifest) and code object; it writes own/rope_gather/<entry>.manifest. The declaration of
+# rope_rows_gather_bf16 is the catalog contract.
+#
+# The operation: the step's RoPE cosine and sine rows by position. For row r < rows and column k < 2 half, with
+# p = positions[r]: cos_out[r][k] = table[p][k % half] and sin_out[r][k] = table[p][half + k % half], bf16 bits copied.
+# The table holds one attention.table row per position (half cosines, then half sines: vLLM's cos_sin_cache layout),
+# a startup table the plan derives; the outputs repeat each half over a row, as the rotate-half kernels read them. A
+# position outside [0, table_rows) reads no table byte: its two output rows are written zero and bit 5 (32) of the
+# sticky error word is set (an atomic or; the kernel never clears it), so the read footprint stays inside the table
+# for any position values.
+#
+# Dims: rows = the launch's token rows; half = rotary pairs per head (Llama 3.1 8B: 64, rows of 128); table_rows = the
+# table's positions (at least the deployment's served context).
+#
+# Conventions:
+# - One 128-thread block per row (grid rows 1 1); a block past rows returns at once.
+# - positions are i64 (the step table's positions); err is one u32 word, read and written (atomic or of bit 5 only);
+#   rows, half and table_rows are i64 words, bound to the dims.
+# - Every access is one bf16 value: no alignment is assumed.
+# - rows * 128 < 2^32: HIP starts no launch with 2^32 threads or more in one dimension (hipModuleLaunchKernel).
+
+entry rope_rows_gather_bf16
+dims rows half table_rows
+grid rows 1 1
+block 128
+param positions buf read i64 contiguous rows
+param table buf read bf16 row_major table_rows*half*2
+param err buf readwrite u32 contiguous 1
+param cos_out buf write bf16 row_major rows*half*2
+param sin_out buf write bf16 row_major rows*half*2
+param rows i64 rows
+param half i64 half
+param table_rows i64 table_rows
+rel AtLeast rows 1
+rel AtLeast half 1
+rel AtLeast table_rows 1
+rel AtMost rows 33554431
+built ROWS_MOST
+end

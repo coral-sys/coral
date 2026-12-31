@@ -1,0 +1,8 @@
+# Control: a gather is launched as a sum.
+[planted_features.expect."PF-coral-backend-gpu.mut-sum-for-gather"]
+site = "std/backends/gpu/src/backend/vendor/checks.rs::coll_op"
+[[planted_features.expect."PF-coral-backend-gpu.mut-sum-for-gather".edit]]
+file = "std/backends/gpu/src/backend/vendor/checks.rs"
+fn = "coll_op"
+replace = 'Some(CollOp::AllGather)'
+with = 'Some(CollOp::AllReduceSum)'

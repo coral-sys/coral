@@ -1,0 +1,8 @@
+# Control: a number that its word does not hold is cut to the word's bytes (write_word must not verify).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-leaf-word-unchecked"]
+site = "runtime/table-checks/src/staged_facts/record_write_leaves.rs::write_word"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-leaf-word-unchecked".edit]]
+file = "runtime/table-checks/src/staged_facts/record_write_leaves.rs"
+fn = "write_word"
+replace = 'let fits = fits_word_kind(kind, v);'
+with = 'let fits = true;'

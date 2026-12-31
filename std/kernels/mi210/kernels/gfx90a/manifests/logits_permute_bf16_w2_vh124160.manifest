@@ -1,0 +1,20 @@
+coral-code-object 1
+entry logits_permute_bf16_w2_vh124160
+symbol coral_logits_permute
+target hip:gfx90a:64
+code-sha256 206d35fb25470ddc9150ccefde31c666a4c8dac5fb5968dd84b0dc3d93c6b1ef
+block 256
+shared 0
+param in ptr 16
+param out ptr 16
+param rows i64 1
+param vh i64 1
+param world i64 1
+provenance source src/logits_permute.hip a36597be402255a695632500e5a6e6c26306491fb660309da6af20cfd30b1381
+provenance compiler hipcc 6.4.43483-a187df25c --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=logits_permute_bf16_w2_vh124160 -O3
+provenance environment toolchains.json hipcc 6.4.43483-a187df25c: ROCm 6.4.1 on the cluster login node under env -i (ROCM_PATH, HIP_PATH and PATH set to the 6.4.1 install, no LD_LIBRARY_PATH); not the rocm/dev-ubuntu image; two builds byte-identical
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8

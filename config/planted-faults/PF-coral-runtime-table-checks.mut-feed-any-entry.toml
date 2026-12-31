@@ -1,0 +1,9 @@
+# A batch token may read any entry of the kept outputs, also one of another request.
+# Planted control `mut-feed-any-entry`: a batch token may read any entry, also another request's (lemma_feed_tokens must not verify).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-feed-any-entry"]
+site = "runtime/table-checks/src/staged_facts/record_feed.rs::lemma_feed_tokens"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-feed-any-entry".edit]]
+file = "runtime/table-checks/src/staged_facts/record_feed.rs"
+fn = "entry_of"
+replace = 'let own = prev[i] == p;'
+with = 'let own = true;'

@@ -1,0 +1,12 @@
+coral witness record v1
+witness: graph-faithful-replay-hip
+vendor: hip
+commit: f25b858d2c3c1f20f7dc18ca0691cff713213e3d
+harness: coral/tests/hardware/graph-replay git a440f841e5590f58b15018cec6a2a116a425559d
+code: graph_replay sha256:25b42e274518c804fb8a367c6b3d33e801ea1345b479c0bffce42d3bca3eccec
+code: graph-replay sha256:118b96b8fab719cee6c55809fdb50472b8cff61223c1a7e736a87d6be5aad43c
+command: graph-replay --probe graph_replay --launch-refused --device 0 --dir gfr
+control: drop-join-edge-check REFUSED
+control: drop-join-launched CAUGHT
+verdict: 0 failure(s); states: PASS 18, REFUSED 1, CAUGHT 1
+exit: 0

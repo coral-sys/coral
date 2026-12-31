@@ -1,0 +1,35 @@
+{
+ "entry": "gdn_z_compact_bf16_hv32_v128",
+ "compiler": "nvcc",
+ "reason": "sm_90 build at one-GPU (TP1) shapes of the gfx90a entry gdn_z_compact_bf16_hv16_v128 (same source; shard constants CORAL_W 2048 -> 4096, stride_src_row 6176 -> 12352): own: vLLM's z.reshape(-1, 128) copy of the gate z from the fused GDN projection row (row stride 6176 lanes, 2048 bf16 lanes per token at the z columns) into contiguous [tokens x 16, 128] rows for layer_norm_fwd_kernel compiled at vLLM's call; vLLM makes the copy with a PyTorch reshape and no vendored kernel exists for this layout; a pure copy, checked bit for bit by its litmus; the copy launch kind replaces it later src and dst start at a multiple of 16: the copy moves 16 bytes at a time (gdn_z_compact.hip:20-21).",
+ "file": "../../../mi210/kernels/gfx90a/src/gdn_z_compact.hip",
+ "source_sha256": "e1d0cd0bbae91d09ce491689cbee585c25393ebb3886a31413f99af1038edf6a",
+ "kernel": "coral_gdn_z_compact",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "defines": {
+  "CORAL_W": 4096,
+  "stride_src_row": 12352
+ },
+ "params": [
+  [
+   "src",
+   "ptr",
+   16
+  ],
+  [
+   "dst",
+   "ptr",
+   16
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

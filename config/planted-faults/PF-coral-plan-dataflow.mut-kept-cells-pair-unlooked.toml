@@ -1,0 +1,8 @@
+# Control: the first pair that does not agree is passed over.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-pair-unlooked"]
+site = "plan/dataflow/src/kept_cells_check.rs::place_among"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-pair-unlooked".edit]]
+file = "plan/dataflow/src/kept_cells_check.rs"
+fn = "place_among"
+replace = 'if !check_places_agree(a, &t.cache, b, &s.cache) {'
+with = 'if false {'

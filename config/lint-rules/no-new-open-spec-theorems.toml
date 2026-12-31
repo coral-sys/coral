@@ -1,0 +1,17 @@
+# No new open spec fn in core/theorems/, the core's proofs. Every `pub open spec fn` and `pub open(crate) spec fn` with a body is a finding, light ones
+# too (`max_lines = 0`), unless it is `#[verifier::opaque]`: an open body unfolds in every caller's proof. Write `pub closed spec fn` with a small lemma
+# interface, or make it opaque and `reveal` it where it is needed. One that must stay open takes the reason line
+# `// verus-lint: allow(no-new-open-spec-theorems): <reason>` just above it. The words of the claim, in core/spec, are read open and are not judged here.
+# An instance of its own, beside no-new-open-spec.toml (std/): what the base has here is the ceiling.
+# It is a presence ratchet (tools/cap_delta.py, PRESENCE_RATCHET), keyed by file and function: the open spec fns on the base are the allowlist, and the ast
+# gate prints `NOTE[no-new-open-spec-theorems]: N finding(s) on head, M on base`. At zero this becomes deny and leaves the ratchet.
+# Controls: tools/lint_tests/test_theorems_ratchets.py.
+[ast.rules.no-new-open-spec-theorems]
+kind = "heavy_open_spec"
+level = "warn"
+include = ["core/theorems/**"]
+overridable = true
+open_crate = true
+max_lines = 0
+max_conjuncts = 3
+max_inv_conjuncts = 3

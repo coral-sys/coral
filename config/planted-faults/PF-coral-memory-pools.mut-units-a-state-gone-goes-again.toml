@@ -1,0 +1,8 @@
+# Control: a state that was let go already, and that a request slot has still to read, stands as if it stayed; entry_at must not verify.
+[planted_features.expect."PF-coral-memory-pools.mut-units-a-state-gone-goes-again"]
+site = "std/memory/pools/src/units/looks.rs::RecurrentStatePool::entry_at"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-a-state-gone-goes-again".edit]]
+file = "std/memory/pools/src/units/looks.rs"
+fn = "entry_at"
+replace = '&& !self.kept[i].gone {'
+with = '{'

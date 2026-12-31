@@ -1,0 +1,13 @@
+# Control: an event that the device refuses at a whole record too is left unpacked, and verified startup goes on (runner/packed.rs).
+# planted (mut-packed-refusal-passed): a launch that no record can send is left to the records
+[planted_features.expect."PF-coral-runtime-runner.mut-packed-refusal-passed"]
+site = "runtime/runner/src/runner/packed.rs::PackedLaunches::open"
+[[planted_features.expect."PF-coral-runtime-runner.mut-packed-refusal-passed".edit]]
+file = "runtime/runner/src/runner/packed.rs"
+fn = "open"
+replace = '''
+if let Err(why) = tried {
+                        return Err((i, why));
+                    }
+'''
+with = ''

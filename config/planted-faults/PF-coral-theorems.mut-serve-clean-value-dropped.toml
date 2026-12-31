@@ -1,0 +1,21 @@
+# Control: serve_holds without "a clean emission has the emitted value"; lemma_serve_clean_value must not verify.
+[planted_features.expect."PF-coral-theorems.mut-serve-clean-value-dropped"]
+site = "core/theorems/src/execution/run/emissions_explained/serve_holds.rs::lemma_serve_clean_value"
+[[planted_features.expect."PF-coral-theorems.mut-serve-clean-value-dropped".edit]]
+file = "core/spec/src/execution/run/emissions_explained/serve_holds.rs"
+fn = "serve_holds"
+replace = '''
+clean_values = forall|k: int|
+                    #![trigger r.emitted[k]]
+                    0 <= k < r.emitted.len() ==> {
+                        &&& env.contains_key(r.emitted[k].value)
+                        &&& clean(
+                            evaluation_context_of(sem, d, r),
+                            run_taint(sem, d, r),
+                            r.emitted[k].value,
+                        ) ==> env[r.emitted[k].value] == Outcome::Ok(r.emitted[k].out)
+                    };
+                &&&'''
+with = '''
+clean_values = true;
+                &&&'''

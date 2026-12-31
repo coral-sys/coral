@@ -1,0 +1,8 @@
+# Control: an input that reads the ends of blocks is written with the bytes of one that reads each step.
+[planted_features.expect."PF-coral-plan-devices.mut-model-bytes-pick-lost"]
+site = "plan/devices/src/model_bytes.rs::InputData::lemma_same"
+[[planted_features.expect."PF-coral-plan-devices.mut-model-bytes-pick-lost".edit]]
+file = "plan/devices/src/model_bytes.rs"
+fn = "InputData::tree"
+replace = '_ => KeyTree::Node(kids.push(pick.tree())),'
+with = '_ => KeyTree::Node(kids),'

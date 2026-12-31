@@ -1,0 +1,17 @@
+# std/kernels/h100-rows (coral-kernel-h100-rows): contracts of the H100's kernels: what works on each row of a step by itself, and the joins of several GPUs. Plain Rust, a piece of std/kernels/h100
+# that builds beside the others: it may use Layer 1 (runtime/requests), the contract attributes and their words (plan/contract-builders), the builds, the parts, and no other checked or trusted crate, so none of the other pieces.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+[[layer]]
+name = "std/kernels/h100-rows"
+dir = "std/kernels/h100-rows"
+report_unused = false
+may_depend_on = [
+  "plan/contract-builders",
+  "plan/schema",
+  "runtime/requests",
+  "std/kernels/contract-forms",
+  "std/kernels/contract-parts",
+  "std/kernels/h100-builds",
+]
+external_allow = []
+external_build = true

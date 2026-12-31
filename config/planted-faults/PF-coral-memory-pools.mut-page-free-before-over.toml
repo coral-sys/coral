@@ -1,0 +1,9 @@
+# Control: When a record is over all pages that were let go are free, also those that a later record uses.
+# Verus refuses done_with.
+[planted_features.expect."PF-coral-memory-pools.mut-page-free-before-over"]
+site = "std/memory/pools/src/pool.rs::PagePool::done_with"
+[[planted_features.expect."PF-coral-memory-pools.mut-page-free-before-over".edit]]
+file = "std/memory/pools/src/pool.rs"
+fn = "PagePool::done_with"
+replace = 'while self.going.len() > 0 && self.going[0].1 <= record'
+with = 'while self.going.len() > 0'

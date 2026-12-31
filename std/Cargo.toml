@@ -1,0 +1,90 @@
+[package]
+name = "coral-std"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Coral's standard library in one package: reference models, operators, rewrite laws and GPU drivers, each behind a feature."
+# The crates and the data in the folders beside `src` are no part of this package.
+include = ["/Cargo.toml", "/LICENSE", "/README.md", "/src/**/*.rs"]
+
+[lib]
+name = "coral_std"
+
+[features]
+default = []
+driver-cuda = ["dep:coral-driver-cuda"]
+driver-hip = ["dep:coral-driver-hip"]
+format-tensor = ["dep:coral-format-tensor"]
+# All of them: what lints and documents this crate asks for this one, so no feature hides a crate.
+full = [
+    "driver-cuda",
+    "driver-hip",
+    "format-tensor",
+    "model-deepseek2",
+    "model-deepseek4",
+    "model-diffusion",
+    "model-gemma3",
+    "model-llama31",
+    "model-qwen36",
+    "ops-dense",
+    "ops-hyper-connections",
+    "ops-quant",
+    "ops-shaped",
+    "ops-sparse-attention",
+    "policy-prefix-cache",
+    "rewrite-deepseek4",
+    "rewrite-dense",
+    "rewrite-experts",
+    "rewrite-quant",
+]
+model-deepseek2 = ["dep:coral-model-deepseek2"]
+model-deepseek4 = ["dep:coral-model-deepseek4"]
+model-diffusion = ["dep:coral-model-diffusion"]
+model-gemma3 = ["dep:coral-model-gemma3"]
+model-llama31 = ["dep:coral-model-llama31"]
+model-qwen36 = ["dep:coral-model-qwen36"]
+ops-dense = ["dep:coral-op-dense"]
+# An operator of these two families is an instance of `ops::shaped::shaped::Meaning`.
+ops-hyper-connections = ["dep:coral-op-hyper-connections", "ops-shaped"]
+ops-quant = ["dep:coral-op-quant"]
+ops-shaped = ["dep:coral-op-shaped"]
+ops-sparse-attention = ["dep:coral-op-sparse-attention", "ops-shaped"]
+policy-prefix-cache = ["dep:coral-policy-prefix-cache"]
+# A model with FP8 or FP4 weights needs number formats of its own beside the law of its split.
+rewrite-deepseek4 = ["dep:coral-rewrite-deepseek4", "format-tensor"]
+rewrite-dense = ["dep:coral-rewrite-dense"]
+rewrite-experts = ["dep:coral-rewrite-experts"]
+rewrite-quant = ["dep:coral-rewrite-quant", "format-tensor"]
+
+[dependencies]
+coral-driver-cuda = { path = "drivers/cuda", version = "0.1.0", optional = true }
+coral-driver-hip = { path = "drivers/hip", version = "0.1.0", optional = true }
+coral-format-tensor = { path = "formats/tensor", version = "0.1.0", optional = true }
+coral-model-deepseek2 = { path = "models/deepseek2", version = "0.1.0", optional = true }
+coral-model-deepseek4 = { path = "models/deepseek4", version = "0.1.0", optional = true }
+coral-model-diffusion = { path = "models/diffusion", version = "0.1.0", optional = true }
+coral-model-gemma3 = { path = "models/gemma3", version = "0.1.0", optional = true }
+coral-model-llama31 = { path = "models/llama31", version = "0.1.0", optional = true }
+coral-model-qwen36 = { path = "models/qwen36", version = "0.1.0", optional = true }
+coral-op-dense = { path = "ops/dense", version = "0.1.0", optional = true }
+coral-op-hyper-connections = { path = "ops/hyper-connections", version = "0.1.0", optional = true }
+coral-op-quant = { path = "ops/quant", version = "0.1.0", optional = true }
+coral-op-shaped = { path = "ops/shaped", version = "0.1.0", optional = true }
+coral-op-sparse-attention = { path = "ops/sparse-attention", version = "0.1.0", optional = true }
+coral-policy-prefix-cache = { path = "policies/prefix-cache", version = "0.1.0", optional = true }
+coral-rewrite-deepseek4 = { path = "rewrites/deepseek4", version = "0.1.0", optional = true }
+coral-rewrite-dense = { path = "rewrites/dense", version = "0.1.0", optional = true }
+coral-rewrite-experts = { path = "rewrites/experts", version = "0.1.0", optional = true }
+coral-rewrite-quant = { path = "rewrites/quant", version = "0.1.0", optional = true }
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false
+features = ["full"]

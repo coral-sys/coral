@@ -1,0 +1,8 @@
+# Control: a pass goes behind copies that run on the steps' own queue, where nobody asked whether they share a byte with it; may_go must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-propose-shared-queue"]
+site = "runtime/session/src/execution_state/propose.rs::ExecutionState::may_go"
+[[planted_features.expect."PF-coral-runtime-session.mut-propose-shared-queue".edit]]
+file = "runtime/session/src/execution_state/propose.rs"
+fn = "ExecutionState::may_go"
+replace = ' && (n == 0 || self.path.uses_copy_stream()),'
+with = ','

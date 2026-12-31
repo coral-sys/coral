@@ -1,0 +1,10 @@
+# std/models/ and std/drafters/ are pure data and std/planners/ proposes: no proofs, no Verus, in every crate under them. A model that needs an op or a step rule puts
+# them in a plugin of their own kind (a decoding or an op plugin); this rule has no exception (tools/hygiene.py
+# STRUCTURAL_RULES).
+# Controls: tools/lint_tests/test_hygiene.py (test_models_have_no_proofs).
+[ast.rules.models-data-only]
+kind = "crate_hygiene"
+level = "deny"
+include = ["std/drafters/**", "std/models/**", "std/planners/**"]
+tests = true
+forbid_verus = true

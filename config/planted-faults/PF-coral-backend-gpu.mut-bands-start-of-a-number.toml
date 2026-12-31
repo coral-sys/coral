@@ -1,0 +1,9 @@
+# Control: 2 is the start of 24, so its table is taken for two ranks. Verus refuses banded.
+[planted_features.expect."PF-coral-backend-gpu.mut-bands-start-of-a-number"]
+site = "std/backends/gpu/src/backend/comms/bands.rs::banded"
+[[planted_features.expect."PF-coral-backend-gpu.mut-bands-start-of-a-number".edit]]
+file = "std/backends/gpu/src/backend/comms/bands.rs"
+fn = "banded"
+replace = '''    head.push(';');
+'''
+with = ''''''

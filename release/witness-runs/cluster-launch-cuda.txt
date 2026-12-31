@@ -1,0 +1,11 @@
+coral witness record v1
+witness: cluster-launch
+vendor: cuda
+commit: 10a7e18dfe8e0516525715a15b4a2a7ee06a4412
+harness: coral/engines/clean/simt/witness/cluster_witness.cu git f07f0b7f9b1ed9a6f3d361271f9336771b92f5c1
+harness: coral/engines/clean/simt/witness/run.sh git 117e3051c19d981e9789c8d915366f0a1ad5db68
+command: ssh <redacted> cd ~wrec-10a7e18dfe8e && WHO=kp-tma CLASS=parity NGPU=1 ~gpuq.sh run bash ./run.sh cluster_witness
+control: grid_not_multiple_of_cluster REFUSED
+result: cluster=2x1x1 direct=ok graph_replays=50 bad=0
+verdict: PASS
+exit: 0

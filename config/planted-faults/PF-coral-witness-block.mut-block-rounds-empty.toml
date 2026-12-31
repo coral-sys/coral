@@ -1,0 +1,14 @@
+# Control: what the session served is asked of a run with no record, no event and no output, of
+# which the assumptions could hold as well; lemma_real must not verify.
+[planted_features.expect."PF-coral-witness-block.mut-block-rounds-empty"]
+site = "tests/witness/block/src/session/together.rs::lemma_real"
+[[planted_features.expect."PF-coral-witness-block.mut-block-rounds-empty".edit]]
+file = "tests/witness/block/src/session/together.rs"
+fn = "serves_rounds"
+replace = '''
+    &&& r.invocations.len() == 4 && r.invocations[0].plan == 2 && r.invocations[1].plan == 0 && r.invocations[2].plan == 1 && r.invocations[3].plan == 1
+'''
+with = '''
+    let r = Run { invocations: Seq::empty(), trace: DeviceTrace { mem0: r.trace.mem0, ops: Seq::empty() }, emitted: Seq::empty(), ..r };
+    &&& r.invocations.len() == 4 && r.invocations[0].plan == 2 && r.invocations[1].plan == 0 && r.invocations[2].plan == 1 && r.invocations[3].plan == 1
+'''

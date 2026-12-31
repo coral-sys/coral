@@ -1,0 +1,9 @@
+# Control: an output that waits is held against a later run's own number (expected refusal:
+# ExecutionState::ready_feeds).
+[planted_features.expect."PF-coral-runtime-session.mut-ready-by-run"]
+site = "runtime/session/src/execution_state/submit/checks.rs::ExecutionState::ready_feeds"
+[[planted_features.expect."PF-coral-runtime-session.mut-ready-by-run".edit]]
+file = "runtime/session/src/execution_state/submit/checks.rs"
+fn = "ready_feeds"
+replace = 'let same = self.handle.client_of(&ReqId(f.req)).0 == x.note.req.0;'
+with = 'let same = f.req == x.note.req.0;'

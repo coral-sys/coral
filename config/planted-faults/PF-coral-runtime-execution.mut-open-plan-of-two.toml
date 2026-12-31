@@ -1,0 +1,8 @@
+# One update plan may be on the lists of two block tables: a run of the one could change the other.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-plan-of-two"]
+site = "runtime/execution/src/session/path/open/tables.rs::open_tables"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-plan-of-two".edit]]
+file = "runtime/execution/src/session/path/open/tables.rs"
+fn = "open_tables"
+replace = 'if let Some(q) = shared_plan(update.row(i), us.as_slice()) {'
+with = 'if let Some(q) = None::<usize> {'

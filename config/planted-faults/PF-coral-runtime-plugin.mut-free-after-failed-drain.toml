@@ -1,0 +1,29 @@
+# Control: a drain that failed retires nothing, so nothing may be freed after it.
+[planted_features.expect."PF-coral-runtime-plugin.mut-free-after-failed-drain"]
+site = "runtime/plugin/src/plugin/backend.rs::control_free_after_failed_drain"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-free-after-failed-drain".edit]]
+file = "runtime/plugin/src/plugin/backend.rs"
+replace = '''
+pub trait HostKernel<B: Backend>: Send + Sync + 'static {
+'''
+with = '''
+/// `mut-free-after-failed-drain`: a drain that failed retires nothing, so what was handed over before it may still run.
+/// `end_comms`'s requires must refuse it for the entries not retired alone, here at `control_free_after_failed_drain`.
+fn control_free_after_failed_drain<B: Backend>(b: &mut B, c: Vec<B::Comm>)
+    requires
+        old(b).wf(),
+        old(b).view().retired < old(b).view().log.len(),
+        old(b).view().maybe_in_flight.len() == 0,
+        c@.len() == 1 && B::comm_on(&c@[0]) == (old(b).view().sid, old(b).view().device, old(b).view().number),
+        old(b).view().graph_comms == IMap::<nat, ISet<CommId>>::empty(),
+{
+    if b.drain().is_err() {
+        proof {
+            reveal(same_handle);
+            reveal(kept);
+        }
+        let _ = b.end_comms(c);
+    }
+}
+pub trait HostKernel<B: Backend>: Send + Sync + 'static {
+'''

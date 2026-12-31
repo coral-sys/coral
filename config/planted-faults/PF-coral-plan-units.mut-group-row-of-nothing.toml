@@ -1,0 +1,8 @@
+# Control: a read of a group passes though no fact says that a batch token reads one position at least, so a batch token may count below 0 (expected refusal: group_read.rs::check_high_facts).
+[planted_features.expect."PF-coral-plan-units.mut-group-row-of-nothing"]
+site = "plan/units/src/group_read.rs::check_high_facts"
+[[planted_features.expect."PF-coral-plan-units.mut-group-row-of-nothing".edit]]
+file = "plan/units/src/group_read.rs"
+fn = "check_high_facts"
+replace = 'if !least_there {'
+with = 'if false {'

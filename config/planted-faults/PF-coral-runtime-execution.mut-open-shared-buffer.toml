@@ -1,0 +1,10 @@
+# Control: two weights without an element, for one buffer without a tile, are taken.
+# Planted control: two weights without an element, for one buffer without a tile, are
+# taken. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-shared-buffer"]
+site = "runtime/execution/src/session/opened.rs::check_images"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-shared-buffer".edit]]
+file = "runtime/execution/src/session/opened.rs"
+fn = "check_images"
+replace = 'let other = x.buffer < y.buffer;'
+with = 'let other = true;'

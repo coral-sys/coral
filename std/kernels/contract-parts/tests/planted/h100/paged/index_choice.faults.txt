@@ -1,0 +1,41 @@
+# The scorer goes by a plan of the step's rows, and does not wait for the launch that lays it.
+fault index_choice
+-     .after(turned);
+-     let chosen = launch(
+-         [ROWS, CLUSTER],
++     ;
++     let chosen = launch(
++         [ROWS, CLUSTER],
+says a launch reads a buffer that an earlier one writes, and does not wait for it
+
+# The heads told as one more than the scorer was compiled for.
+fault index_choice
+-     built(score {
+-         HEADS: S.HEADS,
+-         WIDTH: S.WIDTH,
+-         EACH: S.EACH,
+-         SPLIT: SPLIT,
+-     });
+-     built(best {
+-         TOP_K: CHOSEN,
+-         CLUSTER: CLUSTER,
+-     });
++     built(score {
++         HEADS: S.HEADS + 1,
++         WIDTH: S.WIDTH,
++         EACH: S.EACH,
++         SPLIT: SPLIT,
++     });
++     built(best {
++         TOP_K: CHOSEN,
++         CLUSTER: CLUSTER,
++     });
+says the build was compiled with another number than the contract says
+
+# The choice is given the scores where it looks for how many a token has.
+fault index_choice
+-                 lengths: &io.held,
+-                 tie_ws: &mut ties,
++                 lengths: &scores,
++                 tie_ws: &mut ties,
+says a buffer is given to a pointer to another format

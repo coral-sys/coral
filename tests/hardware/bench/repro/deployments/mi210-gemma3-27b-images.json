@@ -1,0 +1,52 @@
+{
+ "model": {
+  "name": "Gemma 3 27B Instruct, pictures",
+  "repository": "unsloth/gemma-3-27b-it",
+  "revision": "7a5a3053dbd5d1d58e48159e87b9df2fc545a49a"
+ },
+ "versions": {
+  "coral_rocm": "core 10.2.0-2, RCCL and rocm-smi of 7.2.0",
+  "vllm": "0.34.0",
+  "vllm_image": "docker.io/vllm/vllm-openai-rocm:v0.34.0-rocm100",
+  "driver": "amdgpu 7.2.3.31700000"
+ },
+ "gpu": {
+  "kind": "MI210",
+  "platform": "rocm",
+  "max_active_requests": 32
+ },
+ "files": {
+  "{RCCL}": "807affd27507b36ef46be64d523c9e27af9f8582bfb2b52f025403d8c5c17fe4",
+  "{MODEL_DIR}/chat_template.jinja": "7de1c58e208eda46e9c7f86397df37ec49883aeece39fb961e0a6b24088dd3c4",
+  "{MODEL_DIR}/config.json": "a7d75383e1089a270c376275ab413cb74052d24041677be7344179c2c5ac17f5",
+  "{MODEL_DIR}/generation_config.json": "031fdd1faee68cf7e0cafd12203a08f51f86abd82877a401fc8dafad7b2f7b5c",
+  "{MODEL_DIR}/model-00001-of-00012.safetensors": "4da0290139f018bdea488b556c136d0f0ca4506fe5f5555cd97c0f6f2e886add",
+  "{MODEL_DIR}/model-00002-of-00012.safetensors": "bf17dbadf9c7cd696e4768639601c3300ea659e49f018000956078cefd475cdf",
+  "{MODEL_DIR}/model-00003-of-00012.safetensors": "c12b9d629d07b4583e19a467713f92b5c1ae8c9d7ef11faf1bdb91c4c7b59efc",
+  "{MODEL_DIR}/model-00004-of-00012.safetensors": "7171ed512e46c90cb579a58f66851bad09b028220422ceb1ae85080ab4ffb958",
+  "{MODEL_DIR}/model-00005-of-00012.safetensors": "9fb9667695749e55d808f407d78f18f80bd8ff999175c2c480cad7075ff5b2cf",
+  "{MODEL_DIR}/model-00006-of-00012.safetensors": "91ae339063266e0c12da89af8aa0cfdb3f9dc9bb1b4b2678863793a28026dbe7",
+  "{MODEL_DIR}/model-00007-of-00012.safetensors": "0497dda2b32df5d583caaffae35a96f3524a1e4305b850f4b1ce2e60fc354fe4",
+  "{MODEL_DIR}/model-00008-of-00012.safetensors": "9061b71b9cc82e187bd72c8f4594c5c1d900b0bc98c416d72902209514cf8ac4",
+  "{MODEL_DIR}/model-00009-of-00012.safetensors": "ebf2e19c3385d4b342e1517639293fe093ad793f41895862713e38603635c769",
+  "{MODEL_DIR}/model-00010-of-00012.safetensors": "d651ceb24678d80796a36f9a026f7178631b44e9d86f6f87e52093d915f702ad",
+  "{MODEL_DIR}/model-00011-of-00012.safetensors": "4a2de7fa772158381c7569a5699cadb9da3b06d92b802f54ac1c09f4a2c2e594",
+  "{MODEL_DIR}/model-00012-of-00012.safetensors": "61f4d0c537a889d474396c6fb21ebb90946a64d70345403d47627ecb559e8e91",
+  "{MODEL_DIR}/model.safetensors.index.json": "71567cc4dcf16476da69af42108fb6b30b24f6cf49a4f71f9917da57715f74c5",
+  "{MODEL_DIR}/preprocessor_config.json": "f688d6bb20c5017601c4011de7ca656da8485b540b05013efdaf986c0fcc918d",
+  "{MODEL_DIR}/processor_config.json": "3ffd5f11778dc73e2b69b3c00535e4121e1badf7018136263cd17b5b34fbaa53",
+  "{MODEL_DIR}/tokenizer.json": "4667f2089529e8e7657cfb6d1c19910ae71ff5f28aa7ab2ff2763330affad795",
+  "{MODEL_DIR}/tokenizer_config.json": "8925eabb556c1897ca1bed405f0612e735a56afcd4d77e76eb90fd771e706f9c"
+ },
+ "differences": [
+  "Coral runs on files of ROCm 10.2.0 and the RCCL of ROCm 7.2.0, vLLM on the ROCm 10.0 of its image",
+  "vLLM's suffix drafts search the answers to other requests too; Coral's search the request's own text alone",
+  "each server loads its own build of our RCCL tuner: Coral's makes sums of up to a set size itself, vLLM's has a table of its own, the best that was found for it",
+  "vLLM has at most one draft token a request, and none for a request alone; Coral has up to five, and none in a step that reads a picture"
+ ],
+ "containers": {
+  "{VLLM_IMAGE}": "sha256:3cb773d23f063afa86291ef75773cdd486154ddea94c213300f4ed7cc42b7af1"
+ },
+ "served_target": "mi210-gemma3-pictures on 2 GPUs",
+ "vllm_start_sha256": "6d4d64000950c805e32b231f717e9f13804adf6fb7233b00a5625bc84b67b0f6"
+}

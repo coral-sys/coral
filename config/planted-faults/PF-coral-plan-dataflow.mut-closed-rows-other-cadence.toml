@@ -1,0 +1,8 @@
+# Control: a block's write may keep the value once in another number of places than the port reads (stores_read_positions_x).
+[planted_features.expect."PF-coral-plan-dataflow.mut-closed-rows-other-cadence"]
+site = "plan/dataflow/src/closed_block_reads.rs::stores_read_positions_x"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-closed-rows-other-cadence".edit]]
+file = "plan/dataflow/src/closed_block_reads.rs"
+fn = "stores_read_positions_x"
+replace = 'w.guards[3].linear.terms[0].0 as i128 != k as i128 || '
+with = ''

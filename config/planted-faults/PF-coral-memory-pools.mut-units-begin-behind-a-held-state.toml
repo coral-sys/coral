@@ -1,0 +1,9 @@
+# Control: A request begins after a state that a request slot holds and to which no page of the prefix cache leads yet.
+# Verus refuses `resume_from_state`.
+[planted_features.expect."PF-coral-memory-pools.mut-units-begin-behind-a-held-state"]
+site = "std/memory/pools/src/units.rs::RecurrentStatePool::resume_from_state"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-begin-behind-a-held-state".edit]]
+file = "std/memory/pools/src/units.rs"
+fn = "RecurrentStatePool::resume_from_state"
+replace = 'if self.kept[i].step == step && !self.kept[i].gone && self.kept[i].left_by_slot.is_none() {'
+with = 'if self.kept[i].step == step && !self.kept[i].gone {'

@@ -1,0 +1,8 @@
+# Control: a map that the driver may not be asked for is asked for.
+[planted_features.expect."PF-coral-backend-gpu.mut-tensormap-unchecked"]
+site = "std/backends/gpu/src/pack/tensormap.rs::asked"
+[[planted_features.expect."PF-coral-backend-gpu.mut-tensormap-unchecked".edit]]
+file = "std/backends/gpu/src/pack/tensormap.rs"
+fn = "asked"
+replace = 'let ok = check_map(m);'
+with = 'let ok = check_map(m) || (m.dims.len() == 1 && m.tile.len() == 1 && m.strides.len() == 0 && m.tile[0] <= 256);'

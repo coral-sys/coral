@@ -1,0 +1,47 @@
+coral-code-object 1
+entry mamba2_ssd_bmm_bf16_cs256_k128_m64_n64_k32_w2_s4
+symbol _bmm_chunk_fwd_kernel
+target cuda:sm_90:32
+code-sha256 a9898d7a60e8514a2acad805579c2e3dc07efa164c2bd92dcd922779a027d2a1
+block 64
+shared 24576
+param a_ptr ptr 16
+param b_ptr ptr 16
+param out_ptr ptr 16
+param cu_chunk_seqlens_ptr ptr 16
+param stride_a_seqlen i64 16
+param stride_a_head i64 16
+param stride_b_seqlen i64 16
+param stride_b_head i64 16
+param stride_out_chunk i64 16
+param stride_out_head i64 16
+param stride_outm i64 16
+param global_scratch null 1
+param profile_scratch null 1
+const BLOCK_SIZE_K 32
+const BLOCK_SIZE_M 64
+const BLOCK_SIZE_N 64
+const IS_CAUSAL false
+const K 128
+const chunk_size 256
+const dot_dtype bf16
+const ngroups 1
+const stride_ak 1
+const stride_bk 1
+const stride_outn 1
+provenance source vllm.model_executor.layers.mamba.ops.ssd_bmm 4d0d7dcd63dea72c6a805c0c64a1282edde66c6374a4ccad27a9070bf956b163
+provenance compiler triton 3.8.0 warps 2 stages 4 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 8
+abi 88 8
+abi 96 8

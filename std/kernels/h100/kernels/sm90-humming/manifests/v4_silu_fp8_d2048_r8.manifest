@@ -1,0 +1,50 @@
+coral-code-object 1
+entry v4_silu_fp8_d2048_r8
+symbol _Z20process_input_kernelI6Config12TuningConfigL29ProcessInputQuantizationPhase0EEvPKvPvPKfS5_PfS4_S4_S4_yyjybbb
+target cuda:sm_90a:32
+code-sha256 83026374926bdaca7c195681fb36bf44dd6b835b9753d4616cc95dbd270e04bf
+block 128
+shared 0
+param input ptr 16
+param output ptr 16
+param static_tensor_scales null 1
+param output_scales ptr 16
+param token_scales null 1
+param expert_tokens null 1
+param scatter_idx null 1
+param num_valid_tokens null 1
+param num_input_rows u64 1
+param num_output_rows u64 1
+param max_tokens_per_expert u32 1
+param group_scale_stride u64 1
+param use_int64_expert_tokens bool 1
+param use_int64_scatter_idx bool 1
+param use_int64_num_valid_tokens bool 1
+const BLOCKS_PER_ROW 4
+const CLAMP 10
+const HIDDEN_SIZE 2048
+const QUANT_GROUP_SIZE 128
+const TOKENS_PER_BLOCK 1
+family dims rows
+family grid mul(rows,4) 1 1
+family launch_bounds 128
+family end
+provenance source humming/act b4be5be0712dc166554d7ccfb4cedb18520dda1b94b6c13f2dd0b0763cd154d3
+provenance compiler humming 0.1.19 nvrtc 13.2.86 sm_90a
+provenance humming-wheels a1f5ba1950e56ffc9d90a5d2032ef2e25cae97c45befd73764b7604bc1d1e3a0
+provenance call v4-experts/act/192 57b70c4587dc9f08cc126a7cda24aaf675aad1c31d2af9cfdcbd2ed60e034182
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 4
+abi 88 8
+abi 96 1
+abi 97 1
+abi 98 1

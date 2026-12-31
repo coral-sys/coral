@@ -1,0 +1,8 @@
+# Control: a batched request is looked up at the request slot that has its place's number; lent_batched_requests must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-on-request-slots-by-place"]
+site = "runtime/session/src/execution_state/checked_execution/go/lent.rs::lent_batched_requests"
+[[planted_features.expect."PF-coral-runtime-session.mut-on-request-slots-by-place".edit]]
+file = "runtime/session/src/execution_state/checked_execution/go/lent.rs"
+fn = "lent_batched_requests"
+replace = 'on.push(order[p]);'
+with = 'on.push(p as u16);'

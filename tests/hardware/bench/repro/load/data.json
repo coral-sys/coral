@@ -1,0 +1,83 @@
+{
+ "datasets": {
+  "SWE-rebench OpenHands trajectories": {
+   "repository": "nebius/SWE-rebench-openhands-trajectories",
+   "revision": "35455389ab51bf5e2306bfd436ef72d0f98bf882",
+   "license": "CC BY 4.0",
+   "use": "the words of every session"
+  },
+  "TraceLab": {
+   "release": "v0.0.1",
+   "file": "syfi_coding_trace.jsonl.gz",
+   "sha256": "9d265eae69a31cae203848bea936f018148eed7ca8bf56050c5abe96da0b4e6b",
+   "license": "CC BY 4.0",
+   "use": "the lengths of the sessions; they stand in pool.json, so nothing is fetched"
+  },
+  "SQuAD": {
+   "release": "1.1",
+   "license": "CC BY-SA 4.0",
+   "use": "the passages and questions beside the pictures, out of train-v1.1.json; the pictures are drawn by lib/pictures.py"
+  }
+ },
+ "pictures_seed": "20261229",
+ "python_packages": "jinja2==3.1.6 pyarrow==22.0.0 tokenizers==0.22.2",
+ "trajectories": {
+  "{DATA_DIR}/fetched/trajectories.parquet": "14048dd1fcd22ce094b6e85f8a38f223a9ef1327031aaaad052804870212efa1"
+ },
+ "tokenizer_llama31": {
+  "{DATA_DIR}/tokenizers/llama31/tokenizer.json": "79e3e522635f3171300913bb421464a87de6222182a0570b9b2ccba2a964b2b4",
+  "{DATA_DIR}/tokenizers/llama31/tokenizer_config.json": "24e8a6dc2547164b7002e3125f10b415105644fcf02bf9ad8b674c87b1eaaed6"
+ },
+ "tokenizer_gemma3": {
+  "{DATA_DIR}/tokenizers/gemma3/tokenizer.json": "4667f2089529e8e7657cfb6d1c19910ae71ff5f28aa7ab2ff2763330affad795"
+ },
+ "tokenizer_dsv2_chat": {
+  "{DATA_DIR}/tokenizers/dsv2_chat/tokenizer.json": "41f3bf64213da8c012d8bd0871a58a1fdf70463e8f08f110ddbb1082f529f669",
+  "{DATA_DIR}/tokenizers/dsv2_chat/tokenizer_config.json": "31181eaf79394ea26728d95ecb54fe7c8413e6f56085dbabc8b0818134380ec8"
+ },
+ "tokenizer_v4": {
+  "{DATA_DIR}/tokenizers/v4/tokenizer.json": "8f9f37ca37fdc4f5fd36d5cf4d3b0e8392edb4e894fd10cc0d70b4957c8633cf",
+  "{DATA_DIR}/tokenizers/v4/encoding_dsv4.py": "abc0d26120250dda0ae077dc64aa28836026e61e970854aaeb792445e6a0dde6"
+ },
+ "tokenizer_qwen36": {
+  "{DATA_DIR}/tokenizers/qwen36/tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+  "{DATA_DIR}/tokenizers/qwen36/chat_template.jinja": "1b8361565cc35d47551d342214cff341c0f1a9685ce529c7ce31de0ed3616248"
+ },
+ "tokenizer_pictures": {
+  "{DATA_DIR}/tokenizers/gemma3/tokenizer.json": "4667f2089529e8e7657cfb6d1c19910ae71ff5f28aa7ab2ff2763330affad795"
+ },
+ "squad": {
+  "{DATA_DIR}/fetched/squad-train-v1.1.json": "3527663986b8295af4f7fcdff1ba1ff3f72d07d61a20f487cb238a6ef92fd955"
+ },
+ "pool_llama31": {
+  "{DATA_DIR}/pool/llama31.jsonl": "c3dddc4656001fe509d1ff20ac72414babf8bf11dde66df9924b83497de81680"
+ },
+ "pool_gemma3": {
+  "{DATA_DIR}/pool/gemma3.jsonl": "a8174366d0299afff6f0fd87993879476b20d73d37c82acb80c7c418ec3cc7a5"
+ },
+ "pool_dsv2_chat": {
+  "{DATA_DIR}/pool/dsv2_chat.jsonl": "9bbd332818ee6b947c272b93dbe6d1ed1cb21c279cf1199546b4e932cbb58c77"
+ },
+ "pool_v4": {
+  "{DATA_DIR}/pool/v4.jsonl": "7bd9f7f0d0817cd2a9524c8c700be721cbd67c1c20b16e3df008cc95126eaa0f"
+ },
+ "pool_qwen36": {
+  "{DATA_DIR}/pool/qwen36.jsonl": "3cdcfad2309f585e2858fc1eb3fa68d3a5f46a2a75f2cae630151aa01b36c400"
+ },
+ "pool_pictures": {
+  "{DATA_DIR}/pool/pictures.jsonl": "5111efb3c4bab037db72bb9760cc5a1a4929aefa6280689659cd0820ef92fa07"
+ },
+ "addresses": {
+  "{DATA_DIR}/fetched/trajectories.parquet": "https://huggingface.co/datasets/nebius/SWE-rebench-openhands-trajectories/resolve/35455389ab51bf5e2306bfd436ef72d0f98bf882/trajectories.parquet",
+  "{DATA_DIR}/tokenizers/llama31/tokenizer.json": "https://huggingface.co/NousResearch/Meta-Llama-3.1-8B-Instruct/resolve/d10aef7999a2b5ba950ab3974312feeedbfe0b77/tokenizer.json",
+  "{DATA_DIR}/tokenizers/llama31/tokenizer_config.json": "https://huggingface.co/NousResearch/Meta-Llama-3.1-8B-Instruct/resolve/d10aef7999a2b5ba950ab3974312feeedbfe0b77/tokenizer_config.json",
+  "{DATA_DIR}/tokenizers/gemma3/tokenizer.json": "https://huggingface.co/unsloth/gemma-3-27b-it/resolve/7a5a3053dbd5d1d58e48159e87b9df2fc545a49a/tokenizer.json",
+  "{DATA_DIR}/tokenizers/dsv2_chat/tokenizer.json": "https://huggingface.co/deepseek-ai/DeepSeek-V2-Lite-Chat/resolve/85864749cd611b4353ce1decdb286193298f64c7/tokenizer.json",
+  "{DATA_DIR}/tokenizers/dsv2_chat/tokenizer_config.json": "https://huggingface.co/deepseek-ai/DeepSeek-V2-Lite-Chat/resolve/85864749cd611b4353ce1decdb286193298f64c7/tokenizer_config.json",
+  "{DATA_DIR}/tokenizers/v4/tokenizer.json": "https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731/resolve/7872f01b1d1fe23eabc4c98b48bffcef5a386062/tokenizer.json",
+  "{DATA_DIR}/tokenizers/v4/encoding_dsv4.py": "https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731/resolve/7872f01b1d1fe23eabc4c98b48bffcef5a386062/encoding/encoding_dsv4.py",
+  "{DATA_DIR}/tokenizers/qwen36/tokenizer.json": "https://huggingface.co/Qwen/Qwen3.6-35B-A3B-FP8/resolve/c653bba46dfa06e9658dcc0b0dc87fe4685f14a2/tokenizer.json",
+  "{DATA_DIR}/tokenizers/qwen36/chat_template.jinja": "https://huggingface.co/Qwen/Qwen3.6-35B-A3B-FP8/resolve/c653bba46dfa06e9658dcc0b0dc87fe4685f14a2/chat_template.jinja",
+  "{DATA_DIR}/fetched/squad-train-v1.1.json": "https://rajpurkar.github.io/SQuAD-explorer/dataset/train-v1.1.json"
+ }
+}

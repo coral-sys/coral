@@ -1,0 +1,8 @@
+# Control: the bytes of a gather are counted of one rank alone. Verus refuses cover.
+[planted_features.expect."PF-coral-backend-gpu.mut-life-gathered-bytes-of-one-rank"]
+site = "std/backends/gpu/src/device/life/join_gate/first_calls.rs::cover"
+[[planted_features.expect."PF-coral-backend-gpu.mut-life-gathered-bytes-of-one-rank".edit]]
+file = "std/backends/gpu/src/device/life/join_gate/first_calls.rs"
+fn = "cover"
+replace = 'gathers(op)'
+with = 'false'

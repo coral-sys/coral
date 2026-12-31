@@ -1,0 +1,8 @@
+# Control: a batched request whose token only the GPU has names the root on the feed's edge, as one that the host feeds; `write_batched_request` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-fed-row-follows-the-root"]
+site = "runtime/session/src/execution_state/checked_execution/go.rs::write_batched_request"
+[[planted_features.expect."PF-coral-runtime-session.mut-fed-row-follows-the-root".edit]]
+file = "runtime/session/src/execution_state/checked_execution/go.rs"
+fn = "write_batched_request"
+replace = 'EdgeStep::Fed => if gpu { step } else { root },'
+with = 'EdgeStep::Fed => root,'

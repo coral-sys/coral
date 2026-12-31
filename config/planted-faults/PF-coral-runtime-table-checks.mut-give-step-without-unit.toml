@@ -1,0 +1,8 @@
+# Control: a step has no unit in a store that keeps one after each.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-give-step-without-unit"]
+site = "runtime/table-checks/src/staged_facts/written/rows_give.rs::units_kept"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-give-step-without-unit".edit]]
+file = "runtime/table-checks/src/staged_facts/written/rows_give.rs"
+fn = "units_kept"
+replace = '(w >= 1) != (j < at.1)'
+with = 'false'

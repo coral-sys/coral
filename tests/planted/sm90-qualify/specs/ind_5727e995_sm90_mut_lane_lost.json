@@ -1,0 +1,32 @@
+{
+ "entry": "ind_5727e995_sm90_mut_lane_lost",
+ "planted": "contract",
+ "refused_with": "a-large-number-in-some-runs-of-eight",
+ "compiler": "triton",
+ "reason": "planted control of ind_5727e995_sm90 on sm_90 (never declared or deployed): the sum of squares leaves out the last 16 of the 4,096 values, what one thread sums; `qualify` must refuse it",
+ "patch": [
+  "../../../mi210/kernels/gfx90a/src/inductor/k_5727e995.py",
+  "tl.where(r0_mask & xmask, ",
+  "tl.where((r0_index < 4080) & r0_mask & xmask, "
+ ],
+ "triton": "3.8.0",
+ "path": "../../../mi210/kernels/gfx90a/src/inductor",
+ "module": "k_5727e995",
+ "source_sha256": "5727e995953ffd0e7038c2f22717adc44e5bb686a25cca66482ba1a9d65fad60",
+ "kernel": "triton_red_fused__to_copy_add_mean_mul_pow_rsqrt_0",
+ "target": "cuda:90:32",
+ "num_warps": 8,
+ "num_stages": 1,
+ "shared_need": {"bytes": 32, "lines": "../../../mi210/kernels/gfx90a/src/inductor/k_5727e995.py:44"},
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "in_ptr1": "*bf16:16",
+  "in_ptr2": "*bf16:16",
+  "out_ptr1": "*bf16:16",
+  "out_ptr2": "*bf16:16",
+  "xnumel": "i32",
+  "r0_numel": "i32:16",
+  "XBLOCK": 1,
+  "R0_BLOCK": 4096
+ }
+}

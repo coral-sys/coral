@@ -1,0 +1,23 @@
+{
+ "entry": "ind_e3adb12a",
+ "compiler": "triton",
+ "reason": "vLLM v0.34.0's generated kernel triton_per_fused__to_copy_add_cat_index_select_mul_rms_norm_split_split_with_sizes_sub_unsqueeze_view_3 (Gemma 3 27B on one H100, Inductor, the compiled graph of the w4-vllm-ref ref8 run on the H100 host, 2026-12-14: vllm 0.34.0, torch 2.14.0+cu130, triton 3.8.0, checkpoint google/gemma-3-27b-it with config.json sha256 cabd884f5e0d4f01a5bd7fe14bd4bacd0bd83f3725a02acbdc4e72dc001835fa; cache key 4bbe1bad54f1), verbatim: q RMS norm and RoPE, local (sliding-window) layers: 32 q heads of a fused qkv row, cos/sin table of 131072. Compiled for cuda:90:32; its launch config is the capture's autotune result (the .best_config beside the source).",
+ "triton": "3.8.0",
+ "path": "src/inductor",
+ "module": "k_e3adb12a",
+ "source_sha256": "e3adb12afb46bb8d443a212621a7c487ac0698ef61607d4cfb6a2f2c163eca51",
+ "kernel": "triton_per_fused__to_copy_add_cat_index_select_mul_rms_norm_split_split_with_sizes_sub_unsqueeze_view_3",
+ "target": "cuda:90:32",
+ "num_warps": 2,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "in_ptr1": "*bf16:16",
+  "in_ptr2": "*i64:16",
+  "in_ptr3": "*bf16:16",
+  "out_ptr1": "*bf16:16",
+  "xnumel": "i32:16",
+  "r0_numel": "i32:16",
+  "XBLOCK": 8
+ }
+}

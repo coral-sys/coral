@@ -1,0 +1,26 @@
+coral-code-object 1
+entry v4_picked_sum_bf16
+symbol coral_v4_picked_sum
+target cuda:sm_90:32
+code-sha256 008c1aa3c4b06429ec310130ef654ddcd499895438d539babf1ed696094c6b3f
+block 128
+shared 0
+param x ptr 4
+param pick ptr 4
+param b ptr 4
+param y ptr 4
+param x_rows i32 1
+param width i32 2
+family dims rows x_rows width pieces
+family grid rows pieces 1
+family launch_bounds 128
+family end
+provenance source src/coral/v4_picked_sum.cu 600d01f470213adfd15b492c1f6298d83091aff24683211d22ee4dd647b82718
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _600d01f4_16_v4_picked_sum_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 4
+abi 36 4

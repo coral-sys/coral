@@ -1,0 +1,15 @@
+# Control: a record that was never submitted is one to wait for (expected refusal:
+# ExecutionState::readback).
+# Planted control: a record that was never submitted is one to wait for. Verus refuses `ExecutionState::readback`.
+[planted_features.expect."PF-coral-runtime-session.mut-readback-never-submitted"]
+site = "runtime/session/src/execution_state/deliver.rs::ExecutionState::readback"
+[[planted_features.expect."PF-coral-runtime-session.mut-readback-never-submitted".edit]]
+file = "runtime/session/src/execution_state/deliver.rs"
+fn = "readback"
+replace = '''
+        if never {
+'''
+with = '''
+        let never = false;
+        if never {
+'''

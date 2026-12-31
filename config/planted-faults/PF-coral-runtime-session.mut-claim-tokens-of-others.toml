@@ -1,0 +1,9 @@
+# Control: the session's word on its communicator tokens is said of the GPUs in the other order, so a token could be another GPU's.
+# Verus refuses SessionGate::lemma_claims.
+[planted_features.expect."PF-coral-runtime-session.mut-claim-tokens-of-others"]
+site = "runtime/session/src/execution_state/session_gate.rs::SessionGate::lemma_claims"
+[[planted_features.expect."PF-coral-runtime-session.mut-claim-tokens-of-others".edit]]
+file = "runtime/session/src/execution_state/calls.rs"
+fn = "ExecutionState::tokens_held"
+replace = 'tokens_right::<B>(self.path.view().comms, self.devices())'
+with = 'tokens_right::<B>(self.path.view().comms, self.devices().reverse())'

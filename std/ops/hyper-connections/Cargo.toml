@@ -1,0 +1,32 @@
+[package]
+name = "coral-op-hyper-connections"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "The operators of hyper-connections: a layer works on a weighted sum of several copies of the hidden row, and its result goes back into every copy."
+
+[lib]
+name = "coral_op_hyper_connections"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-graph-ir = { path = "../../../graph/ir", version = "0.1.0" }
+coral-math = { path = "../../../support/math", version = "0.1.0" }
+coral-op-shaped = { path = "../shaped", version = "0.1.0" }
+coral-real-axioms = { path = "../../../support/real-axioms", version = "0.1.0" }
+coral-spec = { path = "../../../core/spec", version = "0.1.0" }
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false

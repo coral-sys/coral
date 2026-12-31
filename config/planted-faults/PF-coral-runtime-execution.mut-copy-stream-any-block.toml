@@ -1,0 +1,8 @@
+# Control: copies go to the copy stream, and a plan that copies names bytes of a pool that no fact of it speaks of.
+[planted_features.expect."PF-coral-runtime-execution.mut-copy-stream-any-block"]
+site = "runtime/execution/src/session/opened_plans/copy_stream_eligible.rs::keeps"
+[[planted_features.expect."PF-coral-runtime-execution.mut-copy-stream-any-block".edit]]
+file = "runtime/execution/src/session/opened_plans/copy_stream_eligible.rs"
+fn = "keeps"
+replace = 'check_blocks(d, p).is_ok()'
+with = 'true'

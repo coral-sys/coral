@@ -1,0 +1,8 @@
+# Control: two calls of a capture get one number. Verus refuses took_effect.
+[planted_features.expect."PF-coral-driver-ffi.mut-book-call-number-twice"]
+site = "std/drivers/ffi/src/checks/book.rs::CaptureBook::took_effect"
+[[planted_features.expect."PF-coral-driver-ffi.mut-book-call-number-twice".edit]]
+file = "std/drivers/ffi/src/checks/book.rs"
+fn = "CaptureBook::took_effect"
+replace = "t.calls = n + 1;"
+with = "t.calls = n;"

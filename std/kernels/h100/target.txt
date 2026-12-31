@@ -1,0 +1,6 @@
+# Facts of the ISA target this kernel data was built for (sm_90a), the same on every H100 part, read by
+# coral-clean-boot target. The compute units are not here: they differ by part and come from the opened device.
+# sm_id_bound: every %smid value on the part is below it (PTX: %nsmid may exceed the enabled SM count): the full
+# GH100 die's SMs, 8 GPCs x 9 TPCs x 2 (NVIDIA H100 Tensor Core GPU Architecture whitepaper); a kernel's per-SM
+# scratch indexed by %smid (FlashInfer's GDN prefill descriptor scratch, 128 B per SM id) is sized by it.
+sm_id_bound 144

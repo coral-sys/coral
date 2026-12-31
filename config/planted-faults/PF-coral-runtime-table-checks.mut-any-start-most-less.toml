@@ -1,0 +1,8 @@
+# Control: a start may be as large as the number of rows that the table has room for. A law that allows one less must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-any-start-most-less"]
+site = "runtime/table-checks/src/staged_facts/written/cell_laws.rs::any_start_law"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-any-start-most-less".edit]]
+file = "runtime/table-checks/src/staged_facts/written/cell_laws.rs"
+fn = "any_start_law"
+replace = '(just(k.w.tokens as i64), -1i64)'
+with = '(just(k.w.tokens as i64 - 1), -1i64)'

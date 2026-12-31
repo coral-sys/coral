@@ -1,0 +1,15 @@
+# An event that stores into a cache may name its cached positions by the slots of another store.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-writer-any-store"]
+site = "runtime/table-checks/src/staged_facts/table_of.rs::plan_writers_on"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-writer-any-store".edit]]
+file = "runtime/table-checks/src/staged_facts/table_of.rs"
+fn = "plan_writers_on"
+replace = '''
+es.len() || !check_facts_on_table(
+            es[event].int_pre.as_slice(),
+            &ts[of[cache]],
+        ) {
+            return Err(no'''
+with = '''
+es.len() {
+            return Err(no'''

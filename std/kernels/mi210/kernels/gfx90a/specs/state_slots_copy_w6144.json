@@ -1,0 +1,36 @@
+{
+ "entry": "state_slots_copy_w6144",
+ "compiler": "hipcc",
+ "reason": "gfx90a build (hipcc of ROCm 7.1: the 6.4.1 install the older own entries name is no longer on the build node) of the sm_90 entry of the same name (same verbatim source, same constants and launch; Triton warps are 64-lane waves here). sm_90 build of the own state_slots_copy source (the family operator state_slots_copy: state[dst[r]] = state[src[r]], bytes unchanged, a row with src == dst copies nothing) at one conv taps slot at TP2 ([4096][3] bf16, 24576 bytes): CORAL_STATE 6144 F32 words. Uses: the GDN/conv1d adapter's read-slot-to-write-slot copy before the in-place vendored conv, and the accept-side copy. Grid (CORAL_STATE / 1024, rows), 256 threads.",
+ "file": "src/state_slots_copy.hip",
+ "source_sha256": "ecf74b4b607353cfa106327f2dcb861b549924dbad25d97493e53306d07369c0",
+ "kernel": "coral_state_slots_copy",
+ "target": "hip:gfx90a:64",
+ "block": 256,
+ "defines": {
+  "CORAL_STATE": 6144
+ },
+ "hipcc": "7.1.25424-4179531dcd",
+ "params": [
+  [
+   "src",
+   "ptr",
+   4
+  ],
+  [
+   "dst",
+   "ptr",
+   4
+  ],
+  [
+   "state",
+   "ptr",
+   16
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

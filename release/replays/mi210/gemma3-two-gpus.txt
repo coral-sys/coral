@@ -1,0 +1,21 @@
+# Six step plans of Gemma 3 27B's text on two MI210s with their collectives (41,646 pages of 16 rows for the whole chat and 3,288 behind the window, half of each page on either GPU), by coral_plan_schema::steps::lines: <requests> <steps> <launches>
+# <SHA-256>, then `compared <job> <commit>`. The launches of both GPUs are in the count and in the hash.
+# 1 2 and 7 8 are two of the five plans with the most launches of all targets on two GPUs, 2,006; 32 2432 is the longest in which AMD's attention reads the prompts.
+# compared: the launches of the step's one graph on each GPU, in order; the plan's waits, streams and preds are in the hash and were not compared.
+# Each round compared the record's storage, the words read back, and K and V of the step's pages in every layer with those of the same launches made one at a time, in turn for two sets of requests of other lengths, and no byte differed.
+# Of a collective both halves were sent, then both waited for.
+# round: 2026-12-30 from 20:21 to 20:42 (UTC), by the program of 7a228541; 355 of 355 kinds of planted faults were seen in every round of theirs; the GPUs' firmware: MEC 0x60
+# The program was started with that many pages. 24 24 was played one way, with answers alone (23 and 24 requests); 32 512 four ways: 32 prompts of 12 tokens, 32 of 16, draft tokens alone, and draft tokens beside a prompt; 32 48 one way, with draft tokens alone (8 requests); 32 2432 one way, with 32 prompts of 76 tokens; 1 2 and 7 8 one way each, with one request that tries draft tokens. Each way: 300 rounds of the graph queued by four, 100 one at a time, and 100 of its launches with no wait between them.
+# A second program compared saved copies too, after it had seen a planted change in them.
+# The pages of other requests were looked at behind the graphs of 24 24, of 32 48, and of 32 512 with draft tokens alone, and of 1 2, and stood unchanged; behind the others nobody looked.
+# What was not looked at (the weights, the pool and the block table as a whole, buffers that hold no value after the step) is in the trust assumption graph-faithful-replay.
+# The hash is of the plan. How its graph is captured, instantiated and launched, and the ROCm runtime that does it, are not in it, but in programs.txt.
+# A card's comparison shows the replay for the longest plan of each number of GPUs (README.md): a plan that was not compared has no line, and a server starts with it all the same.
+# Earlier comparisons are in this file's history.
+gpus 2
+1 2 2006 e89c2256e7cabceb085d3d5089961c172d51aba887cfbeaabb30d22c995968cf compared 639407 7a228541e7c51ccf383b3100fab5a0cd2c6bd488
+7 8 2006 804ec269ff72678cef155038bd9a288e21fd456fd5a6c9568cb1a96ee13bb62e compared 639407 7a228541e7c51ccf383b3100fab5a0cd2c6bd488
+24 24 1631 d17bb7d26ac7784dca06c22dd74f9dbfe790c0dda8b8e082055d445b4c08eae0 compared 639407 7a228541e7c51ccf383b3100fab5a0cd2c6bd488
+32 48 1634 af60ed09a6bdac99b2251fddd59a4f450e3c3176801225e46e1fb22871f6f3ca compared 639370 7a228541e7c51ccf383b3100fab5a0cd2c6bd488
+32 512 1530 7220b7941016b749788e2389d1e29c8892d6f2f70d56511d208562a86cb7a6d2 compared 639370 7a228541e7c51ccf383b3100fab5a0cd2c6bd488
+32 2432 1610 c66c09c4c05a9f5a79a363e5398dd5c4b91f2e7f6f202ab2a5fa2814ae9f6694 compared 639370 7a228541e7c51ccf383b3100fab5a0cd2c6bd488

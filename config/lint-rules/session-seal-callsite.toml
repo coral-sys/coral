@@ -1,0 +1,37 @@
+# What a session was opened from is said once, by its seal, and its one gate is made of that seal. A session has one right to a seal
+# (`SealRight`), which the maker uses up, so a second seal of the same session does not verify. This rule is the second net, for the readers
+# of the claim: each of the three makers has one call site.
+#
+# - `OpenSeal::of`, the maker: called by `seal_of` alone.
+# - `seal_of`: called by startup alone.
+# - `Gate::new`: called in session_gate.rs alone, once, by what the session's owner calls when it opens. A second gate of one session is refused by the
+#   type, since the seal is used up; this rule is the second net.
+#
+# `home` is the file that defines the name, and may give it another one; `allow` is the one file that calls it.
+# tests/ is kept out: examples and tests open sessions of their own, and serve nothing. So is tools/, which serves nothing either.
+# A new call site is the Core lead's to allow. Controls: tools/lint_tests/test_session_seal_callsite.py.
+[ast.rules.session-seal-callsite]
+kind = "restricted_constructors"
+# tests/ serves nothing, but three crates there hold proofs or trusted code (the simulated device, its backend and the block-diffusion plugins) and are judged. So the others are named, and a new one is judged until it is.
+exclude = [
+  "tests/control-evidence/**",
+  "tests/cpu-kernels/**",
+  "tests/external/**",
+  "tests/fake-driver/**",
+  "tests/ffi-fakes/**",
+  "tests/h100-starts/**",
+  "tests/hardware/**",
+  "tests/host-model/**",
+  "tests/made-up/**",
+  "tests/openai-goldens/**",
+  "tests/plans/**",
+  "tests/premise-checker/**",
+  "tests/skeleton/**",
+  "tests/witness/**",
+  "tools/**",
+]
+constructors = [
+  { name = "OpenSeal::of", type = "OpenSeal", function = "of", home = ["runtime/plugin/src/plugin/serving/seal.rs"], allow = ["runtime/execution/src/session/startup_rows.rs"] },
+  { name = "seal_of", function = "seal_of", home = ["runtime/execution/src/session/startup_rows.rs"], allow = ["runtime/serving/src/opened.rs"] },
+  { name = "Gate::new", type = "Gate", function = "new", home = ["runtime/plugin/src/plugin/serving/gate.rs"], allow = ["runtime/session/src/execution_state/session_gate.rs"] },
+]

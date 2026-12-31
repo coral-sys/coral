@@ -1,0 +1,8 @@
+# Control: a plan may make a value on one card and leave the old one on the other, or fill the units of two numbers (expected refusal: kept_values_check.rs::find_value_parts).
+[planted_features.expect."PF-coral-plan-dataflow.mut-value-one-card"]
+site = "plan/dataflow/src/kept_values_check.rs::find_value_parts"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-value-one-card".edit]]
+file = "plan/dataflow/src/kept_values_check.rs"
+fn = "find_value_parts"
+replace = 'if !check_agrees_with_list(l, &ns, r.kind, device_unit) {'
+with = 'if false {'

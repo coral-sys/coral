@@ -1,0 +1,8 @@
+# Control: a list that begins behind a window counts as if it began with the text; begins_in must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-list-begins-at-the-front"]
+site = "runtime/table-checks/src/request_cells/host_transfers.rs::RequestSlotPages::begins_in"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-list-begins-at-the-front".edit]]
+file = "runtime/table-checks/src/request_cells/host_transfers.rs"
+fn = "begins_in"
+replace = '                (from + pages.len()) * size'
+with = '                pages.len() * size'

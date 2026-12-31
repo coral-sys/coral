@@ -1,0 +1,12 @@
+# No literal `|| true` or `&& false` in code. A disjunct `|| true` makes its clause (a requires, an ensures, a loop
+# invariant, an assert, a spec body) say nothing; a conjunct `&& false` makes it unsatisfiable, so a requires with one
+# makes every proof of the function vacuous and an ensures with one is provable only from a false requires. Both read
+# as leftovers of an edit (a disabled check, a half-removed clause). A stray one is deleted, never allowed; `allow`
+# lists only planted controls that weaken a check on purpose, one entry per control's item, so the list only shrinks.
+[ast.rules.no-literal-tautology]
+kind = "quarantined_syntax"
+level = "deny"
+patterns = ["|| true", "&& false"]
+allow = [
+]
+reason = "says nothing (a `|| true` disjunct) or can never hold (a `&& false` conjunct): delete it, or state the real condition"

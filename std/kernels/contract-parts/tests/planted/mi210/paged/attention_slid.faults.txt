@@ -1,0 +1,21 @@
+# The kernel that sees all, for a layer whose old pages have left: it would read from the first page kept, not from the window's start.
+fault uattn_slid
+- binary: UATTN_BF16_QH16_KVH8_D128_P16_W1024_R32, S: HEADS_16_8, WINDOW: 1024, SEEN: 1024,
++ binary: UATTN_BF16_QH16_KVH8_D128_P16, S: HEADS_16_8, WINDOW: 1024, SEEN: 1024,
+says the build was compiled with another number than the contract says
+
+fault split_kv_slid
+- reduce: VUA_REDUCE_BF16_QH16_G2_D128_S16_W1024, S: HEADS_16_8, WINDOW: 1024, SEEN: 1024, SCALED: true, DIVISOR: 168, SCALE_BITS: 1_033_765_299, ONE_BITS
++ reduce: VUA_REDUCE_BF16_QH16_G2_D128_S16_W1024, S: HEADS_16_8, WINDOW: 512, SEEN: 1024, SCALED: true, DIVISOR: 168, SCALE_BITS: 1_033_765_299, ONE_BITS
+says the build was compiled with another number than the contract says
+
+fault split_kv_rows_slid
+- reduce: VUA_REDUCE_BF16_QH16_G2_D128_S16, S: HEADS_16_8, WINDOW: 1024, SEEN: 1024, SCALED: true, DIVISOR: 168, SCALE_BITS: 1_033_765_299, ONE_BITS
++ reduce: VUA_REDUCE_BF16_QH16_G2_D128_S16, S: HEADS_16_8, WINDOW: 512, SEEN: 1024, SCALED: true, DIVISOR: 168, SCALE_BITS: 1_033_765_299, ONE_BITS
+says the build was compiled with another number than the contract says
+
+# A row with one entry more ends inside a tile of the kernel. It loads entries two by two, so of the last request it would load one past the table.
+fault uattn_slid
+- checks![S.PAGE * S.TABLE_ROW % BINARY_TILE_SIZE == 0];
++ checks![S.PAGE * (S.TABLE_ROW + 1) % BINARY_TILE_SIZE == 0];
+says a condition of constants is false, or is none of constants

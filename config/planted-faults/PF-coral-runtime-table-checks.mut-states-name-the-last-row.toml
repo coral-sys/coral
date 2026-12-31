@@ -1,0 +1,10 @@
+# Control of what a store of states says of itself: its words tell each batched request the unit that the last one of the record reads.
+# refused with: error: postcondition not satisfied
+# refused with: says_batch(StateStore::lists(actions), StateStore::words_of(actions), batch, most as int),
+[planted_features.expect."PF-coral-runtime-table-checks.mut-states-name-the-last-row"]
+site = "runtime/table-checks/src/store_driver/state_store.rs::lemma_states_say"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-states-name-the-last-row".edit]]
+file = "runtime/table-checks/src/store_driver/state_store.rs"
+fn = "words_of"
+replace = 'StateStoreActions::ByRequestSlot(r) => r.words.said(),'
+with = 'StateStoreActions::ByRequestSlot(r) => SpecUnitWords { reads: r.words.said().reads.map_values(|x: RequestStateRead| r.words.said().reads.last()), ..r.words.said() },'

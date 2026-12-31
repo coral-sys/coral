@@ -1,0 +1,13 @@
+# Control: call_of takes a call whose block is not the entry's. call_of must not verify.
+# Planted negative control `mut-simt-call-any-block`: a call of another block is taken.
+[planted_features.expect."PF-coral-backend-gpu.mut-simt-call-any-block"]
+site = "std/backends/gpu/src/backend/vendor.rs::call_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-simt-call-any-block".edit]]
+file = "std/backends/gpu/src/backend/vendor.rs"
+fn = "call_of"
+replace = '''
+if !same(call.block.as_slice(), e.block.as_slice()) {
+        return Err(crate::backend::REFUSED_BLOCK);
+    }
+'''
+with = ''

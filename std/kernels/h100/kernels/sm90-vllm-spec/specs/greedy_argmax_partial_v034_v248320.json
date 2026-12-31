@@ -1,0 +1,22 @@
+{
+ "entry": "greedy_argmax_partial_v034_v248320",
+ "compiler": "triton",
+ "reason": "vLLM v0.34.0 (62d4bc3c), verbatim (src/vllm034_tree), _argmax_partial (greedy_argmax, the drafter's greedy pick, vllm/v1/worker/gpu/sample/greedy_argmax.py), grid (rows, splits): each row's bf16 logits in blocks of 4096 columns, each block's max (NaN as -inf) and its first index into the partials. Qwen3.6's vocabulary 248320: N = SX = 248320, SPLITS = cdiv(248320, 4096) = 61, BLOCK 4096; vLLM passes num_warps 4 and Triton's default 3 stages.",
+ "path": "src/vllm034_tree",
+ "module": "vllm.v1.worker.gpu.sample.greedy_argmax",
+ "source_sha256": "567454a2477878a0bc36b072104ababec67fb75220f13e0e5d1b34a1e9e4d6e8",
+ "kernel": "_argmax_partial",
+ "target": "cuda:90:32",
+ "num_warps": 4,
+ "num_stages": 3,
+ "triton": "3.8.0",
+ "params": {
+  "X": "*bf16:16",
+  "PV": "*fp32:16",
+  "PI": "*i32:16",
+  "N": 248320,
+  "SX": 248320,
+  "SPLITS": 61,
+  "BLOCK": 4096
+ }
+}

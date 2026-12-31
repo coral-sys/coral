@@ -1,0 +1,17 @@
+# tests/skeleton (coral-skeleton): the skeleton's test plugin; never reached by a shipped build.
+[[layer]]
+name = "tests/skeleton"
+dir = "tests/skeleton"
+may_depend_on = [
+  "core/theorems",
+  "core/spec",
+  "runtime/execution",
+  "runtime/output-streams",
+  "graph/ir",
+  "plan/ir",
+  "runtime/plugin",
+  "std/policies",
+  "tests/skeleton",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

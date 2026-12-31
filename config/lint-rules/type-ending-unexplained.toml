@@ -1,0 +1,8 @@
+# fn-ending-unexplained for types, modules and files: `FooX`, `FooV`, `foo_x.rs`, `foo_a.rs`. Verus's own `ExFoo` begins with its
+# letters and is free, as are numbers (versions, widths, standards).
+# A presence ratchet (tools/cap_delta.py): a name of main may move, and no new one comes.
+# Controls: tools/lint_tests/test_names_stay_clean.py.
+[ast.rules.type-ending-unexplained]
+kind = "crate_hygiene"
+level = "warn"
+forbid_item_names = { pattern = '_(x|v|a|b|c)$|[a-z0-9]X$|[a-z]V$', help = "name it for what it holds; a ghost twin of a type takes a real word or begins with Ghost" }

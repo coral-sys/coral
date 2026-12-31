@@ -1,0 +1,8 @@
+# Control: a buffer counts as read by a view's write unit.
+[planted_features.expect."PF-coral-plan-devices.mut-box-read-write-unit"]
+site = "plan/devices/src/boxes.rs::check_box_read"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-read-write-unit".edit]]
+file = "plan/devices/src/boxes.rs"
+fn = "check_box_read"
+replace = 'let cells = &e.reads[i].cells;'
+with = 'let cells = &e.reads[i].write_units;'

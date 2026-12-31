@@ -1,0 +1,8 @@
+# Control: every batched request of the batch gets the pages of the first batched request's slot; page_lists_of_request_slots must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-request-slot-first-rows-pages"]
+site = "runtime/session/src/execution_state/submit/block.rs::page_lists_of_request_slots"
+[[planted_features.expect."PF-coral-runtime-session.mut-request-slot-first-rows-pages".edit]]
+file = "runtime/session/src/execution_state/submit/block.rs"
+fn = "page_lists_of_request_slots"
+replace = 'units.push_list(x.pages_of(g, on[i].0));'
+with = 'units.push_list(x.pages_of(g, on[0].0));'

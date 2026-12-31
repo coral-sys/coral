@@ -1,0 +1,8 @@
+# Control: the port that takes a word over the edge holds the words of an empty list, so nothing is said of its bytes; lemma_fed_port_words must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-words-of-nobody"]
+site = "core/theorems/src/execution/run/read_back/unit/joins.rs::lemma_fed_port_words"
+[[planted_features.expect."PF-coral-theorems.mut-seen-words-of-nobody".edit]]
+file = "core/theorems/src/execution/run/read_back.rs"
+fn = "joins_took_words"
+replace = '''read_words(rd, a),'''
+with = '''read_words(rd.take(0), a),'''

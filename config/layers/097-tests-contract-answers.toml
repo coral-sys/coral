@@ -1,0 +1,19 @@
+# tests/contract-answers (coral-test-contract-answers): holds what the kernel contracts of one tree say against what those of another say; never reached by a shipped build.
+[[layer]]
+name = "tests/contract-answers"
+dir = "tests/contract-answers"
+may_depend_on = [
+  "core/spec",
+  "graph/ir",
+  "plan/contract-builders",
+  "plan/ir",
+  "plan/kernel-declarations",
+  "plan/schema",
+  "std/kernels/contract-parts",
+  "std/kernels/h100",
+  "std/kernels/mi210",
+  "support/sha256",
+  "tests/cpu-kernels",
+]
+external_allow = []
+external_build = true

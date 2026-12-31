@@ -1,0 +1,10 @@
+# Control of a client of the plan verifier: it answers yes also where the verifier refused the plan. Verus has to refuse what a yes promises.
+# refused with: error: postcondition not satisfied
+# refused with: r matches Ok(f) ==>
+[planted_features.expect."PF-external-planner-check.mut-refusal-taken-for-a-yes"]
+site = "planner/check/src/lib.rs::check"
+[[planted_features.expect."PF-external-planner-check.mut-refusal-taken-for-a-yes".edit]]
+file = "planner/check/src/lib.rs"
+fn = "check"
+replace = 'Err(refused) => Err(PlanCheckRefusal::Plan(refused)),'
+with = 'Err(_) => Ok(OutputFact { exit: 0, unit: 0, writer: 0, host: 0, buffer: 0, at: 0, n: 0, width: 0 }),'

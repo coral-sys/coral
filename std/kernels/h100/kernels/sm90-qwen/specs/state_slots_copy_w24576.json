@@ -1,0 +1,39 @@
+{
+ "entry": "state_slots_copy_w24576",
+ "compiler": "nvcc",
+ "reason": "sm_90 build of the own state_slots_copy source (the family operator state_slots_copy: state[dst[r]] = state[src[r]], bytes unchanged, a row with src == dst copies nothing) at one conv slot of the Qwen3.6 TP1 MTP deployment (3 + 3 drafts = 6 taps of 8192 bf16 channels, vLLM's [taps][dim] layout, 98304 bytes): CORAL_STATE 24576 F32 words. Use: the GDN mixed step's conv ring copies on MTP verify steps (COPY_IN, and COPY_OUT of a verify run's write cell into its draft cells; family GDN_SLOT_COPY, coral-kernels-gdn). Grid (CORAL_STATE / 1024, rows), 256 threads.",
+ "file": "../../../mi210/kernels/gfx90a/src/state_slots_copy.hip",
+ "source_sha256": "ecf74b4b607353cfa106327f2dcb861b549924dbad25d97493e53306d07369c0",
+ "kernel": "coral_state_slots_copy",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "defines": {
+  "CORAL_STATE": 24576
+ },
+ "params": [
+  [
+   "src",
+   "ptr",
+   4
+  ],
+  [
+   "dst",
+   "ptr",
+   4
+  ],
+  [
+   "state",
+   "ptr",
+   16
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

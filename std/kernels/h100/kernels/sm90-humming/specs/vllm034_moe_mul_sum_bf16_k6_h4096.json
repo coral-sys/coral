@@ -1,0 +1,28 @@
+{
+ "entry": "vllm034_moe_mul_sum_bf16_k6_h4096",
+ "compiler": "triton",
+ "reason": "vLLM 0.34.0's moe_fused_mul_sum_kernel, verbatim: a row's six expert results, each times its weight, added in f32 and stored in bf16. vLLM runs it behind the experts of an unsorted (indexed) mixture (HummingIndexedExperts), here at DeepSeek-V4-Flash's hidden 4096 and 6 experts a row. With the choices and the table of a card's own experts given, a choice of another card's expert is left out. vLLM's launch at this size (_heuristic_config on compute capability 9.0): BLOCK_K 4096, 16 warps, 3 stages, grid (rows). stride_m, 6 x 4096, is specialized as divisible by 16, as vLLM's Triton JIT does.",
+ "path": "src/vllm034_tree",
+ "module": "vllm.model_executor.layers.fused_moe.moe_fused_mul_sum",
+ "source_sha256": "8a1533d09fecc43dc317419187ea02b5029bc5d177b8ce6b364c85bd2c495a32",
+ "kernel": "moe_fused_mul_sum_kernel",
+ "target": "cuda:90:32",
+ "num_warps": 16,
+ "num_stages": 3,
+ "triton": "3.8.0",
+ "params": {
+  "inputs_ptr": "*bf16:16",
+  "topk_weights_ptr": "*fp32:16",
+  "outputs_ptr": "*bf16:16",
+  "top_ids_ptr": "*i32:16",
+  "expert_map_ptr": "*i32:16",
+  "num_valid_tokens_ptr": null,
+  "stride_m": "i32:16",
+  "has_topk_ids": true,
+  "has_expert_map": true,
+  "has_num_valid": false,
+  "top_k": 6,
+  "hidden_size": 4096,
+  "BLOCK_K": 4096
+ }
+}

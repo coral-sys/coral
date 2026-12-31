@@ -1,0 +1,8 @@
+# Control: the next part of a written box begins one element behind the end of the one before it.
+[planted_features.expect."PF-coral-plan-devices.mut-box-parts-gap"]
+site = "plan/devices/src/boxes/parts.rs::check_box_written_in_parts"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-parts-gap".edit]]
+file = "plan/devices/src/boxes/parts.rs"
+fn = "check_box_written_in_parts"
+replace = 'from += c;'
+with = 'from += c; if from < all { from += 1; }'

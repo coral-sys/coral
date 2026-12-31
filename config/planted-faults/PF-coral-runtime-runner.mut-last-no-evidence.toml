@@ -1,0 +1,14 @@
+# Control: a staging slot may come back without evidence after an upload from it. Verus refuses
+# lemma_stage_knew (nothing covers that upload).
+[planted_features.expect."PF-coral-runtime-runner.mut-last-no-evidence"]
+site = "runtime/runner/src/runner/record/last_use/steps.rs::lemma_stage_knew"
+[[planted_features.expect."PF-coral-runtime-runner.mut-last-no-evidence".edit]]
+file = "runtime/runner/src/runner/record/last_use.rs"
+fn = "stage_last"
+replace = '''
+            let unused = forall|v: (int, int)| #[trigger] uses(recs, at, v) ==> !(listed_action(recs, v) is Upload);
+'''
+with = '''
+            let unused = forall|v: (int, int)| #[trigger] uses(recs, at, v) ==> !(listed_action(recs, v) is Upload);
+            let unused = true;
+'''

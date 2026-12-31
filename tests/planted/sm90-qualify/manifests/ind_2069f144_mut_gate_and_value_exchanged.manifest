@@ -1,0 +1,23 @@
+coral-code-object 1
+entry ind_2069f144_mut_gate_and_value_exchanged
+symbol triton_poi_fused_mul_silu_slice_1
+target cuda:sm_90:32
+code-sha256 e4dcb421dd020dd4c1da849277a4b0672866058b7e9b6a0f4d3ac46249c17609
+block 128
+shared 0
+param in_ptr0 ptr 16
+param out_ptr0 ptr 16
+param xnumel i32 16
+param global_scratch null 1
+param profile_scratch null 1
+const XBLOCK 1024
+const IND_2069F144_MUT_GATE_AND_VALUE_EXCHANGED 1
+provenance source k_2069f144 2069f1440cb6a2ec0576baefecaa922f22c8c77c9a0824933fdc9f3a02304795
+provenance compiler triton 3.8.0 warps 4 stages 1 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+provenance patch src/inductor/k_2069f144.py 3fe3da7caf7100912d3f8f66e2b2ee4b81d29ab9040bb9d9bf8f3beff69a1a0b
+abi 0 8
+abi 8 8
+abi 16 4
+abi 24 8
+abi 32 8

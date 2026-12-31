@@ -1,0 +1,82 @@
+# small_rows.family: what each parameter of eight of this project's small kernels is (src/coral/moe_shared_gate_add.cu,
+# src/coral/moe_shared_add.cu, src/coral/moe_pick9.cu, src/coral/moe_pick9_live.cu (two builds), src/coral/moe_pick_clamp.cu, ../../images/qwen36.cu's q_mtp_in, and the MI210's gdn_z_compact.hip, whose
+# uint16_t are bf16 patterns that it copies). The sources name their formats, and the symbols of `extern "C"` functions do not. What stands here holds for a build of
+# another device from the same source too: the MI210's gdn_z_compact_bf16_hv16_v128. The entries carry only the param lines.
+
+entry moe_shared_gate_add_bf16_h2048
+param routed buf read bf16 contiguous rows*2048
+param shared buf read bf16 contiguous rows*2048
+param logits buf read f32 contiguous rows
+param out buf write bf16 contiguous rows*2048
+param rows i64 rows
+end
+
+entry moe_shared_add_bf16_h2048
+param routed buf read bf16 contiguous rows*2048
+param shared buf read bf16 contiguous rows*2048
+param out buf write bf16 contiguous rows*2048
+param rows i64 rows
+end
+
+entry moe_pick9_bf16_h2048_e256_k8
+param x buf read bf16 contiguous rows*2048
+param gate buf read bf16 contiguous 2048
+param ids buf read i32 contiguous rows*8
+param weights buf read f32 contiguous rows*8
+param picks buf write i32 contiguous rows*9
+param weights9 buf write f32 contiguous rows*9
+param rows i64 rows
+end
+
+entry moe_pick9_kept_bf16_h2048_e256_k8
+param x buf read bf16 contiguous rows*2048
+param gate buf read bf16 contiguous 2048
+param ids buf read i32 contiguous rows*8
+param weights buf read f32 contiguous rows*8
+param live buf read i32 contiguous 1
+param picks buf write i32 contiguous rows*9
+param weights9 buf write f32 contiguous rows*9
+param rows i64 rows
+end
+
+entry moe_pick9_live_bf16_h2048_e256_k8
+param x buf read bf16 contiguous rows*2048
+param gate buf read bf16 contiguous 2048
+param ids buf read i32 contiguous rows*8
+param weights buf read f32 contiguous rows*8
+param live buf read i32 contiguous 1
+param picks buf write i32 contiguous rows*9
+param weights9 buf write f32 contiguous rows*9
+param rows i64 rows
+end
+
+entry moe_pick9_clamp_e256_k8
+param ids buf read i32 contiguous rows*8
+param picks buf write i32 contiguous rows*9
+param rows i64 rows
+end
+
+entry gdn_row_compact_bf16_w4096_s12288
+param src buf read bf16 row_major rows*12288
+param dst buf write bf16 contiguous rows*4096
+param rows i64 rows
+end
+
+entry gdn_row_compact_bf16_w2048_s6144
+param src buf read bf16 row_major rows*6144
+param dst buf write bf16 contiguous rows*2048
+param rows i64 rows
+end
+
+# One word and one hidden row a lane: T = 1, Tsrc = 1, ring = 1. Of a position word the kernel then takes no bit, and sel is passed as null.
+entry mtp_in_bf16
+param ids buf read i32 contiguous rows
+param pos_p buf read i32 contiguous rows
+param table buf read bf16 row_major 248320*hidden
+param hsrc buf read bf16 contiguous rows*hidden
+param sel opt read i32 contiguous rows
+param we buf read bf16 contiguous hidden
+param wh buf read bf16 contiguous hidden
+param cat buf write bf16 contiguous rows*2*hidden
+param hidden i64 hidden
+end

@@ -1,0 +1,24 @@
+# Control: a tensor held one element off the dense view's rows.
+[planted_features.expect."PF-coral-runtime-plugin.mut-dense-rows-other-offset"]
+site = "runtime/plugin/src/plugin/dense_rows.rs::control_other_offset"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-dense-rows-other-offset".edit]]
+file = "runtime/plugin/src/plugin/dense_rows.rs"
+after = "lemma_row_cell"
+with = '''
+/// `mut-dense-rows-other-offset`: the tensor's bytes are held one element further on than the view reads them. Row `i`
+/// then need not mean the view's elements, so the call must be refused at `lemma_dense_rows`.
+proof fn control_other_offset(cx: CodecEnv, m: Mem, args: Args, v: View, b: BufferId, at: nat, t: TensorDataV)
+    requires
+        t.codec matches TensorCodec::Int(k) && decodes_word(cx, v.codec, k.den()),
+        t.shape.len() == 2,
+        t.wf(),
+        dense_rows(v, b, at, t.shape[1], word_width(t.codec->Int_0.den())),
+        holds_bytes(m, args, b, at + word_width(t.codec->Int_0.den()), t.bytes),
+        forall|i: int, e: int|
+            0 <= i < t.shape[0] && 0 <= e < t.shape[1] ==> #[trigger] in_box(args, row_pt(i, e), v.rank, v.bounds),
+        forall|i: int, e: int|
+            0 <= i < t.shape[0] && 0 <= e < t.shape[1] ==> eval_linear(args, #[trigger] row_pt(i, e), v.cells[0].offset.linear) is Some,
+{
+    lemma_dense_rows(cx, m, args, v, b, at, t);
+}
+'''

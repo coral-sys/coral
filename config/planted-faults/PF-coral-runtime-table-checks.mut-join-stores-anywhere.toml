@@ -1,0 +1,8 @@
+# A store of whole units says that a write overwrites its own cell alone, though the kernel writes over the unit: a listed cell is taken to be overwritten only if the record leaves something in it.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-join-stores-anywhere"]
+site = "runtime/table-checks/src/cell_join.rs::lemma_event_left"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-join-stores-anywhere".edit]]
+file = "runtime/table-checks/src/cell_join.rs"
+fn = "writes_only_spoiled_cells"
+replace = '.contains(v) ==> cell_overwritten('
+with = '.contains(v) && (exists|p: CellStep| #[trigger] rec.leaves(p) && p.0 == cell_of(w, v)) ==> cell_overwritten('

@@ -1,0 +1,32 @@
+{
+ "entry": "draft_update_inputs_v034_h2048",
+ "compiler": "triton",
+ "reason": "vLLM v0.34.0 (62d4bc3c), verbatim (src/vllm034_tree), the drafter vLLM's MTP proposer runs for Qwen3.6 with num_speculative_tokens 3 (MTPSpeculator, a TargetDependentARSpeculator). _update_draft_inputs_kernel (update_draft_inputs), one program per run, grid (num_reqs,): after each draft step's pick, the draft into output_draft_tokens[r][step] (step read from the device step counter); unless it is the last step, the sampling key advanced, the draft into input_ids[r], the step's hidden row (hidden_size 2048, Qwen3.6's) copied into the next step's input hidden row, and position and seq_len advanced by one (clamped to the device max_model_len, int32). Strides: the draft tokens' 3 (run time), the hidden rows' 2048. Launched as vLLM launches it: no num_warps or num_stages, so Triton 3.8's CUDA defaults (4 warps, 3 stages); integer arguments specialized as vLLM's Triton JIT does at Qwen3.6 TP1's values (divisible by 16 marked :16, a value of 1 a constant); pointers 16-byte aligned (torch allocations).",
+ "path": "src/vllm034_tree",
+ "module": "vllm.v1.worker.gpu.spec_decode.target_dependent_ar.speculator",
+ "source_sha256": "f172b47b9c98a74ecc318dcfaeb855b0dc3941d13ff9aa9b878ed95e2ff88ec8",
+ "kernel": "_update_draft_inputs_kernel",
+ "target": "cuda:90:32",
+ "num_warps": 4,
+ "num_stages": 3,
+ "triton": "3.8.0",
+ "params": {
+  "output_draft_tokens_ptr": "*i64:16",
+  "output_draft_tokens_stride": "i32",
+  "next_input_hidden_states_ptr": "*bf16:16",
+  "next_input_hidden_states_stride": "i32:16",
+  "input_ids_ptr": "*i32:16",
+  "positions_ptr": "*i64:16",
+  "sample_src_positions_ptr": "*i64:16",
+  "seq_lens_ptr": "*i32:16",
+  "draft_tokens_ptr": "*i64:16",
+  "current_draft_step_ptr": "*i64:16",
+  "hidden_states_ptr": "*bf16:16",
+  "hidden_states_stride": "i32:16",
+  "hidden_size": "i32:16",
+  "max_model_len_ptr": "*i32:16",
+  "num_speculative_steps": "i32",
+  "BLOCK_SIZE": 1024,
+  "ADVANCE_DRAFT_POSITIONS": true
+ }
+}

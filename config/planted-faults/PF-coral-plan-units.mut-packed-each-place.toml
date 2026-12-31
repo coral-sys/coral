@@ -1,0 +1,8 @@
+# Control: a value of each place may pass as one kept once in several.
+[planted_features.expect."PF-coral-plan-units.mut-packed-each-place"]
+site = "plan/units/src/unit_packed_out.rs::check_packed_view"
+[[planted_features.expect."PF-coral-plan-units.mut-packed-each-place".edit]]
+file = "plan/units/src/unit_packed_out.rs"
+fn = "check_packed_view"
+replace = 'if k < 2 {'
+with = 'if false {'

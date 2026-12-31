@@ -1,0 +1,11 @@
+# tests/witness/chunk-arena (coral-witness-chunk-arena): users of the chunk arena, as a model's author would write
+# them, with proofs and with tests on a pretend card; never reached by a shipped build.
+[[layer]]
+name = "tests/witness/chunk-arena"
+dir = "tests/witness/chunk-arena"
+may_depend_on = [
+  "std/memory/chunk-arena",
+  "tests/witness/chunk-arena",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

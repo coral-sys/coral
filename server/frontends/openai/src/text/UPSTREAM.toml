@@ -1,0 +1,10 @@
+# The template that deepseek_v4_tests.rs reads, by a link. Its notice is deepseek_v4/LICENSE.
+
+[[file]]
+path = "deepseek_v4_flash.chat_template.jinja"
+kind = "ported"
+repo = "https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731"
+commit = "7872f01b1d1fe23eabc4c98b48bffcef5a386062"
+upstream_path = "encoding/encoding_dsv4.py"
+license = "MIT"
+changes = "Their Python code said again as a Jinja template; its head names what differs. Their markers and fixed texts are in it."

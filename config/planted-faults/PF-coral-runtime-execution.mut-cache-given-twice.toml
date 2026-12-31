@@ -1,0 +1,9 @@
+# Control: A second cache gets the half that the first one has.
+# Verus refuses SeenHere::give.
+[planted_features.expect."PF-coral-runtime-execution.mut-cache-given-twice"]
+site = "runtime/execution/src/session/control/seen.rs::SeenHere::give"
+[[planted_features.expect."PF-coral-runtime-execution.mut-cache-given-twice".edit]]
+file = "runtime/execution/src/session/control/seen.rs"
+fn = "SeenHere::give"
+replace = 'if self.given {'
+with = 'if self.given && !self.given {'

@@ -1,0 +1,9 @@
+# Control: a page goes to its mark though the page before it is not the one on the mark before; cache_awaits must not verify.
+# Verus refuses EngineHandle::cache_awaits.
+[planted_features.expect."PF-coral-runtime-execution.mut-home-behind-another-page"]
+site = "runtime/execution/src/session/control/prefix_cache/calls/restore.rs::EngineHandle::cache_awaits"
+[[planted_features.expect."PF-coral-runtime-execution.mut-home-behind-another-page".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/calls/restore.rs"
+fn = "EngineHandle::cache_awaits"
+replace = 'c.parent_device_page(of[i].mark_id)? != list[k - 1]'
+with = 'c.parent_device_page(of[i].mark_id)? == u32::MAX'

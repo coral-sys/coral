@@ -1,0 +1,9 @@
+# Control: a read through a window may say of its places what it likes, such as one more than its
+# request lists; check_window_read_terms must not verify.
+[planted_features.expect."PF-coral-plan-units.mut-plan-slid-any-place"]
+site = "plan/units/src/window_read_check.rs::check_window_read_terms"
+[[planted_features.expect."PF-coral-plan-units.mut-plan-slid-any-place".edit]]
+file = "plan/units/src/window_read_check.rs"
+fn = "check_window_read_terms"
+replace = 'if !listed {'
+with = 'let listed = true; if !listed {'

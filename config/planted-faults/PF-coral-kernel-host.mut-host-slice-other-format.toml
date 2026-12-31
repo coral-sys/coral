@@ -1,0 +1,8 @@
+# Control: a cut whose part is written in another number format than the weight has is refused: equal bytes are equal numbers in one format alone.
+[planted_features.expect."PF-coral-kernel-host.mut-host-slice-other-format"]
+site = "std/kernels/host/src/kernel.rs::means_by"
+[[planted_features.expect."PF-coral-kernel-host.mut-host-slice-other-format".edit]]
+file = "std/kernels/host/src/kernel.rs"
+fn = "means_by"
+replace = 'u.out_codec != u.codec'
+with = 'false'

@@ -1,0 +1,102 @@
+# Provenance of the vendored files under this directory. Never edited; sha256 is of our bytes. flashmla/: vllm-project/FlashMLA at the commit that vLLM v0.34.0 pins; cutlass/:
+# NVIDIA/cutlass at that commit's submodule. Only what the compiler reads (nvcc -M) and ../sm90-flashmla does not carry: the links src/flashmla and src/cutlass lead there, and its
+# UPSTREAM.toml pins those files, the licences too.
+
+[[file]]
+path = "cutlass/include/cute/arch/cluster_sm100.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit 4faf1a1568cf1e4ad8ff71846a13e16f2a6a6f6b"
+upstream_path = "include/cute/arch/cluster_sm100.hpp"
+license = "BSD-3-Clause"
+sha256 = "fd92172a34d21e7e6bfc3b9cfb1109fa99a2c650f72dac2bed32cbedfb4ec0f4"
+
+[[file]]
+path = "cutlass/include/cutlass/cluster_launch.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit 4faf1a1568cf1e4ad8ff71846a13e16f2a6a6f6b"
+upstream_path = "include/cutlass/cluster_launch.hpp"
+license = "BSD-3-Clause"
+sha256 = "9c469ab9068cc75ca421ab82b077ad87d804784481a42f8314fafa73fb0f0052"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/reg_reconfig.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "commit 4faf1a1568cf1e4ad8ff71846a13e16f2a6a6f6b"
+upstream_path = "include/cutlass/arch/reg_reconfig.h"
+license = "BSD-3-Clause"
+sha256 = "4c999fcd88c30decd43ae44bc17496d05465a78d9ce7b8441d83381da21f55d6"
+
+[[file]]
+path = "flashmla/csrc/cuda_kernels/legacy/defines.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/FlashMLA"
+release = "commit 847ef308bb7a6828c8117301f5a5a84a095a90e8"
+upstream_path = "csrc/cuda_kernels/legacy/defines.h"
+license = "MIT"
+sha256 = "367b692669752632ac251d28eea02e0eeb934ae66cd72f69db1e421b44cbbb4a"
+
+[[file]]
+path = "flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/config.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/FlashMLA"
+release = "commit 847ef308bb7a6828c8117301f5a5a84a095a90e8"
+upstream_path = "csrc/cuda_kernels/legacy/sm90/decode/sparse/config.h"
+license = "MIT"
+sha256 = "b846252ac3ab49b849221b67792a709194fb6c96a65f3106fcdcab29a2e02c44"
+
+[[file]]
+path = "flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/splitkv_mla.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/FlashMLA"
+release = "commit 847ef308bb7a6828c8117301f5a5a84a095a90e8"
+upstream_path = "csrc/cuda_kernels/legacy/sm90/decode/sparse/splitkv_mla.cuh"
+license = "MIT"
+sha256 = "55911620b0bbd696e598f7c92af7581153dee734d32312898225737c3a08f861"
+
+[[file]]
+path = "flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/splitkv_mla.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/FlashMLA"
+release = "commit 847ef308bb7a6828c8117301f5a5a84a095a90e8"
+upstream_path = "csrc/cuda_kernels/legacy/sm90/decode/sparse/splitkv_mla.h"
+license = "MIT"
+sha256 = "a0e8bbeeffc1b29005052aa309079e9990f3ace9d36b9a9109e3c66251152a63"
+
+[[file]]
+path = "flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/components/config.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/FlashMLA"
+release = "commit 847ef308bb7a6828c8117301f5a5a84a095a90e8"
+upstream_path = "csrc/cuda_kernels/legacy/sm90/decode/sparse/components/config.h"
+license = "MIT"
+sha256 = "b27188c5ea49e87fd56f8e76806ceea984256fc6de510583639971f184b89085"
+
+[[file]]
+path = "flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/components/dequant.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/FlashMLA"
+release = "commit 847ef308bb7a6828c8117301f5a5a84a095a90e8"
+upstream_path = "csrc/cuda_kernels/legacy/sm90/decode/sparse/components/dequant.h"
+license = "MIT"
+sha256 = "79b42f7d99d1be516cb734009a890dd6cb65981ac6354e6aabe9d537fb842ea9"
+
+[[file]]
+path = "flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/components/helpers.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/FlashMLA"
+release = "commit 847ef308bb7a6828c8117301f5a5a84a095a90e8"
+upstream_path = "csrc/cuda_kernels/legacy/sm90/decode/sparse/components/helpers.h"
+license = "MIT"
+sha256 = "ab548fa49ae4fb22a5e19215cbbce05e437ff6f8de35f8f244349ce4e6b5de7a"
+
+[[file]]
+path = "flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/instantiations/v4_persistent_h64.cu"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/FlashMLA"
+release = "commit 847ef308bb7a6828c8117301f5a5a84a095a90e8"
+upstream_path = "csrc/cuda_kernels/legacy/sm90/decode/sparse/instantiations/v4_persistent_h64.cu"
+license = "MIT"
+sha256 = "629b773878f7a973914c66fba543b10c0b7450c142fa86de51d62aebd331c138"

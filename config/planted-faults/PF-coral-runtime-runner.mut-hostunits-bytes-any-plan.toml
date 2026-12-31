@@ -1,0 +1,13 @@
+# Control: verified startup takes the read of a block that no fact names in any plan. Verus refuses
+# `work_of`.
+[planted_features.expect."PF-coral-runtime-runner.mut-hostunits-bytes-any-plan"]
+site = "runtime/runner/src/host_units.rs::work_of"
+[[planted_features.expect."PF-coral-runtime-runner.mut-hostunits-bytes-any-plan".edit]]
+file = "runtime/runner/src/host_units.rs"
+fn = "work_of"
+replace = '''
+    let mute = proposes_x(d, p, steps);
+'''
+with = '''
+    let mute = true;
+'''

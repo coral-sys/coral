@@ -1,0 +1,21 @@
+# Control: a crate outside runtime/submission starts a capture record; the compiler refuses.
+[planted_features.expect."PF-coral-simulated-backend.mut-cpu-forge-captures"]
+site = "tests/simulated-backend/src/backend.rs::control_forge_captures"
+by = "compiler"
+obligation = { says = ["disallowed: constructor for an opaque datatype"] }
+[[planted_features.expect."PF-coral-simulated-backend.mut-cpu-forge-captures".edit]]
+file = "tests/simulated-backend/src/backend.rs"
+replace = '''
+} // verus!
+
+#[cfg(test)]
+'''
+with = '''
+/// Starts a capture record for a session and device of its choice.
+fn control_forge_captures(sid: Ghost<coral_spec::execution::run::SessionId>, dev: Ghost<coral_spec::execution::memory::DeviceId>) {
+    let _ = coral_runtime_submission::tokens::Captures { graphs: Ghost(IMap::empty()), sid, dev };
+}
+} // verus!
+
+#[cfg(test)]
+'''

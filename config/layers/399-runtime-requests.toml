@@ -1,0 +1,11 @@
+# runtime/requests: the plain data that goes in and out of an executor. It uses no crate at all: no vstd, no engine, no trusted crate, no outside crate, on every kind of dependency.
+# Controls: tools/lint_tests/test_boundary_layers.py.
+[[layer]]
+name = "runtime/requests"
+dir = "runtime/requests"
+report_unused = false
+may_depend_on = [
+  "runtime/requests",
+]
+external_allow = []
+external_build = true

@@ -1,0 +1,8 @@
+# Control: a request whose delivery failed keeps its request slot, as if nobody had been told yet; `ActiveRequestTable::hears` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-round-continues-after-failed-delivery"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests/heard.rs::ActiveRequestTable::hears"
+[[planted_features.expect."PF-coral-runtime-session.mut-round-continues-after-failed-delivery".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests/heard.rs"
+fn = "ActiveRequestTable::hears"
+replace = 'Some(Err(_)) => Some(RuleVerdict::Fault),'
+with = 'Some(Err(_)) => None,'

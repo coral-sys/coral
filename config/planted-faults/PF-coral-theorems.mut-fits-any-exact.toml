@@ -1,0 +1,8 @@
+# Control: a relation may refuse an exact result, and still stand in its place. That it does not fit must not verify.
+[planted_features.expect."PF-coral-theorems.mut-fits-any-exact"]
+site = "core/theorems/src/serving/any_relation.rs::control_refuses_an_exact_result"
+[[planted_features.expect."PF-coral-theorems.mut-fits-any-exact".edit]]
+file = "core/spec/src/serving/any_relation.rs"
+fn = "fits"
+replace = '(t.opened.sem.policy.exact)(op, ins) == Some(x) ==> rel(op, ins, x)'
+with = 'true'

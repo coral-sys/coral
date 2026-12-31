@@ -1,0 +1,37 @@
+[package]
+name = "coral-gemma3-mi210"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Gemma 3 on two MI210s, text alone and with pictures: what `coral serve mi210-gemma3` and `coral serve mi210-gemma3-pictures` run, each as the one value that the shared boot takes."
+
+[lib]
+name = "coral_gemma3_mi210"
+path = "src/lib.rs"
+
+[dependencies]
+coral-gemma3-mi210-policy = { path = "../mi210-policy", version = "0.1.0" }
+coral-kernel-mi210 = { path = "../../../std/kernels/mi210", version = "0.1.0" }
+coral-gemma3-mi210-session = { path = "../mi210-session", version = "0.1.0" }
+coral-model-gemma3 = { path = "../../../std/models/gemma3", version = "0.1.0" }
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+coral-planner-lm = { path = "../../../std/planners/lm", version = "0.1.0" }
+coral-server-startup = { path = "../../../server/startup", version = "0.1.0" }
+coral-server-device-mi210 = { path = "../../../server/devices/mi210", version = "0.1.0" }
+
+[dev-dependencies]
+coral-server-scheduling-policy = { path = "../../../server/scheduling-policy", version = "0.1.0" }
+coral-server-worker = { path = "../../../server/worker", version = "0.1.0" }
+# src/tests.rs starts the targets without their files, which only a build for tests does.
+coral-server-command = { path = "../../../server/command", version = "0.1.0", features = ["unverified-test-build"] }
+
+[package.metadata.coral]
+# Directories outside this crate that it reads by path, relative to this crate: the tests in src/tests.rs read two
+# models' configurations.
+reads = ["../../../std/models/configs"]
+
+[lints]
+workspace = true

@@ -1,0 +1,8 @@
+# Control: verified startup does not check where the sampler reads; then no token is known to be sampled on the request's own settings: lemma_answer_read must not verify.
+[planted_features.expect."PF-coral-decode-rules.mut-answer-any-settings"]
+site = "std/decode/rules/src/token/sample_one/answer.rs::SampleOne::lemma_answer_read"
+[[planted_features.expect."PF-coral-decode-rules.mut-answer-any-settings".edit]]
+file = "std/decode/rules/src/token/sample_one.rs"
+fn = "matches_deployment"
+replace = ' && samples_own(d, w[8], w[10], w[9])'
+with = ''

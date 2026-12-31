@@ -1,0 +1,13 @@
+# Control: a token that only the GPU has may be the output of a step that the link does not follow
+# (expected refusal: `lineage/check.rs::Lineage::check_from_step`).
+[planted_features.expect."PF-coral-runtime-session-tables.mut-feed-other-step"]
+site = "runtime/session-tables/src/lineage/check.rs::Lineage::check_from_step"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-feed-other-step".edit]]
+file = "runtime/session-tables/src/lineage/check.rs"
+fn = "check_from_step"
+replace = '''
+if x != n {
+            return Err(CallRefusal::BadBinding);
+        }
+'''
+with = ''

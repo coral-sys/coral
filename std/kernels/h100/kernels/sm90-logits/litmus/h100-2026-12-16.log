@@ -1,0 +1,183 @@
+INFO device 0 NVIDIA H100 80GB HBM3 sm_90 bus a6
+PASS oracle (two poisons) vh=124160 rows=1
+PASS guard past out vh=124160 rows=1
+PASS in unchanged vh=124160 rows=1
+PASS guard past in vh=124160 rows=1
+PASS control swapped-rank oracle disagrees vh=124160 rows=1
+PASS control changed guard value seen vh=124160 rows=1
+PASS control rank-0-only launch leaves poison vh=124160 rows=1
+PASS control share word VH - 8 misses the oracle vh=124160 rows=1
+PASS replay equals eager vh=124160 rows=1
+PASS oracle (two poisons) vh=124160 rows=2
+PASS guard past out vh=124160 rows=2
+PASS in unchanged vh=124160 rows=2
+PASS guard past in vh=124160 rows=2
+PASS control wrong-shard-stride oracle disagrees vh=124160 rows=2
+PASS control swapped-rank oracle disagrees vh=124160 rows=2
+PASS control changed guard value seen vh=124160 rows=2
+PASS control rank-0-only launch leaves poison vh=124160 rows=2
+PASS control share word VH - 8 misses the oracle vh=124160 rows=2
+PASS replay equals eager vh=124160 rows=2
+PASS oracle (two poisons) vh=124160 rows=3
+PASS guard past out vh=124160 rows=3
+PASS in unchanged vh=124160 rows=3
+PASS guard past in vh=124160 rows=3
+PASS control wrong-shard-stride oracle disagrees vh=124160 rows=3
+PASS control swapped-rank oracle disagrees vh=124160 rows=3
+PASS control changed guard value seen vh=124160 rows=3
+PASS control rank-0-only launch leaves poison vh=124160 rows=3
+PASS control share word VH - 8 misses the oracle vh=124160 rows=3
+PASS replay equals eager vh=124160 rows=3
+PASS oracle (two poisons) vh=124160 rows=33
+PASS guard past out vh=124160 rows=33
+PASS in unchanged vh=124160 rows=33
+PASS guard past in vh=124160 rows=33
+PASS control wrong-shard-stride oracle disagrees vh=124160 rows=33
+PASS control swapped-rank oracle disagrees vh=124160 rows=33
+PASS control changed guard value seen vh=124160 rows=33
+PASS control rank-0-only launch leaves poison vh=124160 rows=33
+PASS control share word VH - 8 misses the oracle vh=124160 rows=33
+PASS replay equals eager vh=124160 rows=33
+PASS oracle (two poisons) vh=124160 rows=64
+PASS guard past out vh=124160 rows=64
+PASS in unchanged vh=124160 rows=64
+PASS guard past in vh=124160 rows=64
+PASS control wrong-shard-stride oracle disagrees vh=124160 rows=64
+PASS control swapped-rank oracle disagrees vh=124160 rows=64
+PASS control changed guard value seen vh=124160 rows=64
+PASS control rank-0-only launch leaves poison vh=124160 rows=64
+PASS control share word VH - 8 misses the oracle vh=124160 rows=64
+PASS replay equals eager vh=124160 rows=64
+PASS oracle (two poisons) vh=124160 rows=1024
+PASS guard past out vh=124160 rows=1024
+PASS in unchanged vh=124160 rows=1024
+PASS guard past in vh=124160 rows=1024
+PASS control wrong-shard-stride oracle disagrees vh=124160 rows=1024
+PASS control swapped-rank oracle disagrees vh=124160 rows=1024
+PASS control changed guard value seen vh=124160 rows=1024
+PASS control rank-0-only launch leaves poison vh=124160 rows=1024
+PASS control share word VH - 8 misses the oracle vh=124160 rows=1024
+PASS replay equals eager vh=124160 rows=1024
+SUMMARY arms_failed=0 controls_missed=0
+INFO device 0 NVIDIA H100 80GB HBM3 sm_90 bus a6
+PASS oracle (two poisons) vh=64128 rows=1
+PASS guard past out vh=64128 rows=1
+PASS in unchanged vh=64128 rows=1
+PASS guard past in vh=64128 rows=1
+PASS control swapped-rank oracle disagrees vh=64128 rows=1
+PASS control changed guard value seen vh=64128 rows=1
+PASS control rank-0-only launch leaves poison vh=64128 rows=1
+PASS control share word VH - 8 misses the oracle vh=64128 rows=1
+PASS replay equals eager vh=64128 rows=1
+PASS oracle (two poisons) vh=64128 rows=2
+PASS guard past out vh=64128 rows=2
+PASS in unchanged vh=64128 rows=2
+PASS guard past in vh=64128 rows=2
+PASS control wrong-shard-stride oracle disagrees vh=64128 rows=2
+PASS control swapped-rank oracle disagrees vh=64128 rows=2
+PASS control changed guard value seen vh=64128 rows=2
+PASS control rank-0-only launch leaves poison vh=64128 rows=2
+PASS control share word VH - 8 misses the oracle vh=64128 rows=2
+PASS replay equals eager vh=64128 rows=2
+PASS oracle (two poisons) vh=64128 rows=3
+PASS guard past out vh=64128 rows=3
+PASS in unchanged vh=64128 rows=3
+PASS guard past in vh=64128 rows=3
+PASS control wrong-shard-stride oracle disagrees vh=64128 rows=3
+PASS control swapped-rank oracle disagrees vh=64128 rows=3
+PASS control changed guard value seen vh=64128 rows=3
+PASS control rank-0-only launch leaves poison vh=64128 rows=3
+PASS control share word VH - 8 misses the oracle vh=64128 rows=3
+PASS replay equals eager vh=64128 rows=3
+PASS oracle (two poisons) vh=64128 rows=33
+PASS guard past out vh=64128 rows=33
+PASS in unchanged vh=64128 rows=33
+PASS guard past in vh=64128 rows=33
+PASS control wrong-shard-stride oracle disagrees vh=64128 rows=33
+PASS control swapped-rank oracle disagrees vh=64128 rows=33
+PASS control changed guard value seen vh=64128 rows=33
+PASS control rank-0-only launch leaves poison vh=64128 rows=33
+PASS control share word VH - 8 misses the oracle vh=64128 rows=33
+PASS replay equals eager vh=64128 rows=33
+PASS oracle (two poisons) vh=64128 rows=64
+PASS guard past out vh=64128 rows=64
+PASS in unchanged vh=64128 rows=64
+PASS guard past in vh=64128 rows=64
+PASS control wrong-shard-stride oracle disagrees vh=64128 rows=64
+PASS control swapped-rank oracle disagrees vh=64128 rows=64
+PASS control changed guard value seen vh=64128 rows=64
+PASS control rank-0-only launch leaves poison vh=64128 rows=64
+PASS control share word VH - 8 misses the oracle vh=64128 rows=64
+PASS replay equals eager vh=64128 rows=64
+PASS oracle (two poisons) vh=64128 rows=1024
+PASS guard past out vh=64128 rows=1024
+PASS in unchanged vh=64128 rows=1024
+PASS guard past in vh=64128 rows=1024
+PASS control wrong-shard-stride oracle disagrees vh=64128 rows=1024
+PASS control swapped-rank oracle disagrees vh=64128 rows=1024
+PASS control changed guard value seen vh=64128 rows=1024
+PASS control rank-0-only launch leaves poison vh=64128 rows=1024
+PASS control share word VH - 8 misses the oracle vh=64128 rows=1024
+PASS replay equals eager vh=64128 rows=1024
+SUMMARY arms_failed=0 controls_missed=0
+INFO device 0 NVIDIA H100 80GB HBM3 sm_90 bus a6
+PASS oracle (two poisons) vh=131104 rows=1
+PASS guard past out vh=131104 rows=1
+PASS in unchanged vh=131104 rows=1
+PASS guard past in vh=131104 rows=1
+PASS control swapped-rank oracle disagrees vh=131104 rows=1
+PASS control changed guard value seen vh=131104 rows=1
+PASS control rank-0-only launch leaves poison vh=131104 rows=1
+PASS control share word VH - 8 misses the oracle vh=131104 rows=1
+PASS replay equals eager vh=131104 rows=1
+PASS oracle (two poisons) vh=131104 rows=2
+PASS guard past out vh=131104 rows=2
+PASS in unchanged vh=131104 rows=2
+PASS guard past in vh=131104 rows=2
+PASS control wrong-shard-stride oracle disagrees vh=131104 rows=2
+PASS control swapped-rank oracle disagrees vh=131104 rows=2
+PASS control changed guard value seen vh=131104 rows=2
+PASS control rank-0-only launch leaves poison vh=131104 rows=2
+PASS control share word VH - 8 misses the oracle vh=131104 rows=2
+PASS replay equals eager vh=131104 rows=2
+PASS oracle (two poisons) vh=131104 rows=3
+PASS guard past out vh=131104 rows=3
+PASS in unchanged vh=131104 rows=3
+PASS guard past in vh=131104 rows=3
+PASS control wrong-shard-stride oracle disagrees vh=131104 rows=3
+PASS control swapped-rank oracle disagrees vh=131104 rows=3
+PASS control changed guard value seen vh=131104 rows=3
+PASS control rank-0-only launch leaves poison vh=131104 rows=3
+PASS control share word VH - 8 misses the oracle vh=131104 rows=3
+PASS replay equals eager vh=131104 rows=3
+PASS oracle (two poisons) vh=131104 rows=33
+PASS guard past out vh=131104 rows=33
+PASS in unchanged vh=131104 rows=33
+PASS guard past in vh=131104 rows=33
+PASS control wrong-shard-stride oracle disagrees vh=131104 rows=33
+PASS control swapped-rank oracle disagrees vh=131104 rows=33
+PASS control changed guard value seen vh=131104 rows=33
+PASS control rank-0-only launch leaves poison vh=131104 rows=33
+PASS control share word VH - 8 misses the oracle vh=131104 rows=33
+PASS replay equals eager vh=131104 rows=33
+PASS oracle (two poisons) vh=131104 rows=64
+PASS guard past out vh=131104 rows=64
+PASS in unchanged vh=131104 rows=64
+PASS guard past in vh=131104 rows=64
+PASS control wrong-shard-stride oracle disagrees vh=131104 rows=64
+PASS control swapped-rank oracle disagrees vh=131104 rows=64
+PASS control changed guard value seen vh=131104 rows=64
+PASS control rank-0-only launch leaves poison vh=131104 rows=64
+PASS control share word VH - 8 misses the oracle vh=131104 rows=64
+PASS replay equals eager vh=131104 rows=64
+PASS oracle (two poisons) vh=131104 rows=1024
+PASS guard past out vh=131104 rows=1024
+PASS in unchanged vh=131104 rows=1024
+PASS guard past in vh=131104 rows=1024
+PASS control wrong-shard-stride oracle disagrees vh=131104 rows=1024
+PASS control swapped-rank oracle disagrees vh=131104 rows=1024
+PASS control changed guard value seen vh=131104 rows=1024
+PASS control rank-0-only launch leaves poison vh=131104 rows=1024
+PASS control share word VH - 8 misses the oracle vh=131104 rows=1024
+PASS replay equals eager vh=131104 rows=1024
+SUMMARY arms_failed=0 controls_missed=0

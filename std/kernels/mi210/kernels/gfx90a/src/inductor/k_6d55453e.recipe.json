@@ -1,0 +1,76 @@
+{
+ "entry": "ind_6d55453e",
+ "module": "k_6d55453e",
+ "ours": "The lines of PyTorch operations are ours; the kernel's text is TorchInductor's.",
+ "given": {
+  "op_file": "src/torch_ops/add_bias_add_layer_norm.py",
+  "op": "add_bias_add_layer_norm",
+  "image": "vllm-openai-rocm-v0.35.0.sif@sha256:20262ee1796fbc74f9f704719bd3e8f53fde88a184ada616ae5618e9bb1e6946",
+  "torch": "2.13.0+rocm10.1.0",
+  "torch_git": "a8ec1f47c5b233927bf23f5cd8f68db3475af226",
+  "triton": "3.8.0",
+  "backend": "inductor",
+  "options": {},
+  "dtype": "bfloat16",
+  "example_rows": {
+   "rows": 4096
+  },
+  "inputs": {
+   "a": [
+    "rows",
+    1152
+   ],
+   "b": [
+    1152
+   ],
+   "r": [
+    "rows",
+    1152
+   ],
+   "w": [
+    1152
+   ],
+   "c": [
+    1152
+   ]
+  },
+  "constants": {
+   "epsilon": 1e-06
+  }
+ },
+ "given_sha256": "918dd9c775253ff11cdfe092bf562458d7c8338573fefcd8f59fd4edb2ccd3f0",
+ "source_sha256": "6d55453e6277c09f28d0c2eb12e70b358438611d3722f27705a80d6621931917",
+ "choice": {
+  "XBLOCK": 4,
+  "R0_BLOCK": 128,
+  "num_warps": 4,
+  "num_stages": 1
+ },
+ "tuner_picks": [
+  {
+   "XBLOCK": 2,
+   "R0_BLOCK": 2048,
+   "num_warps": 8,
+   "num_stages": 1
+  }
+ ],
+ "timed": [
+  {"choice": {"XBLOCK": 2, "R0_BLOCK": 2048, "num_warps": 8, "num_stages": 1}, "ms": [0.0856, 0.0852]},
+  {"choice": {"XBLOCK": 1, "R0_BLOCK": 2048, "num_warps": 8, "num_stages": 1}, "ms": [0.0906, 0.0906]},
+  {"choice": {"XBLOCK": 1, "R0_BLOCK": 2048, "num_warps": 4, "num_stages": 1}, "ms": [0.0586, 0.0586]},
+  {"choice": {"XBLOCK": 2, "R0_BLOCK": 2048, "num_warps": 4, "num_stages": 1}, "ms": [0.0503, 0.0504]},
+  {"choice": {"XBLOCK": 4, "R0_BLOCK": 2048, "num_warps": 8, "num_stages": 1}, "ms": [0.0781, 0.0783]},
+  {"choice": {"XBLOCK": 1, "R0_BLOCK": 1024, "num_warps": 4, "num_stages": 1}, "ms": [0.0637, 0.0639]},
+  {"choice": {"XBLOCK": 1, "R0_BLOCK": 1024, "num_warps": 8, "num_stages": 1}, "ms": [0.0946, 0.0943]},
+  {"choice": {"XBLOCK": 2, "R0_BLOCK": 1024, "num_warps": 8, "num_stages": 1}, "ms": [0.0866, 0.086]},
+  {"choice": {"XBLOCK": 4, "R0_BLOCK": 1024, "num_warps": 8, "num_stages": 1}, "ms": [0.081, 0.0805]},
+  {"choice": {"XBLOCK": 4, "R0_BLOCK": 128, "num_warps": 8, "num_stages": 1}, "ms": [0.0552, 0.0567]},
+  {"choice": {"XBLOCK": 8, "R0_BLOCK": 128, "num_warps": 8, "num_stages": 1}, "ms": [0.0453, 0.0463]},
+  {"choice": {"XBLOCK": 4, "R0_BLOCK": 256, "num_warps": 8, "num_stages": 1}, "ms": [0.0502, 0.047]},
+  {"choice": {"XBLOCK": 2, "R0_BLOCK": 128, "num_warps": 4, "num_stages": 1}, "ms": [0.055, 0.0551]},
+  {"choice": {"XBLOCK": 4, "R0_BLOCK": 128, "num_warps": 4, "num_stages": 1}, "ms": [0.0447, 0.0458]},
+  {"choice": {"XBLOCK": 8, "R0_BLOCK": 64, "num_warps": 4, "num_stages": 1}, "ms": [0.0591, 0.0594]},
+  {"choice": {"XBLOCK": 4, "R0_BLOCK": 64, "num_warps": 4, "num_stages": 1}, "ms": [0.0769, 0.0767]},
+  {"choice": {"XBLOCK": 2, "R0_BLOCK": 128, "num_warps": 2, "num_stages": 1}, "ms": [0.0541, 0.0537]}
+ ]
+}

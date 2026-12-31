@@ -1,0 +1,15 @@
+# Control: a client's stream takes a token from its queue and tells its client that none lies there. try_next must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-stream-word-kept-back"]
+site = "runtime/serving/src/stream.rs::try_next"
+[[planted_features.expect."PF-coral-runtime-serving.mut-stream-word-kept-back".edit]]
+file = "runtime/serving/src/stream.rs"
+fn = "try_next"
+replace = '''
+        let w = item_out(i);
+'''
+with = '''
+        let w = item_out(i);
+        if self.inner.park(WaitingClient(0)) {
+            return None;
+        }
+'''

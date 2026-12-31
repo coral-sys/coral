@@ -1,0 +1,8 @@
+# Control: the fact about a GPU's count may speak of fewer requests than its read (take_count_out).
+[planted_features.expect."PF-coral-plan-dataflow.mut-card-count-other-requests"]
+site = "plan/dataflow/src/card_rows/found.rs::take_count_out"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-card-count-other-requests".edit]]
+file = "plan/dataflow/src/card_rows/found.rs"
+fn = "take_count_out"
+replace = '!linear_eq(&bounds[1], &v.bounds[3])'
+with = 'false'

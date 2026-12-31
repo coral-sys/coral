@@ -1,0 +1,10 @@
+# A store gives one unit to two rows of a record: the same request stands twice in the batch. The session builds the kernels' tables on the store's promise that the units are apart, and looks at no two rows for it.
+# refused with: error: invariant not satisfied at end of loop body
+# refused with: units_apart(rows@),
+[planted_features.expect."PF-external-unit-state.mut-store-gives-a-unit-twice"]
+site = "unit-state/src/store.rs::UnitStore::actions"
+[[planted_features.expect."PF-external-unit-state.mut-store-gives-a-unit-twice".edit]]
+file = "unit-state/src/store.rs"
+fn = "UnitStore::actions"
+replace = 'if has_row(&rows, unit) {'
+with = 'if false {'

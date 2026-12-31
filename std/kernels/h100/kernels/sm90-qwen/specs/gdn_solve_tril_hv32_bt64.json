@@ -1,0 +1,27 @@
+{
+ "entry": "gdn_solve_tril_hv32_bt64",
+ "compiler": "triton",
+ "reason": "sm_90 build at one-GPU (TP1) shapes of the gfx90a entry gdn_solve_tril_hv16_bt64 (same source; shard constants H 16 -> 32): vLLM's FLA (I + A)^-1 per 64-row chunk (merge_16x16_to_64x64_inverse_kernel; vLLM's solve_tril calls only this kernel at BT 64), F32 in, BF16 out (k's dtype), into a zeroed buffer (it writes only the lower blocks); USE_TMA false (Hopper only), DOT_PRECISION ieee (FLA_TRIL_PRECISION's default); launch 6 of gdn_prefill; verbatim from the ROCm image the MI250 baseline runs (vLLM a2bcb5657); vLLM's autotune pick on MI210 for this shape (the parity image's Triton cache, job 577762, autotune key at Qwen3.6 TP2: H 16 value heads, Hg 8 key heads, K = V = 128, BT 64, varlen), Triton 3.8.0; varlen over the lowering-derived chunk indices (padding entries name an always-empty trailing sequence, whose boundary-checked loads and stores touch nothing), so the grid is a size-term upper bound; chunk-index arrays 32-bit as vLLM's; every pointer under 2 GiB (a mark that only Triton's AMD compiler reads, not given here) as vLLM's JIT marks it on AMD; T (the step's rows) unspecialized as vLLM's do_not_specialize; intermediates in the gdn_prefill declaration's workspace; DEV TRIAL (track2b): H100 autotune winner of vLLM a2bcb5657's bundled FLA (BoxOps runs lor8-sat-fla-hv32/-hv16, briefs/round2/track2/fla-autotune-h100.md)",
+ "path": "../../../mi210/kernels/gfx90a/src/vllm_tree",
+ "module": "vllm.third_party.flash_linear_attention.ops.solve_tril",
+ "source_sha256": "a3cb75fc5b20ef2b1222201cd91f350b5db6a82efa53c9b1a76ae2907ba4e81b",
+ "kernel": "merge_16x16_to_64x64_inverse_kernel",
+ "target": "cuda:90:32",
+ "num_warps": 4,
+ "num_stages": 4,
+ "triton": "3.8.0",
+ "params": {
+  "A": "*fp32:16",
+  "Ai": "*bf16:16",
+  "cu_seqlens": "*i32:16",
+  "chunk_indices": "*i32:16",
+  "T": "i32",
+  "H": 32,
+  "BT": 64,
+  "USE_TMA": false,
+  "IS_VARLEN": true,
+  "DOT_PRECISION": {
+   "str": "ieee"
+  }
+ }
+}

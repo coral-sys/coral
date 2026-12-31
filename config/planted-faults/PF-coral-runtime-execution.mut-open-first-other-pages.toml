@@ -1,0 +1,8 @@
+# Control: a plan whose reads by first first positions go by another page table than the engine's opens (expected refusal: session/path/open/tables.rs::check_plan_tables).
+[planted_features.expect."PF-coral-runtime-execution.mut-open-first-other-pages"]
+site = "runtime/execution/src/session/path/open/tables.rs::check_plan_tables"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-first-other-pages".edit]]
+file = "runtime/execution/src/session/path/open/tables.rs"
+fn = "check_plan_tables"
+replace = 'if let Err(why) = check_first_on(w.first.as_slice(), first) {'
+with = 'if let (Err(why), true) = (check_first_on(w.first.as_slice(), first), false) {'

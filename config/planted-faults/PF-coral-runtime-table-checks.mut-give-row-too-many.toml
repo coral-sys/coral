@@ -1,0 +1,8 @@
+# Control: a record of more batched requests than the plan's tables have passes.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-give-row-too-many"]
+site = "runtime/table-checks/src/staged_facts/written/rows_give.rs::store_gives"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-give-row-too-many".edit]]
+file = "runtime/table-checks/src/staged_facts/written/rows_give.rs"
+fn = "store_gives"
+replace = 'm.requests <= t.requests as usize && '
+with = ''

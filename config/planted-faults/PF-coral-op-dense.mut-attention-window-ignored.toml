@@ -1,0 +1,16 @@
+# `attention` seeing key places outside the window.
+[planted_features.expect."PF-coral-op-dense.mut-attention-window-ignored"]
+site = "std/ops/dense/src/attention/examples.rs::control_attention_window_ignored"
+[[planted_features.expect."PF-coral-op-dense.mut-attention-window-ignored".edit]]
+file = "std/ops/dense/src/attention/examples.rs"
+after = "lemma_seen_one"
+with = '''
+/// The window's length is ignored.
+proof fn control_attention_window_ignored() {
+    example_attention_window();
+    assert(Attend::exact(
+        seq![1, 1, 1, 1, 2, 1, 0, 0],
+        seq![seq![seq![0real]], seq![seq![5real], seq![7real]], seq![seq![2real], seq![6real]]],
+    ) == Some(seq![4real]));
+}
+'''

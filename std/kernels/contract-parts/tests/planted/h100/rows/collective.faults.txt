@@ -1,0 +1,35 @@
+# What the other GPUs send, which nobody wrote, left without a word.
+fault expert_ids_join, draft_token_join
+in part joint
+-     for q in 1..WORLD {
+-         idle![send.on(q)];
+-     }
+says a buffer is no value on some GPU, and nothing says so
+
+# The last choice on the first GPU alone: what the others hold is said of nobody.
+fault choice_of_parts_join
+in part joint
+-     for q in 0..WORLD {
+-         choice.on(q) = list;
+-     }
++     choice.on(0) = list;
+says a buffer is no value on some GPU, and nothing says so
+
+# The copies of the parts, which each GPU's launch reads, said of the first alone.
+fault choice_of_parts_join
+in part joint
+-     for q in 0..WORLD {
+-         for p in 0..WORLD {
+-             output![rows_from(gathered.on(q), p * ROWS, n)] = parts.nth(p);
+-         }
+-     }
++     for p in 0..WORLD {
++         output![rows_from(gathered.on(0), p * ROWS, n)] = parts.nth(p);
++     }
+says a buffer is no value on some GPU, and nothing says so
+
+# More places than the launch has threads for.
+fault choice_of_parts_join
+- CHOSEN: 512, PLACES: 2048, on: UNSERVED
++ CHOSEN: 512, PLACES: 1024, on: UNSERVED
+says a condition of constants is false, or is none of constants

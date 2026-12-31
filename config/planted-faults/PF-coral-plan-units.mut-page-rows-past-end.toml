@@ -1,0 +1,8 @@
+# Control: the last row may end behind the page.
+[planted_features.expect."PF-coral-plan-units.mut-page-rows-past-end"]
+site = "plan/units/src/paged_value_layout.rs::PagedValueLayoutData::find_rows_end"
+[[planted_features.expect."PF-coral-plan-units.mut-page-rows-past-end".edit]]
+file = "plan/units/src/paged_value_layout.rs"
+fn = "PagedValueLayoutData::find_rows_end"
+replace = 'if size <= self.rb as i128 && end <= pb as i128 {'
+with = 'if size <= self.rb as i128 {'

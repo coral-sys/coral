@@ -1,0 +1,9 @@
+# Control: An item is given again while a launch of its last holder is in flight.
+# Verus refuses give.
+[planted_features.expect."PF-coral-memory-chunk-arena.mut-item-given-early"]
+site = "std/memory/chunk-arena/src/store.rs::ItemStore::release"
+[[planted_features.expect."PF-coral-memory-chunk-arena.mut-item-given-early".edit]]
+file = "std/memory/chunk-arena/src/store.rs"
+fn = "ItemStore::release"
+replace = 'self.going.push_back((item, now));'
+with = 'self.going.push_back((item, 0));'

@@ -1,0 +1,6 @@
+# fi_cute_rmsnorm_wb1_bf16_h2048: what RMSNormKernel does through each tensor's pointer (hand-written, from
+# src/flashinfer/flashinfer/norm/kernels/rmsnorm.py): it reads the input rows and the weight and writes the normed
+# rows to the separate output. The clean reader applies it to structs/<entry>.fields.
+mX.ptr read
+mW.ptr read
+mY.ptr write

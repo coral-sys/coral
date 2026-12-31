@@ -1,0 +1,62 @@
+coral witness record v1
+witness: h100-driver-probe-rows
+vendor: cuda
+commit: b22494abd51e2024dac8dc1b95762430e73702a7
+harness: coral/tests/hardware/simt-capture git f88c0b760944435e9b385ce2abb2264cf510bccd
+code: driver_probe sha256:98541301f05a1e1e7e9ab2f6682a8742be77cda5b3704bdeef0fa7729f2df267
+driver: NVIDIA 580.196.07, libcuda.so.1 sha256 a5c77bf2de83c0ec06ecd368d224c3e0d653d658d6f99319921e976f21867b14
+command: driver_probe --vendor cuda --repo <repo> --objects <objects> --root <root> --commit <the commit above> --seconds 10 --seed 1, one GPU
+result: up-64k: 97 rounds, 124160 copies, 8136949760 bytes, every byte looked at in every round: 0 rounds wrong
+result: up-128k: 76 rounds, 48640 copies, 6375342080 bytes, every byte looked at in every round: 0 rounds wrong
+result: up-8k-24k: 271 rounds, 418966 copies, 6864338944 bytes, every byte looked at in every round: 0 rounds wrong
+result: up-32k-48k: 151 rounds, 193280 copies, 7916748800 bytes, every byte looked at in every round: 0 rounds wrong
+result: up-wide: 149 rounds, 190720 copies, 7723397120 bytes, every byte looked at in every round: 0 rounds wrong
+result: up-8k-24k-each: 271 rounds, 418966 copies, 6864338944 bytes, every byte looked at in every round: 0 rounds wrong
+result: down-64k: 75 rounds, 96075 copies, 12976128000 bytes, every byte looked at in every round: 0 rounds wrong
+result: down-128k: 93 rounds, 59613 copies, 15846604800 bytes, every byte looked at in every round: 0 rounds wrong
+result: down-8k-24k: 227 rounds, 351169 copies, 12937125888 bytes, every byte looked at in every round: 0 rounds wrong
+result: down-wide: 139 rounds, 178059 copies, 15141703680 bytes, every byte looked at in every round: 0 rounds wrong
+result: down-8k-24k-each: 221 rounds, 341887 copies, 12595175424 bytes, every byte looked at in every round: 0 rounds wrong
+result: on-the-gpu: 148 rounds, 94868 copies, 12286320640 bytes, every byte looked at in every round: 0 rounds wrong
+result: among: 189 rounds, 284523 copies, 12231210112 bytes, every byte looked at in every round: 0 rounds wrong
+result: among-few: 1222 rounds, 260397 copies, 21409802240 bytes, every byte looked at in every round: 0 rounds wrong
+result: rows-up-128k: 70 rounds, 44800 copies, 5872025600 bytes, every byte looked at in every round: 0 rounds wrong; 6732 calls moved the slices of a page
+result: rows-down-128k: 63 rounds, 40383 copies, 14004781056 bytes, every byte looked at in every round: 0 rounds wrong; 5319 calls moved the slices of a page
+result: rows-up-32k: 89 rounds, 182272 copies, 5972688896 bytes, every byte looked at in every round: 0 rounds wrong; 7952 calls moved the slices of a page
+result: rows-down-32k: 76 rounds, 155724 copies, 12989759488 bytes, every byte looked at in every round: 0 rounds wrong; 6152 calls moved the slices of a page
+result: rows-up-far: 50 rounds, 32000 copies, 4194304000 bytes, every byte looked at in every round: 0 rounds wrong; 5451 calls moved the slices of a page
+result: rows-down-far: 60 rounds, 38460 copies, 13337886720 bytes, every byte looked at in every round: 0 rounds wrong; 5127 calls moved the slices of a page
+result: any: 339 rounds, 21696 copies, 9724229816 bytes, every byte looked at in every round: 0 rounds wrong
+result: pinned-anew: 36 rounds, 36000 copies, 1457856000 bytes, every byte looked at in every round: 0 rounds wrong; the memory came to an earlier place 55 times
+result: typed: 2887 rounds, 8661 copies, 10839430176 bytes, every byte looked at in every round: 0 rounds wrong
+result: weights: 36 rounds, 86 copies, 907053408 bytes, every byte looked at in every round: 0 rounds wrong
+result: memory-anew: 32 rounds, 512 copies, 16918118400 bytes, every byte looked at in every round: 0 rounds wrong; 233 buffers came to a place that an earlier one had
+result: kernel: 95 rounds, 380 copies, 12750684160 bytes, every byte looked at in every round: 0 rounds wrong
+control: up-64k: planted faults named as what they are 20 of 20 CAUGHT
+control: up-128k: planted faults named as what they are 20 of 20 CAUGHT
+control: up-8k-24k: planted faults named as what they are 20 of 20 CAUGHT
+control: up-32k-48k: planted faults named as what they are 20 of 20 CAUGHT
+control: up-wide: planted faults named as what they are 20 of 20 CAUGHT
+control: up-8k-24k-each: planted faults named as what they are 20 of 20 CAUGHT
+control: down-64k: planted faults named as what they are 20 of 20 CAUGHT
+control: down-128k: planted faults named as what they are 20 of 20 CAUGHT
+control: down-8k-24k: planted faults named as what they are 20 of 20 CAUGHT
+control: down-wide: planted faults named as what they are 20 of 20 CAUGHT
+control: down-8k-24k-each: planted faults named as what they are 20 of 20 CAUGHT
+control: on-the-gpu: planted faults named as what they are 20 of 20 CAUGHT
+control: among: planted faults named as what they are 20 of 20 CAUGHT
+control: among-few: planted faults named as what they are 20 of 20 CAUGHT
+control: rows-up-128k: planted faults named as what they are 35 of 35 CAUGHT
+control: rows-down-128k: planted faults named as what they are 20 of 20 CAUGHT
+control: rows-up-32k: planted faults named as what they are 35 of 35 CAUGHT
+control: rows-down-32k: planted faults named as what they are 20 of 20 CAUGHT
+control: rows-up-far: planted faults named as what they are 35 of 35 CAUGHT
+control: rows-down-far: planted faults named as what they are 20 of 20 CAUGHT
+control: any: planted faults named as what they are 20 of 20 CAUGHT
+control: pinned-anew: planted faults named as what they are 20 of 20 CAUGHT
+control: typed: planted faults named as what they are 10 of 10 CAUGHT
+control: weights: planted faults named as what they are 5 of 5 CAUGHT
+control: memory-anew: planted faults named as what they are 5 of 5 CAUGHT
+control: kernel: planted faults named as what they are 20 of 20 CAUGHT
+verdict: VERDICT PASS
+source: log sha256:cf54a07f259b113e3ac3138845cba9fd8350c717c059809272d7851424199191

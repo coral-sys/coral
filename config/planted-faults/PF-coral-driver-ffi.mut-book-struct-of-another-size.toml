@@ -1,0 +1,8 @@
+# Control: a struct of any size goes for a kernel's parameter. Verus refuses may_launch.
+[planted_features.expect."PF-coral-driver-ffi.mut-book-struct-of-another-size"]
+site = "std/drivers/ffi/src/checks/book.rs::Registry::may_launch"
+[[planted_features.expect."PF-coral-driver-ffi.mut-book-struct-of-another-size".edit]]
+file = "std/drivers/ffi/src/checks/book.rs"
+fn = "Registry::may_launch"
+replace = "if sizes[i] != pushed[i] as usize {"
+with = "if sizes[i] != pushed[i] as usize && pushed[i] <= 8 {"

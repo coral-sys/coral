@@ -1,0 +1,8 @@
+# One public type name, one type: a name defined in two crates drifts into two meanings.
+[ast.rules.one-name-one-type]
+kind = "no_duplicate_pub_type_name"
+level = "deny"
+allow = ["Error"]
+# tools/test_lint.py plants `Planted*` types into a copy of this tree: a real type with such a name would collide
+# with them, and the controls would fail on the next lint change instead of on the change that added the name.
+reserved = ["Planted*"]

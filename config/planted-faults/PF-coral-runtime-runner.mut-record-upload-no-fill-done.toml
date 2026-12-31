@@ -1,0 +1,9 @@
+# Control: a device entry does not hold the latest host unit's Done, so an upload would not wait on the fill
+# of its slot.
+[planted_features.expect."PF-coral-runtime-runner.mut-record-upload-no-fill-done"]
+site = "runtime/runner/src/runner/record/events.rs::seen_held"
+[[planted_features.expect."PF-coral-runtime-runner.mut-record-upload-no-fill-done".edit]]
+file = "runtime/runner/src/runner/record/events.rs"
+fn = "seen_held"
+replace = 'h.tracked_push(e.held());'
+with = ''

@@ -1,0 +1,8 @@
+# Control: a request longer than the plan's facts speak of passes.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-give-long-request"]
+site = "runtime/table-checks/src/staged_facts/written/rows_give.rs::store_gives"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-give-long-request".edit]]
+file = "runtime/table-checks/src/staged_facts/written/rows_give.rs"
+fn = "store_gives"
+replace = ' && m.end <= k.most_len as u64'
+with = ''

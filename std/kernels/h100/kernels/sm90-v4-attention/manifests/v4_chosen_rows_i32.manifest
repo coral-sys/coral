@@ -1,0 +1,32 @@
+coral-code-object 1
+entry v4_chosen_rows_i32
+symbol coral_v4_chosen_rows
+target cuda:sm_90:32
+code-sha256 ed6d12f45db784ed1d389db575471adaea2971d4954ab624452261f9e7d6dcf3
+block 128
+shared 0
+param choice ptr 4
+param starts ptr 4
+param closed ptr 4
+param table ptr 4
+param list ptr 4
+param requests i32 1
+param table_row i32 1
+param each i32 1
+param columns i32 1
+family dims rows requests table_row columns
+family grid rows 1 1
+family launch_bounds 128
+family end
+provenance source src/coral/v4_chosen_rows.cu 5545e0b960ce50d6e960ab304fa8f6e608be47c766fe1bbf19fa5fcbddacfc1d
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _5545e0b9_17_v4_chosen_rows_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 4
+abi 44 4
+abi 48 4
+abi 52 4

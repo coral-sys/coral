@@ -1,0 +1,17 @@
+# Control: a stream that is handed out right by the names of one gate, taken for one of another gate.
+# The names say as much as `handed_out` only beside the gate that has them.
+[planted_features.expect."PF-coral-runtime-plugin.mut-gate-names-of-another"]
+site = "runtime/plugin/src/plugin/serving/stream.rs::control_other_names"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-gate-names-of-another".edit]]
+file = "runtime/plugin/src/plugin/serving/stream.rs"
+after = "lemma_reads_on"
+with = '''
+proof fn control_other_names<S: TokenReader>(tracked s: &S, tracked g: &Gate, tracked other: &Gate, r: &Request)
+    requires
+        handed_out_at(s, names_of(other), Request::den(r)),
+    ensures
+        handed_out(s, g, s.req(), r),
+{
+    lemma_handed_out(s, other, r);
+}
+'''

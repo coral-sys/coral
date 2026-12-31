@@ -1,0 +1,74 @@
+{
+ "entry": "v4_chosen_rows_i32",
+ "compiler": "nvcc",
+ "reason": "This project's kernel, no vendor's: it turns the numbers of the entries that DeepSeek-V4-Flash's index chose, which come from another GPU, into rows of the pool, and gives -1 for a number of no closed block of the row's request. vLLM's kernel for this takes each number as it comes: its GPUs choose for themselves.",
+ "file": "src/coral/v4_chosen_rows.cu",
+ "source_sha256": "5545e0b960ce50d6e960ab304fa8f6e608be47c766fe1bbf19fa5fcbddacfc1d",
+ "kernel": "coral_v4_chosen_rows",
+ "target": "cuda:90:32",
+ "block": 128,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "choice",
+   "ptr",
+   4
+  ],
+  [
+   "starts",
+   "ptr",
+   4
+  ],
+  [
+   "closed",
+   "ptr",
+   4
+  ],
+  [
+   "table",
+   "ptr",
+   4
+  ],
+  [
+   "list",
+   "ptr",
+   4
+  ],
+  [
+   "requests",
+   "i32",
+   1
+  ],
+  [
+   "table_row",
+   "i32",
+   1
+  ],
+  [
+   "each",
+   "i32",
+   1
+  ],
+  [
+   "columns",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows requests table_row columns",
+  "grid rows 1 1",
+  "launch_bounds 128",
+  "param choice buf read i32 row_major columns",
+  "param starts buf read i32 contiguous requests",
+  "param closed buf read i32 contiguous rows",
+  "param table buf read i32 row_major table_row",
+  "param list buf write i32 row_major columns",
+  "param requests i32 requests",
+  "param table_row i32 table_row",
+  "param each i32",
+  "param columns i32 columns"
+ ]
+}

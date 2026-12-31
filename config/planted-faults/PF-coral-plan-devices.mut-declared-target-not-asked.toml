@@ -1,0 +1,12 @@
+# Control: a text that the target never gave stands for its devices. check_on_target must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-target-not-asked"]
+site = "plan/devices/src/declared.rs::check_on_target"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-target-not-asked".edit]]
+file = "plan/devices/src/declared.rs"
+fn = "check_on_target"
+replace = '''
+    let t = K::target();
+'''
+with = '''
+    let t = "";
+'''

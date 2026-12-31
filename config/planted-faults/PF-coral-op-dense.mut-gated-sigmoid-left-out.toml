@@ -1,0 +1,15 @@
+# `gated-sigmoid` with the gate of a row left out.
+[planted_features.expect."PF-coral-op-dense.mut-gated-sigmoid-left-out"]
+site = "std/ops/dense/src/gate.rs::control_gated_sigmoid_left_out"
+[[planted_features.expect."PF-coral-op-dense.mut-gated-sigmoid-left-out".edit]]
+file = "std/ops/dense/src/gate.rs"
+after = "lemma_row_of"
+with = '''
+/// Planted control `mut-gated-sigmoid-left-out`: the gate left out of the first row.
+proof fn control_gated_sigmoid_left_out(a: real, b: real) {
+    example_gated_sigmoid(a, b);
+    assert(GatedSigmoid::exact(seq![2, 2, 0], seq![seq![seq![a, b]], seq![seq![1real, 2real, 3real, 4real]]]) == Some(
+        seq![1real, 2real, sigmoid(b) * 3real, sigmoid(b) * 4real],
+    ));
+}
+'''

@@ -1,0 +1,8 @@
+# Control: any value named by a parameter is left out of the check of stated values, as if it lay in the host's memory.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-stated-any-host-value"]
+site = "plan/dataflow/src/kept_stated.rs::against"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-stated-any-host-value".edit]]
+file = "plan/dataflow/src/kept_stated.rs"
+fn = "against"
+replace = ' || host_cache_value_x(d, q, a, steps) {'
+with = ' || by_param_x(a) {'

@@ -1,0 +1,8 @@
+# Two runs of a record in one unit, in two cells, taken to be apart: the second write destroys the first one's value.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-cells-runs-share-unit"]
+site = "runtime/session-tables/src/cells.rs::lemma_other_runs_miss"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-cells-runs-share-unit".edit]]
+file = "runtime/session-tables/src/cells.rs"
+fn = "runs_apart"
+replace = '==> !write_destroys_cell(spoils, v.0, w.0)'
+with = '==> v.0 != w.0'

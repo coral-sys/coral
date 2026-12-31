@@ -1,0 +1,12 @@
+# Control: an output may own bytes that are none of its value's cells (expected refusal: check_owns_its_cells).
+[planted_features.expect."PF-coral-plan-units.mut-store-beside-its-value"]
+site = "plan/units/src/owned_cells.rs::check_owns_its_cells"
+[[planted_features.expect."PF-coral-plan-units.mut-store-beside-its-value".edit]]
+file = "plan/units/src/owned_cells.rs"
+fn = "check_owns_its_cells"
+replace = '''
+if c >= v.cells.len() {
+            return false;
+        }
+'''
+with = ''

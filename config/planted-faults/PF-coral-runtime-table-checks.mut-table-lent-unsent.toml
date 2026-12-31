@@ -1,0 +1,8 @@
+# Control: a block table that no update was sent of is lent as one whose words the GPUs have (expected refusal: record_group.rs::TableState::sent_table).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-table-lent-unsent"]
+site = "runtime/table-checks/src/staged_facts/record_group.rs::TableState::sent_table"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-table-lent-unsent".edit]]
+file = "runtime/table-checks/src/staged_facts/record_group.rs"
+fn = "TableState::sent_table"
+replace = 'if i < self.tables.len() && self.tables[i].is_sent() {'
+with = 'if i < self.tables.len() {'

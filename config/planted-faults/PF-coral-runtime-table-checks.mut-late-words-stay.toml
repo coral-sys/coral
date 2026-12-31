@@ -1,0 +1,8 @@
+# Control: the length of the late column is not kept, so the tokens of a longer record would stand behind those of a shorter one.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-late-words-stay"]
+site = "runtime/table-checks/src/staged_facts/kept_block/kept.rs::ReusedBlock::write_late_tokens"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-late-words-stay".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/kept.rs"
+fn = "write_late_tokens"
+replace = 'self.ends.late = used.steps;'
+with = ''

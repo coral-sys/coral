@@ -1,0 +1,15 @@
+# Control: running code takes the maker of names that a proof built from its parts; Verus's mode check refuses.
+[planted_features.expect."PF-coral-runtime-plugin.mut-names-runs"]
+site = "runtime/plugin/src/plugin/host_sources/built_of.rs::control_names_runs"
+by = "compiler"
+obligation = { says = ["cannot access spec-mode place in executable context"] }
+[[planted_features.expect."PF-coral-runtime-plugin.mut-names-runs".edit]]
+file = "runtime/plugin/src/plugin/host_sources/built_of.rs"
+after = "lemma_host_names_of"
+with = '''
+/// Planted `mut-names-runs`: running code takes the maker of names.
+fn control_names_runs(sid: Ghost<SessionId>) -> HostAddresses {
+    let ghost x = lemma_host_names_of(1, 1, false, sid@, Seq::empty());
+    x
+}
+'''

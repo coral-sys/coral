@@ -1,0 +1,66 @@
+coral-code-object 1
+entry v4_fp4_up_ix_m56_n128_k128_s4
+symbol _Z7hummingI10MmaOpClass5ShapeILj0ELj4096ELj4096EES1_ILj56ELj128ELj128EES1_ILj56ELj16ELj128EES1_ILj0ELj0ELj0EE17FloatingPointTypeILj8ELj4ELj3EES6_ILj4ELj2ELj1EES6_ILj16ELj8ELj7EES6_ILj8ELj8ELj0EE11LayerConfig13ComputeConfig12TuningConfigEvN21KernelTensorParamTypeIXsrT10_8kUseTmaAEE4TypeENSE_IXsrSF_8kUseTmaBEE4TypeENSE_IXsrSF_8kUseTmaCEE4TypeENSE_IXsrSF_9kUseTmaASEE4TypeENSE_IXsrSF_10kUseTmaAS2EE4TypeENSE_IXsrSF_9kUseTmaBSEE4TypeENSE_IXsrSF_10kUseTmaBZPEE4TypeENSE_IXsrSF_11kUseTmaBiasEE4TypeENSE_IXsrSF_10kUseTmaBS2EE4TypeEPKjSZ_SZ_SZ_P14CUtensorMap_stPijjb
+target cuda:sm_90a:32
+code-sha256 f93df74454f43cfd6f043d86df263ad0b393ae8cfcdb5aea11e6f353cd3612e8
+block 384
+shared 80896
+param A ptr 16
+param B tmap 16
+param C ptr 16
+param AS ptr 16
+param AS2 null 1
+param BS tmap 16
+param BZP null 1
+param Bias null 1
+param BS2 ptr 16
+param sorted_ids_ptr ptr 16
+param expert_ids_ptr ptr 4
+param num_tokens_padded_ptr ptr 4
+param expert_layout_ptr null 1
+param tensor_map_buffer null 1
+param locks ptr 4
+param shape_m u32 1
+param top_k u32 1
+param use_int64_expert_layout bool 1
+const BLOCK_SHAPE_K 128
+const BLOCK_SHAPE_M 56
+const BLOCK_SHAPE_N 128
+const INPUT_SCALE_GROUP_SIZE 128
+const LOCKS 0
+const NUM_CTAS_PER_SM 1
+const NUM_EXPERTS 64
+const NUM_STAGES 4
+const PROBLEM_SHAPE_K 4096
+const PROBLEM_SHAPE_N 4096
+const SMS 132
+const WEIGHT_SCALE_GROUP_SIZE 32
+family dims rows picks places
+family grid 132 1 1
+family launch_bounds 384
+family tmap B u8 dims 256 512 4096 strides packed box 256 16 2 swizzle none l2 none read
+family tmap BS u8 dims 16 256 8192 strides packed box 16 8 4 swizzle none l2 none read
+family shared-need 80896
+family end
+provenance source humming/up 950afe90e68acff5e91317f9808652590080967d4a9c2653d2799fe0a34bfb07
+provenance compiler humming 0.1.19 nvrtc 13.2.86 sm_90a
+provenance humming-wheels a1f5ba1950e56ffc9d90a5d2032ef2e25cae97c45befd73764b7604bc1d1e3a0
+provenance call v4-experts/up/3072 9cface056539bd3d75927720b6e126cc6f5b8a738d6681c57d3edc2a55ae0c10
+abi 0 8
+abi 48 128
+abi 176 8
+abi 184 8
+abi 192 8
+abi 240 128
+abi 368 8
+abi 376 8
+abi 384 8
+abi 392 8
+abi 400 8
+abi 408 8
+abi 416 8
+abi 424 8
+abi 432 8
+abi 440 4
+abi 444 4
+abi 448 1

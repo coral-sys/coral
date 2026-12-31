@@ -1,0 +1,12 @@
+# Control: an output passes though nobody asked where its points are: an element may be stored nowhere.
+[planted_features.expect."PF-coral-plan-units.mut-out-points-unasked"]
+site = "plan/units/src/one_output.rs::check_out_exact"
+[[planted_features.expect."PF-coral-plan-units.mut-out-points-unasked".edit]]
+file = "plan/units/src/one_output.rs"
+fn = "check_out_exact"
+replace = '''
+if !asked.points.ask(&u.h, &w, steps) {
+        return Err(NOT_SHOWN);
+    }
+'''
+with = ''''''

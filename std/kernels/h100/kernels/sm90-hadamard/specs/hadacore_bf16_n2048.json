@@ -1,0 +1,34 @@
+{
+ "entry": "hadacore_bf16_n2048",
+ "compiler": "nvcc",
+ "reason": "vLLM's hadacore Walsh-Hadamard transform (the kernel vLLM's hadacore_transform op launches), bf16, Hadamard size 2^11 = 2048, at vLLM's own launch configuration for that size (run_fht: chunks_per_warp 2, warps_per_block 4, blocks_per_sm 8, no masking). The source is compiled unedited; include/ declares the torch stable-ABI names its host wrapper uses, so only the device kernel is built.",
+ "file": "src/hadacore/hadamard_transform_cuda.cu",
+ "source_sha256": "f0819f514003ddbcb41d73a060af6c0f2fa16e21b856a4576966de4dee0f354d",
+ "kernel": "_ZN8hadacore25hadamard_transform_kernelILl2ELl4ELl11ELl8ELb0ELN5torch10headeronly10ScalarTypeE15EEEvPtS4_i",
+ "target": "cuda:90:32",
+ "block": 128,
+ "shared": 4096,
+ "includes": [
+  "include"
+ ],
+ "flags": [
+  "-std=c++17"
+ ],
+ "params": [
+  [
+   "a",
+   "ptr",
+   16
+  ],
+  [
+   "out",
+   "ptr",
+   16
+  ],
+  [
+   "total_num_chunks",
+   "i32",
+   1
+  ]
+ ]
+}

@@ -1,0 +1,8 @@
+# Control: a faulted request leaves pages of the sliding-window store with marks that it did not write itself, and others find them.
+[planted_features.expect."PF-coral-runtime-execution.mut-near-listed-kept"]
+site = "runtime/execution/src/session/control/prefix_cache/windowed/leaves.rs::Windowed::invalidate"
+[[planted_features.expect."PF-coral-runtime-execution.mut-near-listed-kept".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/windowed/leaves.rs"
+fn = "invalidate"
+replace = 'self.drop_listed(s, q, Ghost(run));'
+with = ''

@@ -1,0 +1,9 @@
+# Control: a fact of the load step with a parameter of one value is skipped, unjudged; check_of_point
+# must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-whole-skips-param"]
+site = "plan/dataflow/src/kept_whole.rs::check_of_point"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-whole-skips-param".edit]]
+file = "plan/dataflow/src/kept_whole.rs"
+fn = "check_of_point"
+replace = 'param_is_fixed(d, p.0)'
+with = 'false'

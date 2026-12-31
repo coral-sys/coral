@@ -1,0 +1,48 @@
+{
+ "entry": "ind_f6acc0c1",
+ "module": "k_f6acc0c1",
+ "ours": "The op's text is vLLM's; ours is that the weights are stored as their distance from 1, at the width of Gemma 3's vision tower.",
+ "given": {
+  "op_file": "src/vllm_rocm/vllm/ir/ops/layernorm.py",
+  "op": "rms_norm",
+  "image": "vllm-openai-rocm-v0.35.0.sif@sha256:20262ee1796fbc74f9f704719bd3e8f53fde88a184ada616ae5618e9bb1e6946",
+  "torch": "2.13.0+rocm10.1.0",
+  "torch_git": "a8ec1f47c5b233927bf23f5cd8f68db3475af226",
+  "triton": "3.8.0",
+  "backend": "inductor",
+  "options": {},
+  "dtype": "bfloat16",
+  "example_rows": 256,
+  "inputs": {
+   "a": [
+    "rows",
+    1152
+   ],
+   "w": [
+    1152
+   ]
+  },
+  "constants": {
+   "epsilon": 1e-06
+  },
+  "vllm_commit": "a2bcb5657a881a002e79d0adab3c6b5e39436121",
+  "image_path": "vllm/ir/ops/layernorm.py",
+  "program": "rms_norm(a, w + 1, epsilon)"
+ },
+ "given_sha256": "9618fee57d1346558e5f3552cd9071a788e3c2da5ade15184d2abe047907a642",
+ "source_sha256": "f6acc0c1eb3d21ec7b8889a3a23ab1feb45539182a0e59889a4d45319d6dd83b",
+ "choice": {
+  "XBLOCK": 2,
+  "R0_BLOCK": 2048,
+  "num_warps": 8,
+  "num_stages": 1
+ },
+ "tuner_picks": [
+  {
+   "XBLOCK": 2,
+   "R0_BLOCK": 2048,
+   "num_warps": 8,
+   "num_stages": 1
+  }
+ ]
+}

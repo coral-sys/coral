@@ -1,0 +1,23 @@
+# Control of the teardown (runner/sides/teardown.rs): communicators end while a live graph is not on the list.
+[planted_features.expect."PF-coral-runtime-runner.mut-teardown-graph-left-off"]
+site = "runtime/runner/src/runner/sides/teardown.rs::control_graph_left_off"
+[[planted_features.expect."PF-coral-runtime-runner.mut-teardown-graph-left-off".edit]]
+file = "runtime/runner/src/runner/sides/teardown.rs"
+after = "lemma_graphs_may_end"
+with = '''
+/// `mut-teardown-graph-left-off`: a device has two live graphs and the list has the first alone; refused here.
+proof fn control_graph_left_off<B: Backend>(s: Sides<B>, gs: NestedLists<RunGraph<B>>, a: RunGraph<B>, b: RunGraph<B>)
+    requires
+        s.inv(),
+        s.devices().len() == 1,
+        at_rest(s.devices()),
+        graphs_listed(seq![a, b], s.devices()[0].view()),
+        gs@.len() == 1 && gs@[0] == seq![a],
+    ensures
+        call_requires(Sides::<B>::end_graphs, (s, gs)),
+{
+    reveal(graphs_owned);
+    reveal(graphs_listed);
+    assert(seq![a, b][0] == a);
+}
+'''

@@ -1,0 +1,8 @@
+# Control: a wait for a record that was never sent says Ok, as if it were over.
+[planted_features.expect."PF-coral-runtime-session.mut-wait-for-nothing-sent"]
+site = "runtime/session/src/execution_state/observe.rs::ExecutionState::wait_for"
+[[planted_features.expect."PF-coral-runtime-session.mut-wait-for-nothing-sent".edit]]
+file = "runtime/session/src/execution_state/observe.rs"
+fn = "wait_for"
+replace = 'return Err(CallErr::Refused(CallRefusal::NotLive));'
+with = 'return Ok(());'

@@ -1,0 +1,16 @@
+# The session that every root has (runtime/root-session, coral-runtime-root-session), as plain Rust sees it: held as a root is (serving-surface.toml says what each line refuses), but that its types implement coral-runtime-executor's
+# traits, by which a server runs the session. Its one type parameter, a root's picks, is written in eleven places, which `counts` holds: another is refused.
+# uw-syfi/verus-lint `closed_surface`. Controls: tools/lint_tests/test_serving_surface.py.
+[ast.rules.root-session-surface]
+kind = "closed_surface"
+include = ["runtime/root-session/src/**"]
+types = ["Option", "Result", "String", "Vec"]
+traits = ["PendingAdmission", "RequestQueue", "Executor", "BatchExecutor", "ItemStream"]
+reexport = ["coral_plan_schema", "coral_runtime_root_session", "coral_runtime_requests"]
+globs = ["vstd::prelude"]
+cfg = ["test", "verus_keep_ghost"]
+macros = ["assert", "proof", "verus"]
+help = "show a function on a concrete type; put open data into runtime/requests; keep the rest `pub(crate)`"
+
+[ast.rules.root-session-surface.counts]
+"runtime/root-session/src/lib.rs" = 11

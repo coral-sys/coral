@@ -1,0 +1,15 @@
+# Control: the devices of one deployment, taken as another's.
+[planted_features.expect."PF-coral-runtime-plugin.mut-open-other-deployment"]
+site = "runtime/plugin/src/plugin/open.rs::control_other_deployment"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-open-other-deployment".edit]]
+file = "runtime/plugin/src/plugin/open.rs"
+after = "open_all"
+with = '''
+/// `mut-open-other-deployment`: devices opened for one deployment, taken as another's.
+fn control_other_deployment<B: Backend>(x: OpenedDevices<B>, other: Ghost<Deployment>) {
+    let ghost d = x.d();
+    let p = x.into_parts();
+    assert(p.right(d));
+    assert(p.right(other@));
+}
+'''

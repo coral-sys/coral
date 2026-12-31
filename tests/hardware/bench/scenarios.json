@@ -1,0 +1,147 @@
+{
+  "about": "Benchmark scenarios for bench_openai.py. Each scenario's workload is generated deterministically from its seed (or replaced by a request-factory / TraceLab trace via --trace). Configs name the server side only; the client sends identical requests to Coral and vLLM. 'coral_status' says what coral-serve serves today; requests it does not serve are counted as errors with their HTTP status, never dropped. Scenarios with prompt_mode token_ids send token-id prompts built from planned lengths: exact lengths, and identical ids to every server.",
+  "scenarios": [
+    {
+      "id": "s1-agent-prefix",
+      "title": "Coding-agent multi-turn trace with shared prefixes",
+      "paper": "evaluation.tex, Table eval-perf and the c sweep (TraceLab-shaped: multi-turn sessions, most of each prompt reusable)",
+      "workload": {"kind": "multi_turn", "seed": 1, "sessions": 48, "turns": [3, 9], "shared_prefix_words": 600,
+                   "user_words": [20, 120], "max_tokens": [64, 320]},
+      "configs": [
+        {"name": "deepseek-v2-lite-h100-tp1", "model": "DeepSeek-V2-Lite", "hardware": "1x H100 80GB", "tp": 1, "concurrency": [1, 8, 32]},
+        {"name": "gemma3-27b-h100-tp1", "model": "gemma-3-27b-it", "hardware": "1x H100 80GB", "tp": 1, "concurrency": [1, 8, 32]}
+      ],
+      "coral_status": "served (coral-serve: DeepSeek-V2-Lite and Gemma 3 from certified packages)"
+    },
+    {
+      "id": "s2-qwen36-fp8-mtp",
+      "title": "Qwen3.6-35B-A3B block-FP8 with MTP speculative decoding, k = 3",
+      "paper": "evaluation.tex, rows 'Qwen3.6 FP8, H100 TP1' and '... MTP'",
+      "workload": {"kind": "multi_turn", "seed": 2, "sessions": 24, "turns": [2, 8], "shared_prefix_words": 400,
+                   "user_words": [20, 120], "max_tokens": [64, 256]},
+      "configs": [
+        {"name": "qwen36-fp8-h100-k0", "model": "Qwen3.6-35B-A3B-FP8", "hardware": "1x H100 80GB", "tp": 1, "mtp_k": 0, "concurrency": [1, 4, 8]},
+        {"name": "qwen36-fp8-h100-mtp3", "model": "Qwen3.6-35B-A3B-FP8", "hardware": "1x H100 80GB", "tp": 1, "mtp_k": 3, "concurrency": [1, 4, 8]}
+      ],
+      "coral_status": "served by coral-serve from the Qwen3.6 TP1 package (serve.toml mtp.depth 3 for MTP); vLLM side: --speculative-config with method mtp, num_speculative_tokens 3"
+    },
+    {
+      "id": "s3-cross-vendor",
+      "title": "Cross-vendor: Gemma 3 27B on H100 and 2x MI210 (TP2); Llama 3.1 8B on MI210 TP1/TP2",
+      "paper": "evaluation.tex, rows 'Gemma 3 27B, MI210 TP2' and 'Llama 3.1 8B, MI210 TP1/TP2'",
+      "workload": {"kind": "multi_turn", "seed": 3, "sessions": 24, "turns": [2, 6], "shared_prefix_words": 400,
+                   "user_words": [20, 100], "max_tokens": [64, 256]},
+      "configs": [
+        {"name": "gemma3-27b-h100-tp1", "model": "gemma-3-27b-it", "hardware": "1x H100 80GB", "tp": 1, "concurrency": [1, 8]},
+        {"name": "gemma3-27b-mi210-tp2", "model": "gemma-3-27b-it", "hardware": "2x MI210 64GB", "tp": 2, "concurrency": [1, 8]},
+        {"name": "llama31-8b-mi210-tp1", "model": "Meta-Llama-3.1-8B", "hardware": "1x MI210 64GB", "tp": 1, "concurrency": [1, 8]},
+        {"name": "llama31-8b-mi210-tp2", "model": "Meta-Llama-3.1-8B", "hardware": "2x MI210 64GB", "tp": 2, "concurrency": [1, 8]}
+      ],
+      "coral_status": "served (Gemma 3 on the H100 by coral-serve from a certified package; the MI210 rows by coral-serve from certified packages)"
+    },
+    {
+      "id": "s4-pd-offload",
+      "title": "Disaggregated prefill/decode and tiered KV offload",
+      "paper": "not in the evaluation yet",
+      "workload": {"kind": "multi_turn", "seed": 4, "sessions": 32, "turns": [2, 5], "shared_prefix_words": 1500,
+                   "user_words": [200, 600], "max_tokens": [32, 128], "think_time_s": 2.0},
+      "configs": [
+        {"name": "pd-1p1d", "model": "Qwen3.6-35B-A3B", "hardware": "2x H100 80GB (1 prefill, 1 decode)", "tp": 1, "concurrency": [1, 8, 32]},
+        {"name": "kv-offload-cpu", "model": "Qwen3.6-35B-A3B", "hardware": "1x H100 80GB + host DRAM KV tier", "tp": 1, "concurrency": [8, 32]}
+      ],
+      "notes": "Long prompts, short outputs, and a think time between turns so a returning session finds its KV offloaded or on the other instance. Point --base-url at the P/D router or proxy; the client side does not change.",
+      "coral_status": "not served yet: run the vLLM side to set the baseline"
+    },
+    {
+      "id": "s5-lora-json",
+      "title": "Multi-LoRA serving and JSON-constrained decoding",
+      "paper": "not in the evaluation yet",
+      "workload": {"kind": "multi_turn", "seed": 5, "sessions": 32, "turns": [1, 4], "shared_prefix_words": 200,
+                   "user_words": [20, 80], "max_tokens": [64, 192], "adapters": ["lora-0", "lora-1", "lora-2", "lora-3"]},
+      "request_extra": {},
+      "json_constraint": {
+        "vllm_extra_json": {"structured_outputs": {"json": {"type": "object", "properties": {"answer": {"type": "string"}, "confidence": {"type": "number"}}, "required": ["answer", "confidence"]}}},
+        "note": "Pass with --extra-json (EXTRA_JSON in run_scenario.sh). Older vLLM releases name the field guided_json."
+      },
+      "configs": [
+        {"name": "llama31-8b-4lora-h100", "model": "Llama-3.1-8B-Instruct", "hardware": "1x H100 80GB", "tp": 1, "concurrency": [1, 8, 32]}
+      ],
+      "notes": "Each session uses one adapter (round robin), sent as the request's model name; start vLLM with --enable-lora and --lora-modules lora-0=... lora-3=....",
+      "coral_status": "not served yet: run the vLLM side to set the baseline"
+    },
+    {
+      "id": "s6-tracelab-coding-agent",
+      "title": "Coding-agent sessions shaped like TraceLab: staggered arrivals, a shared 2k-token system prompt, contexts up to 16k tokens",
+      "paper": "evaluation.tex, the TraceLab rows with open-loop arrivals; pass the real trace with --trace to replace the synthetic one",
+      "prompt_mode": "token_ids",
+      "workload": {"kind": "coding_agent", "seed": 6, "sessions": 32, "turns": [4, 12], "system_prefix_tokens": 2048,
+                   "first_input_tokens": [1024, 6144], "turn_input_tokens": [64, 1024], "max_tokens": [64, 512],
+                   "max_context_tokens": 16384, "arrival_rate": 0.5, "think_time_s": [0.2, 3.0]},
+      "configs": [
+        {"name": "deepseek-v2-lite-h100-tp1", "model": "DeepSeek-V2-Lite", "hardware": "1x H100 80GB", "tp": 1, "concurrency": [8, 32]},
+        {"name": "qwen36-fp8-h100-k0", "model": "Qwen3.6-35B-A3B-FP8", "hardware": "1x H100 80GB", "tp": 1, "mtp_k": 0, "concurrency": [8, 32]},
+        {"name": "qwen36-fp8-h100-mtp3", "model": "Qwen3.6-35B-A3B-FP8", "hardware": "1x H100 80GB", "tp": 1, "mtp_k": 3, "concurrency": [8, 32]}
+      ],
+      "notes": "Open loop: sessions arrive at 0.5/s (Poisson) and each holds one of c slots across all its turns, as request-factory does. Prompts are token ids; the server needs a context of at least 16,384 tokens (vLLM: --max-model-len 16384 or more, --enable-prefix-caching).",
+      "coral_status": "served models; a request longer than an engine's context counts as an error with its HTTP status"
+    },
+    {
+      "id": "s7-long-context-32k",
+      "title": "Long-context coding agent: a shared 4k-token system prompt, contexts up to 32k tokens",
+      "paper": "not in the evaluation yet",
+      "prompt_mode": "token_ids",
+      "workload": {"kind": "coding_agent", "seed": 7, "sessions": 16, "turns": [3, 10], "system_prefix_tokens": 4096,
+                   "first_input_tokens": [8192, 16384], "turn_input_tokens": [256, 2048], "max_tokens": [64, 384],
+                   "max_context_tokens": 32768, "arrival_rate": 0.25, "think_time_s": [0.5, 4.0]},
+      "configs": [
+        {"name": "qwen36-fp8-h100-k0", "model": "Qwen3.6-35B-A3B-FP8", "hardware": "1x H100 80GB", "tp": 1, "mtp_k": 0, "concurrency": [4, 16]}
+      ],
+      "notes": "vLLM side: --max-model-len 32768 --enable-prefix-caching.",
+      "coral_status": "depends on each engine's context limit; over-limit requests count as errors"
+    },
+    {
+      "id": "s8-inferencex-256",
+      "title": "InferenceX-style fixed lengths: 256 random prompt tokens, 256 output tokens, closed loop at c = 1 to 32",
+      "paper": "the Pareto sweep (throughput per GPU vs p90 interactivity) on H100",
+      "prompt_mode": "token_ids",
+      "workload": {"kind": "coding_agent", "seed": 8, "sessions": 128, "turns": [1, 1], "system_prefix_tokens": 0,
+                   "first_input_tokens": [256, 256], "max_tokens": [256, 256]},
+      "configs": [
+        {"name": "deepseek-v2-lite-h100-tp1", "model": "DeepSeek-V2-Lite", "hardware": "1x H100 80GB", "tp": 1, "concurrency": [1, 2, 4, 8, 16, 32]},
+        {"name": "qwen36-fp8-h100-k0", "model": "Qwen3.6-35B-A3B-FP8", "hardware": "1x H100 80GB", "tp": 1, "mtp_k": 0, "concurrency": [1, 2, 4, 8, 16, 32]},
+        {"name": "qwen36-fp8-h100-mtp3", "model": "Qwen3.6-35B-A3B-FP8", "hardware": "1x H100 80GB", "tp": 1, "mtp_k": 3, "concurrency": [1, 2, 4, 8, 16, 32]},
+        {"name": "gemma3-27b-h100-tp1", "model": "gemma-3-27b-it", "hardware": "1x H100 80GB", "tp": 1, "concurrency": [1, 2, 4, 8, 16, 32]}
+      ],
+      "notes": "Every request is one turn of 512 positions; Coral serves it with --max-ctx 1024, vLLM with --max-model-len 1024. Each c runs the first max(8, 4c) requests (--limit), so every c sees whole waves of c requests. The levels share those first requests, so each c needs its own fresh server (pareto_sweep.sh and abba.py boot one per c) and a warm-up with other prompts (bench_openai.py's default), or the prefix cache serves the repeats.",
+      "coral_status": "served; each server runs at its kernels' slot limit (DeepSeek 8, Qwen3.6 32 plain and 8 with MTP k = 3, Gemma 3 32) and requests past it wait for a slot"
+    },
+    {
+      "id": "s9-coding-agent-1k",
+      "title": "Coding-agent sessions within a 1k context: shared 256-token system prompt, multi-turn reuse, Poisson arrivals, think time",
+      "paper": "mixed arrivals: a new session's prefill joins running decodes, and a returning turn reuses its lane's context",
+      "prompt_mode": "token_ids",
+      "workload": {"kind": "coding_agent", "seed": 9, "sessions": 32, "turns": [2, 5], "system_prefix_tokens": 256,
+                   "first_input_tokens": [128, 384], "turn_input_tokens": [32, 128], "max_tokens": [32, 128],
+                   "max_context_tokens": 1000, "arrival_rate": 1.0, "think_time_s": [0.2, 2.0]},
+      "configs": [
+        {"name": "gemma3-27b-h100-tp1", "model": "gemma-3-27b-it", "hardware": "1x H100 80GB", "tp": 1, "concurrency": [8, 32]}
+      ],
+      "notes": "Open loop. Coral serves it with --max-ctx 1024; vLLM with --max-model-len 1024 --enable-prefix-caching.",
+      "coral_status": "served"
+    },
+    {
+      "id": "s10-draft-model",
+      "title": "Draft-model speculative decoding, k = 4: Llama 3.1 8B with a Llama 3.2 1B draft (vLLM only), Gemma 3 27B with a Gemma 3 4B draft",
+      "workload": {"kind": "multi_turn", "seed": 10, "sessions": 24, "turns": [2, 6], "shared_prefix_words": 200,
+                   "user_words": [20, 120], "max_tokens": [128, 256]},
+      "configs": [
+        {"name": "llama31-8b-h100-k0", "model": "Llama-3.1-8B-Instruct", "hardware": "1x H100 80GB", "tp": 1, "concurrency": [1, 16]},
+        {"name": "llama31-8b-h100-draft1b-k4", "model": "Llama-3.1-8B-Instruct", "hardware": "1x H100 80GB", "tp": 1, "concurrency": [1, 16]},
+        {"name": "gemma3-27b-h100-k0", "model": "gemma-3-27b-it", "hardware": "1x H100 80GB", "tp": 1, "concurrency": [1, 16]},
+        {"name": "gemma3-27b-h100-draft4b-k4", "model": "gemma-3-27b-it", "hardware": "1x H100 80GB", "tp": 1, "concurrency": [1, 16]}
+      ],
+      "notes": "vLLM: --speculative-config '{\"method\": \"draft_model\", \"model\": <Llama-3.2-1B-Instruct>, \"num_speculative_tokens\": 4}' for the k4 config. Seeded sampling: EXTRA_JSON='{\"temperature\": 0.7, \"seed\": 1}'. Acceptance from vLLM's vllm:spec_decode_* counters (draft_model/run_vllm.sh).",
+      "coral_status": "not yet: vLLM baseline only (coral-serve has no draft-model drafter yet; its first pair is the Gemma one)"
+    }
+  ]
+}

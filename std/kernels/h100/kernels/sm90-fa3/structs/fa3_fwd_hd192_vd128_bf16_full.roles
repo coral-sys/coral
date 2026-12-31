@@ -1,0 +1,50 @@
+# fa3_fwd_hd192_vd128_bf16_full: what the kernel does through each pointer and descriptor field of its Params (hand-written, from
+# FA3's mha_fwd and the kernel's reads: the forward writes O, LSE and the split partials and updates the tile
+# semaphore; the combine writes O and LSE and resets the semaphore; every other pointer, set or null, is read).
+# The split partials are written only: hopper/epilogue_fwd.hpp stores through ptr_O_partial and ptr_LSE_partial
+# (l.301-310, l.372-385, l.439-447) and never loads through them.
+# The clean reader applies it to structs/<entry>.fields.
+# A third token is the bytes the kernel reads through the pointer, over the struct's own scalar fields (FA3's
+# varlen arrays: num_batch + 1 offsets or num_batch counts, int32 each; the page table: rows * pages per row).
+mainloop.ptr_Q read
+mainloop.ptr_K read
+mainloop.ptr_V read
+mainloop.ptr_K_new opt:read
+mainloop.ptr_V_new opt:read
+mainloop.ptr_Qv opt:read
+mainloop.ptr_rotary_cos opt:read
+mainloop.ptr_rotary_sin opt:read
+mainloop.ptr_pagetable read 4*mainloop.shape_pagetable.0*mainloop.shape_pagetable.1
+mainloop.tma_load_Q.tma_desc read
+mainloop.tma_load_K.tma_desc read
+mainloop.tma_load_V.tma_desc read
+mainloop.tma_load_K_new.tma_desc read
+mainloop.tma_load_V_new.tma_desc read
+mainloop.tma_load_Qv opt:read
+mainloop.ptr_q_descale opt:read
+mainloop.ptr_k_descale opt:read
+mainloop.ptr_v_descale opt:read
+mainloop.kv_batch_idx opt:read 4*scheduler.num_batch
+mainloop.cu_seqlens_q read 4*(scheduler.num_batch+1)
+mainloop.cu_seqlens_k opt:read 4*(scheduler.num_batch+1)
+mainloop.cu_seqlens_k_new opt:read 4*(scheduler.num_batch+1)
+mainloop.seqused_q opt:read 4*scheduler.num_batch
+mainloop.seqused_k read 4*scheduler.num_batch
+mainloop.leftpad_k opt:read 4*scheduler.num_batch
+mainloop.seqlens_rotary opt:read 4*scheduler.num_batch
+mainloop.ptr_S_aux opt:read
+mainloop.cp_tot_seqused_k opt:read
+epilogue.ptr_O write
+epilogue.ptr_O_partial write
+epilogue.ptr_LSE write
+epilogue.ptr_LSE_partial write
+epilogue.tma_store_O opt:read
+epilogue.cu_seqlens read 4*(scheduler.num_batch+1)
+epilogue.seqused opt:read 4*scheduler.num_batch
+scheduler.tile_count_semaphore readwrite
+scheduler.cu_seqlens read 4*(scheduler.num_batch+1)
+scheduler.seqused opt:read 4*scheduler.num_batch
+scheduler.num_splits_dynamic_ptr read
+scheduler.prepare_seqlen_q_ptr read
+scheduler.varlen_batch_idx_ptr opt:read
+scheduler.num_nheads_in_l2_ptr read

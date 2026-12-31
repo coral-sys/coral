@@ -1,0 +1,48 @@
+coral-code-object 1
+entry v4_index_score_h64_p32
+symbol _ZN9deep_gemm25sm90_fp8_paged_mqa_logitsILj1ELj64ELj128ELj32ELb1ELb0ELj3ELj3ELj256ELj128ELj512ELj1EfEEvjjjPKjPT11_S2_S2_S2_14CUtensorMap_stS5_S5_S5_
+target cuda:sm_90a:32
+code-sha256 e25517d79f9182eedca4957069308c372fa4eaf8e2a8aaf29078f620a4fd9b91
+block 640
+shared 143428
+param batch_size u32 1
+param logits_stride u32 1
+param block_table_stride u32 1
+param context_lens ptr 4
+param logits ptr 4
+param block_table ptr 4
+param indices null 1
+param schedule_meta ptr 8
+param tensor_map_q tmap 16
+param tensor_map_kv tmap 16
+param tensor_map_kv_scales tmap 16
+param tensor_map_weights tmap 16
+family dims rows
+family grid 132 1 1
+family launch_bounds 640
+family carry rows in batch_size 0
+family tmap tensor_map_q u8 dims 128 mul(rows,64) strides packed box 128 64 swizzle 128b l2 256b read
+family tmap tensor_map_kv u8 dims 128 32 35840 strides 128 4224 box 128 32 1 swizzle 128b l2 256b read
+family tmap tensor_map_kv_scales f32 dims 32 35840 strides 4224 box 32 1 swizzle none l2 256b read
+family tmap tensor_map_weights f32 dims 64 rows strides packed box 64 1 swizzle none l2 256b read
+family shared-need 143360
+family end
+provenance source src/inst/v4_index_score_h64_p32.cu f90a365c7d84122ed909d96d19261913018be8d37c34e56a59fcf726aa86698b
+provenance tree src/index/deepgemm/include 2fd8477198874fcb9be1065ebcb04950e6918b8fec334da0aeb76b59a294fddc
+provenance tree src/index/cutlass/include 6533fbef6b20edab5b9d15b04829c6038515000640abb909e6af46141936cd45
+provenance tree src/deepgemm/include 62dc45e2a91969290243b7a0906b33584b26baadde15073b244541feabcd3c06
+provenance tree src/cutlass/include 2c11f7d62e60469516ce3daecbea072778b20f6a545ffc413a4d3515a5dd734f
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3 -std=c++20 --compiler-options=-O3 --ptxas-options=--register-usage-level=10 --compiler-options=-fPIC --compiler-options=-fconcepts --expt-relaxed-constexpr --expt-extended-lambda --diag-suppress=39,161,174,177,186,940 --compiler-options=-Wno-deprecated-declarations,-Wno-abi -Isrc/index/deepgemm/include -Isrc/index/cutlass/include -Isrc/deepgemm/include -Isrc/cutlass/include
+provenance image nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1 module-id _f90a365c_25_v4_index_score_h64_p32_cu
+abi 0 4
+abi 4 4
+abi 8 4
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 112 128
+abi 240 128
+abi 368 128
+abi 496 128

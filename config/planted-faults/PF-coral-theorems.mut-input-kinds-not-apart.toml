@@ -1,0 +1,14 @@
+# Control: the claim no longer asks that the kinds of a rule are apart; control_kinds_not_apart must not verify.
+[planted_features.expect."PF-coral-theorems.mut-input-kinds-not-apart"]
+site = "core/theorems/src/end_to_end/controls/aux_input.rs::control_kinds_not_apart"
+[[planted_features.expect."PF-coral-theorems.mut-input-kinds-not-apart".edit]]
+file = "core/spec/src/serving/session.rs"
+fn = "input_whole"
+replace = '''
+aux_input_kinds_apart(
+        l,
+    ) && aux_inputs_fit(l, q.input'''
+with = '''
+aux_inputs_fit(
+        l,
+        q.input,'''

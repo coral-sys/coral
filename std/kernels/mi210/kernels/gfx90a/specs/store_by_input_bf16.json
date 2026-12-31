@@ -1,0 +1,18 @@
+{
+ "entry": "store_by_input_bf16",
+ "compiler": "hipcc",
+ "hipcc": "7.1.25424-4179531dcd",
+ "reason": "own: a product's weights stored a row for each input, once at the load; PyTorch's strided copy of a transposed tensor has no object to adopt",
+ "file": "src/store_by_input.hip",
+ "source_sha256": "249ec26834057aa3c4b3c9dc08ec44e2215023199c4cb620203224491de4434a",
+ "kernel": "coral_store_by_input",
+ "target": "hip:gfx90a:64",
+ "block": 256,
+ "defines": {"BLOCK": 256},
+ "params": [
+  ["from", "ptr", 16],
+  ["to", "ptr", 16],
+  ["outputs", "i64", 1],
+  ["inputs", "i64", 1]
+ ]
+}

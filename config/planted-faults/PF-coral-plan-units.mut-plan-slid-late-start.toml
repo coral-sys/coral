@@ -1,0 +1,9 @@
+# Control: a batch token may start later than its window does, and so leave positions out; check_window_facts
+# must not verify.
+[planted_features.expect."PF-coral-plan-units.mut-plan-slid-late-start"]
+site = "plan/units/src/window_read_check.rs::check_window_facts"
+[[planted_features.expect."PF-coral-plan-units.mut-plan-slid-late-start".edit]]
+file = "plan/units/src/window_read_check.rs"
+fn = "check_window_facts"
+replace = 'if !whole {'
+with = 'let whole = true; if !whole {'

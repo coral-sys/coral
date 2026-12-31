@@ -1,0 +1,32 @@
+[package]
+name = "external-planner-check"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+vstd = { workspace = true }
+coral-decode-rules = { path = "CORAL_ROOT/std/decode/rules" }
+coral-format-tensor = { path = "CORAL_ROOT/std/formats/tensor" }
+coral-graph-ir = { path = "CORAL_ROOT/graph/ir" }
+coral-op-dense = { path = "CORAL_ROOT/std/ops/dense" }
+coral-plan-ir = { path = "CORAL_ROOT/plan/ir" }
+coral-plan-dataflow = { path = "CORAL_ROOT/plan/dataflow" }
+coral-plan-verifier = { path = "CORAL_ROOT/plan/verifier" }
+coral-theorems = { path = "CORAL_ROOT/core/theorems" }
+coral-spec = { path = "CORAL_ROOT/core/spec" }
+
+# The planner is no dependency: the proof is about every plan, and only the tests ask this planner for some.
+[dev-dependencies]
+coral-plan-schema = { path = "CORAL_ROOT/plan/schema" }
+external-planner = { path = ".." }
+
+[features]
+# On only while a planted control runs.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_keep_ghost)", "cfg(verus_keep_ghost_body)"] }

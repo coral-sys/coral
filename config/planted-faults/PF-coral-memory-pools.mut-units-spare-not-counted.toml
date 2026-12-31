@@ -1,0 +1,10 @@
+# Control: A step gets a unit and the request slot does not know it.
+# Verus refuses take_unit_for_proposed_step.
+[planted_features.expect."PF-coral-memory-pools.mut-units-spare-not-counted"]
+site = "std/memory/pools/src/units/proposed_steps.rs::RecurrentStatePool::take_unit_for_proposed_step"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-spare-not-counted".edit]]
+file = "std/memory/pools/src/units/proposed_steps.rs"
+fn = "RecurrentStatePool::take_unit_for_proposed_step"
+replace = '''
+        let _pushed = self.unjudged_units.push(s, u);'''
+with = ''

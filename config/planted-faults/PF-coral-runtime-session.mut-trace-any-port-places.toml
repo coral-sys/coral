@@ -1,0 +1,8 @@
+# Control: the trace says of every port of every contract that its cells place other items, so that no kernel has to keep the items of a call apart. Verus refuses lemma_trace_opened.
+[planted_features.expect."PF-coral-runtime-session.mut-trace-any-port-places"]
+site = "runtime/session/src/execution_state/checked_execution.rs::lemma_trace_opened"
+[[planted_features.expect."PF-coral-runtime-session.mut-trace-any-port-places".edit]]
+file = "runtime/session/src/execution_state/released.rs"
+fn = "trace_from"
+replace = 'placing: o.1.1,'
+with = 'placing: |at: (nat, coral_spec::execution::kernel_contract::ContractId)| ISet::full(),'

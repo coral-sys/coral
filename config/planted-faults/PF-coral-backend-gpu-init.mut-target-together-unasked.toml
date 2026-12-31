@@ -1,0 +1,8 @@
+# Control: the plan is asked with a number of blocks that lets every cluster through, more than the vendor's GPU runs together.
+[planted_features.expect."PF-coral-backend-gpu-init.mut-target-together-unasked"]
+site = "std/backends/gpu-init/src/target.rs::openers_by"
+[[planted_features.expect."PF-coral-backend-gpu-init.mut-target-together-unasked".edit]]
+file = "std/backends/gpu-init/src/target.rs"
+fn = "openers_by"
+replace = "d, most, together)"
+with = "d, most, u32::MAX)"

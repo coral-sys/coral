@@ -1,0 +1,82 @@
+{
+ "entry": "latent_sides_t128",
+ "compiler": "nvcc",
+ "reason": "own: which of the two forms of the latent attention each request of a step goes by, vLLM's rule of more than 512 new tokens, as lists that both launches of FlashAttention-3 and vLLM's experts' product read. vLLM decides it on the host with PyTorch. Grid (1 + room / 256), 256 threads.",
+ "file": "src/latent_sides.cu",
+ "source_sha256": "6ec7ae13cdfa9d1dd3c536b058e8fc44c65500bfb0ba2e8ba75bc6eb0711cddb",
+ "kernel": "coral_latent_sides",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [],
+ "headers": [],
+ "defines": {
+  "CORAL_TILE": 128
+ },
+ "params": [
+  [
+   "starts",
+   "ptr",
+   4
+  ],
+  [
+   "lens",
+   "ptr",
+   4
+  ],
+  [
+   "packed",
+   "ptr",
+   4
+  ],
+  [
+   "unpacked",
+   "ptr",
+   4
+  ],
+  [
+   "ends",
+   "ptr",
+   4
+  ],
+  [
+   "keys",
+   "ptr",
+   4
+  ],
+  [
+   "filled",
+   "ptr",
+   4
+  ],
+  [
+   "order",
+   "ptr",
+   4
+  ],
+  [
+   "expert",
+   "ptr",
+   4
+  ],
+  [
+   "weight",
+   "ptr",
+   4
+  ],
+  [
+   "requests",
+   "i64",
+   1
+  ],
+  [
+   "over",
+   "i64",
+   1
+  ],
+  [
+   "room",
+   "i64",
+   1
+  ]
+ ]
+}

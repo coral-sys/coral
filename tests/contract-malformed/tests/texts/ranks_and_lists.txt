@@ -1,0 +1,86 @@
+# Index words and reach over several GPUs, behind ranks.txt for its pieces.
+# Over several GPUs: each reads its rows by a list of its own.
+text looks_on_two with one_build, two_gpus
+pub const KERNEL: Binary = of_(&[ptr_("x"), ptr_("table"), ptr_("out")]);
+pub const ALL: Binary = together_(&[ptr_("x"), ptr_("table"), ptr_("out")]);
+#[part]
+pub fn over_two<const WORLD: usize, const PAGE: usize, const CAP: usize, s: Live<REQS>>(l: Launch, x: In![f32; CAP], table: In![i32; REQS], out: Out![f32; s, PAGE]) {
+    items![s];
+    requires![at l: forall |r < REQS| 0 <= table.on(0)[r] && table.on(0)[r] < REQS];
+    requires![at l: forall |r < REQS| 0 <= table.on(1)[r] && table.on(1)[r] < REQS];
+    let row0 = port![x.on(0)[4 * (PAGE * table.on(0)[r] + j)][r < s, _ < 1, j < PAGE] members 1];
+    let row1 = port![x.on(1)[4 * (PAGE * table.on(1)[r] + j)][r < s, _ < 1, j < PAGE] members 1];
+    let sum: [_; PAGE] = op("o/f", [], [row0, row1]);
+    for q in 0..WORLD {
+        output![live_rows(out.on(q))] = sum;
+    }
+}
+#[kernel_contract(ranks = WORLD, { all: ALL, WORLD: 2, PAGE: 8, CAP: 4096, on: PLACE },)]
+pub fn c<const WORLD: usize, const PAGE: usize, const CAP: usize, requests: Live<REQS>>(io: over_two::Buffers<WORLD, PAGE, CAP, requests>) {
+    let l = call(all, each![q < WORLD: { x: &io.x.on(q), table: &io.table.on(q), out: &mut io.out.on(q) }]);
+    over_two(l, io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault indexes/197882 of looks_on_two
+- 0 <= table.on(1)[r] && table.on(1)[r] < REQS];
++ 0 <= table.on(1)[r]];
+says no fact says how far
+fault indexes/688a67 of looks_on_two
+- 0 <= table.on(1)[r] && table.on(1)[r] < REQS];
++ table.on(1)[r] < REQS];
+says no fact says how far
+fault indexes/57173f of looks_on_two
+- 0 <= table.on(0)[r] && table.on(0)[r] < REQS];
++ 0 <= table.on(0)[r]];
+says no fact says how far
+fault indexes/a60ad1 of looks_on_two
+- 0 <= table.on(0)[r] && table.on(0)[r] < REQS];
++ table.on(0)[r] < REQS];
+says no fact says how far
+# The first launch is GPU 0's alone, so no fact there may speak of GPU 1's list.
+fault indexes/62820a of looks_on_two
+- all: ALL, WORLD
++ one: KERNEL, WORLD
+-     let l = call(all, each![q < WORLD: { x: &io.x.on(q), table: &io.table.on(q), out: &mut io.out.on(q) }]);
++     let l = launch_on(0, [1], one { x: &io.x.on(0), table: &io.table.on(0), out: &mut io.out.on(0) });
++     let m = launch_on(1, [1], one { x: &io.x.on(1), table: &io.table.on(1), out: &mut io.out.on(1) });
++     requires![at [m]: 0 <= requests];
+says a fact at a launch of one GPU is about a buffer of another
+fault indexes/7a079c of looks_on_two
+- all: ALL, WORLD
++ one: KERNEL, WORLD
+-     let l = call(all, each![q < WORLD: { x: &io.x.on(q), table: &io.table.on(q), out: &mut io.out.on(q) }]);
++     let l = launch_on(0, [1], one { x: &io.x.on(0), table: &io.table.on(0), out: &mut io.out.on(0) });
++     let m = launch_on(1, [1], one { x: &io.x.on(1), table: &io.table.on(1), out: &mut io.out.on(1) });
++     requires![at [m]: 0 <= requests];
+- let sum: [_; PAGE] = op("o/f", [], [row0, row1]);
++ let sum: [_; PAGE] = op("o/f", [], [row1, row0]);
+says a fact at a launch of one GPU is about a buffer of another
+text sends_near with one_build, two_gpus
+const fn near_(name: &'static str) -> BinaryParam { BinaryParam { range32: true, ..ptr_(name) } }
+pub const SUM: Binary = together_(&[near_("send"), near_("recv")]);
+#[part]
+pub fn gathers<const WORLD: usize, const W: usize, n: Live<ROWS>>(send: In![u8; W], recv: Out![u8; WORLD * W]) {
+    items![1];
+    covers![gather("o/gather", [])];
+    for p in 0..WORLD {
+        let one = port![send.on(p)[e][_ < 1, _ < 1, e < W] members 1];
+        for q in 0..WORLD {
+            output![recv.on(q)[p * W + e][_ < 1, _ < 1, e < W]] = gather(one);
+        }
+    }
+}
+#[kernel_contract(ranks = WORLD, { all: SUM, WORLD: 2, W: 1024, on: UNSERVED },)]
+pub fn c<const WORLD: usize, const W: usize, rows: Live<ROWS>>(io: gathers::Buffers<WORLD, W, rows>) {
+    call(all, each![q < WORLD: { send: &io.send.on(q), recv: &mut io.recv.on(q) }]);
+    gathers(io);
+    in_ranges![];
+}
+end
+asks c 0 3
+fault reach/95cb48 of sends_near
+- W: 1024
++ W: 1073741824
+says reaches past 2 GB from a pointer whose build keeps 32-bit distances

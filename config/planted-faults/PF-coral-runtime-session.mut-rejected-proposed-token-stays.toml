@@ -1,0 +1,8 @@
+# Control: the request slot goes on from the step behind the last one that stays, which took in a rejected proposed token; settles must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-rejected-proposed-token-stays"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests.rs::settles"
+[[planted_features.expect."PF-coral-runtime-session.mut-rejected-proposed-token-stays".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests.rs"
+fn = "settles"
+replace = 'if i + 1 == m {'
+with = 'if i == m {'

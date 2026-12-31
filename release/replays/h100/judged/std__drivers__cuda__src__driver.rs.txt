@@ -1,0 +1,2 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+owed coral/std/drivers/cuda/src/driver.rs as af9761fcfc04efaa5abde1a5b9259163ff26db29e796d1c63e75327d2e5abb9b since 863cf835f74cd06dd2db17b93cf6ab59a77a139d: #26809 the names of the driver files and their order come from checked code; the files and calls are the same

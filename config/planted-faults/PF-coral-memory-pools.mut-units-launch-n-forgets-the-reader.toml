@@ -1,0 +1,10 @@
+# Control: A batched request of several steps reads a state that stays and does not say so.
+# Verus refuses launch_proposed_steps.
+[planted_features.expect."PF-coral-memory-pools.mut-units-launch-n-forgets-the-reader"]
+site = "std/memory/pools/src/units/proposed_steps.rs::RecurrentStatePool::launch_proposed_steps"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-launch-n-forgets-the-reader".edit]]
+file = "std/memory/pools/src/units/proposed_steps.rs"
+fn = "RecurrentStatePool::launch_proposed_steps"
+replace = '''
+            self.note_reader(r, record);'''
+with = ''

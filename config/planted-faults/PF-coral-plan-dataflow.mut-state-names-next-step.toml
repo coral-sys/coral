@@ -1,0 +1,8 @@
+# An exit fact that names the step behind its own passes: one proposed token more than was kept.
+[planted_features.expect."PF-coral-plan-dataflow.mut-state-names-next-step"]
+site = "plan/dataflow/src/kept_state_check.rs::build_named_token"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-state-names-next-step".edit]]
+file = "plan/dataflow/src/kept_state_check.rs"
+fn = "build_named_token"
+replace = 'Some(j) if !last => j as i64,'
+with = 'Some(j) if !last => j as i64 + 1,'

@@ -1,0 +1,8 @@
+# Control: two facts of a plan leave values in units that two parameters say.
+[planted_features.expect."PF-coral-runtime-execution.mut-value-unit-of-the-last-fact"]
+site = "runtime/execution/src/session/opened_plans/value_unit.rs::unit_of"
+[[planted_features.expect."PF-coral-runtime-execution.mut-value-unit-of-the-last-fact".edit]]
+file = "runtime/execution/src/session/opened_plans/value_unit.rs"
+fn = "unit_of"
+replace = 'if other || u >= '
+with = 'if u >= '

@@ -1,0 +1,5 @@
+# The kernel is given the pages where it reads pool rows: it looks up nothing itself.
+fault kv_write_slid
+- slot_mapping_ptr: &io.slots,
++ slot_mapping_ptr: &io.table,
+says a buffer is given to a pointer to another format

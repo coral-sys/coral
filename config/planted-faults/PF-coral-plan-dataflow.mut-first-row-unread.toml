@@ -1,0 +1,8 @@
+# Control: a read of kept cached positions that no table bounds from below is let through: a kernel that is told no first first position, or one stage of three that is not (expected refusal: first_positions.rs::check_read).
+[planted_features.expect."PF-coral-plan-dataflow.mut-first-row-unread"]
+site = "plan/dataflow/src/first_positions.rs::check_read"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-first-row-unread".edit]]
+file = "plan/dataflow/src/first_positions.rs"
+fn = "check_read"
+replace = 'let Some((t, x)) = first_of_read(f, v, shapes) else { return false };'
+with = 'let Some((t, x)) = first_of_read(f, v, shapes) else { return true };'

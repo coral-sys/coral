@@ -1,0 +1,27 @@
+# Provenance of the vendored SGLang files under this directory. They are never edited; sha256 is of our bytes and is
+# also the source_sha256 of every spec (../../specs/*.json) that compiles from the file. Everything else here is this
+# project's import shim (_coral_shim.py and the one-line modules that re-export it), not SGLang source.
+# Users: sgl_gdn_rows_* (the GDN family rows for one-row lanes and trees), sgl_conv1d_tree_verify_* (8 and 16 nodes) and
+# sgl_conv1d_chain_verify_* (2 to 4 rows), at TP1 (h16_hv32, cd8192) and TP2 (h8_hv16, cd4096) shapes, and their gfx90a builds.
+# Only constexprs differ between entries; the conv entries use the conv1d_rows layouts (contiguous x rows, [channels][3]
+# slots) and the GDN entries take their strides at run time.
+
+first_party = ["UPSTREAM.toml", "_coral_shim.py", "**/__init__.py", "torch/__init__.py", "sglang/kernels/jit/utils.py", "sglang/srt/environ.py", "sglang/srt/utils.py", "sglang/kernels/fused_op.py", "sglang/kernels/spec.py", "torch/fx/**"]
+
+[[file]]
+path = "sglang/kernels/ops/attention/linear/fused_sigmoid_gating_recurrent.py"
+kind = "verbatim"
+repo = "https://github.com/sgl-project/sglang"
+release = "commit b9736a9efcceafeb3be75c9fc574c9015831c902 (main)"
+upstream_path = "python/sglang/kernels/ops/attention/linear/fused_sigmoid_gating_recurrent.py"
+license = "Apache-2.0"
+sha256 = "9f3958810aa794fab9a2fdc2e96c437ac10863dc7a946d7226be59b07d60e9db"
+
+[[file]]
+path = "sglang/kernels/ops/mamba/causal_conv1d_triton.py"
+kind = "verbatim"
+repo = "https://github.com/sgl-project/sglang"
+release = "commit b9736a9efcceafeb3be75c9fc574c9015831c902 (main)"
+upstream_path = "python/sglang/kernels/ops/mamba/causal_conv1d_triton.py"
+license = "Apache-2.0"
+sha256 = "c61e222291d3d00459f782c241a3e98186cc05edbbc3c9de75da373ff00d2bfe"

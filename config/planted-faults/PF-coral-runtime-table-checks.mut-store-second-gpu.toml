@@ -1,0 +1,8 @@
+# Control: verified startup takes a store on a plan where a GPU has cells of it and no copy of its tables; open_stores must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-store-second-gpu"]
+site = "runtime/table-checks/src/staged_facts/record_open_stores.rs::open_stores"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-store-second-gpu".edit]]
+file = "runtime/table-checks/src/staged_facts/record_open_stores.rs"
+fn = "open_stores"
+replace = 'if !check_gpus_have_tables(d, q, cells.row(g), ys) {'
+with = 'if false {'

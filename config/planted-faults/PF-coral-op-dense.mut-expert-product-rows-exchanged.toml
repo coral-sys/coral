@@ -1,0 +1,15 @@
+# Experts: the results in another order than the numbers.
+[planted_features.expect."PF-coral-op-dense.mut-expert-product-rows-exchanged"]
+site = "std/ops/dense/src/experts/examples.rs::control_expert_product_rows_exchanged"
+[[planted_features.expect."PF-coral-op-dense.mut-expert-product-rows-exchanged".edit]]
+file = "std/ops/dense/src/experts/examples.rs"
+after = "example_expert_product_own"
+with = '''
+/// Planted control `mut-expert-product-rows-exchanged`: the results in another order than the numbers.
+proof fn control_expert_product_rows_exchanged() {
+    example_expert_product();
+    let changed = seq![3real, 2real];
+    assert(changed[0] == 3real);
+    assert(ExpertProduct::exact(seq![3, 2, 2, 1, 0, 0, 3, 1, 0], one_row()) == Some(changed));
+}
+'''

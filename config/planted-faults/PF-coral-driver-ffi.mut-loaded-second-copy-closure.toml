@@ -1,0 +1,8 @@
+# Control: a second copy of a library of the closure is let through.
+[planted_features.expect."PF-coral-driver-ffi.mut-loaded-second-copy-closure"]
+site = "std/drivers/ffi/src/checks/loaded.rs::check_closure"
+[[planted_features.expect."PF-coral-driver-ffi.mut-loaded-second-copy-closure".edit]]
+file = "std/drivers/ffi/src/checks/loaded.rs"
+fn = "check_closure"
+replace = 'if !is_one_of(o, pinned) && named_as_one(o, libs) {'
+with = 'if false {'

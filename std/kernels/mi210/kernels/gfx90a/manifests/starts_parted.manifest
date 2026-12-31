@@ -1,0 +1,21 @@
+coral-code-object 1
+entry starts_parted
+symbol coral_starts_parted
+target hip:gfx90a:64
+code-sha256 4d979e393e638c57fbf16765641ac3ec965222d08ae4aa4f3d65fcbe5fd27895
+block 64
+shared 0
+param starts ptr 4
+param few ptr 4
+param rest ptr 4
+param requests i32 1
+param most i32 1
+param room i32 1
+provenance source src/starts_parted.hip cb0d4fb9fb1b12ee10c89536c22ce9bd72faf019c023417915e0194369ed5a5b
+provenance compiler hipcc 7.1.25424-4179531dcd --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=starts_parted -O3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 4
+abi 28 4
+abi 32 4

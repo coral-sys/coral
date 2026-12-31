@@ -1,0 +1,9 @@
+# Control: the parameters passed by value stand without their number. kernel_key_of must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-key-by-value-uncounted"]
+site = "std/backends/gpu/src/key.rs::kernel_key_of"
+by = "proof"
+[[planted_features.expect."PF-coral-backend-gpu.mut-key-by-value-uncounted".edit]]
+file = "std/backends/gpu/src/key.rs"
+fn = "kernel_key_of"
+replace = 'put_list(&mut k, by_value);'
+with = 'put_each(&mut k, by_value);'

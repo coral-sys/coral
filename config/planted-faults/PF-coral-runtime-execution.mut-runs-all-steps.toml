@@ -1,0 +1,8 @@
+# Control: the settings of a batched request whose last step alone gives an output are given for its first steps; leaf_there must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-runs-all-steps"]
+site = "runtime/execution/src/session/leaf_runs.rs::leaf_there"
+[[planted_features.expect."PF-coral-runtime-execution.mut-runs-all-steps".edit]]
+file = "runtime/execution/src/session/leaf_runs.rs"
+fn = "leaf_there"
+replace = 'if s.picked_only { gives } else { (0, request.count) }'
+with = '(0, request.count)'

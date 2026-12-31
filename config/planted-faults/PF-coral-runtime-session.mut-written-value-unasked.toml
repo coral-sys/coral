@@ -1,0 +1,8 @@
+# Control: nothing is said of the block that the record of a value was given, so it may hold the bytes of another request's value; lemma_other_value_refused must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-written-value-unasked"]
+site = "runtime/session/src/execution_state/clauses/controls.rs::lemma_other_value_refused"
+[[planted_features.expect."PF-coral-runtime-session.mut-written-value-unasked".edit]]
+file = "runtime/session/src/execution_state/clauses.rs"
+fn = "written_right"
+replace = 'x.kinds[k] is OneRequest || x.kinds[k] is Values) ==> record_written(x, k)'
+with = 'x.kinds[k] is OneRequest) ==> record_written(x, k)'

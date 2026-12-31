@@ -1,0 +1,9 @@
+# Control: a client had its list just then, and the call says that all was let out.
+# The loop would go to sleep on tokens that wait. Verus refuses the answer.
+[planted_features.expect."PF-coral-runtime-output-streams.mut-output-queue-says-all-released"]
+site = "runtime/output-streams/src/handoff/output_queues.rs::serve_one"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-output-queue-says-all-released".edit]]
+file = "runtime/output-streams/src/handoff/output_queues.rs"
+fn = "serve_one"
+replace = 'return false;'
+with = 'return true;'

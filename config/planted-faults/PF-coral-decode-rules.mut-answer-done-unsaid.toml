@@ -1,0 +1,9 @@
+# Control: SampleOne's cut does not say when an answer is called whole; the statement read back in the rule's words does, so SampleOne::lemma_answer_read
+# must not verify.
+[planted_features.expect."PF-coral-decode-rules.mut-answer-done-unsaid"]
+site = "std/decode/rules/src/token/sample_one/answer.rs::SampleOne::lemma_answer_read"
+[[planted_features.expect."PF-coral-decode-rules.mut-answer-done-unsaid".edit]]
+file = "std/decode/rules/src/token/sample_one.rs"
+fn = "SampleOne::output_cut_ok"
+replace = 'cut::cut_ok(q, x, outs) && cut::done_when_whole(q, x)'
+with = 'cut::cut_ok(q, x, outs)'

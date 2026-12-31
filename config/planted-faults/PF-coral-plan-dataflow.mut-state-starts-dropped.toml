@@ -1,0 +1,8 @@
+# Control: a plan with row starts passes for one whose batched requests run one step each (expected refusal: kept_states.rs::words_of_plan_x).
+[planted_features.expect."PF-coral-plan-dataflow.mut-state-starts-dropped"]
+site = "plan/dataflow/src/kept_states.rs::words_of_plan_x"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-state-starts-dropped".edit]]
+file = "plan/dataflow/src/kept_states.rs"
+fn = "words_of_plan_x"
+replace = 'if name.words.len() == 1 {'
+with = 'if false {'

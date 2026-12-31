@@ -1,0 +1,8 @@
+# Control: the name at the place that the search ends at is not compared, so an absent name gets a place.
+[planted_features.expect."PF-coral-runtime-runner.mut-names-absent-taken"]
+site = "runtime/runner/src/loader/names.rs::place_in"
+[[planted_features.expect."PF-coral-runtime-runner.mut-names-absent-taken".edit]]
+file = "runtime/runner/src/loader/names.rs"
+fn = "place_in"
+replace = 'let at = if lo < n && same(file.entry(lo).name.as_slice(), name) {'
+with = 'let at = if lo < n {'

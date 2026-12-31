@@ -1,0 +1,8 @@
+# An exit fact may go on naming a step that its record read and wrote over.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-join-names-old"]
+site = "runtime/table-checks/src/cell_join.rs::lemma_exit_fact_true"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-join-names-old".edit]]
+file = "runtime/table-checks/src/cell_join.rs"
+fn = "leaves_are"
+replace = 'listed(w, st.names, l, p) ==> pair_valid_at_end(rec, spoils, p)'
+with = 'listed(w, st.names, l, p) ==> pair_valid_at_end(rec, spoils, p) || rec.reads(p)'

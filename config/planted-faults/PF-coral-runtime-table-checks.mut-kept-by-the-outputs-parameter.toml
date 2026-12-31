@@ -1,0 +1,8 @@
+# Control: the kept outputs are compared with the parameter of the record's own outputs.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-kept-by-the-outputs-parameter"]
+site = "runtime/table-checks/src/staged_facts/record_params.rs::of"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-kept-by-the-outputs-parameter".edit]]
+file = "runtime/table-checks/src/staged_facts/record_params.rs"
+fn = "of"
+replace = 'check(v.as_slice(), n.prev, kept)?'
+with = 'check(v.as_slice(), n.picks, kept)?'

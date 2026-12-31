@@ -1,0 +1,17 @@
+# The schedule without the buffer that the attention takes each request's number of parts from.
+fault latent_split
+- num_splits_dynamic_ptr: &mut splits,
++ num_splits_dynamic_ptr: NULL,
+says a launch leaves a fact, and writes no buffer of it
+
+# The heads' results are asked for with the width of a query head.
+fault latent_split
+- N: S.VALUE,
++ N: S.NOPE + S.ROPE,
+says the build was compiled with another number than the contract says
+
+# The attention keeps no part of a result for the join.
+fault latent_split
+- ptr_O_partial: &mut partial,
++ ptr_O_partial: NULL,
+says a launch reads scratch that neither it nor a launch before it writes

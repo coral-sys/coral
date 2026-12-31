@@ -1,0 +1,32 @@
+[package]
+name = "coral-spec"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Coral core: the words of the release claim: the reference graph, values, memory, kernel contracts, sealed deployments and runs. Its proofs are in coral-theorems."
+
+[lib]
+name = "coral_spec"
+path = "src/lib.rs"
+
+[dependencies]
+vstd = { workspace = true }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus. A new
+# control adds no line here: its name is the value of the compiler cfg `coral_mut`.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false

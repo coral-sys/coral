@@ -1,0 +1,50 @@
+{
+ "entry": "v4_last_choice_i32",
+ "compiler": "nvcc",
+ "reason": "This project's kernel, no vendor's: the last choice of DeepSeek-V4-Flash's index, by what each of several GPUs chose from its share. vLLM shares this choice over no GPUs. Its choices of the best give places in an order that atomics decide; here every GPU makes the choice for itself, so the same bytes have to give the same numbers in the same order.",
+ "file": "src/coral/v4_last_choice.cu",
+ "source_sha256": "4e5b0ac2c3a54b9a8243923ef85d164cd97a3940b2332f04a031367b615293eb",
+ "kernel": "coral_v4_last_choice",
+ "target": "cuda:90:32",
+ "block": 1024,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "in",
+   "ptr",
+   4
+  ],
+  [
+   "list",
+   "ptr",
+   4
+  ],
+  [
+   "rows",
+   "i32",
+   1
+  ],
+  [
+   "parts",
+   "i32",
+   1
+  ],
+  [
+   "columns",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows both columns",
+  "grid rows 1 1",
+  "launch_bounds 1024",
+  "param in buf read f32 row_major both",
+  "param list buf write i32 row_major columns",
+  "param rows i32 rows",
+  "param parts i32",
+  "param columns i32 columns"
+ ]
+}

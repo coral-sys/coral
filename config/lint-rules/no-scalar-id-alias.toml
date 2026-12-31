@@ -1,0 +1,13 @@
+# An id is a newtype (runtime/requests/src/id.rs, plan/ir/src/ids.rs, graph/ir/src/ids.rs), never a `pub type` alias of an
+# integer: an alias is the integer itself, so two ids still swap without a type error. std/drivers is
+# the vendors' C interface, whose names are theirs. Ghost integers: no-ghost-id-alias.
+# Controls: tools/lint_tests/test_ported_source_rules.py.
+[ast.rules.no-scalar-id-alias]
+kind = "forbid_type_pattern"
+tests = true
+exclude = ["std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**"]
+patterns = ["u8", "u16", "u32", "u64", "usize", "i8", "i16", "i32", "i64", "isize"]
+names = ["*Id", "*Ix", "*Handle", "*Ptr", "*Rank", "*Slot"]
+positions = ["alias"]
+nested = false
+help = "declare a struct with one field beside the other ids (runtime/requests/src/id.rs, plan/ir/src/ids.rs, graph/ir/src/ids.rs)"

@@ -1,0 +1,8 @@
+# Control: a range over a gap between two chunks passes. Verus refuses covers.
+[planted_features.expect."PF-coral-driver-ffi.mut-span-over-a-gap"]
+site = "std/drivers/ffi/src/checks/span.rs::LiveSet::covers"
+[[planted_features.expect."PF-coral-driver-ffi.mut-span-over-a-gap".edit]]
+file = "std/drivers/ffi/src/checks/span.rs"
+fn = "LiveSet::covers"
+replace = 'self.spans.at(i + 1).start != self.spans.at(i).end'
+with = 'false'

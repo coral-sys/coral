@@ -1,0 +1,4 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+moved coral/std/drivers/ffi-util/src/runtime.rs coral/std/drivers/ffi/src/runtime.rs 1b3a6483f990e2509e2d020979a125dc044145c80712e7ebaa1d7557a5cad422
+owed coral/std/drivers/ffi/src/runtime.rs as 1b3a6483f990e2509e2d020979a125dc044145c80712e7ebaa1d7557a5cad422 since 8eede36a9c4b7ddb2322054215fef85b675a1a37: #25270: which half of the host's memory pinned pages lie in; no launch, no order and no argument of one changes
+owed coral/std/drivers/ffi/src/runtime.rs as 5e745a8033857eddaee7bb1d7e6c6991279ce9b39b0b3cabf772e651821a7610 since 863cf835f74cd06dd2db17b93cf6ab59a77a139d: #26789 a second record of launch sizes that nothing could read goes from the driver runtime

@@ -1,0 +1,28 @@
+# The seconds that each part of tests/external takes under `external_build.sh --verus`; --parts fills the jobs of coral-main-external.yml by them. A line: part, seconds.
+# A part without a line counts as 300. A folder that is not there may have a line: it waits for its landing.
+# Each without a third column is of a run that also built those of Coral's crates that the part stands on. A job of several parts builds them once, so the sum of its lines is more than it takes.
+# Today's eight: the slowest of the last four green runs after a push, 2026-12-28 (52309996568, 52316584044, 52317835613, 52320083699), the step "Verus of ..".
+# state: its session/library stands on coral-sdk, so on nearly all of Coral. In a folder of its own it built what the chain below builds too, and with all of Coral new its job was cut at 600 s twice (52859854652, 52860863656).
+# The others, which wait: one run each in the build pool, with nothing built before, the same day.
+# A third column, `PART`, names the part that this one stands behind, in one job and one build folder: its seconds are then those of its own proofs, on what that part has built.
+# A third column, `after PART`: the part, with who stands behind it, goes on in the build folder of PART's job, in a second round, or in a third one where PART is of the second (external_build.sh --parts after, last). Its seconds are those of the step on what stands there.
+# The chain checked, mamba2, engine: what uses coral-sdk stands on nearly all of Coral, so it is built once, in steps. One run in the build pool, 2026-12-30, on a full machine (load 130), from an empty folder: 166 s, 443 s and,
+# for engine with all who stand behind it, 155 s.
+block-diffusion	15	engine
+checked	187
+claim	13
+composed-engine	45	engine
+engine	48	after mamba2
+graph	110
+mamba2	443	after checked
+optimizer	87
+planner	151
+plugin	160
+rwkv7	20	engine
+serving	16
+sdk-kernel	9	engine
+sdk-verus	9	engine
+session	27	engine
+simulator	228
+state	45	engine
+std-rewrite	30	engine

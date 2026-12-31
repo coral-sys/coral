@@ -1,0 +1,9 @@
+# Control of the plans' pages (session/opened_plans/pages.rs): a plan that computes a value, whose records take no cached position in the pages, is opened though it writes cached positions there, so a text batch token reads what it left;
+# check_page_facts must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-value-stores"]
+site = "runtime/execution/src/session/opened_plans/pages.rs::check_page_facts"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-value-stores".edit]]
+file = "runtime/execution/src/session/opened_plans/pages.rs"
+fn = "check_page_facts"
+replace = 'if stepless(kind) || matches!(kind, InvocationKind::TakesValue) {'
+with = 'if stepless(kind) {'

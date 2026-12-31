@@ -1,0 +1,9 @@
+# No planted control stands in the source: each is a file of config/planted-faults/ (.verus-mutants.toml), which the check of a request compiles when it touches what the control says. One behind the cfg
+# `coral_mut` was compiled by main's run alone, after the merge. So nobody writes that word: not in a `cfg`, a `cfg_attr` or a `cfg!`, whatever stands around it, in test files too.
+# Controls: tools/lint_tests/test_planted_cfg.py.
+[ast.rules.planted-cfg]
+kind = "quarantined_syntax"
+level = "deny"
+tests = true
+patterns = ["coral_mut"]
+absent = ["coral_mut"]

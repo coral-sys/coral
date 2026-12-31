@@ -1,0 +1,8 @@
+# Control: a word of the name is taken for the own one though the port says only that it is at least that (check_same_but_words).
+[planted_features.expect."PF-coral-plan-dataflow.mut-own-words-one-half"]
+site = "plan/dataflow/src/own_words/found.rs::check_same_but_words"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-own-words-one-half".edit]]
+file = "plan/dataflow/src/own_words/found.rs"
+fn = "check_same_but_words"
+replace = '!(check_at_least(guards, a, b) && check_at_least(guards, b, a))'
+with = '!check_at_least(guards, a, b)'

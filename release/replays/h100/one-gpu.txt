@@ -1,0 +1,28 @@
+# The four step plans of Qwen3.6-35B-A3B on its FP8 weights that an NVIDIA H100 ran as captured graphs and as their launches one at a time. With draft tokens (`coral serve h100-qwen36-fp8-mtp`): for 32 requests at 512
+# rows, one of the two plans with the most launches of that target, and for 4 requests at 16 rows. Without (`coral serve h100-qwen36-fp8`): for 32 requests at 512 rows, which has the most launches of its 12 plans,
+# and at 4,096 rows.
+# By coral_plan_schema::steps::lines: <requests> <steps> <launches> <SHA-256>, then `compared <job> <commit>`. It is evidence for the card and for the code that captures and launches. No other plan of a server on one
+# H100 needs a line, and no server reads this file (../mi210/README.md).
+# compared: the launches of the step's one graph, in order; the plan's waits, streams and preds are in the hash and were not compared.
+# Each round compared the record's storage, the words read back, and the pages and recurrent states of the step's requests with those of the same launches made one at a time, in turn for two sets of
+# requests of other lengths, and no byte differed. The entries of the experts were compared by the rule that the trust assumption graph-faithful-replay states. Two tables of tensor maps, `maps` and `load_maps`,
+# were not compared byte for byte either, but held to the second rule of that row.
+# With draft tokens: 31 requests with a last token and up to three draft tokens each,
+# beside one request with the rest of its prompt; and 4 requests with a last token and up to three draft tokens each, a step without a prompt. 800 rounds of the graph, and 200 more of its launches with no wait between them. The row that the step hands
+# to the drafter was compared too. The draft tokens were made up, so nearly all were rejected. 58 planted faults and controls were each seen in every round of theirs. Not seen would have been: in the step beside a prompt, a graph that kept the old
+# table of which requests have a state before the step, since that table was the same in both sets (the step without a prompt gives it to no launch); and in both, a graph that ran twice, since no state is changed in place.
+# The drafter's own passes, which stand behind such a step as graphs of their own, were not run by this job.
+# Without: three steps of each plan: 32 requests with prompts of several rows, one prompt that fills the step, and one with rows and a state before the step. 2,400 rounds of the graph, 400 a step, and 600 more of the
+# launches with no wait between them. 156 planted faults and controls were each seen in every round of theirs. The pages and states of requests that are not in the step were looked at once behind each of the six graphs:
+# they stayed as they were. Not seen would have been: in any of the six, a graph that kept the old table of which requests have a state before the step, since that table was the same in both sets; in the four whose
+# requests begin there, a graph that ran twice; and in the two of one prompt that begins there, one that kept the old starts and the old lengths together. The two with rows before them show the last two.
+# What else was not looked at (the weights, the block table, the scratch buffers) is in the trust assumption graph-faithful-replay. No second program compared saved copies.
+# The driver was NVIDIA's build 580.196.07: it comes with the machine and is in no digest here. The job is a day on a leased machine.
+# The programs end as failed, by the word PARTIAL alone: they were asked for some of their target's plans, and call themselves whole only when all were asked.
+# They opened with the switch for tests, and with no list of tested contracts: a start of their commit takes none. This is evidence for the replay of the graph, for no kernel.
+# The hash is of the plan. How its graph is captured, instantiated and launched, and the CUDA runtime that does it, are not in it, but in programs.txt.
+gpus 1
+32 512 1040 567b01f81ab155102702e438e6e4959133b55dae9ec8c54bd9684fdb4d4a783f compared h100-20261228-f 519d98695ee1951f9fe817655e7689907d94aee6
+4 16 890 c40088976ef56ec81326761d75f06037c8f26877486b8540cebc0c694729eebf compared h100-20261228-f 519d98695ee1951f9fe817655e7689907d94aee6
+32 512 950 b04ab9e17ba5c62cbdca6976b82b26fbc39d3bb7dddbfd7bb42b452f0d7224b9 compared h100-20261228-f 519d98695ee1951f9fe817655e7689907d94aee6
+32 4096 949 a16d1da65252669edcd83c22fb4ee45dd82fdc36ee087225373f0483a96b8cd5 compared h100-20261228-f 519d98695ee1951f9fe817655e7689907d94aee6

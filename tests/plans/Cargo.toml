@@ -1,0 +1,145 @@
+[package]
+name = "coral-test-plans"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral plan tests: models paired with laws, operators, kernel libraries and decode rules, which no plugin may see together. Outside the claim."
+
+[lib]
+name = "coral_test_plans"
+path = "src/lib.rs"
+
+[dependencies]
+# src/lib.rs: what a capture asks for; tests/fp8_entry.rs: who fills the parts of a joined weight.
+coral-collections = { path = "../../support/collections", version = "0.1.0" }
+# src/libraries.rs: the picks of each serving root, whose plans are checked here.
+coral-graph-ir = { path = "../../graph/ir", version = "0.1.0" }
+coral-kernel-host = { path = "../../std/kernels/host", version = "0.1.0" }
+coral-rewrite-dense = { path = "../../std/rewrites/dense", version = "0.1.0" }
+coral-runtime-serving = { path = "../../runtime/serving", version = "0.1.0" }
+coral-deepseek4-h100-session = { path = "../../engines/deepseek4/h100-session", version = "0.1.0" }
+coral-qwen36-h100-fp8-session = { path = "../../engines/qwen36/h100-fp8-session", version = "0.1.0" }
+coral-shared-h100 = { path = "../../engines/shared/h100", version = "0.1.0" }
+coral-shared-mi210 = { path = "../../engines/shared/mi210", version = "0.1.0" }
+coral-simulated-backend = { path = "../simulated-backend", version = "0.1.0" }
+coral-backend-gpu = { path = "../../std/backends/gpu", version = "0.1.0" }
+coral-cpu-kernels = { path = "../cpu-kernels", version = "0.1.0" }
+coral-decode-rules = { path = "../../std/decode/rules", version = "0.1.0" }
+# src/homes.rs: the homes of every plan, as the session's check at open takes them (and the engine for the tests below).
+coral-runtime-execution = { path = "../../runtime/execution", version = "0.1.0" }
+coral-runtime-session = { path = "../../runtime/session", version = "0.1.0" }
+coral-runtime-table-checks = { path = "../../runtime/table-checks", version = "0.1.0" }
+coral-runtime-runner = { path = "../../runtime/runner", version = "0.1.0" }
+coral-format-fp4-tiles = { path = "../../std/formats/fp4-tiles", version = "0.1.0" }
+coral-format-tensor = { path = "../../std/formats/tensor", version = "0.1.0" }
+coral-frontend-openai = { path = "../../server/frontends/openai", version = "0.1.0" }
+# src/gemma3_27b.rs and src/picture_plan.rs: which kernels the target takes at which step size.
+coral-gemma3-mi210 = { path = "../../engines/gemma3/mi210", version = "0.1.0" }
+coral-kernel-h100 = { path = "../../std/kernels/h100", version = "0.1.0" }
+coral-kernel-mi210 = { path = "../../std/kernels/mi210", version = "0.1.0" }
+coral-kernel-h100-declarations = { path = "../../std/kernels/h100-declarations", version = "0.1.0" }
+coral-kernel-mi210-declarations = { path = "../../std/kernels/mi210-declarations", version = "0.1.0" }
+coral-llama31-mi210 = { path = "../../engines/llama31/mi210", version = "0.1.0" }
+coral-block-diffusion-plugins = { path = "../block-diffusion-plugins", version = "0.1.0" }
+coral-made-up = { path = "../made-up", version = "0.1.0" }
+coral-model-deepseek2 = { path = "../../std/models/deepseek2", version = "0.1.0" }
+coral-model-deepseek4 = { path = "../../std/models/deepseek4", version = "0.1.0" }
+coral-model-diffusion = { path = "../../std/models/diffusion", version = "0.1.0" }
+coral-model-gemma3 = { path = "../../std/models/gemma3", version = "0.1.0" }
+coral-model-llama31 = { path = "../../std/models/llama31", version = "0.1.0" }
+coral-planner-block-diffusion = { path = "../../std/planners/block-diffusion", version = "0.1.0" }
+coral-planner-lm = { path = "../../std/planners/lm", version = "0.1.0" }
+coral-model-qwen36 = { path = "../../std/models/qwen36", version = "0.1.0" }
+coral-op-dense = { path = "../../std/ops/dense", version = "0.1.0" }
+# src/deepseek4.rs and tests/deepseek4: what each operator of the graph gives.
+coral-operator-values = { path = "../../tools/operator-values", version = "0.1.0" }
+# src/h100.rs: what the H100 fixes for a plan.
+coral-backend-gpu-init = { path = "../../std/backends/gpu-init", version = "0.1.0" }
+coral-device-h100 = { path = "../../std/devices/h100", version = "0.1.0" }
+coral-graph-rewrites = { path = "../../graph/rewrites", version = "0.1.0" }
+coral-graph-verifier = { path = "../../graph/verifier", version = "0.1.0" }
+# src/gemma3_27b.rs: the model whose requests may have draft tokens, as its target has it.
+coral-plan-ir = { path = "../../plan/ir", version = "0.1.0" }
+# src/listed.rs: the lists of a deployment's events.
+coral-plan-analysis = { path = "../../plan/analysis", version = "0.1.0" }
+coral-plan-dataflow = { path = "../../plan/dataflow", version = "0.1.0" }
+coral-plan-devices = { path = "../../plan/devices", version = "0.1.0" }
+coral-plan-schema = { path = "../../plan/schema", version = "0.1.0" }
+coral-plan-verifier = { path = "../../plan/verifier", version = "0.1.0" }
+coral-server-startup = { path = "../../server/startup", version = "0.1.0" }
+coral-server-worker = { path = "../../server/worker", version = "0.1.0" }
+coral-runtime-plugin = { path = "../../runtime/plugin", version = "0.1.0" }
+coral-tcb = { path = "../../support/sha256", version = "0.1.0" }
+coral-spec = { path = "../../core/spec", version = "0.1.0" }
+serde_json.workspace = true
+
+[dev-dependencies]
+# tests/fp4_weights.rs: a published expert's weights laid as the card's product reads them; tests/deepseek4/middles.rs: how many scales the experts' operator counts with.
+coral-op-quant = { path = "../../std/ops/quant", version = "0.1.0" }
+# tests/qwen36/whole_experts.rs: the law that splits a mixture of experts into whole experts.
+coral-rewrite-experts = { path = "../../std/rewrites/experts", version = "0.1.0" }
+coral-rewrite-deepseek4 = { path = "../../std/rewrites/deepseek4", version = "0.1.0" }
+coral-rewrite-quant = { path = "../../std/rewrites/quant", version = "0.1.0" }
+# tests/qwen36/on_the_way.rs: the columns of a writer of tables, of which its stand-in has none.
+coral-plan-input-tables = { path = "../../plan/input-tables", version = "0.1.0" }
+# tests/kernel_declarations.rs, tests/served/kernel_overlap.rs: what a card's kernels declare.
+coral-plan-kernel-declarations = { path = "../../plan/kernel-declarations", version = "0.1.0" }
+# DeepSeek-V2 is a dependency above already. The next two: the plan verifier's forms and units, for the tests that read what it computes of a plan.
+coral-model-deepseek2 = { path = "../../std/models/deepseek2", version = "0.1.0" }
+coral-plan-units = { path = "../../plan/units", version = "0.1.0" }
+# tests/at_open/packed_once.rs: every launch of the serving plans is packed at open.
+coral-simulated-driver = { path = "../simulated-driver", version = "0.1.0" }
+# tests/frontend_admits.rs: the frontend's requests through the token rule's admits.
+coral-decode-rules = { path = "../../std/decode/rules", version = "0.1.0" }
+coral-runtime-requests = { path = "../../runtime/requests", version = "0.1.0" }
+# tests/builders/prompts_go_in.rs: the batcher's own rule for a list of step classes.
+coral-server-scheduling-policy = { path = "../../server/scheduling-policy", version = "0.1.0" }
+# The host kernels, a dependency above already: tests/llama/host_units.rs reads what each host unit of the real plans runs as.
+coral-kernel-host = { path = "../../std/kernels/host", version = "0.1.0" }
+# tests/at_open/packed_once.rs: the launch digests of the kernels' files.
+coral-contract-scaffold = { path = "../../tools/contract-scaffold", version = "0.1.0" }
+# tests/block/session.rs: the policy that the session is opened with.
+coral-policy-prefix-cache = { path = "../../std/policies/prefix-cache", version = "0.1.0" }
+# tests/llama_served/open_premises.rs: the premises that a plan or a batch decides, on the real plans.
+coral-premise-checker = { path = "../premise-checker", version = "0.1.0" }
+coral-server-command = { path = "../../server/command", version = "0.1.0", features = ["unverified-test-build"] }
+# tests/llama/mi210_target.rs: the MI210 target's checks before a device opens. tests/load_takes.rs: what its card takes to open.
+coral-server-device-mi210 = { path = "../../server/devices/mi210", version = "0.1.0" }
+# tests/tiny/drafter_serves.rs: the server's session and batcher over the CPU backend.
+coral-runtime-serving = { path = "../../runtime/serving", version = "0.1.0" }
+# tests/tiny/drafter.rs: what the scheduler says to the drafter.
+coral-device-mi210 = { path = "../../std/devices/mi210", version = "0.1.0" }
+# tests/h100_pins.rs: what each server on an H100 opens.
+coral-deepseek4-h100-pins = { path = "../../engines/deepseek4/h100-pins", version = "0.1.0" }
+coral-qwen36-h100-fp8-pins = { path = "../../engines/qwen36/h100-fp8-pins", version = "0.1.0" }
+# tests/v4_start: the root of DeepSeek-V4, which the experiment opens by.
+coral-deepseek4-h100-session = { path = "../../engines/deepseek4/h100-session", version = "0.1.0" }
+# tests/served/declared_kernels.rs: what each target serves.
+coral-deepseek2-h100 = { path = "../../engines/deepseek2/h100", version = "0.1.0" }
+coral-llama31-h100 = { path = "../../engines/llama31/h100", version = "0.1.0" }
+coral-qwen36-h100 = { path = "../../engines/qwen36/h100", version = "0.1.0" }
+coral-server-device-h100 = { path = "../../server/devices/h100", version = "0.1.0" }
+# tests/qwen36_h100_fp8_mtp: the plans of the target with draft tokens.
+coral-qwen36-h100-fp8 = { path = "../../engines/qwen36/h100-fp8", version = "0.1.0" }
+coral-qwen36-h100-kernels = { path = "../../engines/qwen36/h100-kernels", version = "0.1.0" }
+# tests/v4_four_checked.rs: the plans of DeepSeek-V4 for four H100s.
+coral-deepseek4-h100-kernels = { path = "../../engines/deepseek4/h100-kernels", version = "0.1.0" }
+coral-deepseek4-h100 = { path = "../../engines/deepseek4/h100", version = "0.1.0" }
+# tests/served/declared_kernels.rs: every target that `coral serve` lists.
+coral-cli = { path = "../../cli", version = "0.1.0" }
+# tests/deepseek4/walk.rs: the exact results that it judges by. tests/served/served_rules.rs: the rules of one card and of one build.
+coral-oracle = { path = "../../tools/coral-oracle", version = "0.1.0" }
+coral-tester-facts = { path = "../../tools/tester-facts", version = "0.1.0" }
+# tests/contracts_met.rs, tests/tiny/one_layer_met.rs, one_layer_session.rs: whether each contract can be met, and whether a session has a run that covers it.
+coral-witness-one-layer = { path = "../witness/one-layer", version = "0.1.0" }
+# tests/llama_served/llama_kv_disjoint.rs, tests/at_open/packed_once.rs, tests/support/records.rs: ghost arguments.
+vstd.workspace = true
+
+[package.metadata.coral]
+reads = ["../../trust/assumptions", "../../docs/guarantee", "../hardware/bench/reference", "../hardware/live-server", "../../std/kernels/h100/kernels", "../../std/kernels/mi210/kernels", "../../std/models/configs", "../../std/models/qwen36/src", "../../engines"]
+
+[lints]
+workspace = true

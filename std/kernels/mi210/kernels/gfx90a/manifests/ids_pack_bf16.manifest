@@ -1,0 +1,21 @@
+coral-code-object 1
+entry ids_pack_bf16
+symbol ids_pack
+target hip:gfx90a:64
+code-sha256 d65de493a37aaccb4828d0f62fd95881fbebd317f72019ee647e9dc44fcb4d84
+block 320
+shared 0
+param ids ptr 4
+param out ptr 2
+param rows i64 1
+param rank i32 1
+const CORAL_K 8
+const CORAL_PER 320
+const CORAL_WORLD 2
+provenance source src/ids_pack.hip ba1bc8662b634b494280aee2a01a92e6aad6de230c4ad3ee236ebe243b7b8ac0
+provenance compiler hipcc 6.4.43483-a187df25c --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=ids_pack_bf16 -O3 -DCORAL_K=8 -DCORAL_PER=320 -DCORAL_WORLD=2
+provenance image rocm/dev-ubuntu-22.04@sha256:82539fba7ae3e9c50e7c82bbb8e24d4ee1c07f1b55bea81b64f982757e5b6695
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 4

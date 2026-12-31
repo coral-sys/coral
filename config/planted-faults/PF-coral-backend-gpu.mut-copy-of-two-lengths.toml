@@ -1,0 +1,8 @@
+# Control: a copy of two lengths passes.
+[planted_features.expect."PF-coral-backend-gpu.mut-copy-of-two-lengths"]
+site = "std/backends/gpu/src/backend/vendor/checks.rs::copy_pairs"
+[[planted_features.expect."PF-coral-backend-gpu.mut-copy-of-two-lengths".edit]]
+file = "std/backends/gpu/src/backend/vendor/checks.rs"
+fn = "copy_pairs"
+replace = 'n != dst.length() || n > usize::MAX as u64'
+with = 'n > usize::MAX as u64'

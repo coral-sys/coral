@@ -1,0 +1,8 @@
+# Control: an algorithm of 64 zero bytes is admitted. Verus refuses admit.
+[planted_features.expect."PF-coral-driver-ffi.mut-lt-null-algorithm"]
+site = "std/drivers/ffi/src/checks/lt.rs::LtTemplate::admit"
+[[planted_features.expect."PF-coral-driver-ffi.mut-lt-null-algorithm".edit]]
+file = "std/drivers/ffi/src/checks/lt.rs"
+fn = "LtTemplate::admit"
+replace = 'if null_algo(algo) {'
+with = 'if false {'

@@ -1,0 +1,39 @@
+[package]
+name = "external-block-run"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+external-block-library = { path = "../library" }
+coral-server-scheduling-policy = { path = "CORAL_ROOT/server/scheduling-policy" }
+coral-simulated-backend = { path = "CORAL_ROOT/tests/simulated-backend" }
+coral-simulated-driver = { path = "CORAL_ROOT/tests/simulated-driver" }
+coral-runtime-execution = { path = "CORAL_ROOT/runtime/execution" }
+coral-runtime-table-checks = { path = "CORAL_ROOT/runtime/table-checks" }
+coral-format-tensor = { path = "CORAL_ROOT/std/formats/tensor" }
+coral-runtime-session = { path = "CORAL_ROOT/runtime/session" }
+coral-kernel-host = { path = "CORAL_ROOT/std/kernels/host" }
+# The public plugins for the model: its graph and its plan builder.
+coral-model-diffusion = { path = "CORAL_ROOT/std/models/diffusion" }
+coral-plan-ir = { path = "CORAL_ROOT/plan/ir" }
+coral-plan-schema = { path = "CORAL_ROOT/plan/schema" }
+coral-plan-verifier = { path = "CORAL_ROOT/plan/verifier" }
+coral-planner-block-diffusion = { path = "CORAL_ROOT/std/planners/block-diffusion" }
+# The plans of records of several requests.
+coral-planner-lm = { path = "CORAL_ROOT/std/planners/lm" }
+coral-policy-prefix-cache = { path = "CORAL_ROOT/std/policies/prefix-cache" }
+# The shared start of a server, which takes this model's planner as any other.
+coral-server-startup = { path = "CORAL_ROOT/server/startup" }
+coral-server-worker = { path = "CORAL_ROOT/server/worker" }
+coral-runtime-serving = { path = "CORAL_ROOT/runtime/serving" }
+coral-runtime-plugin = { path = "CORAL_ROOT/runtime/plugin" }
+coral-spec = { path = "CORAL_ROOT/core/spec" }
+# Coral's own test material: the model's small sizes and weights, made-up declarations, a checkpoint in memory, and kernels for the simulated CPU.
+coral-cpu-kernels = { path = "CORAL_ROOT/tests/cpu-kernels" }
+coral-test-plans = { path = "CORAL_ROOT/tests/plans" }
+serde_json = "1"
+vstd = { workspace = true }
+
+[dev-dependencies]
+coral-frontend-traits = { path = "CORAL_ROOT/server/frontends/traits" }

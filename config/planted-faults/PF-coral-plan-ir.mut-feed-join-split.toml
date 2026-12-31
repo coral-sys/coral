@@ -1,0 +1,9 @@
+# Control: a joining node split into parts counts as kept by the certificate; lemma_whole_node must
+# not verify.
+[planted_features.expect."PF-coral-plan-ir.mut-feed-join-split"]
+site = "plan/ir/src/derived_links.rs::lemma_whole_node"
+[[planted_features.expect."PF-coral-plan-ir.mut-feed-join-split".edit]]
+file = "plan/ir/src/derived_links.rs"
+fn = "kept_or_copied"
+replace = 'let split = false;'
+with = 'let split = rewrite_of(cert, c) is Partition;'

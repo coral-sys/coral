@@ -1,0 +1,8 @@
+# Control: one page more than have left is taken off the places of a pass; held_start must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-held-one-page-more"]
+site = "runtime/session/src/execution_state/propose/held.rs::ExecutionState::held_start"
+[[planted_features.expect."PF-coral-runtime-session.mut-held-one-page-more".edit]]
+file = "runtime/session/src/execution_state/propose/held.rs"
+fn = "ExecutionState::held_start"
+replace = 'gone as u64 * c as u64'
+with = 'gone as u64 * c as u64 + c as u64'

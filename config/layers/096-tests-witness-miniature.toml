@@ -1,0 +1,23 @@
+# tests/witness/miniature (coral-witness-miniature): a miniature two-GPU deployment and its serial runs,
+# with proofs that the core theorems' premises hold of them. Never reached by a shipped build: strata.toml's
+# deny_reach keeps every other crate from reaching it.
+[[layer]]
+name = "tests/witness/miniature"
+dir = "tests/witness/miniature"
+may_depend_on = [
+  "support/math",
+  "core/theorems",
+  "core/spec",
+  "std/decode",
+  "runtime/execution",
+  "runtime/runner",
+  "graph/ir",
+  "plan/ir",
+  "plan/dataflow",
+  "plan/verifier",
+  "runtime/plugin",
+  "std/formats",
+  "tests/witness/miniature",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

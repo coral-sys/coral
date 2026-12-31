@@ -1,0 +1,87 @@
+coral-code-object 1
+entry pfx_fwd_bf16_qh32_kvh8_d128_p16
+symbol _fwd_kernel
+target hip:gfx90a:64
+code-sha256 ba775481c368df2572578604d462753e012925ad65fcfc00abb0ffac89db080d
+block 256x1x1
+shared 32768
+family dims rows reqs mblocks pages pstride reach width
+family grid reqs 32 mblocks
+family launch_bounds 256
+family param Q buf read bf16 contiguous mul(mul(rows,32),128)
+family param K buf read bf16 contiguous mul(mul(rows,32),128)
+family param V buf read bf16 contiguous mul(mul(rows,32),128)
+family param K_cache buf read bf16 paged_kv reach
+family param V_cache buf read bf16 paged_kv reach
+family param B_Loc buf read i32 contiguous mul(reqs,width)
+family param sm_scale given32
+family param k_scale opt read f32 contiguous 1
+family param v_scale opt read f32 contiguous 1
+family param out_scale_inv given32
+family param B_Start_Loc buf read i32 contiguous add(reqs,1)
+family param B_Seqlen buf read i32 contiguous reqs
+family param Out buf write bf16 contiguous mul(mul(rows,32),128)
+family param stride_b_loc_b i32 width
+family param stride_qbs i32 mul(32,128)
+family param stride_qh i32 128
+family param stride_kbs i32 mul(32,128)
+family param stride_kh i32 128
+family param stride_vbs i32 mul(32,128)
+family param stride_vh i32 128
+family param stride_obs i32 mul(32,128)
+family param stride_oh i32 128
+family param stride_k_cache_bs i32 pstride
+family param stride_k_cache_h i32 128
+family param stride_k_cache_d i32 8
+family param stride_v_cache_bs i32 pstride
+family param stride_v_cache_h i32 128
+family param stride_v_cache_bl i32 mul(8,128)
+family param global_scratch null
+family param profile_scratch null
+family rel Eq add(reach,pstride) add(mul(pages,pstride),mul(mul(16,8),128))
+family rel AtLeast pstride mul(mul(16,8),128)
+family rel Eq 1024 mul(8,128)
+family rel AtLeast reqs 1
+family rel AtMost reqs rows
+family rel AtLeast mblocks 1
+family rel AtMost mul(128,mblocks) sub(add(rows,128),1)
+family rel AtLeast width 1
+family rel AtLeast pages 1
+family rel AtMost width 65536
+family rel AtMost rows 16384
+family rel AtMost reqs 1024
+family rel Divides 16 pstride
+family rel AtMost pstride 2147483647
+family derive pstride page_stride K_cache
+family derive pstride page_stride V_cache
+family end
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 4
+abi 56 8
+abi 64 8
+abi 72 4
+abi 80 8
+abi 88 8
+abi 96 8
+abi 104 4
+abi 108 4
+abi 112 4
+abi 116 4
+abi 120 4
+abi 124 4
+abi 128 4
+abi 132 4
+abi 136 4
+abi 140 4
+abi 144 4
+abi 148 4
+abi 152 4
+abi 156 4
+abi 160 4
+abi 168 8
+abi 176 8

@@ -1,0 +1,8 @@
+# Control: a join that the library refused is recorded.
+[planted_features.expect."PF-coral-backend-gpu.mut-simt-join-records-on-fail"]
+site = "std/backends/gpu/src/backend/vendor.rs::join_comm"
+[[planted_features.expect."PF-coral-backend-gpu.mut-simt-join-records-on-fail".edit]]
+file = "std/backends/gpu/src/backend/vendor.rs"
+fn = "join_comm"
+replace = 'Err(code) => Err(code),'
+with = 'Err(code) => { record_join(grants, Ghost(CommId(comm as nat)), id, Ghost(RankId(at.rank as nat)), at.nranks as u64); Err(code) },'

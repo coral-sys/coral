@@ -1,0 +1,8 @@
+# Control: the first word is not pushed. Verus refuses pushed.
+[planted_features.expect."PF-coral-backend-gpu.mut-args-first-left-out"]
+site = "std/backends/gpu/src/pack/bind.rs::pushed"
+[[planted_features.expect."PF-coral-backend-gpu.mut-args-first-left-out".edit]]
+file = "std/backends/gpu/src/pack/bind.rs"
+fn = "pushed"
+replace = 'while let Some(w) = words.at(slots, i)'
+with = 'while let Some(w) = words.at(slots, i + 1)'

@@ -1,0 +1,8 @@
+# Control: the claim no longer says that a call read what its record holds. That one which read other bytes breaks it must not verify.
+[planted_features.expect."PF-coral-theorems.mut-ran-other-bytes"]
+site = "core/theorems/src/end_to_end/controls/ran.rs::control_call_read_other_bytes"
+[[planted_features.expect."PF-coral-theorems.mut-ran-other-bytes".edit]]
+file = "core/spec/src/execution/run/calls_ran.rs"
+fn = "call_ran"
+replace = ' && unit_ops_agree(r, k, u)'
+with = ''

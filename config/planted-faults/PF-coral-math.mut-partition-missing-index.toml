@@ -1,0 +1,16 @@
+# Control: the partition sum applied to a partition that misses an index. Refused at the call.
+[planted_features.expect."PF-coral-math.mut-partition-missing-index"]
+site = "support/math/src/sum.rs::control_partition_missing_index"
+[[planted_features.expect."PF-coral-math.mut-partition-missing-index".edit]]
+file = "support/math/src/sum.rs"
+after = "lemma_sum_parts"
+with = '''
+/// `mut-partition-missing-index`: parts `{0}` do not cover `[0, 2)` (index 1 is in no part), so the partition sum's
+/// `parts_cover` requirement must refuse the call.
+proof fn control_partition_missing_index(f: spec_fn(int) -> real) {
+    let parts = seq![ISet::new(|x: nat| x == 0)];
+    reveal(coral_spec::optimization::preservation::parts_cover);
+    reveal(coral_spec::optimization::preservation::in_some_part);
+    lemma_sum_parts(f, 2, parts);
+}
+'''

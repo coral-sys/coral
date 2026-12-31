@@ -1,0 +1,8 @@
+# Control: a read of a group passes with any member count (expected refusal: group_read.rs::check_group_terms).
+[planted_features.expect."PF-coral-plan-units.mut-group-count-any"]
+site = "plan/units/src/group_read.rs::check_group_terms"
+[[planted_features.expect."PF-coral-plan-units.mut-group-count-any".edit]]
+file = "plan/units/src/group_read.rs"
+fn = "check_group_terms"
+replace = 'if !affine_eq(&p.members, &g.span_data(const_data(0))) {'
+with = 'if false {'

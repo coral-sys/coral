@@ -1,0 +1,9 @@
+# Control: a signed word of a launch has the form of an unsigned one, so two launches have one digest. put_word must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-launch-digest-int-as-nat"]
+site = "std/backends/gpu/src/launch_digest.rs::put_word"
+by = "proof"
+[[planted_features.expect."PF-coral-backend-gpu.mut-launch-digest-int-as-nat".edit]]
+file = "std/backends/gpu/src/launch_digest.rs"
+fn = "put_word"
+replace = 'out.push(1);'
+with = 'out.push(0);'

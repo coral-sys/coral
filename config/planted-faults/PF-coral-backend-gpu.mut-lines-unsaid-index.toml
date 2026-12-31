@@ -1,0 +1,15 @@
+# Control: a pointer without the word on its index counts as one of 64 bits.
+[planted_features.expect."PF-coral-backend-gpu.mut-lines-unsaid-index"]
+site = "std/backends/gpu/src/layout/lines.rs::field_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-lines-unsaid-index".edit]]
+file = "std/backends/gpu/src/layout/lines.rs"
+fn = "field_of"
+replace = '''
+    if f.len() != 7 {
+'''
+with = '''
+    if f.len() == 5 {
+        return Some((8, Holds::Pointer { near: false, multiple: 1 }));
+    }
+    if f.len() != 7 {
+'''

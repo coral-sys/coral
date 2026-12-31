@@ -1,0 +1,8 @@
+# Control: a pass goes out with cached position counts that are not those of the step before it, such as 3 and 1 told as 1 and 3, so a request's cached position is made from another's cached position of the model; check_stages must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-pass-counts-of-another"]
+site = "runtime/session/src/execution_state/propose.rs::ExecutionState::check_stages"
+[[planted_features.expect."PF-coral-runtime-session.mut-pass-counts-of-another".edit]]
+file = "runtime/session/src/execution_state/propose.rs"
+fn = "check_stages"
+replace = 'if !stages.is_empty() && !self.handle.ran_batched_requests(stages[0].requests.as_slice()) {'
+with = 'if !stages.is_empty() && stages[0].requests.is_empty() {'

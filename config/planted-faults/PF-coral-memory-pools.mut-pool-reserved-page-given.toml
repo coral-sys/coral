@@ -1,0 +1,8 @@
+# Control: a store says that it sets its first page aside, and frees it like the others.
+[planted_features.expect."PF-coral-memory-pools.mut-pool-reserved-page-given"]
+site = "std/memory/pools/src/pool.rs::PagePool::with_reserved_pages"
+[[planted_features.expect."PF-coral-memory-pools.mut-pool-reserved-page-given".edit]]
+file = "std/memory/pools/src/pool.rs"
+fn = "PagePool::with_reserved_pages"
+replace = 'let mut p: u32 = reserved_pages;'
+with = 'let mut p: u32 = 0;'

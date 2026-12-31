@@ -1,0 +1,4 @@
+# Parked crates: features kept in the tree (never deleted) but out of per-change CI. One crate directory per line,
+# relative to coral/, sorted. tools/parked.py (lint.sh step `parked`) refuses a crate outside the list that depends on
+# one in it; tools/affected.py leaves these crates out of its selections unless a change edits their own files
+# (CORAL_PARKED=1 keeps them).

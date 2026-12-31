@@ -1,0 +1,8 @@
+# Control: a read of closed blocks may count them by another table of lengths than the session's, such as one that leaves out a request's last position.
+[planted_features.expect."PF-coral-runtime-execution.mut-names-blocks-any-lengths"]
+site = "runtime/execution/src/session/names/words.rs::blocks_are_read"
+[[planted_features.expect."PF-coral-runtime-execution.mut-names-blocks-any-lengths".edit]]
+file = "runtime/execution/src/session/names/words.rs"
+fn = "blocks_are_read"
+replace = 'x.lens.buf != t.lens.buf || x.lens.at != t.lens.at || '
+with = ''

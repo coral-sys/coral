@@ -1,0 +1,8 @@
+# Control: the query starts' fact may cover fewer requests than the launch has.
+[planted_features.expect."PF-coral-plan-units.mut-plan-read-starts-short"]
+site = "plan/units/src/paged_read.rs::find_starts_rise_fact"
+[[planted_features.expect."PF-coral-plan-units.mut-plan-read-starts-short".edit]]
+file = "plan/units/src/paged_read.rs"
+fn = "find_starts_rise_fact"
+replace = 'let enough = most <= n;'
+with = 'let enough = true;'

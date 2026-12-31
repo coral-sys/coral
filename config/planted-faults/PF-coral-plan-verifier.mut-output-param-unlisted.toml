@@ -1,0 +1,13 @@
+# Control: an output's offset names a parameter that the plan's frame does not have; check_offset_listed
+# must not verify.
+[planted_features.expect."PF-coral-plan-verifier.mut-output-param-unlisted"]
+site = "plan/verifier/src/output_fact.rs::check_offset_listed"
+[[planted_features.expect."PF-coral-plan-verifier.mut-output-param-unlisted".edit]]
+file = "plan/verifier/src/output_fact.rs"
+fn = "check_offset_listed"
+replace = '''
+if p.0 >= f.params.len() as u64 {
+                    return false;
+                }
+'''
+with = ''

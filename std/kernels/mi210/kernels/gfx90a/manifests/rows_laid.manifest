@@ -1,0 +1,21 @@
+coral-code-object 1
+entry rows_laid
+symbol coral_rows_laid
+target hip:gfx90a:64
+code-sha256 e05397d610ab7736e4f0b4afee506791ecb9edf53b6aa25dd0213de8bfa8f5d4
+block 256
+shared 0
+param from ptr 16
+param to ptr 16
+param places ptr 4
+param rows i64 1
+param width i64 1
+param back i32 1
+provenance source src/rows_laid.hip 24c8357b652c8dd478a0bc30acaf761e42de7f3063eb48f7203e52f1e41ae70b
+provenance compiler hipcc 7.1.25424-4179531dcd --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=rows_laid -O3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 4

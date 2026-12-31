@@ -1,0 +1,11 @@
+# The programs that compared the plans of this folder's lists: for each commit that a line of a list names, what it was built from and ran with.
+# program <commit> sources <digest> runtime <digest>
+#   sources: the code that captures, makes and launches a graph, without comments and layout, at that commit; `tools/replay_sources.py --at <commit>` prints it.
+#   runtime: the SHA-256 of the list of ROCm files, each by path and SHA-256 (std/kernels/mi210/kernels/rocm/closure-files), that the program opened. An opening
+#   takes the files of its pinned list alone, and each of the jobs passed it.
+#   compared/<sources digest>.txt holds what that digest is of, a line for each file; its own SHA-256 is its name.
+# A file of this tree that is another one than the compared one has a line in judged/, in a file of its own: who read what changed in it since, and why the comparisons hold, or that a card owes the comparison.
+# Without that line tools/hygiene.py refuses the tree; with another list of ROCm files the server refuses to start.
+# In no digest: the Rust compiler; the environment variables that the ROCm runtime reads for itself, of which the opening refuses those that it knows; the kernel driver and the firmware of the GPU; and what
+# chooses for each record whether its graph goes and what it waits for (record/replay_step.rs, session/path/prepare.rs), which is proved of the session.
+program 7a228541e7c51ccf383b3100fab5a0cd2c6bd488 sources 292141e68542c46f5e0c77afcb9d585c7445152d70e759aab2e200adf3b8784e runtime 79f55bf711b68319bf66557725d521e3d9eedd2ac3bcda35b4126c19ab051601

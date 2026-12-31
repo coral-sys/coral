@@ -1,0 +1,9 @@
+# Control: a page comes that the chat has only a part of; its last cells would count as written.
+# Verus refuses lemma_row_of_page.
+[planted_features.expect."PF-coral-runtime-execution.mut-part-of-a-page-comes-back"]
+site = "runtime/execution/src/session/control/prefix_cache/transfers/took.rs::lemma_row_of_page"
+[[planted_features.expect."PF-coral-runtime-execution.mut-part-of-a-page-comes-back".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/transfers/took.rs"
+fn = "restore_fills_page"
+replace = 'c.steps == had_in(x, c.request_slot, g) + x.sizes()[g]'
+with = 'c.steps <= had_in(x, c.request_slot, g) + x.sizes()[g]'

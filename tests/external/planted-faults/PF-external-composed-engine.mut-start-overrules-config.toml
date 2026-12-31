@@ -1,0 +1,14 @@
+# Control of an engine from outside: its start says that the host has memory without end, whatever the caller gave, so that check of the caller's config can refuse nothing. The engine then was not opened for that config.
+# refused with: error: postcondition not satisfied
+# refused with: r matches Ok(s) ==> s.opened_for(c),
+[planted_features.expect."PF-external-composed-engine.mut-start-overrules-config"]
+site = "composed-engine/src/lib.rs::start"
+[[planted_features.expect."PF-external-composed-engine.mut-start-overrules-config".edit]]
+file = "composed-engine/src/lib.rs"
+fn = "start"
+replace = '''
+    let opened = match ServingSession::<L, R, F, T, K>::open::<I, J>(c, target, kernel) {'''
+with = '''
+    let mut own = c;
+    own.host_memory_bytes = u64::MAX;
+    let opened = match ServingSession::<L, R, F, T, K>::open::<I, J>(own, target, kernel) {'''

@@ -1,0 +1,20 @@
+coral-code-object 1
+entry scale_rows_bf16_g3
+symbol coral_scale_rows
+target hip:gfx90a:64
+code-sha256 9c021e571ef63e516879f9553b5835a3e07569260b519a0a5eb1de20e174d135
+block 256x1x1
+shared 0
+family dims rows n
+family grid rows 1 1
+family launch_bounds 256
+family param x buf readwrite bf16 row_major mul(rows,n)
+family param rows i64 rows
+family param n i64 n
+family rel AtLeast rows 1
+family rel AtLeast n 1
+family rel AtMost rows 16777215
+family end
+abi 0 8
+abi 8 8
+abi 16 8

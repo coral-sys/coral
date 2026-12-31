@@ -1,0 +1,22 @@
+# Control: a second seal of the same session. The first has used the devices' right up, so the second call of seal_of has nothing to give the maker.
+[planted_features.expect."PF-coral-runtime-execution.mut-seal-twice"]
+site = "runtime/execution/src/session/startup_rows.rs::control_seal_twice"
+[[planted_features.expect."PF-coral-runtime-execution.mut-seal-twice".edit]]
+file = "runtime/execution/src/session/startup_rows.rs"
+after = "seal_of"
+with = '''
+/// `mut-seal-twice`: two seals of one session, so two gates could be made of it.
+fn control_seal_twice<'a, L: SessionLibrary, R: StepRule<L::Ops>, F: CheckpointFormat, B: Backend, K: HostKernel<B>>(
+    o: &VerifiedStartup<'a, L, R, F, B, K>,
+    files: &[CheckpointFile<F>],
+    devices: &mut OpenedParts<B>,
+) -> (s: (Tracked<OpenSeal>, Tracked<OpenSeal>))
+    requires
+        old(devices).right(o.served().d()) && old(devices).seal@ is Some,
+        files@ == o.opened_from().files,
+{
+    let one = seal_of(o, files, devices);
+    let two = seal_of(o, files, devices);
+    (one, two)
+}
+'''

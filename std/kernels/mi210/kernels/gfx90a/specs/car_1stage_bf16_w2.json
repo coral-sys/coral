@@ -1,0 +1,43 @@
+{
+ "entry": "car_1stage_bf16_w2",
+ "compiler": "hipcc",
+ "reason": "vLLM's one-shot custom all-reduce cross_device_reduce_1stage<__hip_bfloat16, 2> (csrc/custom_all_reduce.cuh at a2bcb5657, the ROCm build's hipify vendored under src/vllm_tree, never edited; src/car_1stage.hip only instantiates it): the all-reduce vLLM's CustomAllreduce launches at world size 2 for every size below max_size 8 MiB on MI210 (should_custom_ar; the 2-stage kernel is for world > 2). Spike 12-16 on two MI210s: 4.3 us vs RCCL 10.5 at 8 KB, 5.6 vs 22.2 at 64 KB, bitwise equal to RCCL",
+ "file": "src/car_1stage.hip",
+ "source_sha256": "62dc4142eba58b59b4d4a885170d26829a15b8be957b0d27d8947a91ada7a435",
+ "kernel": "_ZN4vllm26cross_device_reduce_1stageI14__hip_bfloat16Li2EEEvPNS_8RankDataENS_11RankSignalsEPNS_6SignalEPT_ii",
+ "target": "hip:gfx90a:64",
+ "block": 512,
+ "defines": {},
+ "params": [
+  [
+   "_dp",
+   "ptr",
+   16
+  ],
+  [
+   "sg",
+   "b128",
+   16
+  ],
+  [
+   "self_sg",
+   "ptr",
+   128
+  ],
+  [
+   "result",
+   "ptr",
+   16
+  ],
+  [
+   "rank",
+   "i32",
+   1
+  ],
+  [
+   "size",
+   "i32",
+   1
+  ]
+ ]
+}

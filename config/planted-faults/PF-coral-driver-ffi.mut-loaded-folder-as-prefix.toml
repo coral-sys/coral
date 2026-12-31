@@ -1,0 +1,8 @@
+# Control: a folder whose name only begins like the tree's counts as the tree's.
+[planted_features.expect."PF-coral-driver-ffi.mut-loaded-folder-as-prefix"]
+site = "std/drivers/ffi/src/checks/loaded.rs::in_folder"
+[[planted_features.expect."PF-coral-driver-ffi.mut-loaded-folder-as-prefix".edit]]
+file = "std/drivers/ffi/src/checks/loaded.rs"
+fn = "in_folder"
+replace = ' && path[n] == SLASH'
+with = ''

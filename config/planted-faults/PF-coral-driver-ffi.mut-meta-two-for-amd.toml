@@ -1,0 +1,8 @@
+# Control: of two objects for AMD in a bundle the last one is read, and the runtime would choose by the device. Verus refuses bundled.
+[planted_features.expect."PF-coral-driver-ffi.mut-meta-two-for-amd"]
+site = "std/drivers/ffi/src/checks/code_object.rs::bundled"
+[[planted_features.expect."PF-coral-driver-ffi.mut-meta-two-for-amd".edit]]
+file = "std/drivers/ffi/src/checks/code_object.rs"
+fn = "bundled"
+replace = 'if found.is_some()'
+with = 'if false'

@@ -1,0 +1,122 @@
+{
+ "entry": "v4_block_list_i32",
+ "compiler": "nvcc",
+ "reason": "This project's kernel, no vendor's: at the head of a step it lists for each row the kept rows, or the entries of 4 or of 128 words, that DeepSeek-V4-Flash's attention reads through FlashMLA, from the step's own starts, lengths, pages and first positions, says where a row that ends a block keeps its entry, and at which cell of the tables the pages of the row's request begin. vLLM's kernel for the window's list takes three arrays that its host makes at each step.",
+ "file": "src/coral/v4_block_list.cu",
+ "source_sha256": "df149b079fc38b1c9855d3d8a594be673854d0acce38fe7612315b11bbc91838",
+ "kernel": "coral_v4_block_list",
+ "target": "cuda:90:32",
+ "block": 128,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "starts",
+   "ptr",
+   4
+  ],
+  [
+   "lens",
+   "ptr",
+   4
+  ],
+  [
+   "table",
+   "ptr",
+   4
+  ],
+  [
+   "list",
+   "ptr",
+   4
+  ],
+  [
+   "counts",
+   "ptr",
+   4
+  ],
+  [
+   "ends",
+   "ptr",
+   8
+  ],
+  [
+   "cells",
+   "ptr",
+   4
+  ],
+  [
+   "first",
+   "ptr",
+   4
+  ],
+  [
+   "slots",
+   "ptr",
+   8
+  ],
+  [
+   "low",
+   "ptr",
+   4
+  ],
+  [
+   "listed",
+   "ptr",
+   4
+  ],
+  [
+   "requests",
+   "i32",
+   1
+  ],
+  [
+   "table_row",
+   "i32",
+   1
+  ],
+  [
+   "every",
+   "i32",
+   1
+  ],
+  [
+   "each",
+   "i32",
+   1
+  ],
+  [
+   "columns",
+   "i32",
+   1
+  ],
+  [
+   "cells_row",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows requests table_row columns",
+  "grid rows 1 1",
+  "launch_bounds 128",
+  "param starts buf read i32 contiguous requests",
+  "param lens buf read i32 contiguous requests",
+  "param table buf read i32 row_major table_row",
+  "param list buf write i32 row_major columns",
+  "param counts buf write i32 contiguous rows",
+  "param ends buf write i64 contiguous rows",
+  "param cells buf write i32 contiguous rows",
+  "param first buf read i32 contiguous requests",
+  "param slots buf read i64 contiguous rows",
+  "param low buf read i32 contiguous rows",
+  "param listed buf read i32 contiguous requests",
+  "param requests i32 requests",
+  "param table_row i32 table_row",
+  "param every i32",
+  "param each i32",
+  "param columns i32 columns",
+  "param cells_row i32"
+ ]
+}

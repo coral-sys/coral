@@ -1,0 +1,8 @@
+# Control: two tables of a block may lie over each other.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-columns-over-each-other"]
+site = "runtime/table-checks/src/staged_facts/kept_block/tables.rs::tables_of"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-columns-over-each-other".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/tables.rs"
+fn = "tables_of"
+replace = 'if columns_apart(cs.as_slice(), w.block_len) {'
+with = 'if cs.len() == ts.len() {'

@@ -1,0 +1,8 @@
+# Control: the facts that two devices' tables are equal, which no event of the unit asks, are taken for facts by which its own events know the words of its pins (AskedOfUnits::more).
+[planted_features.expect."PF-coral-plan-verifier.mut-more-known-from-others"]
+site = "plan/verifier/src/more_asked.rs::more"
+[[planted_features.expect."PF-coral-plan-verifier.mut-more-known-from-others".edit]]
+file = "plan/verifier/src/more_asked.rs"
+fn = "more"
+replace = 'Ok(Some(MoreAsked { k: y, more: Ghost(more), known }))'
+with = '{ let Some(known) = joined(own, &same) else { return Ok(None); }; Ok(Some(MoreAsked { k: y, more: Ghost(more), known })) }'

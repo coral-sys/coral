@@ -1,0 +1,13 @@
+# What form 0 gives, where the word says 2: a group under 1/512 would keep its finer codes.
+[planted_features.expect."PF-coral-op-quant.mut-quant-least-magnitude"]
+site = "std/ops/quant/src/edges.rs::control_quant_least_magnitude"
+[[planted_features.expect."PF-coral-op-quant.mut-quant-least-magnitude".edit]]
+file = "std/ops/quant/src/edges.rs"
+after = "example_least_magnitude"
+with = '''
+/// Planted control `mut-quant-least-magnitude`: what form 0 gives, where the word says 2.
+proof fn control_quant_least_magnitude() {
+    example_least_magnitude();
+    assert(QuantFp8::exact(small_words(2), small_input()) == QuantFp8::exact(small_words(0), small_input()));
+}
+'''

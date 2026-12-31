@@ -1,0 +1,52 @@
+# The same for the places in which a clause or a view may stand.
+fault beside/a_false_condition_that_a_launch_asks of parts_sorted
+- requires![at taken: forall |t < rows| 0 <= most[t]];
++ requires![at taken: forall |t < rows| 0 <= most[t]];
++     requires![at taken: WIDTH <= 1];
+says is false at these
+fault beside/a_false_condition_that_a_launch_leaves of parts_sorted
+- requires![at taken: forall |t < rows| 0 <= most[t]];
++ requires![at taken: forall |t < rows| 0 <= most[t]];
++     ensures![at found: WIDTH <= 1];
+says a launch leaves a fact, and writes no buffer of it
+fault beside/a_false_condition_that_a_launch_leaves_once of parts_sorted
+- requires![at taken: forall |t < rows| 0 <= most[t]];
++ requires![at taken: forall |t < rows| 0 <= most[t]];
++     once![at found: WIDTH <= 1];
+says a launch leaves a fact, and writes no buffer of it
+fault beside/a_false_condition_of_a_part of parts_scale
+- facts![forall |t < n| 0 <= tok[t] && tok[t] < VOCAB];
++ facts![forall |t < n| 0 <= tok[t] && tok[t] < VOCAB, VOCAB <= 1];
+says is false at these
+fault beside/a_false_condition_under_a_true_guard of parts_sorted
+- requires![at taken: forall |t < rows| 0 <= most[t]];
++ requires![at taken: forall |t < rows| 0 <= most[t]];
++     ensures![at found: 1 <= WIDTH ==> WIDTH <= 1];
+says a launch leaves a fact, and writes no buffer of it
+fault beside/a_false_condition_over_coordinates of parts_sorted
+- requires![at taken: forall |t < rows| 0 <= most[t]];
++ requires![at taken: forall |t < rows| 0 <= most[t]];
++     ensures![at found: forall |t < rows| WIDTH <= 1];
+says a launch leaves a fact, and writes no buffer of it
+fault beside/a_read_of_a_store_that_no_word_names of keeps
+- reads![at l: state[size(f32) * (W * src[r] + k)][r < s, _ < 1, k < W]];
++ reads![at l: state[size(f32) * (W * r + k)][r < s, _ < 1, k < W]];
+says a view of a store leaves the row that its word names, or names none
+fault beside/a_write_of_a_store_that_no_word_names of keeps
+- writes![at l: state[size(f32) * (W * dst[r] + k)][r < s, _ < 1, k < W]];
++ writes![at l: state[size(f32) * (W * r + k)][r < s, _ < 1, k < W]];
+says no launch writes the cells of an output
+fault beside/an_input_of_a_store_that_no_word_names of keeps
+- let old = port![state[size(f32) * (W * src[r] + k)][r < s, _ < 1, k < W] members 1];
++ let old = port![state[size(f32) * (W * r + k)][r < s, _ < 1, k < W] members 1];
+says a view of a store leaves the row that its word names, or names none
+fault beside/an_output_of_a_store_that_no_word_names of keeps
+- output![state[size(f32) * (W * dst[r] + k)][r < s, _ < 1, k < W]]
++ output![state[size(f32) * (W * r + k)][r < s, _ < 1, k < W]]
+says no launch writes the cells of an output
+fault beside/a_store_written_whole_at_rows_that_no_word_names of keeps
+- writes![at l: state[size(f32) * (W * dst[r] + k)][r < s, _ < 1, k < W]];
++ writes![at l: state[size(f32) * (W * r + k)][r < s, _ < 1, k < W]];
+- output![state[size(f32) * (W * dst[r] + k)][r < s, _ < 1, k < W]]
++ output![state[size(f32) * (W * r + k)][r < s, _ < 1, k < W]]
+says a view of a store leaves the row that its word names, or names none

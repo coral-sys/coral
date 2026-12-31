@@ -1,0 +1,12 @@
+# Control: the word that a piece's source name loads may lie outside its block, so no writer between is seen to miss it.
+[planted_features.expect."PF-coral-plan-dataflow.mut-name-word-past-its-block"]
+site = "plan/dataflow/src/values_pieces.rs::check_piece"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-name-word-past-its-block".edit]]
+file = "plan/dataflow/src/values_pieces.rs"
+fn = "check_piece"
+replace = '''
+if !name_fits_x(&d.plans[q].frame, vb, tb, steps) {
+        return Err(refuse_piece(q, at, CAUSE_NAME_OUTSIDE, vec![ix as i64]));
+    }
+'''
+with = ''

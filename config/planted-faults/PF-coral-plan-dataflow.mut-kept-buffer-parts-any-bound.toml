@@ -1,0 +1,13 @@
+# Control: the ends are not compared, so an exit fact about a request's part with a smaller box than its reader's passes.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-buffer-parts-any-bound"]
+site = "plan/dataflow/src/kept_buffer_parts.rs::check_bound_covers"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-buffer-parts-any-bound".edit]]
+file = "plan/dataflow/src/kept_buffer_parts.rs"
+fn = "check_bound_covers"
+replace = '''
+            let fits = r1.1 <= r0.0;
+'''
+with = '''
+            let fits = r1.1 <= r0.0;
+            let fits = true;
+'''

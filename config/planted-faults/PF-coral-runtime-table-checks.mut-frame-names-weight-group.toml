@@ -1,0 +1,14 @@
+# Control: the load step's group, which keys a weight, is taken for a batch token's (expected refusal:
+# frame_names.rs::lemma_batch_token_names_step).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-frame-names-weight-group"]
+site = "runtime/table-checks/src/frame_names.rs::lemma_batch_token_names_step"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-frame-names-weight-group".edit]]
+file = "runtime/table-checks/src/frame_names.rs"
+fn = "names_batch_token"
+replace = '''
+    &&& g == -2 && t.group.linear.terms.len() == 0 && t.group.linear.stride_terms.len() == 0 && t.group.words.len() == 0
+'''
+with = '''
+    let g = if g == -1 { -2 } else { g };
+    &&& g == -2 && t.group.linear.terms.len() == 0 && t.group.linear.stride_terms.len() == 0 && t.group.words.len() == 0
+'''

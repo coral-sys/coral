@@ -1,0 +1,53 @@
+# Control: two runs swapped in the concatenation of the parts' outputs. Refused at its claim.
+[planted_features.expect."PF-coral-math.mut-concat-swapped"]
+site = "support/math/src/partition.rs::control_concat_swapped"
+[[planted_features.expect."PF-coral-math.mut-concat-swapped".edit]]
+file = "support/math/src/partition.rs"
+after = "lemma_concat_runs"
+with = '''
+/// `[0, 1, 3]` cuts `[0, 3)` into two runs.
+proof fn lemma_uneven_bounds()
+    ensures
+        runs_wf(seq![0nat, 1nat, 3nat], 2),
+{
+}
+
+/// The uneven runs `[0, 1)` and `[1, 3)` of `[1, 2, 3]`, concatenated in part order, are the whole.
+/// `runs_wf` stays hidden here: its `b[p] <= b[p + 1]` calls up the next bound without end.
+proof fn lemma_runs_in_order()
+    ensures
+        seq![seq![1real], seq![2real, 3real]].flatten() == seq![1real, 2real, 3real],
+{
+    hide(runs_wf);
+    hide(parts_are_runs);
+    let out = seq![1real, 2real, 3real];
+    let b = seq![0nat, 1nat, 3nat];
+    lemma_uneven_bounds();
+    lemma_run_parts(b, 2);
+    lemma_concat_runs(out, run_parts(b), b);
+    let runs = Seq::new(run_parts(b).len(), |k: int| out.subrange(b[k] as int, b[k + 1] as int));
+    assert(out.subrange(0, 1) =~= seq![1real]);
+    assert(out.subrange(1, 3) =~= seq![2real, 3real]);
+    assert(runs =~= seq![seq![1real], seq![2real, 3real]]);
+}
+
+/// The same two runs, swapped, are `[2, 3, 1]`.
+proof fn lemma_runs_swapped()
+    ensures
+        seq![seq![2real, 3real], seq![1real]].flatten() == seq![2real, 3real, 1real],
+{
+    let one = seq![seq![2real, 3real]];
+    one.lemma_flatten_push(seq![1real]);
+    assert(one.push(seq![1real]) =~= seq![seq![2real, 3real], seq![1real]]);
+    one.lemma_flatten_one_element();
+    assert(seq![2real, 3real] + seq![1real] =~= seq![2real, 3real, 1real]);
+}
+
+/// `mut-concat-swapped`: in part order the runs are the whole (proved), and swapped they are not: claiming that they
+/// are must be refused.
+proof fn control_concat_swapped() {
+    lemma_runs_in_order();
+    lemma_runs_swapped();
+    assert(seq![seq![2real, 3real], seq![1real]].flatten() =~= seq![1real, 2real, 3real]);
+}
+'''

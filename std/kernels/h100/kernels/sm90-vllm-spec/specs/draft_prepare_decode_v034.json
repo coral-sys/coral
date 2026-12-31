@@ -1,0 +1,28 @@
+{
+ "entry": "draft_prepare_decode_v034",
+ "compiler": "triton",
+ "reason": "vLLM v0.34.0 (62d4bc3c), verbatim (src/vllm034_tree), the drafter vLLM's MTP proposer runs for Qwen3.6 with num_speculative_tokens 3 (MTPSpeculator, a TargetDependentARSpeculator). _prepare_decode_inputs_kernel (TargetDependentARSpeculator._prepare_decode_inputs), grid (num_reqs + 1,): before the first single-token draft step, each run's first draft into input_ids[r], its sampling key advanced, seq_len = target seq_len - num_rejected + 1 and position + 1 (both clamped to max_model_len, ADVANCE_DRAFT_POSITIONS true for MTP), the last program writing query_start_loc = arange and padding seq_lens for graphs. draft_tokens is vLLM's draft_tokens[:, 0] (int64, row stride num_speculative_tokens = 3, run time); max_model_len the deployment's context, compiled with no divisibility hint (vLLM's JIT would mark it :16 at Qwen3.6 TP1's context, but the kernel clamps positions and lengths at it, so a deployment binds its own context as is, 4098 at fp8 MTP3). Launched as vLLM launches it: no num_warps or num_stages, so Triton 3.8's CUDA defaults (4 warps, 3 stages); the other integer arguments specialized as vLLM's Triton JIT does at Qwen3.6 TP1's values (divisible by 16 marked :16, a value of 1 a constant); pointers 16-byte aligned (torch allocations).",
+ "path": "src/vllm034_tree",
+ "module": "vllm.v1.worker.gpu.spec_decode.target_dependent_ar.speculator",
+ "source_sha256": "f172b47b9c98a74ecc318dcfaeb855b0dc3941d13ff9aa9b878ed95e2ff88ec8",
+ "kernel": "_prepare_decode_inputs_kernel",
+ "target": "cuda:90:32",
+ "num_warps": 4,
+ "num_stages": 3,
+ "triton": "3.8.0",
+ "params": {
+  "draft_tokens_ptr": "*i64:16",
+  "draft_tokens_stride": "i32",
+  "target_seq_lens_ptr": "*i32:16",
+  "num_rejected_ptr": "*i32:16",
+  "input_ids_ptr": "*i32:16",
+  "positions_ptr": "*i64:16",
+  "sample_src_positions_ptr": "*i64:16",
+  "query_start_loc_ptr": "*i32:16",
+  "seq_lens_ptr": "*i32:16",
+  "max_model_len": "i32",
+  "max_num_reqs": "i32:16",
+  "BLOCK_SIZE": 1024,
+  "ADVANCE_DRAFT_POSITIONS": true
+ }
+}

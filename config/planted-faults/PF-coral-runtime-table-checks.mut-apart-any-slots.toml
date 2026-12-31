@@ -1,0 +1,8 @@
+# Control: an Apart fact that names the cached positions of a write in another form than the cache write passes for one that names none, so the pages of its plan have a writer that nobody follows.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-apart-any-slots"]
+site = "runtime/table-checks/src/staged_facts/apart_kv.rs::may_name_slots"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-apart-any-slots".edit]]
+file = "runtime/table-checks/src/staged_facts/apart_kv.rs"
+fn = "may_name_slots"
+replace = 'left.guards.len() == 1 && left.guards[0].linear.constant == left.value.linear.constant'
+with = 'false'

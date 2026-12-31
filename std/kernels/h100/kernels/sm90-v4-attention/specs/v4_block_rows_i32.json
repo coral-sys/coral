@@ -1,0 +1,68 @@
+{
+ "entry": "v4_block_rows_i32",
+ "compiler": "nvcc",
+ "reason": "This project's kernel, no vendor's: at the head of the drafter's block it lists for each guessed word the kept rows that DeepSeek-V4-Flash's drafter reads through FlashMLA, the last ones in front of the block and all of the block, and from no position before the request's first row, by their places in the copy that v4_block_copy_fp8 makes. vLLM's kernel for it names the rows in the store and takes two arrays more that its host makes at each step.",
+ "file": "src/coral/v4_block_rows.cu",
+ "source_sha256": "0e4f04859be055c102aac767b683fcae6cfcc7b127542779a13b08f7e08b3d23",
+ "kernel": "coral_v4_block_rows",
+ "target": "cuda:90:32",
+ "block": 128,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "starts",
+   "ptr",
+   4
+  ],
+  [
+   "lens",
+   "ptr",
+   4
+  ],
+  [
+   "first_row",
+   "ptr",
+   4
+  ],
+  [
+   "list",
+   "ptr",
+   4
+  ],
+  [
+   "counts",
+   "ptr",
+   4
+  ],
+  [
+   "requests",
+   "i32",
+   1
+  ],
+  [
+   "before",
+   "i32",
+   1
+  ],
+  [
+   "columns",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows requests columns",
+  "grid rows 1 1",
+  "launch_bounds 128",
+  "param starts buf read i32 contiguous requests",
+  "param lens buf read i32 contiguous requests",
+  "param first_row buf read i32 contiguous requests",
+  "param list buf write i32 row_major columns",
+  "param counts buf write i32 contiguous rows",
+  "param requests i32 requests",
+  "param before i32",
+  "param columns i32 columns"
+ ]
+}

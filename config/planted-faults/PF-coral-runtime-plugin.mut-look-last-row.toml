@@ -1,0 +1,18 @@
+# Control: the look leaves out the last handle.
+[planted_features.expect."PF-coral-runtime-plugin.mut-look-last-row"]
+site = "runtime/plugin/src/plugin/serving/seen.rs::control_look_last_row"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-look-last-row".edit]]
+file = "runtime/plugin/src/plugin/serving/seen.rs"
+after = "look"
+with = '''
+proof fn control_look_last_row<B: Device>(registered: ISet<u64>, sid: SessionId, devs: Seq<B>, hosts: Seq<HostSide>) -> (tracked r: DeviceRecordsSeen)
+    requires
+        every_registered_device(registered, devs, hosts),
+        devs.len() > 0,
+    ensures
+        world_is(DeviceRecordsSeen::says(&r), sid, devs, hosts),
+{
+    lemma_world(registered, sid, devs, hosts);
+    DeviceRecordsSeen { w: world_of(sid, devs.drop_last(), hosts) }
+}
+'''

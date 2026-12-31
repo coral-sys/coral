@@ -1,0 +1,16 @@
+# Control: a batched request that takes in an output that only the GPU has goes on, on a plan without a feed
+# table.
+# Planted control: a batched request whose token only the GPU has is accepted without a
+# table that says so. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-ups-no-table"]
+site = "runtime/execution/src/session/last_picks.rs::find_fed_steps"
+[[planted_features.expect."PF-coral-runtime-execution.mut-ups-no-table".edit]]
+file = "runtime/execution/src/session/last_picks.rs"
+fn = "find_fed_steps"
+replace = '''
+            if lost {
+'''
+with = '''
+            let lost = false;
+            if lost {
+'''

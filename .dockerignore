@@ -1,0 +1,4 @@
+# The build of .devcontainer/Dockerfile reads the pins of these two files and nothing else of the tree.
+*
+!Cargo.toml
+!rust-toolchain.toml

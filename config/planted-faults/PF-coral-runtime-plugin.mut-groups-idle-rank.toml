@@ -1,0 +1,13 @@
+# Control: a collective that some rank of its communicator's group has no launch of opens;
+# part_refusal must not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-groups-idle-rank"]
+site = "runtime/plugin/src/plugin/joined.rs::part_refusal"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-groups-idle-rank".edit]]
+file = "runtime/plugin/src/plugin/joined.rs"
+fn = "part_refusal"
+replace = '''
+if !check_one_launch_per_rank(ls, comm, j.world) {
+                return Some(CommsRefusal::IdleRank { comm });
+            }
+'''
+with = ''

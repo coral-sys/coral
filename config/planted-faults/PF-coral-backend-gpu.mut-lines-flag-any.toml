@@ -1,0 +1,8 @@
+# Control: a table's flag may be any number of 4 bytes.
+[planted_features.expect."PF-coral-backend-gpu.mut-lines-flag-any"]
+site = "std/backends/gpu/src/layout/args.rs::slot_requirement"
+[[planted_features.expect."PF-coral-backend-gpu.mut-lines-flag-any".edit]]
+file = "std/backends/gpu/src/layout/args.rs"
+fn = "slot_requirement"
+replace = 'ArgumentKind::Bounded { width: 4, lo: 0, hi: 1 }'
+with = 'ArgumentKind::Number { width: 4 }'

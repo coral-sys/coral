@@ -1,0 +1,32 @@
+# Public scalar newtypes (ids, addresses, lengths) live in the coral-spec module that defines the thing they
+# name (graph, eval, memory, contract, certify, runtime; not their submodules). Every other crate imports them. The
+# exec index types of a graph and of a plan are in the `ids` modules of graph/ir and plan/ir. Vendor handles stay in std/drivers.
+# The kernels have none.
+# The one case an allow covers: a one-field attribute record that is not an id, address or length (an op descriptor
+# with one attribute) keeps `// verus-lint: allow(newtypes-at-home): <reason>` on the line above it.
+[ast.rules.newtypes-at-home]
+kind = "single_home_newtype"
+level = "deny"
+exclude = [
+  "core/spec/src/*.rs",
+  "core/spec/src/model/*.rs",
+  "core/spec/src/optimization/*.rs",
+  "core/spec/src/serving/*.rs",
+  "core/spec/src/execution/*.rs",
+  "graph/ir/src/ids.rs",
+  "plan/ir/src/ids.rs",
+  # The same index types as plain data, for the plan builders, which reach no checked crate.
+  "plan/schema/src/ids.rs",
+  # The names a session gives out, as plain data: the seam between the engine and the serving loop reaches runtime/requests alone.
+  "runtime/requests/src/id.rs",
+  "std/drivers/hip/**",
+  "std/drivers/cuda/**",
+  "std/drivers/ffi/**",
+  # The engine's own ids: numbers of things that only the engine names.
+  "runtime/session-tables/src/ids.rs",
+  # The scheduling policy's: when a request arrived, and what of a prompt is still to be read. Plain Rust, which reaches no checked crate.
+  "server/scheduling-policy/src/ids.rs",
+  # A launch of a contract in the making, whose events only the builders of contracts number.
+  "plan/contract-builders/src/ids.rs",
+]
+overridable = true

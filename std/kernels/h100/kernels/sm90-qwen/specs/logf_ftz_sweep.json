@@ -1,0 +1,22 @@
+{
+ "entry": "logf_ftz_sweep",
+ "compiler": "triton",
+ "reason": "The error-figure sweep for logf.ftz (bound::cuda_ulp::LOGF_FTZ_RULE): Triton's tl.log on f32, libdevice __nv_logf linked flush-to-zero as Triton links it by default, at every f32 operand x >= 1, judged per block against log in f64 on the GPU; tl.log(max(x, 1)) on a loaded x, so its logf instructions are those of the GDN prefill images (gdn_post_conv_*, sgl_gdn_rows_*), whose operand 1 + exp(.) carries the same range fact; plant_idx and plant_ulps are the planted control (-1 for none). Built with the pinned Triton wheel and Triton's default options (4 warps, 3 stages, no pointer hints), as the recorded run compiled it. Not deployed: kernel-litmus's logf_ftz case runs it; its SASS listing is that case's identity evidence.",
+ "file": "src/logf_ftz_sweep.py",
+ "source_sha256": "0368628c409688af8217b799ea80f5f0c3b3684b8ac55f6dfc33c796ac607666",
+ "kernel": "logf_ftz_sweep",
+ "target": "cuda:90:32",
+ "num_warps": 4,
+ "num_stages": 3,
+ "triton": "3.8.0",
+ "params": {
+  "x_in": "*fp32",
+  "err_out": "*fp64",
+  "arg_out": "*i32",
+  "ncr_out": "*i32",
+  "viol_out": "*i32",
+  "plant_idx": "i32",
+  "plant_ulps": "i32",
+  "BLOCK": 4096
+ }
+}

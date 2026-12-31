@@ -1,0 +1,18 @@
+# Control of the teardown (runner/sides/teardown.rs): the graphs end with no drain before.
+[planted_features.expect."PF-coral-runtime-runner.mut-teardown-no-drain"]
+site = "runtime/runner/src/runner/sides/teardown.rs::control_no_drain"
+[[planted_features.expect."PF-coral-runtime-runner.mut-teardown-no-drain".edit]]
+file = "runtime/runner/src/runner/sides/teardown.rs"
+after = "lemma_graphs_may_end"
+with = '''
+/// `mut-teardown-no-drain`: the graphs end with no drain before; refused here, as nothing says the devices are at rest.
+proof fn control_no_drain<B: Backend>(s: Sides<B>, gs: NestedLists<RunGraph<B>>)
+    requires
+        s.inv(),
+        graphs_owned(gs, s.devices()),
+    ensures
+        call_requires(Sides::<B>::end_graphs, (s, gs)),
+{
+    reveal(at_rest);
+}
+'''

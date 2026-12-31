@@ -1,0 +1,8 @@
+# Control: the cells of a view count as written, not its write units.
+[planted_features.expect."PF-coral-plan-devices.mut-box-writes-cells"]
+site = "plan/devices/src/boxes/written.rs::check_box_written"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-writes-cells".edit]]
+file = "plan/devices/src/boxes/written.rs"
+fn = "check_box_written"
+replace = 'v, &v.write_units[w], steps)'
+with = 'v, &v.cells[w], steps)'

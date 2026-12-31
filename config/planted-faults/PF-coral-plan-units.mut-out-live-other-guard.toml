@@ -1,0 +1,12 @@
+# Control: an output says that it stores other items than its view has points for (expected refusal: check_lives_lead).
+[planted_features.expect."PF-coral-plan-units.mut-out-live-other-guard"]
+site = "plan/units/src/one_output.rs::check_lives_lead"
+[[planted_features.expect."PF-coral-plan-units.mut-out-live-other-guard".edit]]
+file = "plan/units/src/one_output.rs"
+fn = "check_lives_lead"
+replace = '''
+if !affine_eq(&x.live[l], &x.view.guards[l]) {
+            return false;
+        }
+'''
+with = ''

@@ -1,0 +1,8 @@
+# Control: the tables of struct fields are checked against the pin of the kernels' manifests. GpuTarget::check must not verify.
+[planted_features.expect."PF-coral-backend-gpu-init.mut-target-tables-other-pin"]
+site = "std/backends/gpu-init/src/target.rs::GpuTarget::check"
+[[planted_features.expect."PF-coral-backend-gpu-init.mut-target-tables-other-pin".edit]]
+file = "std/backends/gpu-init/src/target.rs"
+fn = "GpuTarget::check"
+replace = 'pinned(&mut given, "struct tables", pin)?'
+with = 'pinned(&mut given, "struct tables", &p.kernel_manifests)?'

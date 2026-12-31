@@ -1,0 +1,8 @@
+# Control: verified startup takes every leaf that is marked by place for the step's plain place, and asks the rule nothing. A rule that gives a place another number would then be held to have said that it is the place.
+[planted_features.expect."PF-coral-runtime-execution.mut-places-unasked"]
+site = "runtime/execution/src/session/leaves_given.rs::plain_places"
+[[planted_features.expect."PF-coral-runtime-execution.mut-places-unasked".edit]]
+file = "runtime/execution/src/session/leaves_given.rs"
+fn = "plain_places"
+replace = 'if is_by_place(l, n) && rule.is_place(n) {'
+with = 'if is_by_place(l, n) {'

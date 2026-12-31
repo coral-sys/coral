@@ -1,0 +1,9 @@
+# Control: a launch with more arguments than the kernel takes is packed. launch_words must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-pack-arguments-left-over"]
+site = "std/backends/gpu/src/pack.rs::launch_words"
+by = "proof"
+[[planted_features.expect."PF-coral-backend-gpu.mut-pack-arguments-left-over".edit]]
+file = "std/backends/gpu/src/pack.rs"
+fn = "launch_words"
+replace = 'if next != given {'
+with = 'if false && next != given {'

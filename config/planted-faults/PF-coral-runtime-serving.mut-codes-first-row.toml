@@ -1,0 +1,14 @@
+# Control: verified startup's last check asks every device about the first one's launches, so a
+# second device without its code passes because the first has its own; check_codes must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-codes-first-row"]
+site = "runtime/serving/src/opened/codes.rs::check_codes"
+[[planted_features.expect."PF-coral-runtime-serving.mut-codes-first-row".edit]]
+file = "runtime/serving/src/opened/codes.rs"
+fn = "check_codes"
+replace = '''
+        if let Some((contract, event, launch)) = unloaded::<T>(&devs[i], d, row) {
+'''
+with = '''
+        let row = devs[0].device_id();
+        if let Some((contract, event, launch)) = unloaded::<T>(&devs[i], d, row) {
+'''

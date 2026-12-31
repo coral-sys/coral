@@ -1,0 +1,12 @@
+# Control: a coordinate that is not what was found for it leaves an element at two points, one of the next request (`PointsWanted::exact`, `one_point`).
+[planted_features.expect."PF-coral-plan-units.mut-points-two-of-one"]
+site = "plan/units/src/find_points.rs::find_coordinate_by"
+[[planted_features.expect."PF-coral-plan-units.mut-points-two-of-one".edit]]
+file = "plan/units/src/find_points.rs"
+fn = "find_coordinate_by"
+replace = '''
+let ok = surely_each(p, pre, &gs, hard);
+'''
+with = '''
+let ok = true;
+'''

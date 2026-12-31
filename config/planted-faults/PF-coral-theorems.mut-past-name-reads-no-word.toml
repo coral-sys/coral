@@ -1,0 +1,9 @@
+# Control: a fact that reads no word counts as for names only (key_only_fact); lemma_param_only_not_name_fact must not
+# verify.
+[planted_features.expect."PF-coral-theorems.mut-past-name-reads-no-word"]
+site = "core/theorems/src/execution/run/past_run.rs::lemma_param_only_not_name_fact"
+[[planted_features.expect."PF-coral-theorems.mut-past-name-reads-no-word".edit]]
+file = "core/spec/src/execution/plan_verifier.rs"
+fn = "key_only_fact"
+replace = 'let reads_a_word = exists|b: BufferId| #[trigger] fact_loads(a, b);'
+with = 'let reads_a_word = true;'

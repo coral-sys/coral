@@ -1,0 +1,8 @@
+# Control: launches on two communicators, over two of four GPUs each, pass for one call over four. check_one_collective_over must not verify.
+[planted_features.expect."PF-coral-backend-gpu-init.mut-joint-of-two-groups"]
+site = "std/backends/gpu-init/src/joint.rs::check_one_collective_over"
+[[planted_features.expect."PF-coral-backend-gpu-init.mut-joint-of-two-groups".edit]]
+file = "std/backends/gpu-init/src/joint.rs"
+fn = "check_one_collective_over"
+replace = 'Some(c) => c == comm,'
+with = 'Some(_) => true,'

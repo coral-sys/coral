@@ -1,0 +1,17 @@
+# Control: a host unit takes the top staging slot whatever range the event names, so the unit may not bind.
+[planted_features.expect."PF-coral-runtime-runner.mut-record-any-slot"]
+site = "runtime/runner/src/runner/record/events.rs::Sides::host_event"
+[[planted_features.expect."PF-coral-runtime-runner.mut-record-any-slot".edit]]
+file = "runtime/runner/src/runner/record/events.rs"
+fn = "host_event"
+replace = '''
+if !B::slot_range(&slots[d].stage[n - 1].slot).same(&dst) {
+            let r = Err(InvocationRefused::WrongSlot(i));
+            proof {
+                assert(slots@ =~= sl0.update(d as int, sl0[d as int]));
+                lemma_host_refused(s0, rk, ir, sl0, sl0[d as int], (c0, *c), r);
+            }
+            return r;
+        }
+'''
+with = ''

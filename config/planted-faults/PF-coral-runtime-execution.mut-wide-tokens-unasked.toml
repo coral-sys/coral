@@ -1,0 +1,8 @@
+# Control: a start says that the model has a token whose number needs more than 16 bits, and does not ask the decode rule (expected refusal: opened_plans.rs::open_plans).
+[planted_features.expect."PF-coral-runtime-execution.mut-wide-tokens-unasked"]
+site = "runtime/execution/src/session/opened_plans.rs::open_plans"
+[[planted_features.expect."PF-coral-runtime-execution.mut-wide-tokens-unasked".edit]]
+file = "runtime/execution/src/session/opened_plans.rs"
+fn = "open_plans"
+replace = 'let wide = check_has_wide_token::<L::Ops, R>(rule.0);'
+with = 'let wide = true;'

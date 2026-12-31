@@ -1,0 +1,12 @@
+# Control: a member count may be below 0, or have no value (`PointsWanted::known`).
+[planted_features.expect."PF-coral-plan-units.mut-points-count-below-zero"]
+site = "plan/units/src/find_points.rs::walk_to_point"
+[[planted_features.expect."PF-coral-plan-units.mut-points-count-below-zero".edit]]
+file = "plan/units/src/find_points.rs"
+fn = "walk_to_point"
+replace = '''
+if !surely_all(&mut e, pre, &count) || !surely_values(&mut e, w.live, own) {
+'''
+with = '''
+if !surely_values(&mut e, w.live, own) {
+'''

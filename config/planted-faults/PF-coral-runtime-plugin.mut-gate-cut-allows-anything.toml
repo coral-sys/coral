@@ -1,0 +1,9 @@
+# Control: the claim's cut of a served rule allows anything, and is not the rule's own.
+# It would make every claim easier to prove. Verus refuses lemma_served_refuses.
+[planted_features.expect."PF-coral-runtime-plugin.mut-gate-cut-allows-anything"]
+site = "runtime/plugin/src/plugin/serving/seal.rs::lemma_served_refuses"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-gate-cut-allows-anything".edit]]
+file = "runtime/plugin/src/plugin/serving/seal.rs"
+fn = "rule_served"
+replace = 'cut: |q: ReqInput, x: ClientOutput, outs: Seq<TensorDataV>| r.output_cut_ok(q, x, outs),'
+with = 'cut: |q: ReqInput, x: ClientOutput, outs: Seq<TensorDataV>| true,'

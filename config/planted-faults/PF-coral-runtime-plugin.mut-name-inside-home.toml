@@ -1,0 +1,14 @@
+# Control: the next name starts after the bytes of an inbox, inside a home that they do not fill;
+# HostAddresses::fresh must not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-name-inside-home"]
+site = "runtime/plugin/src/plugin/host_sources.rs::HostAddresses::fresh"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-name-inside-home".edit]]
+file = "runtime/plugin/src/plugin/host_sources.rs"
+fn = "fresh"
+replace = '''
+        let (base, next) = self.next_range(room)?;
+'''
+with = '''
+        let room = len;
+        let (base, next) = self.next_range(room)?;
+'''

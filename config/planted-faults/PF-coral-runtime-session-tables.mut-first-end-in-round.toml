@@ -1,0 +1,15 @@
+# Control: a step that goes on inside a round is taken for a request's first output step, since it keeps the
+# last input step as its parent. Verus refuses `Lineage::check_ends_at_first_output`.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-first-end-in-round"]
+site = "runtime/session-tables/src/lineage/first_end.rs::Lineage::check_ends_at_first_output"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-first-end-in-round".edit]]
+file = "runtime/session-tables/src/lineage/first_end.rs"
+fn = "check_ends_at_first_output"
+replace = '''
+(across).is_some() && self.input_token_ids(
+                    within,
+                ).is_some();
+                !g.input_first &&'''
+with = '''
+(across).is_some();
+                !g.input_first &&'''

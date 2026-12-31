@@ -1,0 +1,12 @@
+# Control: a word of the source's name may be any word of the read, not the one at the same place of its name.
+[planted_features.expect."PF-coral-plan-dataflow.mut-name-word-any-atom"]
+site = "plan/dataflow/src/reindex_words_x.rs::pair_term"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-name-word-any-atom".edit]]
+file = "plan/dataflow/src/reindex_words_x.rs"
+fn = "pair_term"
+replace = '''
+(&own, true),
+    ) {'''
+with = '''
+(&own, false),
+    ) {'''

@@ -1,0 +1,8 @@
+# Control: a write beside a kept value is counted with the kept value's width (write_matches_layout_x).
+[planted_features.expect."PF-coral-plan-dataflow.mut-cache-write-its-width"]
+site = "plan/dataflow/src/kept_cache_writes.rs::write_matches_layout_x"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-cache-write-its-width".edit]]
+file = "plan/dataflow/src/kept_cache_writes.rs"
+fn = "write_matches_layout_x"
+replace = 'w: x.cell_width_bytes as i128'
+with = 'w: g.cell_width_bytes as i128'

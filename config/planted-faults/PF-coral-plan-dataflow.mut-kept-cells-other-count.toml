@@ -1,0 +1,8 @@
+# Control: an entry fact may count its cached positions by other positions than those that name them.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-other-count"]
+site = "plan/dataflow/src/kept_cells_check.rs::count_of"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-other-count".edit]]
+file = "plan/dataflow/src/kept_cells_check.rs"
+fn = "count_of"
+replace = 'if h.len.places != n {'
+with = 'if false {'

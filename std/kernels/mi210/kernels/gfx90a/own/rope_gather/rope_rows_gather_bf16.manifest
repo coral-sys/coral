@@ -1,0 +1,31 @@
+coral-code-object 1
+entry rope_rows_gather_bf16
+symbol coral_rope_rows_gather
+target hip:gfx90a:64
+code-sha256 d86491a1b524f78ff18c455688d3922b05a5dfd23d8f1ca80d80c7d04d6ff875
+block 128x1x1
+shared 0
+family dims rows half table_rows
+family grid rows 1 1
+family launch_bounds 128
+family param positions buf read i64 contiguous rows
+family param table buf read bf16 row_major mul(mul(table_rows,half),2)
+family param err buf readwrite u32 contiguous 1
+family param cos_out buf write bf16 row_major mul(mul(rows,half),2)
+family param sin_out buf write bf16 row_major mul(mul(rows,half),2)
+family param rows i64 rows
+family param half i64 half
+family param table_rows i64 table_rows
+family rel AtLeast rows 1
+family rel AtLeast half 1
+family rel AtLeast table_rows 1
+family rel AtMost rows 33554431
+family end
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8

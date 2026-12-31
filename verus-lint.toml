@@ -1,0 +1,22 @@
+# Source-level gates for coral, run by `verus-lint ast` (uw-syfi/verus-lint, crates/ast).
+#
+#     verus-lint-ast --config coral/verus-lint.toml            # every rule, ~150 ms
+#     verus-lint-ast --config coral/verus-lint.toml --rule bytes --changed <files>
+#
+# Crate layering, the dependency DAG, external dependencies and the hardware-test rule are
+# cargo-strata's (strata.toml beside this file). The kernel evidence audit is
+# tools/offline/kernel-verifiers/schema/kv_schema.py. Each instance in config/lint-rules/ names its rule (`kind`), the
+# files it judges (`include`/`exclude`: for an "only here" rule, `exclude` is the allowlist) and
+# whether test code counts (`tests`).
+
+# Every rule instance is one file in config/lint-rules/, named by its id.
+include = ["config/lint-rules"]
+
+[ast]
+# Crate-level tests/ directories are test code (`*/**/tests/**`); the top-level tests/ crates are listed one by one,
+# so a witness crate there (code a rule must see) is not hidden by a glob. A new top-level tests/ crate is shipped code
+# to every rule until it is listed here.
+test_files = [
+    "*/**/tests/**", "tests/control-evidence/**", "tests/ffi-fakes/**", "tests/fixtures/**", "tests/hardware/**",
+    "tests/premise-checker/**", "**/tests.rs", "**/*_tests.rs",
+]

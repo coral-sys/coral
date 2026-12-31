@@ -1,0 +1,19 @@
+# Control: a refusal of the arena drops the last device without closing it, and says that every
+# device closed; refuse must not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-arena-refusal-forgets-one"]
+site = "runtime/plugin/src/plugin/arena/refuse.rs::refuse"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-arena-refusal-forgets-one".edit]]
+file = "runtime/plugin/src/plugin/arena/refuse.rs"
+fn = "refuse"
+replace = '''
+    let end = close_devices(devs, comms);
+'''
+with = '''
+    let (devs, comms) = {
+        proof {
+            reveal(tokens_right);
+        }
+        (Vec::<B>::new(), crate::plugin::joined::SealedCommunicators::<B>::none())
+    };
+    let end = close_devices(devs, comms);
+'''

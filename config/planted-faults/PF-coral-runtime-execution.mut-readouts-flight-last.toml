@@ -1,0 +1,8 @@
+# Control: the newest record on its way is given for the one asked for, so the oldest is counted with the plan and the steps of another. Verus refuses `flight`.
+[planted_features.expect."PF-coral-runtime-execution.mut-readouts-flight-last"]
+site = "runtime/execution/src/session/readouts/live.rs::Readouts::flight"
+[[planted_features.expect."PF-coral-runtime-execution.mut-readouts-flight-last".edit]]
+file = "runtime/execution/src/session/readouts/live.rs"
+fn = "flight"
+replace = '&self.flights[i]'
+with = '&self.flights[self.flights.len() - 1]'

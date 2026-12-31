@@ -1,0 +1,19 @@
+# Control: a device's fault becomes Ok, with the `Closed` that the end of no device at all gives;
+# ServingSession::close must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-close-fault-reported-ok"]
+site = "runtime/serving/src/session.rs::ServingSession::close"
+[[planted_features.expect."PF-coral-runtime-serving.mut-close-fault-reported-ok".edit]]
+file = "runtime/serving/src/session.rs"
+fn = "close"
+replace = 'Err(f) => Err(fault_at_out(f)),'
+with = '''
+Err(_) => {
+                    proof {
+                        reveal(coral_runtime_plugin::plugin::open::tokens_right);
+                    }
+                    match coral_runtime_plugin::plugin::close::close_devices::<T::B>(Vec::new(), coral_runtime_plugin::plugin::joined::SealedCommunicators::none()) {
+                        Ok(c) => Ok(c),
+                        Err(f) => Err(fault_at_out(f)),
+                    }
+                },
+'''

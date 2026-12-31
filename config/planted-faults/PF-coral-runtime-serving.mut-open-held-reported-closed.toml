@@ -1,0 +1,8 @@
+# Control: a refusal with a GPU held says that every one came to rest, so the process would end by exit. Verus refuses devices.
+[planted_features.expect."PF-coral-runtime-serving.mut-open-held-reported-closed"]
+site = "runtime/serving/src/refused.rs::devices"
+[[planted_features.expect."PF-coral-runtime-serving.mut-open-held-reported-closed".edit]]
+file = "runtime/serving/src/refused.rs"
+fn = "devices"
+replace = '''TargetNotOpened::with_held(OpenRefusedWire::Startup { why, numbers }, fault_held)'''
+with = '''TargetNotOpened::with_held(OpenRefusedWire::Startup { why, numbers }, None)'''

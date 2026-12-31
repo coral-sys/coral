@@ -1,0 +1,8 @@
+# Control: verified startup asks one written unit a batched request of the upload where the plan has several, so the kernels could read the others from the record before.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-store-units-short"]
+site = "runtime/table-checks/src/staged_facts/record_open_stores.rs::check_store"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-store-units-short".edit]]
+file = "runtime/table-checks/src/staged_facts/record_open_stores.rs"
+fn = "check_store"
+replace = 'x.requests.checked_mul(x.keeps)'
+with = 'x.requests.checked_mul(1)'

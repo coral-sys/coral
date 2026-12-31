@@ -1,0 +1,11 @@
+# Every GPU's product may name the first GPU's experts. Refused at the loop's invariant.
+[planted_features.expect."PF-coral-rewrite-experts.mut-experts-run-twice"]
+site = "std/rewrites/experts/src/law.rs::check_parts"
+[[planted_features.expect."PF-coral-rewrite-experts.mut-experts-run-twice".edit]]
+file = "std/rewrites/experts/src/law.rs"
+replace = '''
+        let words = [z.experts, z.chosen, z.inner, z.out, z.own, first, count, 1, z.format];
+'''
+with = '''
+        let words = [z.experts, z.chosen, z.inner, z.out, z.own, z.from, count, 1, z.format];
+'''

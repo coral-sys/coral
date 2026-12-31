@@ -1,0 +1,8 @@
+# Control: a session starts whose plan of prompts leaves a state where rounds write the answers, so no first round can go; check_prompts must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-prompt-leaves-a-state-beside-rounds"]
+site = "runtime/session/src/execution_state/open/own_units.rs::check_prompts"
+[[planted_features.expect."PF-coral-runtime-session.mut-prompt-leaves-a-state-beside-rounds".edit]]
+file = "runtime/session/src/execution_state/open/own_units.rs"
+fn = "check_prompts"
+replace = 'if runs[q] && serves_rows('
+with = 'if false && serves_rows('

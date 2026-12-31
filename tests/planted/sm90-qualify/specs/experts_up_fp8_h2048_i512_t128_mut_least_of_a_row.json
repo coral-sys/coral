@@ -1,0 +1,120 @@
+{
+ "entry": "experts_up_fp8_h2048_i512_t128_mut_least_of_a_row",
+ "planted": "contract",
+ "refused_with": "one-number-under-the-least",
+ "compiler": "nvcc",
+ "reason": "planted control of experts_up_fp8_h2048_i512_t128 on sm_90 (never declared or deployed): the least magnitude of a group of the middle is 1e-10, as in the rounding of a row, and not 1/512: only a group whose numbers are all under 1/512 shows it",
+ "patch": [
+  "src/experts_two.cu",
+  "t0 = fmaxf(t0, 1.f / 512.f) * (1.f / 448.f);\n    t1 = fmaxf(t1, __shfl_xor_sync(~0u, t1, 1)); t1 = fmaxf(t1, __shfl_xor_sync(~0u, t1, 2)); t1 = fmaxf(t1, 1.f / 512.f)",
+  "t0 = fmaxf(t0, 1e-10f) * (1.f / 448.f);\n    t1 = fmaxf(t1, __shfl_xor_sync(~0u, t1, 1)); t1 = fmaxf(t1, __shfl_xor_sync(~0u, t1, 2)); t1 = fmaxf(t1, 1e-10f)"
+ ],
+ "file": "src/experts_two.cu",
+ "source_sha256": "c39c32698bc320c34a9f2da22b97abe703a5d11644fd121f8d3b21c8c4637e9e",
+ "kernel": "coral_experts_up",
+ "target": "cuda:90a:32",
+ "block": 384,
+ "shared": 215136,
+ "shared_need": {
+  "bytes": 215136,
+  "lines": "src/experts_two.cu:46"
+ },
+ "includes": [],
+ "headers": [],
+ "defines": {
+  "CORAL_HIDDEN": 2048,
+  "CORAL_INNER": 512,
+  "CORAL_TILE": 128
+ },
+ "flags": [
+  "-std=c++17",
+  "-maxrregcount=168"
+ ],
+ "params": [
+  [
+   "q",
+   "ptr",
+   16
+  ],
+  [
+   "qs",
+   "ptr",
+   4
+  ],
+  [
+   "m1",
+   "b128",
+   1
+  ],
+  [
+   "s1",
+   "ptr",
+   4
+  ],
+  [
+   "places",
+   "ptr",
+   4
+  ],
+  [
+   "experts",
+   "ptr",
+   4
+  ],
+  [
+   "tiles",
+   "ptr",
+   4
+  ],
+  [
+   "mid",
+   "ptr",
+   16
+  ],
+  [
+   "mids",
+   "ptr",
+   4
+  ],
+  [
+   "rows",
+   "u32",
+   1
+  ],
+  [
+   "per",
+   "u32",
+   1
+  ],
+  [
+   "n_experts",
+   "u32",
+   1
+  ],
+  [
+   "most",
+   "u32",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows most",
+  "grid 132 1 1",
+  "launch_bounds 384",
+  "param q buf read fp8e4m3 row_major mul(rows,2048)",
+  "param qs buf read f32 row_major mul(rows,16)",
+  "param m1 tmap read fp8e4m3 row_major 538968064",
+  "param s1 buf read f32 row_major 32896",
+  "param places buf read i32 contiguous mul(most,128)",
+  "param experts buf read i32 contiguous most",
+  "param tiles buf read i32 contiguous 1",
+  "param mid buf write fp8e4m3 row_major mul(most,65536)",
+  "param mids buf write f32 row_major mul(most,512)",
+  "param rows u32 rows",
+  "param per u32 9",
+  "param n_experts u32 257",
+  "param most u32 most",
+  "tmap m1 u8 dims 2048 263168 strides packed box 128 128 swizzle 128b l2 256b",
+  "end"
+ ]
+}

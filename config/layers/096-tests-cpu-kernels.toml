@@ -1,0 +1,14 @@
+# tests/cpu-kernels (coral-cpu-kernels): the kernels and the catalog of the simulated CPU device, for tests. Plain Rust, never
+# reached by a shipped build. It names the device's kernel type and table (tests/simulated-driver) and the plain plan types its
+# catalog is written in. What an operator of a model with entries for blocks gives is tools/operator-values'. The contracts of the kernels for auxiliary inputs of a request are written with the parts that the cards' are.
+[[layer]]
+name = "tests/cpu-kernels"
+dir = "tests/cpu-kernels"
+may_depend_on = [
+  "plan/contract-builders",
+  "plan/schema",
+  "std/kernels/contract-forms",
+  "std/kernels/contract-parts",
+  "tests/simulated-driver",
+  "tools/operator-values",
+]

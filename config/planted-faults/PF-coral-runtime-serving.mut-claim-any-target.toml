@@ -1,0 +1,9 @@
+# Control: the running session's target is some value of its type and not the one that it was opened on: one with other pins would do.
+# Verus refuses RunningSession::lemma_opened_from.
+[planted_features.expect."PF-coral-runtime-serving.mut-claim-any-target"]
+site = "runtime/serving/src/running.rs::RunningSession::lemma_opened_from"
+[[planted_features.expect."PF-coral-runtime-serving.mut-claim-any-target".edit]]
+file = "runtime/serving/src/running.rs"
+fn = "RunningSession::target"
+replace = 'self.over@.target()'
+with = 'arbitrary()'

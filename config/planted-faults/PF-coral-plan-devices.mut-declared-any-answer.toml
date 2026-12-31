@@ -1,0 +1,14 @@
+# Control: a target without kernels is said to have answered whatever one likes. control_any_answer must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-any-answer"]
+site = "plan/devices/src/declared.rs::control_any_answer"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-any-answer".edit]]
+file = "plan/devices/src/declared.rs"
+after = "lemma_undeclared_unknown"
+with = '''
+/// Whatever contract one likes is what the kernels of a library without any have answered.
+proof fn control_any_answer(o: OriginData, x: DeclaredKernel)
+    ensures
+        answers::<coral_plan_ir::plugin::kernels::NoKernels>(o, x),
+{
+}
+'''

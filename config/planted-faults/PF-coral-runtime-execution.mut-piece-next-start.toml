@@ -1,0 +1,18 @@
+# Control: the port's index is the first batch token of the next request's piece, `starts[r + 1]` (expected refusal: lemma_piece_terms).
+[planted_features.expect."PF-coral-runtime-execution.mut-piece-next-start"]
+site = "runtime/execution/src/session/names/pieces.rs::lemma_piece_terms"
+[[planted_features.expect."PF-coral-runtime-execution.mut-piece-next-start".edit]]
+file = "runtime/execution/src/session/names/pieces.rs"
+fn = "piece_form"
+replace = '''
+index == word_at_pinned_request(
+        f.cell_tables.starts,
+        f.cell_tables.kind,
+    )
+    &&&'''
+with = '''
+index == (Affine {
+        words: seq![(1int, super::pins::word_at(f.cell_tables.starts, f.cell_tables.kind, 1))],
+        ..word_at_pinned_request(f.cell_tables.starts, f.cell_tables.kind)
+    })
+    &&&'''

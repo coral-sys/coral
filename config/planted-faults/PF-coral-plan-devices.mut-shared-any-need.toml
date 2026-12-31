@@ -1,0 +1,8 @@
+# Control: a launch may need any bytes of shared memory.
+[planted_features.expect."PF-coral-plan-devices.mut-shared-any-need"]
+site = "plan/devices/src/shared_need.rs::check_shared_need_met"
+[[planted_features.expect."PF-coral-plan-devices.mut-shared-any-need".edit]]
+file = "plan/devices/src/shared_need.rs"
+fn = "check_shared_need_met"
+replace = 'if need > n.registered_bytes as i128 {'
+with = 'if false {'

@@ -1,0 +1,8 @@
+# Control: the GPUs open with a plan whose builds were not held against the card's tables. GpuTarget::openers must not verify.
+[planted_features.expect."PF-coral-backend-gpu-init.mut-tables-unasked"]
+site = "std/backends/gpu-init/src/target.rs::GpuTarget::openers"
+[[planted_features.expect."PF-coral-backend-gpu-init.mut-tables-unasked".edit]]
+file = "std/backends/gpu-init/src/target.rs"
+fn = "GpuTarget::openers"
+replace = 'check_tables::<V>(&f, d)?;'
+with = ''

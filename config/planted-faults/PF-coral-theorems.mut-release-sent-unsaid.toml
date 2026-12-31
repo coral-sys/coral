@@ -1,0 +1,8 @@
+# Control: neither the engine nor the claim says that the records were sent whole and the outputs came back. What the claim says of a read must not verify.
+[planted_features.expect."PF-coral-theorems.mut-release-sent-unsaid"]
+site = "core/theorems/src/end_to_end/controls/came.rs::lemma_sent_and_read"
+[[planted_features.expect."PF-coral-theorems.mut-release-sent-unsaid".edit]]
+file = "core/spec/src/claim.rs"
+fn = "submitted_work_follows_plans"
+replace = 'invocations_sent_and_emissions_read_back(t.opened.d, w.r, t.world.ran, t.upto) && '
+with = ''

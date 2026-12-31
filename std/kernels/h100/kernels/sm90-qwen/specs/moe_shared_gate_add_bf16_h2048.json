@@ -1,0 +1,42 @@
+{
+ "entry": "moe_shared_gate_add_bf16_h2048",
+ "compiler": "nvcc",
+ "reason": "own: the expert-split MoE's partial sum vLLM 0.34 forms with eager PyTorch ops for Qwen3.5/3.6 (out = bf16(bf16(bf16(sigmoid(bf16(gate))) x shared) + routed), qwen2_moe.py Qwen2MoeMLP.forward l.122 and fused_moe/runner/moe_runner.py l.804; the model runs eagerly, so each op rounds to bf16); no vendored kernel exists for these aten ops, so this computes exactly that op order in f32 with one bf16 round per op; grid (rows), 256 threads.",
+ "file": "src/coral/moe_shared_gate_add.cu",
+ "source_sha256": "7ddaf14f17808011e568ec05bdf456b37ed6495c43ea46e63d599990ecfd5a6f",
+ "kernel": "coral_moe_shared_gate_add",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [],
+ "headers": [],
+ "defines": {
+  "CORAL_HIDDEN": 2048
+ },
+ "params": [
+  [
+   "routed",
+   "ptr",
+   2
+  ],
+  [
+   "shared",
+   "ptr",
+   2
+  ],
+  [
+   "logits",
+   "ptr",
+   4
+  ],
+  [
+   "out",
+   "ptr",
+   2
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

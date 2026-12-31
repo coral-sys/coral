@@ -1,0 +1,288 @@
+{
+ "covered_rows": [
+  1,
+  8
+ ],
+ "entry": "vua_decode_bf16_qh16_g4_d128_p16_s64",
+ "key": {
+  "code_sha256": "d184cb1d963c3e91b42bb8abf70109dc3a3c62d94b026c8767dd50490951af50",
+  "decl_digest": "afbd6842d852296630e98fdaf985004c3edf6a85bd16c3d66df1621a1eb0b4b2",
+  "entry": "vua_decode_bf16_qh16_g4_d128_p16_s64",
+  "launch_config": {
+   "block": [
+    256,
+    1,
+    1
+   ],
+   "cluster": null,
+   "covered": {
+    "max_pos": 131071,
+    "rows": [
+     1,
+     8
+    ],
+    "words": [
+     {
+      "block_stride": 524288
+     }
+    ]
+   },
+   "fixes": [
+    [
+     "BLOCK_M",
+     16
+    ],
+    [
+     "BLOCK_Q",
+     4
+    ],
+    [
+     "BLOCK_SIZE",
+     16
+    ],
+    [
+     "CHUNK_LOOKBACK",
+     -1
+    ],
+    [
+     "CHUNK_SIZE",
+     -1
+    ],
+    [
+     "HEAD_SIZE",
+     128
+    ],
+    [
+     "HEAD_SIZE_PADDED",
+     128
+    ],
+    [
+     "KV_QUANT_MODE",
+     0
+    ],
+    [
+     "K_ALIGN",
+     1
+    ],
+    [
+     "MAX_MM_RANGES",
+     0
+    ],
+    [
+     "NUM_SEGMENTS_PER_SEQ",
+     64
+    ],
+    [
+     "R_SWA_WINDOW",
+     0
+    ],
+    [
+     "SLIDING_WINDOW",
+     0
+    ],
+    [
+     "TILE_SIZE",
+     16
+    ],
+    [
+     "V_ALIGN",
+     1
+    ],
+    [
+     "num_queries_per_kv",
+     4
+    ],
+    [
+     "num_query_heads",
+     16
+    ],
+    [
+     "stride_k_cache_3",
+     1
+    ],
+    [
+     "stride_v_cache_3",
+     1
+    ]
+   ],
+   "grid_rule": "[rows / 4 + c:table_rows, 4, 64]",
+   "pdl": {
+    "enabled": false
+   },
+   "shared": 8192,
+   "slots": "decode_rows"
+  },
+  "operands": [
+   null,
+   {
+    "dtype": "Bf16",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   {
+    "dtype": "Bf16",
+    "layout": "PagedKv",
+    "row": 0
+   },
+   {
+    "dtype": "Bf16",
+    "layout": "PagedKv",
+    "row": 0
+   },
+   {
+    "dtype": "I32",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   {
+    "dtype": "I32",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   {
+    "dtype": "I32",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   null,
+   {
+    "dtype": "F32",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   {
+    "dtype": "F32",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   {
+    "dtype": "F32",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   null,
+   null,
+   null
+  ],
+  "ops": [
+   "attention.core"
+  ],
+  "output_match_summary": {
+   "group": "vua_reduce_bf16_qh16_g4_d128_s64",
+   "mode": "member"
+  },
+  "rel_spec_runtime_encoding": "7b22657874656e7473223a7b7d2c2272656c6174696f6e73223a7b7d2c227772697474656e223a7b2277733a3234223a7b22616363657373223a227772697465222c22666d74223a22663332222c226b696e64223a2277735f726f7773222c227368617065223a5b2252222c223136202a203634202a20313238225d7d2c2277733a3235223a7b22616363657373223a227772697465222c22666d74223a22663332222c226b696e64223a2277735f726f7773222c227368617065223a5b2252222c223136202a203634225d7d2c2277733a3236223a7b22616363657373223a227772697465222c22666d74223a22663332222c226b696e64223a2277735f726f7773222c227368617065223a5b2252222c223136202a203634225d7d7d7d",
+  "target": "hip:gfx90a:64",
+  "vendor_config_bytes": "",
+  "view_digest": "ec0c14748fc4683fb57a47b7d63997dbb470bd83fa6435b85730646b49e74162"
+ },
+ "lines": [
+  "a4fdab564ca414c140267127805daf27d2fae15ab8e21dac65a3474286da93f2"
+ ],
+ "log_sha256": "0218cc01842357b2e70ce17e89ff54e3f78a3d3b843158a7f1273d986942fdad",
+ "measured": {
+  "admissible": {
+   "controls": {
+    "cases": [],
+    "status": "pass"
+   },
+   "held": [],
+   "locality_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "nonfinite_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "shared": [
+    {
+     "operand": "key_cache_ptr",
+     "reason": "fixed_span"
+    },
+    {
+     "operand": "value_cache_ptr",
+     "reason": "fixed_span"
+    },
+    {
+     "operand": "block_tables_ptr",
+     "reason": "fixed_span"
+    },
+    {
+     "operand": "seq_lens_ptr",
+     "reason": "fixed_span"
+    },
+    {
+     "operand": "query_start_len_ptr",
+     "reason": "fixed_span"
+    }
+   ],
+   "unowned": [],
+   "unperturbed": []
+  },
+  "numeric_controls": [],
+  "outputs": {},
+  "run": {
+   "derived": [],
+   "libs": [
+    {
+     "path": "/opt/rocm/core-10.2/lib/libamdhip64.so.7.17.26434-0000000",
+     "sha256": "3eb7b537d2a45ca1337afd1e9fa3b9106789dc3070087ffb3e36ca5967609f99"
+    },
+    {
+     "path": "/opt/rocm/core-10.2/lib/libhsa-runtime64.so.1.21.0",
+     "sha256": "de65b5ad17fc9681c460e73e6c44f6643b7798a61a746a35cc5b88fd6ae0008d"
+    }
+   ],
+   "libs_sha256": "4c7e59ce692efef8dd83bd63d910f41229a1c8f5e72a50681bd0a3dc38561fab",
+   "runner_sha256": "f1acdcced23640388747388510c507f06592cb25432bd1e3b45f8d13dfd74636",
+   "tool_commit": "cc97d9d148903bc07da5d0ed0082dc79f39d617e"
+  }
+ },
+ "obligations": {
+  "exec_ok": {
+   "cases": [
+    "rows8_q_heads16_kv_heads4_head_dim128_page_rows16_q_width2048_page_bytes1048576_table_width8192_window0_score_scalar128_block_stride524288"
+   ],
+   "status": "pass"
+  },
+  "frame_ok": {
+   "cases": [
+    "rows8_q_heads16_kv_heads4_head_dim128_page_rows16_q_width2048_page_bytes1048576_table_width8192_window0_score_scalar128_block_stride524288"
+   ],
+   "status": "pass"
+  },
+  "read_ok": {
+   "cases": [
+    "rows8_q_heads16_kv_heads4_head_dim128_page_rows16_q_width2048_page_bytes1048576_table_width8192_window0_score_scalar128_block_stride524288"
+   ],
+   "status": "pass"
+  },
+  "rho_ok": {
+   "cases": [
+    "rows8_q_heads16_kv_heads4_head_dim128_page_rows16_q_width2048_page_bytes1048576_table_width8192_window0_score_scalar128_block_stride524288"
+   ],
+   "status": "not_applicable"
+  }
+ },
+ "receipt_sha256": "5f0b004688dcab7d7e78feb9c58232be6f5d327055d7914eaf7be4ffaf936517",
+ "report_sha256": "db078693f27f8592133aff29917f4b45ec3e9eca56555b4a5f3eb71662c4fcb6",
+ "runner": "mi210-live",
+ "schema": "coral-litmus-receipt/1"
+}

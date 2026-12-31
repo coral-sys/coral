@@ -1,0 +1,24 @@
+coral-code-object 1
+entry embed_gather_bf16
+symbol coral_embed_gather
+target hip:gfx90a:64
+code-sha256 8fa05e19a06610e247a3593f738bf0f27d5caf18f700b977faf23df334091ab4
+block 256
+shared 0
+param tok ptr 4
+param table ptr 16
+param out ptr 16
+param err ptr 4
+param rows i64 1
+param n i64 1
+param vocab i64 1
+provenance source src/embed.hip ffb9dec834e655383bbf655863a5c8d351e1f5b82d6f884c47c8031076fb1126
+provenance compiler hipcc 6.4.43483-a187df25c --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=embed_gather_bf16 -O3
+provenance environment toolchains.json hipcc 6.4.43483-a187df25c: ROCm 6.4.1 on the cluster login node under env -i (ROCM_PATH, HIP_PATH and PATH set to the 6.4.1 install, no LD_LIBRARY_PATH); not the rocm/dev-ubuntu image; two builds byte-identical
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8

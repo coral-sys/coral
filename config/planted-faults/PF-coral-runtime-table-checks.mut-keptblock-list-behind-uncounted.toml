@@ -1,0 +1,8 @@
+# Control: behind the last block stands the run's begin without what the plan adds to it.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-list-behind-uncounted"]
+site = "runtime/table-checks/src/staged_facts/kept_block/lists.rs::write_list"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-list-behind-uncounted".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/lists.rs"
+fn = "write_list"
+replace = 't.past + (if x as usize >= live {'
+with = '(if x as usize >= live {'

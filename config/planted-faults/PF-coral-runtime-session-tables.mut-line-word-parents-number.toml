@@ -1,0 +1,16 @@
+# Control: a step of one token gets the number of the step before it (expected refusal: `lineage/lines.rs::Lines::write_fed_token`).
+[planted_features.expect."PF-coral-runtime-session-tables.mut-line-word-parents-number"]
+site = "runtime/session-tables/src/lineage/lines.rs::Lines::write_fed_token"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-line-word-parents-number".edit]]
+file = "runtime/session-tables/src/lineage/lines.rs"
+fn = "write_fed_token"
+replace = '''
+number,
+            parents,
+            fed: here(token_id),
+'''
+with = '''
+number: was.line.number,
+            parents,
+            fed: here(token_id),
+'''

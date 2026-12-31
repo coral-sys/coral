@@ -1,0 +1,9 @@
+# Control: every output of the answer is asked to be in the empty set of clean outputs, so the
+# theorem of one client would explain nothing; the_answer_is_explained must not verify.
+[planted_features.expect."PF-coral-witness-one-gpu.mut-answer-none-clean"]
+site = "tests/witness/one-gpu/src/answered.rs::the_answer_is_explained"
+[[planted_features.expect."PF-coral-witness-one-gpu.mut-answer-none-clean".edit]]
+file = "tests/witness/one-gpu/src/answered.rs"
+fn = "answered"
+replace = '#[trigger] clean_outputs(c, rule.links, giving_steps(segs)).contains(i)'
+with = '#[trigger] ISet::<nat>::empty().contains(i)'

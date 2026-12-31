@@ -1,0 +1,26 @@
+{
+ "entry": "zero_fill_16b",
+ "compiler": "nvcc",
+ "reason": "sm_90 build of the gfx90a entry of the same name: the same HIP C++ source compiled by nvcc unchanged (include/hip/hip_runtime.h maps the HIP header to cuda_runtime.h): own: zeroing of a workspace region (vLLM zeroes solve_tril's output with torch.zeros, no kernel to adopt); a launch of the gdn_prefill declaration",
+ "file": "../../../mi210/kernels/gfx90a/src/zero_fill.hip",
+ "source_sha256": "b3c0d8cfc9be470832558d6391867086fd81a7415fab0cd3c82d68cd843f591e",
+ "kernel": "coral_zero_fill",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "params": [
+  [
+   "dst",
+   "ptr",
+   16
+  ],
+  [
+   "n",
+   "i64",
+   1
+  ]
+ ]
+}

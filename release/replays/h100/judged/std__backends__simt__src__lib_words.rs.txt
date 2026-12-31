@@ -1,0 +1,4 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+moved coral/std/backends/simt/src/lib_words.rs coral/std/backends/gpu/src/lib_words.rs 25881006bec1f3a5390012d958626987c448efd2c0909f5d6809a5e3633b4633
+owed coral/std/backends/gpu/src/lib_words.rs as 25881006bec1f3a5390012d958626987c448efd2c0909f5d6809a5e3633b4633 since 419c6b3eb2ca6d33957740be5700fab2f80e3e93: #26159 (names): only names of proof code and ghost values change in it; no card has compared its plans since
+owed coral/std/backends/gpu/src/lib_words.rs as baab3c179e1475f85849a3132bc14c5f124437f35a4d0c7d2cb85d26b52e062a since 33c8327e6cb735d52011ae802ec6106a43c1f6dc: #26632: the first list for four GPUs, compared by bdf6d86c; what the file changed between that commit and main no reader has judged

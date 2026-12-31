@@ -1,0 +1,8 @@
+# Control: a batched request whose listed pages hold more positions than the plan has room for passes.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-window-many-listed"]
+site = "runtime/table-checks/src/staged_facts/written/window_laws.rs::request_meets"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-window-many-listed".edit]]
+file = "runtime/table-checks/src/staged_facts/written/window_laws.rs"
+fn = "request_meets"
+replace = 'len - gone <= p.most_listed as u64'
+with = 'true'

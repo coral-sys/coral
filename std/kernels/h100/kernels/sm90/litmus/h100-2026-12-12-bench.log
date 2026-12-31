@@ -1,0 +1,133 @@
+# Bench shapes of #11355 (multi-LoRA H100 bench): Llama-3.1-8B, rank 64 (vLLM pads to --max-lora-rank 64), 4 slots, tokens 5 to 16384
+SOURCE lora_shrink_op.py image 261e39f1831f2763691d746a8858ad5ed66d7a5fc9186fb361e9ab378324d113 vendored-equal True
+SOURCE lora_expand_op.py image a2df67487d272863a52514bb4f74caa0e6afda34b61a25161a6a00ccbbde90ce vendored-equal True
+ENV vllm 0.1.dev1+g4ba787ec9 triton 3.8.0 torch 2.14.0+cu130 gpu NVIDIA H100 80GB HBM3
+ARMS lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk control_mutated_oracle_disagrees PASS 10
+ARMS lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk guard_past_extent_initY PASS 10
+ARMS lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk guard_past_extent_initY2 PASS 10
+ARMS lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk oracle_agreement_initY PASS 10
+ARMS lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk oracle_agreement_initY2 PASS 10
+ARMS lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk read_only_buffer_initY PASS 10
+ARMS lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk read_only_buffer_initY2 PASS 10
+ARMS lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk replay_equals_eager PASS 10
+ARMS lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk unmapped_rows_unchanged_initY PASS 10
+ARMS lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk unmapped_rows_unchanged_initY2 PASS 10
+ARMS lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk vllm_bitwise PASS 10
+ARMS lora_expand_bf16_s2_m64_n64_k32_w4_s1_evenk control_mutated_oracle_disagrees PASS 5
+ARMS lora_expand_bf16_s2_m64_n64_k32_w4_s1_evenk guard_past_extent_initY PASS 5
+ARMS lora_expand_bf16_s2_m64_n64_k32_w4_s1_evenk guard_past_extent_initY2 PASS 5
+ARMS lora_expand_bf16_s2_m64_n64_k32_w4_s1_evenk oracle_agreement_initY PASS 5
+ARMS lora_expand_bf16_s2_m64_n64_k32_w4_s1_evenk oracle_agreement_initY2 PASS 5
+ARMS lora_expand_bf16_s2_m64_n64_k32_w4_s1_evenk read_only_buffer_initY PASS 5
+ARMS lora_expand_bf16_s2_m64_n64_k32_w4_s1_evenk read_only_buffer_initY2 PASS 5
+ARMS lora_expand_bf16_s2_m64_n64_k32_w4_s1_evenk replay_equals_eager PASS 5
+ARMS lora_expand_bf16_s2_m64_n64_k32_w4_s1_evenk unmapped_rows_unchanged_initY PASS 5
+ARMS lora_expand_bf16_s2_m64_n64_k32_w4_s1_evenk unmapped_rows_unchanged_initY2 PASS 5
+ARMS lora_expand_bf16_s2_m64_n64_k32_w4_s1_evenk vllm_bitwise PASS 5
+ARMS lora_expand_bf16_s3v_m64_n64_k32_w4_s1_evenk control_mutated_oracle_disagrees PASS 5
+ARMS lora_expand_bf16_s3v_m64_n64_k32_w4_s1_evenk guard_past_extent_initY PASS 5
+ARMS lora_expand_bf16_s3v_m64_n64_k32_w4_s1_evenk guard_past_extent_initY2 PASS 5
+ARMS lora_expand_bf16_s3v_m64_n64_k32_w4_s1_evenk oracle_agreement_initY PASS 5
+ARMS lora_expand_bf16_s3v_m64_n64_k32_w4_s1_evenk oracle_agreement_initY2 PASS 5
+ARMS lora_expand_bf16_s3v_m64_n64_k32_w4_s1_evenk read_only_buffer_initY PASS 5
+ARMS lora_expand_bf16_s3v_m64_n64_k32_w4_s1_evenk read_only_buffer_initY2 PASS 5
+ARMS lora_expand_bf16_s3v_m64_n64_k32_w4_s1_evenk replay_equals_eager PASS 5
+ARMS lora_expand_bf16_s3v_m64_n64_k32_w4_s1_evenk unmapped_rows_unchanged_initY PASS 5
+ARMS lora_expand_bf16_s3v_m64_n64_k32_w4_s1_evenk unmapped_rows_unchanged_initY2 PASS 5
+ARMS lora_expand_bf16_s3v_m64_n64_k32_w4_s1_evenk vllm_bitwise PASS 5
+ARMS lora_shrink_bf16_s1_m32_n16_k256_sk64_g8_w4_s2 control_rank8_refused PASS 4
+ARMS lora_shrink_bf16_s1_m32_n16_k256_sk64_g8_w4_s2 control_wrong_adapter_index_disagrees PASS 4
+ARMS lora_shrink_bf16_s1_m32_n16_k256_sk64_g8_w4_s2 guard_past_extent_init0 PASS 4
+ARMS lora_shrink_bf16_s1_m32_n16_k256_sk64_g8_w4_s2 guard_past_extent_initP PASS 4
+ARMS lora_shrink_bf16_s1_m32_n16_k256_sk64_g8_w4_s2 metadata_equals_vllm PASS 4
+ARMS lora_shrink_bf16_s1_m32_n16_k256_sk64_g8_w4_s2 oracle_agreement_init0 PASS 4
+ARMS lora_shrink_bf16_s1_m32_n16_k256_sk64_g8_w4_s2 oracle_agreement_initP PASS 4
+ARMS lora_shrink_bf16_s1_m32_n16_k256_sk64_g8_w4_s2 read_only_inputs PASS 4
+ARMS lora_shrink_bf16_s1_m32_n16_k256_sk64_g8_w4_s2 unmapped_rows_unchanged_init0 PASS 4
+ARMS lora_shrink_bf16_s1_m32_n16_k256_sk64_g8_w4_s2 unmapped_rows_unchanged_initP PASS 4
+ARMS lora_shrink_bf16_s1_m32_n16_k256_sk64_g8_w4_s2 vllm_agreement PASS 4
+ARMS lora_shrink_bf16_s1_m32_n16_k32_sk8_g8_w4_s2 control_rank8_refused PASS 6
+ARMS lora_shrink_bf16_s1_m32_n16_k32_sk8_g8_w4_s2 control_wrong_adapter_index_disagrees PASS 6
+ARMS lora_shrink_bf16_s1_m32_n16_k32_sk8_g8_w4_s2 guard_past_extent_init0 PASS 6
+ARMS lora_shrink_bf16_s1_m32_n16_k32_sk8_g8_w4_s2 guard_past_extent_initP PASS 6
+ARMS lora_shrink_bf16_s1_m32_n16_k32_sk8_g8_w4_s2 metadata_equals_vllm PASS 6
+ARMS lora_shrink_bf16_s1_m32_n16_k32_sk8_g8_w4_s2 oracle_agreement_init0 PASS 6
+ARMS lora_shrink_bf16_s1_m32_n16_k32_sk8_g8_w4_s2 oracle_agreement_initP PASS 6
+ARMS lora_shrink_bf16_s1_m32_n16_k32_sk8_g8_w4_s2 read_only_inputs PASS 6
+ARMS lora_shrink_bf16_s1_m32_n16_k32_sk8_g8_w4_s2 unmapped_rows_unchanged_init0 PASS 6
+ARMS lora_shrink_bf16_s1_m32_n16_k32_sk8_g8_w4_s2 unmapped_rows_unchanged_initP PASS 6
+ARMS lora_shrink_bf16_s1_m32_n16_k32_sk8_g8_w4_s2 vllm_agreement PASS 6
+ARMS lora_shrink_bf16_s2_m32_n16_k256_sk64_g8_w4_s2 control_rank8_refused PASS 2
+ARMS lora_shrink_bf16_s2_m32_n16_k256_sk64_g8_w4_s2 control_wrong_adapter_index_disagrees PASS 2
+ARMS lora_shrink_bf16_s2_m32_n16_k256_sk64_g8_w4_s2 guard_past_extent_init0 PASS 2
+ARMS lora_shrink_bf16_s2_m32_n16_k256_sk64_g8_w4_s2 guard_past_extent_initP PASS 2
+ARMS lora_shrink_bf16_s2_m32_n16_k256_sk64_g8_w4_s2 metadata_equals_vllm PASS 2
+ARMS lora_shrink_bf16_s2_m32_n16_k256_sk64_g8_w4_s2 oracle_agreement_init0 PASS 2
+ARMS lora_shrink_bf16_s2_m32_n16_k256_sk64_g8_w4_s2 oracle_agreement_initP PASS 2
+ARMS lora_shrink_bf16_s2_m32_n16_k256_sk64_g8_w4_s2 read_only_inputs PASS 2
+ARMS lora_shrink_bf16_s2_m32_n16_k256_sk64_g8_w4_s2 unmapped_rows_unchanged_init0 PASS 2
+ARMS lora_shrink_bf16_s2_m32_n16_k256_sk64_g8_w4_s2 unmapped_rows_unchanged_initP PASS 2
+ARMS lora_shrink_bf16_s2_m32_n16_k256_sk64_g8_w4_s2 vllm_agreement PASS 2
+ARMS lora_shrink_bf16_s2_m32_n16_k32_sk8_g8_w4_s2 control_rank8_refused PASS 3
+ARMS lora_shrink_bf16_s2_m32_n16_k32_sk8_g8_w4_s2 control_wrong_adapter_index_disagrees PASS 3
+ARMS lora_shrink_bf16_s2_m32_n16_k32_sk8_g8_w4_s2 guard_past_extent_init0 PASS 3
+ARMS lora_shrink_bf16_s2_m32_n16_k32_sk8_g8_w4_s2 guard_past_extent_initP PASS 3
+ARMS lora_shrink_bf16_s2_m32_n16_k32_sk8_g8_w4_s2 metadata_equals_vllm PASS 3
+ARMS lora_shrink_bf16_s2_m32_n16_k32_sk8_g8_w4_s2 oracle_agreement_init0 PASS 3
+ARMS lora_shrink_bf16_s2_m32_n16_k32_sk8_g8_w4_s2 oracle_agreement_initP PASS 3
+ARMS lora_shrink_bf16_s2_m32_n16_k32_sk8_g8_w4_s2 read_only_inputs PASS 3
+ARMS lora_shrink_bf16_s2_m32_n16_k32_sk8_g8_w4_s2 unmapped_rows_unchanged_init0 PASS 3
+ARMS lora_shrink_bf16_s2_m32_n16_k32_sk8_g8_w4_s2 unmapped_rows_unchanged_initP PASS 3
+ARMS lora_shrink_bf16_s2_m32_n16_k32_sk8_g8_w4_s2 vllm_agreement PASS 3
+ARMS lora_shrink_bf16_s3_m32_n16_k256_sk64_g8_w4_s2 control_rank8_refused PASS 2
+ARMS lora_shrink_bf16_s3_m32_n16_k256_sk64_g8_w4_s2 control_wrong_adapter_index_disagrees PASS 2
+ARMS lora_shrink_bf16_s3_m32_n16_k256_sk64_g8_w4_s2 guard_past_extent_init0 PASS 2
+ARMS lora_shrink_bf16_s3_m32_n16_k256_sk64_g8_w4_s2 guard_past_extent_initP PASS 2
+ARMS lora_shrink_bf16_s3_m32_n16_k256_sk64_g8_w4_s2 metadata_equals_vllm PASS 2
+ARMS lora_shrink_bf16_s3_m32_n16_k256_sk64_g8_w4_s2 oracle_agreement_init0 PASS 2
+ARMS lora_shrink_bf16_s3_m32_n16_k256_sk64_g8_w4_s2 oracle_agreement_initP PASS 2
+ARMS lora_shrink_bf16_s3_m32_n16_k256_sk64_g8_w4_s2 read_only_inputs PASS 2
+ARMS lora_shrink_bf16_s3_m32_n16_k256_sk64_g8_w4_s2 unmapped_rows_unchanged_init0 PASS 2
+ARMS lora_shrink_bf16_s3_m32_n16_k256_sk64_g8_w4_s2 unmapped_rows_unchanged_initP PASS 2
+ARMS lora_shrink_bf16_s3_m32_n16_k256_sk64_g8_w4_s2 vllm_agreement PASS 2
+ARMS lora_shrink_bf16_s3_m32_n16_k32_sk8_g8_w4_s2 control_rank8_refused PASS 3
+ARMS lora_shrink_bf16_s3_m32_n16_k32_sk8_g8_w4_s2 control_wrong_adapter_index_disagrees PASS 3
+ARMS lora_shrink_bf16_s3_m32_n16_k32_sk8_g8_w4_s2 guard_past_extent_init0 PASS 3
+ARMS lora_shrink_bf16_s3_m32_n16_k32_sk8_g8_w4_s2 guard_past_extent_initP PASS 3
+ARMS lora_shrink_bf16_s3_m32_n16_k32_sk8_g8_w4_s2 metadata_equals_vllm PASS 3
+ARMS lora_shrink_bf16_s3_m32_n16_k32_sk8_g8_w4_s2 oracle_agreement_init0 PASS 3
+ARMS lora_shrink_bf16_s3_m32_n16_k32_sk8_g8_w4_s2 oracle_agreement_initP PASS 3
+ARMS lora_shrink_bf16_s3_m32_n16_k32_sk8_g8_w4_s2 read_only_inputs PASS 3
+ARMS lora_shrink_bf16_s3_m32_n16_k32_sk8_g8_w4_s2 unmapped_rows_unchanged_init0 PASS 3
+ARMS lora_shrink_bf16_s3_m32_n16_k32_sk8_g8_w4_s2 unmapped_rows_unchanged_initP PASS 3
+ARMS lora_shrink_bf16_s3_m32_n16_k32_sk8_g8_w4_s2 vllm_agreement PASS 3
+LITMUS lora_shrink spec_compile_equals_vllm PASS (cubin ffb2c789cf116fa3, vLLM's ffb2c789cf116fa3; key "[('*bf16', 'D'), ('*bf16', 'D'), ('*fp32', 'D'), ('i32', ''), ('i32', 'D'), ('i32', 'D'), ('*i32', 'D'), ('*i32', 'D'), ('*i32', 'D'), ('*i32', 'D'), ('fp32', None), ('i32', 'D'), ('constexpr', 1), ('i32', 'D'), ('i32', 'D'), ('constexpr', 1), ('i32', 'D'), ('i32', 'D'), ('constexpr', 1), ('constex)
+LITMUS lora_shrink spec_compile_equals_vllm NOT-COMPARED (no token count of this run makes vLLM build the general variant; key "[('*bf16', 'D'), ('*bf16', 'D'), ('*fp32', 'D'), ('i32', ''), ('i32', 'D'), ('i32', 'D'), ('*i32', 'D'), ('*i32', 'D'),)
+LITMUS lora_shrink spec_compile_equals_vllm PASS (cubin c85162eed2605830, vLLM's c85162eed2605830; key "[('*bf16', 'D'), ('*u64', 'D'), ('*fp32', 'D'), ('i32', ''), ('i32', 'D'), ('i32', 'D'), ('*i32', 'D'), ('*i32', 'D'), ('*i32', 'D'), ('*i32', 'D'), ('fp32', None), ('i32', 'D'), ('constexpr', 1), ('i32', 'D'), ('i32', 'D'), ('constexpr', 1), ('i32', 'D'), ('i32', 'D'), ('constexpr', 1), ('constexp)
+LITMUS lora_shrink spec_compile_equals_vllm PASS (cubin c85162eed2605830, vLLM's c85162eed2605830; key "[('*bf16', 'D'), ('*u64', 'D'), ('*fp32', 'D'), ('i32', ''), ('i32', 'D'), ('i32', 'D'), ('*i32', 'D'), ('*i32', 'D'), ('*i32', 'D'), ('*i32', 'D'), ('fp32', None), ('i32', 'D'), ('constexpr', 1), ('i32', 'D'), ('i32', 'D'), ('constexpr', 1), ('i32', 'D'), ('i32', 'D'), ('constexpr', 1), ('constexp)
+LITMUS lora_shrink spec_compile_equals_vllm NOT-COMPARED (no token count of this run makes vLLM build the general variant; key "[('*bf16', 'D'), ('*u64', 'D'), ('*fp32', 'D'), ('i32', ''), ('i32', 'D'), ('i32', 'D'), ('*i32', 'D'), ('*i32', 'D'), )
+LITMUS lora_shrink spec_compile_equals_vllm NOT-COMPARED (no token count of this run makes vLLM build the general variant; key "[('*bf16', 'D'), ('*u64', 'D'), ('*fp32', 'D'), ('i32', ''), ('i32', 'D'), ('i32', 'D'), ('*i32', 'D'), ('*i32', 'D'), )
+LITMUS lora_expand spec_compile_equals_vllm PASS (cubin ecc6f851f40cf6a3, vLLM's ecc6f851f40cf6a3; key "[('*fp32', 'D'), ('*bf16', 'D'), ('*bf16', 'D'), ('i32', ''), ('i32', 'D'), ('i32', 'D'), ('*i32', 'D'), ('*i32', 'D'), ('*i32', 'D'), ('*i32', 'D'), ('i32', 'D'), ('i32', 'D'), ('i32', 'D'), ('constexpr', 1), ('i32', 'D'), ('i32', 'D'), ('constexpr', 1), ('i32', 'D'), ('constexpr', 1), ('i32', 'D')
+LITMUS lora_expand spec_compile_equals_vllm PASS (cubin 377f7884ee252515, vLLM's 377f7884ee252515; key "[('*fp32', 'D'), ('*u64', 'D'), ('*bf16', 'D'), ('i32', ''), ('i32', 'D'), ('i32', 'D'), ('*i32', 'D'), ('*i32', 'D'), ('*i32', 'D'), ('*i32', 'D'), ('*u64', 'D'), ('i32', 'D'), ('i32', 'D'), ('constexpr', 1), ('*i64', 'D'), ('*i64', 'D'), ('*i64', 'D'), ('i32', 'D'), ('constexpr', 1), ('*i64', 'D')
+LITMUS lora_expand spec_compile_equals_vllm PASS (cubin 6919a486290ff3e6, vLLM's 6919a486290ff3e6; key "[('*fp32', 'D'), ('*u64', 'D'), ('*bf16', 'D'), ('i32', ''), ('i32', 'D'), ('i32', 'D'), ('*i32', 'D'), ('*i32', 'D'), ('*i32', 'D'), ('*i32', 'D'), ('*u64', 'D'), ('i32', 'D'), ('i32', 'D'), ('constexpr', 1), ('i32', 'D'), ('i32', 'D'), ('constexpr', 1), ('i32', 'D'), ('constexpr', 1), ('i32', 'D')
+CASE {"case": "llama31_8b/r64/L4/qkv/M5", "shrink": "lora_shrink_bf16_s3_m32_n16_k256_sk64_g8_w4_s2", "expand": "lora_expand_bf16_s3v_m64_n64_k32_w4_s1_evenk", "shrink_steps_init0": 197.40625, "shrink_steps_initP": 254.25, "vllm_shrink_steps": 221.40625, "shrink_bitwise_vs_vllm": 0.43541669845581055, "expand_steps_initY": 0.0, "expand_steps_initY2": 0.0, "vllm_expand_steps": 0.0, "delta_steps": 51.264169175805364, "us_vllm_shrink": 21.17, "us_vllm_expand": 13.93, "us_spec_shrink": 21.19, "us_spec_expand": 13.86}
+CASE {"case": "llama31_8b/r64/L4/qkv/M32", "shrink": "lora_shrink_bf16_s3_m32_n16_k256_sk64_g8_w4_s2", "expand": "lora_expand_bf16_s3v_m64_n64_k32_w4_s1_evenk", "shrink_steps_init0": 227.330078125, "shrink_steps_initP": 245.59375, "vllm_shrink_steps": 187.330078125, "shrink_bitwise_vs_vllm": 0.44287109375, "expand_steps_initY": 1.0, "expand_steps_initY2": 1.0, "vllm_expand_steps": 1.0, "delta_steps": 66.3091474200155, "us_vllm_shrink": 21.04, "us_vllm_expand": 14.04, "us_spec_shrink": 21.02, "us_spec_expand": 14.03}
+CASE {"case": "llama31_8b/r64/L4/qkv/M512", "shrink": "lora_shrink_bf16_s3_m32_n16_k32_sk8_g8_w4_s2", "expand": "lora_expand_bf16_s3v_m64_n64_k32_w4_s1_evenk", "shrink_steps_init0": 482.9375, "shrink_steps_initP": 710.125, "vllm_shrink_steps": 450.9375, "shrink_bitwise_vs_vllm": 0.5454915761947632, "expand_steps_initY": 2.0, "expand_steps_initY2": 16.0, "vllm_expand_steps": 2.0, "delta_steps": 85.22308955999324, "us_vllm_shrink": 21.73, "us_vllm_expand": 34.36, "us_spec_shrink": 21.55, "us_spec_expand": 34.11}
+CASE {"case": "llama31_8b/r64/L4/qkv/M8192", "shrink": "lora_shrink_bf16_s3_m32_n16_k32_sk8_g8_w4_s2", "expand": "lora_expand_bf16_s3v_m64_n64_k32_w4_s1_evenk", "shrink_steps_init0": 616.375, "shrink_steps_initP": 830.4765625, "vllm_shrink_steps": 632.375, "shrink_bitwise_vs_vllm": 0.5318686366081238, "expand_steps_initY": 16.0, "expand_steps_initY2": 32.0, "vllm_expand_steps": 16.0, "delta_steps": 56.014682613335026, "us_vllm_shrink": 234.25, "us_vllm_expand": 379.54, "us_spec_shrink": 234.64, "us_spec_expand": 379.08}
+CASE {"case": "llama31_8b/r64/L4/qkv/M16384", "shrink": "lora_shrink_bf16_s3_m32_n16_k32_sk8_g8_w4_s2", "expand": "lora_expand_bf16_s3v_m64_n64_k32_w4_s1_evenk", "shrink_steps_init0": 766.609375, "shrink_steps_initP": 1055.453125, "vllm_shrink_steps": 730.609375, "shrink_bitwise_vs_vllm": 0.5369831919670105, "expand_steps_initY": 32.0, "expand_steps_initY2": 32.0, "vllm_expand_steps": 32.0, "delta_steps": 55.49452608183492, "us_vllm_shrink": 472.66, "us_vllm_expand": 740.76, "us_spec_shrink": 472.42, "us_spec_expand": 741.05}
+CASE {"case": "llama31_8b/r64/L4/o/M5", "shrink": "lora_shrink_bf16_s1_m32_n16_k256_sk64_g8_w4_s2", "expand": "lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk", "shrink_steps_init0": 115.03125, "shrink_steps_initP": 207.328125, "vllm_shrink_steps": 121.0390625, "shrink_bitwise_vs_vllm": 0.41875001788139343, "expand_steps_initY": 0.0, "expand_steps_initY2": 0.0, "vllm_expand_steps": 0.0, "delta_steps": 53.658753009702195, "us_vllm_shrink": 5.76, "us_vllm_expand": 3.71, "us_spec_shrink": 5.74, "us_spec_expand": 3.73}
+CASE {"case": "llama31_8b/r64/L4/o/M32", "shrink": "lora_shrink_bf16_s1_m32_n16_k256_sk64_g8_w4_s2", "expand": "lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk", "shrink_steps_init0": 226.28125, "shrink_steps_initP": 259.4609375, "vllm_shrink_steps": 201.75, "shrink_bitwise_vs_vllm": 0.40869140625, "expand_steps_initY": 1.0, "expand_steps_initY2": 1.0, "vllm_expand_steps": 1.0, "delta_steps": 70.97586914885687, "us_vllm_shrink": 6.34, "us_vllm_expand": 4.68, "us_spec_shrink": 6.36, "us_spec_expand": 4.68}
+CASE {"case": "llama31_8b/r64/L4/o/M512", "shrink": "lora_shrink_bf16_s1_m32_n16_k32_sk8_g8_w4_s2", "expand": "lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk", "shrink_steps_init0": 392.92578125, "shrink_steps_initP": 827.5234375, "vllm_shrink_steps": 372.92578125, "shrink_bitwise_vs_vllm": 0.52447509765625, "expand_steps_initY": 32.0, "expand_steps_initY2": 2.0, "vllm_expand_steps": 32.0, "delta_steps": 91.39853794703231, "us_vllm_shrink": 12.19, "us_vllm_expand": 7.33, "us_spec_shrink": 12.13, "us_spec_expand": 7.33}
+CASE {"case": "llama31_8b/r64/L4/o/M8192", "shrink": "lora_shrink_bf16_s1_m32_n16_k32_sk8_g8_w4_s2", "expand": "lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk", "shrink_steps_init0": 526.765625, "shrink_steps_initP": 831.53125, "vllm_shrink_steps": 526.765625, "shrink_bitwise_vs_vllm": 0.5371589660644531, "expand_steps_initY": 32.0, "expand_steps_initY2": 16.0, "vllm_expand_steps": 32.0, "delta_steps": 115.82185189880693, "us_vllm_shrink": 81.56, "us_vllm_expand": 59.04, "us_spec_shrink": 81.69, "us_spec_expand": 59.2}
+CASE {"case": "llama31_8b/r64/L4/o/M16384", "shrink": "lora_shrink_bf16_s1_m32_n16_k32_sk8_g8_w4_s2", "expand": "lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk", "shrink_steps_init0": 580.212890625, "shrink_steps_initP": 860.49609375, "vllm_shrink_steps": 588.212890625, "shrink_bitwise_vs_vllm": 0.5332260131835938, "expand_steps_initY": 64.0, "expand_steps_initY2": 32.0, "vllm_expand_steps": 64.0, "delta_steps": 56.428058728832184, "us_vllm_shrink": 158.32, "us_vllm_expand": 115.48, "us_spec_shrink": 158.63, "us_spec_expand": 115.58}
+CASE {"case": "llama31_8b/r64/L4/gate_up/M5", "shrink": "lora_shrink_bf16_s2_m32_n16_k256_sk64_g8_w4_s2", "expand": "lora_expand_bf16_s2_m64_n64_k32_w4_s1_evenk", "shrink_steps_init0": 288.53125, "shrink_steps_initP": 195.40625, "vllm_shrink_steps": 232.7001953125, "shrink_bitwise_vs_vllm": 0.27656251192092896, "expand_steps_initY": 0.0, "expand_steps_initY2": 0.0, "vllm_expand_steps": 0.0, "delta_steps": 70.92663640212413, "us_vllm_shrink": 18.77, "us_vllm_expand": 27.57, "us_spec_shrink": 18.71, "us_spec_expand": 27.56}
+CASE {"case": "llama31_8b/r64/L4/gate_up/M32", "shrink": "lora_shrink_bf16_s2_m32_n16_k256_sk64_g8_w4_s2", "expand": "lora_expand_bf16_s2_m64_n64_k32_w4_s1_evenk", "shrink_steps_init0": 325.296875, "shrink_steps_initP": 309.71875, "vllm_shrink_steps": 357.296875, "shrink_bitwise_vs_vllm": 0.44873046875, "expand_steps_initY": 4.0, "expand_steps_initY2": 2.0, "vllm_expand_steps": 4.0, "delta_steps": 87.15357794995361, "us_vllm_shrink": 19.0, "us_vllm_expand": 27.75, "us_spec_shrink": 18.98, "us_spec_expand": 27.68}
+CASE {"case": "llama31_8b/r64/L4/gate_up/M512", "shrink": "lora_shrink_bf16_s2_m32_n16_k32_sk8_g8_w4_s2", "expand": "lora_expand_bf16_s2_m64_n64_k32_w4_s1_evenk", "shrink_steps_init0": 517.6875, "shrink_steps_initP": 790.9765625, "vllm_shrink_steps": 517.6875, "shrink_bitwise_vs_vllm": 0.5457916259765625, "expand_steps_initY": 16.0, "expand_steps_initY2": 16.0, "vllm_expand_steps": 16.0, "delta_steps": 114.249075464606, "us_vllm_shrink": 17.37, "us_vllm_expand": 69.89, "us_spec_shrink": 17.28, "us_spec_expand": 69.95}
+CASE {"case": "llama31_8b/r64/L4/gate_up/M8192", "shrink": "lora_shrink_bf16_s2_m32_n16_k32_sk8_g8_w4_s2", "expand": "lora_expand_bf16_s2_m64_n64_k32_w4_s1_evenk", "shrink_steps_init0": 554.52734375, "shrink_steps_initP": 1171.40625, "vllm_shrink_steps": 571.4375, "shrink_bitwise_vs_vllm": 0.5332632064819336, "expand_steps_initY": 32.0, "expand_steps_initY2": 64.0, "vllm_expand_steps": 32.0, "delta_steps": 61.83391484926324, "us_vllm_shrink": 161.23, "us_vllm_expand": 908.42, "us_spec_shrink": 161.04, "us_spec_expand": 908.49}
+CASE {"case": "llama31_8b/r64/L4/gate_up/M16384", "shrink": "lora_shrink_bf16_s2_m32_n16_k32_sk8_g8_w4_s2", "expand": "lora_expand_bf16_s2_m64_n64_k32_w4_s1_evenk", "shrink_steps_init0": 580.28125, "shrink_steps_initP": 1055.927734375, "vllm_shrink_steps": 587.125, "shrink_bitwise_vs_vllm": 0.5317964553833008, "expand_steps_initY": 64.0, "expand_steps_initY2": 32.0, "vllm_expand_steps": 64.0, "delta_steps": 72.02520004785765, "us_vllm_shrink": 320.94, "us_vllm_expand": 1811.29, "us_spec_shrink": 321.46, "us_spec_expand": 1799.98}
+CASE {"case": "llama31_8b/r64/L4/down/M5", "shrink": "lora_shrink_bf16_s1_m32_n16_k256_sk64_g8_w4_s2", "expand": "lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk", "shrink_steps_init0": 327.8291015625, "shrink_steps_initP": 110.412353515625, "vllm_shrink_steps": 391.8291015625, "shrink_bitwise_vs_vllm": 0.22187499701976776, "expand_steps_initY": 0.0, "expand_steps_initY2": 0.0, "vllm_expand_steps": 0.0, "delta_steps": 59.794089490082115, "us_vllm_shrink": 7.71, "us_vllm_expand": 3.74, "us_spec_shrink": 7.72, "us_spec_expand": 3.75}
+CASE {"case": "llama31_8b/r64/L4/down/M32", "shrink": "lora_shrink_bf16_s1_m32_n16_k256_sk64_g8_w4_s2", "expand": "lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk", "shrink_steps_init0": 566.9404296875, "shrink_steps_initP": 278.544921875, "vllm_shrink_steps": 470.9404296875, "shrink_bitwise_vs_vllm": 0.28173828125, "expand_steps_initY": 0.0, "expand_steps_initY2": 0.0, "vllm_expand_steps": 0.0, "delta_steps": 74.36370425525092, "us_vllm_shrink": 8.79, "us_vllm_expand": 4.68, "us_spec_shrink": 8.82, "us_spec_expand": 4.7}
+CASE {"case": "llama31_8b/r64/L4/down/M512", "shrink": "lora_shrink_bf16_s1_m32_n16_k32_sk8_g8_w4_s2", "expand": "lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk", "shrink_steps_init0": 1488.361328125, "shrink_steps_initP": 2665.015625, "vllm_shrink_steps": 1480.361328125, "shrink_bitwise_vs_vllm": 0.5516357421875, "expand_steps_initY": 2.0, "expand_steps_initY2": 4.0, "vllm_expand_steps": 2.0, "delta_steps": 101.53676428106337, "us_vllm_shrink": 31.62, "us_vllm_expand": 7.27, "us_spec_shrink": 31.8, "us_spec_expand": 7.29}
+CASE {"case": "llama31_8b/r64/L4/down/M8192", "shrink": "lora_shrink_bf16_s1_m32_n16_k32_sk8_g8_w4_s2", "expand": "lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk", "shrink_steps_init0": 1932.2890625, "shrink_steps_initP": 3065.75, "vllm_shrink_steps": 1916.2890625, "shrink_bitwise_vs_vllm": 0.5324783325195312, "expand_steps_initY": 32.0, "expand_steps_initY2": 64.0, "vllm_expand_steps": 32.0, "delta_steps": 102.77561240521027, "us_vllm_shrink": 230.34, "us_vllm_expand": 59.51, "us_spec_shrink": 229.2, "us_spec_expand": 59.49}
+CASE {"case": "llama31_8b/r64/L4/down/M16384", "shrink": "lora_shrink_bf16_s1_m32_n16_k32_sk8_g8_w4_s2", "expand": "lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk", "shrink_steps_init0": 2110.53125, "shrink_steps_initP": 3081.677734375, "vllm_shrink_steps": 2110.53125, "shrink_bitwise_vs_vllm": 0.5343904495239258, "expand_steps_initY": 32.0, "expand_steps_initY2": 32.0, "vllm_expand_steps": 32.0, "delta_steps": 53.79553311703421, "us_vllm_shrink": 426.18, "us_vllm_expand": 114.72, "us_spec_shrink": 426.14, "us_spec_expand": 113.96}
+SUMMARY failures 0

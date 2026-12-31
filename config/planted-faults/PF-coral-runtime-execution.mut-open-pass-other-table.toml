@@ -1,0 +1,8 @@
+# Control: a plan that only proposes finds the pages of its own cache by a table that is not the engine's, so nothing tells which cached positions its records write (expected refusal: tables.rs::check_plan_tables).
+[planted_features.expect."PF-coral-runtime-execution.mut-open-pass-other-table"]
+site = "runtime/execution/src/session/path/open/tables.rs::check_plan_tables"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-pass-other-table".edit]]
+file = "runtime/execution/src/session/path/open/tables.rs"
+fn = "check_plan_tables"
+replace = 'let passes = matches!(o.plan(q).plan_invocation_kind(), InvocationKind::Proposes);'
+with = 'let passes = false;'

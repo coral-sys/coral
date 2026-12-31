@@ -1,0 +1,8 @@
+# Control: a product's workspace may be a raw number.
+[planted_features.expect."PF-coral-backend-gpu.mut-pick-workspace-number"]
+site = "std/backends/gpu/src/files.rs::pick_asks_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-pick-workspace-number".edit]]
+file = "std/backends/gpu/src/files.rs"
+fn = "pick_asks_of"
+replace = '5 => ArgumentKind::Number { width: 8 },'
+with = '4 | 5 => ArgumentKind::Number { width: 8 },'

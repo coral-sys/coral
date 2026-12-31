@@ -1,0 +1,8 @@
+# Control: the rows of a block that the entry fact's view reads by are not compared with the row's.
+[planted_features.expect."PF-coral-runtime-runner.mut-entry-any-block"]
+site = "runtime/runner/src/loader/entry_scaled.rs::check_layout"
+[[planted_features.expect."PF-coral-runtime-runner.mut-entry-any-block".edit]]
+file = "runtime/runner/src/loader/entry_scaled.rs"
+fn = "check_layout"
+replace = 's.tensors.len() != n || x.block.0 != s.block_rows || x.block.1'
+with = 's.tensors.len() != n || x.block.1'

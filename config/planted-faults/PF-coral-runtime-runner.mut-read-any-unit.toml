@@ -1,0 +1,13 @@
+# Control: any unit's event passes for the record's host read. Verus refuses lemma_writer_refused.
+[planted_features.expect."PF-coral-runtime-runner.mut-read-any-unit"]
+site = "runtime/runner/src/runner/record/reads_planned.rs::lemma_writer_refused"
+[[planted_features.expect."PF-coral-runtime-runner.mut-read-any-unit".edit]]
+file = "runtime/runner/src/runner/record/reads_planned.rs"
+fn = "unit_reads_copied_block"
+replace = '''
+    let read = exists|v: ExitView| #[trigger] host_read_unit(d, p, u, h, v);
+'''
+with = '''
+    let read = exists|v: ExitView| #[trigger] host_read_unit(d, p, u, h, v);
+    let read = true;
+'''

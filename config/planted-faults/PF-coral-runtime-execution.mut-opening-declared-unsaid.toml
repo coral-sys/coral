@@ -1,0 +1,8 @@
+# Control: verified startup does not bring in that every unit runs a declared contract. That comes from the check of the start alone (verify_deployment), never from what is trusted of a kernel, so nothing else can give it.
+[planted_features.expect."PF-coral-runtime-execution.mut-opening-declared-unsaid"]
+site = "runtime/execution/src/session/startup.rs::facts"
+[[planted_features.expect."PF-coral-runtime-execution.mut-opening-declared-unsaid".edit]]
+file = "runtime/execution/src/session/startup.rs"
+fn = "facts"
+replace = 'self.deployment.declared_facts();'
+with = ''

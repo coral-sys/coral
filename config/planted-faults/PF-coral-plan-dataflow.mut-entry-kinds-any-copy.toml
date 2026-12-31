@@ -1,0 +1,8 @@
+# Control: a plan that runs no step reads a value that it finds by a number of its record, whatever the value is.
+[planted_features.expect."PF-coral-plan-dataflow.mut-entry-kinds-any-copy"]
+site = "plan/dataflow/src/entry_kinds.rs::check_kind_known"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-entry-kinds-any-copy".edit]]
+file = "plan/dataflow/src/entry_kinds.rs"
+fn = "check_kind_known"
+replace = ' && (page_by_params_x(a) || state_by_params_x(a))'
+with = ''

@@ -1,0 +1,11 @@
+# Control of `EagerBackend`: it refuses a capture and the handle stays usable. Verus refuses the body, by the clause of Coral's trait about `usable`.
+# refused with: error: postcondition not satisfied
+# refused with: final(self).view().usable == (old(self).view().usable && r is Ok),
+[planted_features.expect."PF-coral-runtime-plugin.mut-eager-capture-leaves-usable"]
+site = "runtime/plugin/src/plugin/eager.rs::EagerBackend::capture"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-eager-capture-leaves-usable".edit]]
+file = "runtime/plugin/src/plugin/eager.rs"
+fn = "EagerBackend::capture"
+replace = 'self.device.mark_unusable(permit);'
+# The permit keeps its type, so that the body compiles without the call and Verus is the one that refuses it.
+with = "let _unused: MarkPermit<'_, D> = permit;"

@@ -1,0 +1,11 @@
+# The block table is settled as sent although a run of it failed: the next step would be checked against words that no GPU has. `send_group`
+# must refuse.
+# Planted control `mut-path-settled-ok`: the table is settled as if every run had gone out
+# (send_group must not verify).
+[planted_features.expect."PF-coral-runtime-execution.mut-path-settled-ok"]
+site = "runtime/execution/src/session/path/submit.rs::send_group"
+[[planted_features.expect."PF-coral-runtime-execution.mut-path-settled-ok".edit]]
+file = "runtime/execution/src/session/path/submit.rs"
+fn = "send_group"
+replace = 'let table = sent.settle(&r);'
+with = 'let table = sent.settle::<PathFault>(&Ok(()));'

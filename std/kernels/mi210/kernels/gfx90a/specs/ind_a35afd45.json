@@ -1,0 +1,23 @@
+{
+ "entry": "ind_a35afd45",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "the first operation of a text model whose prompt may hold pictures: a word's row of the table times Gemma 3's factor 73.5, or a picture's row as it is: what TorchInductor makes of PyTorch's own operations (src/torch_ops/word_or_picture_row.py); the recipe: src/inductor/k_a35afd45.recipe.json, run by tools/kbuild/inductor_op.py in vLLM's pinned ROCm image on one MI210. Block, warps and stages are the ones that Inductor launched there.",
+ "path": "src/inductor",
+ "module": "k_a35afd45",
+ "source_sha256": "a35afd454eea8d51eed9351601a6235a75da397fe928e994486e9a8a07b11ba0",
+ "kernel": "triton_poi_fused_bitwise_and_ge_index_lt_mul_scalar_tensor_sub_unsqueeze_where_0",
+ "target": "hip:gfx90a:64",
+ "num_warps": 4,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*i32:16",
+  "in_ptr1": "*bf16:16",
+  "in_ptr2": "*bf16:16",
+  "out_ptr0": "*bf16:16",
+  "ks0": "i64",
+  "ks1": "i64",
+  "xnumel": "i32:16",
+  "XBLOCK": 4096
+ }
+}

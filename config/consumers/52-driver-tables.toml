@@ -1,0 +1,6 @@
+# The driver's crate reads every manifest and struct table of the H100's kernels in its tests: each table has to stand on a list, each tensor map has to be one that the reader
+# knows, and each map's box has to lie in its buffer and in the contract's writes. No test of the edited files' own crate sees it: new kernel sources can bring tables that stand on
+# no list and maps of a type that the reader does not know, with their own check green. All of these tests take under a second.
+[claim]
+"coral/std/kernels/h100/kernels/*.manifest" = ["coral-backend-gpu/files=the_committed_h100_manifests_read_with_their_maps", "coral-backend-gpu/marks=the_maps_of_the_committed_h100_manifests_fill_their_buffers"]
+"coral/std/kernels/*/kernels/*.fields" = ["coral-backend-gpu=layout::lines::tests::every_kept_table_is_on_its_list", "coral-backend-gpu=layout::lines::tests::each_flag_of_the_kept_tables_refuses_a_2", "coral-backend-gpu=layout::lines::tests::the_keys_words_tell_the_runs_of_the_kept_tables_apart", "coral-backend-gpu/files=the_committed_h100_manifests_read_with_their_maps", "coral-backend-gpu/marks=the_maps_of_the_committed_h100_manifests_fill_their_buffers"]

@@ -1,0 +1,8 @@
+# Control: one guard is taken for the two sides of an equality, so a load of every page on one side of a word counts as named by it. The guards no longer fix the page (`fixed_by_word`).
+[planted_features.expect."PF-coral-runtime-execution.mut-front-one-side"]
+site = "runtime/execution/src/session/homes/reserved_pages/named.rs::check_fixed_by_word"
+[[planted_features.expect."PF-coral-runtime-execution.mut-front-one-side".edit]]
+file = "runtime/execution/src/session/homes/reserved_pages/named.rs"
+fn = "check_fixed_by_word"
+replace = 'if check_turned(g, &gs[b]) {'
+with = 'if b == a || check_turned(g, &gs[b]) {'

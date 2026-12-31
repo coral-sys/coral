@@ -1,0 +1,8 @@
+# Control: a word of any width up to 8 bytes goes for any other. Verus refuses may_launch.
+[planted_features.expect."PF-coral-driver-ffi.mut-book-word-of-another-width"]
+site = "std/drivers/ffi/src/checks/book.rs::Registry::may_launch"
+[[planted_features.expect."PF-coral-driver-ffi.mut-book-word-of-another-width".edit]]
+file = "std/drivers/ffi/src/checks/book.rs"
+fn = "Registry::may_launch"
+replace = "if sizes[i] != pushed[i] as usize {"
+with = "if sizes[i] != pushed[i] as usize && pushed[i] > 8 {"

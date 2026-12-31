@@ -1,0 +1,8 @@
+# Control: a step's window starts one position too early.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-low-one-early"]
+site = "runtime/table-checks/src/staged_facts/kept_block/windows.rs::write_lows"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-low-one-early".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/windows.rs"
+fn = "write_lows"
+replace = '(first + i + 1) as i64'
+with = '(first + i) as i64'

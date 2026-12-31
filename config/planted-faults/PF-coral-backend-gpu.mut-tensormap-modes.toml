@@ -1,0 +1,8 @@
+# Control: the swizzle and the L2 promotion change places.
+[planted_features.expect."PF-coral-backend-gpu.mut-tensormap-modes"]
+site = "std/backends/gpu/src/pack/tensormap.rs::asked"
+[[planted_features.expect."PF-coral-backend-gpu.mut-tensormap-modes".edit]]
+file = "std/backends/gpu/src/pack/tensormap.rs"
+fn = "asked"
+replace = 'let modes = [0, m.swizzle, m.l2, m.fill];'
+with = 'let modes = [0, m.l2, m.swizzle, m.fill];'

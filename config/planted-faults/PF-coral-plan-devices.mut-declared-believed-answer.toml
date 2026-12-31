@@ -1,0 +1,34 @@
+# Control: a trusted function, whose body Verus does not read, is said to have answered whatever one likes.
+# control_believed_answer must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-believed-answer"]
+site = "plan/devices/src/declared.rs::control_believed_answer"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-believed-answer".edit]]
+file = "plan/devices/src/declared.rs"
+after = "lemma_undeclared_unknown"
+with = '''
+/// Kernels of a trusted function that promises nothing of what it gives, as a target's own are.
+struct BelievedAnswer;
+
+impl KernelDeclarations for BelievedAnswer {
+    uninterp spec fn is_target(t: Seq<char>) -> bool;
+
+    uninterp spec fn answered(name: Seq<char>, row: u64, args: Seq<i64>, x: DeclaredKernel) -> bool;
+
+    #[verifier::external_body]
+    fn target() -> &'static str {
+        ""
+    }
+
+    #[verifier::external_body]
+    fn declared(name: &str, row: u64, args: &[i64]) -> Option<DeclaredKernel> {
+        None
+    }
+}
+
+/// Whatever contract one likes is what the trusted function has answered.
+proof fn control_believed_answer(o: OriginData, x: DeclaredKernel)
+    ensures
+        answers::<BelievedAnswer>(o, x),
+{
+}
+'''

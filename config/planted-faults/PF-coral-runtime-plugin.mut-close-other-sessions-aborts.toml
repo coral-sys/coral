@@ -1,0 +1,21 @@
+# Control of the tokens' seal: the aborts of another startup's handles, with the same device and number, do not open it.
+[planted_features.expect."PF-coral-runtime-plugin.mut-close-other-sessions-aborts"]
+site = "runtime/plugin/src/plugin/close.rs::control_other_sessions_aborts"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-close-other-sessions-aborts".edit]]
+file = "runtime/plugin/src/plugin/close.rs"
+after = "lemma_own_aborts_open"
+with = '''
+/// `mut-close-other-sessions-aborts`: the same, of the handles of another startup, which may have the same device and number: nothing says that
+/// their session is this one, so their aborts do not open these tokens' seal; refused here.
+proof fn control_other_sessions_aborts<B: Backend>(x: OpenedParts<B>, d: Deployment, y: Seq<B>, begun: AllAbortsBegun<B>)
+    requires
+        x.right(d) && x.devs@.len() == 1 && y.len() == 1,
+        begun.of() == handle_ids(y),
+        y[0].view().device == x.devs@[0].view().device && y[0].view().number == x.devs@[0].view().number,
+    ensures
+        call_requires(end_devices::<B>, (x.devs, x.comms, begun)),
+{
+    lemma_new_may_end(x, d);
+    assert(handle_ids(y) =~= handle_ids(x.devs@));
+}
+'''

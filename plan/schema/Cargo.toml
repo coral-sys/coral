@@ -1,0 +1,29 @@
+[package]
+name = "coral-plan-schema"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Coral's plan, reference model and kernel catalog as plain data: the types the plan builders write, with no dependency and nothing proved."
+
+[lib]
+name = "coral_plan_schema"
+path = "src/lib.rs"
+
+# None, and none may be added: the plan builders depend on this crate instead of the checked ones.
+[dependencies]
+
+[package.metadata.coral]
+# Directories outside this crate that it reads by path (include_bytes!), relative to this crate: read_config.rs's tests
+# read the served models' config.json files.
+reads = ["../../std/models/configs"]
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false

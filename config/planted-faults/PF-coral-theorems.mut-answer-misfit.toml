@@ -1,0 +1,15 @@
+# Control: an answer no longer says that the auxiliary inputs of the request fit its prompt; control_answer_to_a_misfit must not verify.
+[planted_features.expect."PF-coral-theorems.mut-answer-misfit"]
+site = "core/theorems/src/end_to_end/controls/aux_input.rs::control_answer_to_a_misfit"
+[[planted_features.expect."PF-coral-theorems.mut-answer-misfit".edit]]
+file = "core/spec/src/model/explanation.rs"
+fn = "one_history"
+replace = '''
+(l) && aux_inputs_fit(
+        l,
+        q,
+    )'''
+with = '''
+(
+        l,
+    )'''

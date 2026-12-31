@@ -1,0 +1,14 @@
+# `feed-word` giving on the leaf's word when an output is given (`src/feed_token.rs`).
+[planted_features.expect."PF-coral-op-dense.mut-feed-word-leaf-first"]
+site = "std/ops/dense/src/feed_token.rs::control_feed_word_leaf_first"
+[[planted_features.expect."PF-coral-op-dense.mut-feed-word-leaf-first".edit]]
+file = "std/ops/dense/src/feed_token.rs"
+after = "example_feed_token"
+with = '''
+/// Planted control `mut-feed-word-leaf-first`: claims the leaf's word goes before the output that is given; it must be refused.
+proof fn control_feed_word_leaf_first() {
+    example_feed_token();
+    assert(4real.floor() == 4 && 7real.floor() == 7);
+    assert(FeedToken::exact(seq![10], seq![seq![seq![4real]], seq![seq![7real]]]) == Some(seq![4real]));
+}
+'''

@@ -1,0 +1,39 @@
+# Provenance of the vendored vLLM files under this directory. They are never edited; sha256 is of our bytes and is
+# also the source_sha256 of every spec (../../specs/*.json) that compiles from the file. Everything else
+# here is this project's import shim (_coral_shim.py and the one-line modules that re-export it), not vLLM source.
+
+# Users: the Qwen3.6 BF16 fused-MoE entries q36_bf16_* (their tiles are the two tuned H100 configs below: E=256 for
+# one GPU, E=128 for two GPUs with 128 local experts each); the two Parity DeepSeek-V2-Lite decode fused-MoE entries dsv2_bf16_{up_m16_n64_k128_s3_top8,
+# dn_m16_n64_k128_s3} (specs written by tools/kbuild/from_triton_spec.py from the Parity track's recorded vLLM 0.34
+# launches). DeepSeek's prefill ladder loads fmoe_ep_* entries: their vLLM 0.34 specializations build to the same bytes. Beside ../vllm_tree (vLLM 0.33.0) because 0.34's fused_moe_kernel adds the a_desc and
+# b_desc parameters. Planned: move the 0.33 fused_moe users (fmoe_ep_*, triton_fp8_block_fused_moe_*) to this file,
+# re-pinned and litmus-tested, then delete 0.33's fused_moe.py; 0.33's LoRA and Mamba modules stay until they move too.
+
+first_party = ["UPSTREAM.toml", "_coral_shim.py", "**/__init__.py", "torch/__init__.py", "vllm/_custom_ops.py", "vllm/envs.py", "vllm/logger.py", "vllm/triton_utils/allocation.py", "vllm/utils/math_utils.py", "vllm/utils/platform_utils.py", "vllm/utils/torch_utils.py", "vllm/model_executor/layers/fused_moe/modular_kernel.py", "vllm/model_executor/layers/fused_moe/activation.py", "vllm/model_executor/layers/fused_moe/config.py", "vllm/model_executor/layers/fused_moe/moe_align_block_size.py", "vllm/model_executor/layers/fused_moe/utils.py"]
+
+[[file]]
+path = "vllm/model_executor/layers/fused_moe/fused_moe.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file, equal byte for byte to the vllm 0.34.0 install the Parity track's gen_fmoe.py runs)"
+upstream_path = "vllm/model_executor/layers/fused_moe/fused_moe.py"
+license = "Apache-2.0"
+sha256 = "31b3d0b8eec45f1efc6555dfde354279187aefd45afbd509853a85f3ae2a5c8c"
+
+[[file]]
+path = "vllm/model_executor/layers/fused_moe/configs/E=256,N=512,device_name=NVIDIA_H100_80GB_HBM3.json"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
+upstream_path = "vllm/model_executor/layers/fused_moe/configs/E=256,N=512,device_name=NVIDIA_H100_80GB_HBM3.json"
+license = "Apache-2.0"
+sha256 = "97ccbad3a1933385e777d0817618edecbb80ff528b412e353c89c728d7d90193"
+
+[[file]]
+path = "vllm/model_executor/layers/fused_moe/configs/E=128,N=512,device_name=NVIDIA_H100_80GB_HBM3.json"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
+upstream_path = "vllm/model_executor/layers/fused_moe/configs/E=128,N=512,device_name=NVIDIA_H100_80GB_HBM3.json"
+license = "Apache-2.0"
+sha256 = "16c59b57843a03302d81e815b843410f3d9971226ca8d8b050855f41ba4fee14"

@@ -1,0 +1,9 @@
+# Control: A look takes a page by its length and hash, and nobody compares its tokens: a request would go on after tokens that it does not have.
+# Verus refuses Nodes::alike.
+[planted_features.expect."PF-coral-policy-prefix-cache.mut-nodes-uncompared-byte"]
+site = "std/policies/prefix-cache/src/nodes.rs::Nodes::alike"
+[[planted_features.expect."PF-coral-policy-prefix-cache.mut-nodes-uncompared-byte".edit]]
+file = "std/policies/prefix-cache/src/nodes.rs"
+fn = "Nodes::alike"
+replace = 'if same_bytes(x.tokens.as_slice(), want) {'
+with = 'if x.tokens.len() == want.len() {'

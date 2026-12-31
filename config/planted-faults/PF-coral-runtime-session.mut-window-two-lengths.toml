@@ -1,0 +1,8 @@
+# Control: two stores whose old pages leave may keep another number of steps, though a record names one number of pages for both; check_retention_windows must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-window-two-lengths"]
+site = "runtime/session/src/execution_state/open.rs::check_retention_windows"
+[[planted_features.expect."PF-coral-runtime-session.mut-window-two-lengths".edit]]
+file = "runtime/session/src/execution_state/open.rs"
+fn = "check_retention_windows"
+replace = 'if backs[f] != Some(back) || shapes[f].cells != x.cells {'
+with = 'if shapes[f].cells != x.cells {'

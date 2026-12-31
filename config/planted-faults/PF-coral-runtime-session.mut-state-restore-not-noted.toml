@@ -1,0 +1,9 @@
+# Control: a state comes back into the request slot's unit, and the library's own store is told that the record did nothing.
+# Verus refuses own_stores_take_restore.
+[planted_features.expect."PF-coral-runtime-session.mut-state-restore-not-noted"]
+site = "runtime/session/src/execution_state/copies_restored.rs::own_stores_take_restore"
+[[planted_features.expect."PF-coral-runtime-session.mut-state-restore-not-noted".edit]]
+file = "runtime/session/src/execution_state/copies_restored.rs"
+fn = "own_stores_take_restore"
+replace = 'self.own.submit(&actions, record);'
+with = 'self.own.skip(Ghost(1nat));'

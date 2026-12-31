@@ -1,0 +1,9 @@
+# Control: Each store's pool is told the first store's page of a mark that left.
+# Verus refuses PageTree::list_evicted.
+[planted_features.expect."PF-coral-policy-prefix-cache.mut-marks-other-stores-page"]
+site = "std/policies/prefix-cache/src/pages.rs::PageTree::list_evicted"
+[[planted_features.expect."PF-coral-policy-prefix-cache.mut-marks-other-stores-page".edit]]
+file = "std/policies/prefix-cache/src/pages.rs"
+fn = "PageTree::list_evicted"
+replace = 'gone.push(EvictedPage { page: m.page(e), state_step: recurrent_state });'
+with = 'gone.push(EvictedPage { page: m.page(0), state_step: recurrent_state });'

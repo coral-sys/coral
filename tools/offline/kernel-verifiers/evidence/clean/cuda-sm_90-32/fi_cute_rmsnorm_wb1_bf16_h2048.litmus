@@ -1,0 +1,166 @@
+{
+ "covered_rows": [
+  8,
+  8
+ ],
+ "entry": "fi_cute_rmsnorm_wb1_bf16_h2048",
+ "key": {
+  "code_sha256": "54ddb12a928699b91f84867234aaea892ec90588bbf8fc11a5ffb3ea74a1be67",
+  "decl_digest": "cb3dfe1604bb9d41dd1e41299dbf07bae2b28347e798e803057ba5fc65443d09",
+  "entry": "fi_cute_rmsnorm_wb1_bf16_h2048",
+  "launch_config": {
+   "block": [
+    128,
+    1,
+    1
+   ],
+   "cluster": null,
+   "grid_rule": "[ceil(rows, 4), 1, 1]",
+   "pdl": {
+    "early_reads": [],
+    "enabled": true
+   },
+   "shared": 16400
+  },
+  "operands": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "ops": [
+   "node.rms_norm"
+  ],
+  "output_match_summary": {
+   "mode": "approximate",
+   "outputs": {
+    "mY": "admissible"
+   }
+  },
+  "rel_spec_runtime_encoding": "7b22657874656e7473223a7b7d2c2272656c6174696f6e73223a7b226d59223a7b22616363657074223a2261646d69737369626c65222c22636c617373223a226633325f616363222c22656c656d223a2262663136222c226b696e64223a2272656c222c226f7261636c65223a226636345f726566222c2272656c5f726f77223a22325e2d38222c22726f77223a323034382c22756c7073223a312e307d7d2c227772697474656e223a7b7d7d",
+  "target": "cuda:sm_90:32",
+  "vendor_config_bytes": "",
+  "view_digest": "9a0b543749683fe5958d2087af6d294d6cb9b5e1eda8694326aaf1f41eded3e9"
+ },
+ "lines": [
+  "a0013674a9722d3408942539d7a82ddb46d40d0f9f341629b3f17a12275f0e49"
+ ],
+ "log_sha256": "3dcba1660f84188a0d5bae90fe1ee871a7fac22f62c860f4594004b527801d2d",
+ "measured": {
+  "admissible": {
+   "controls": {
+    "cases": [],
+    "status": "pass"
+   },
+   "held": [],
+   "locality_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "nonfinite_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "shared": [
+    {
+     "operand": "w_ptr",
+     "reason": "fixed_span"
+    }
+   ],
+   "unowned": [],
+   "unperturbed": []
+  },
+  "numeric_controls": [
+   {
+    "output": "mY",
+    "plant": "one_off",
+    "shape": "rows8",
+    "share": 7.471835535664892,
+    "status": "refused",
+    "why": "element 16359 (row 7): 5.65625 vs reference 6.066816159589395, allowed 0.054948500623396075"
+   },
+   {
+    "output": "mY",
+    "plant": "drift",
+    "shape": "rows8",
+    "share": 4.078297614522156,
+    "status": "refused",
+    "why": "element 0 (row 0): -5.0625 vs reference -4.896796525013179, allowed 0.05486743737729531"
+   },
+   {
+    "output": "mY",
+    "plant": "zero_small",
+    "shape": "rows8",
+    "share": 4.9974010253264325,
+    "status": "refused",
+    "why": "element 3 (row 0): 0 vs reference -0.06627911743973694, allowed 0.024105718627295315"
+   }
+  ],
+  "outputs": {
+   "mY": {
+    "max_err_over_bound": 0.2883326533173304,
+    "rho_hw": {
+     "abs": 0.015611218653241998,
+     "rel_row": 0.0026828964097171545
+    }
+   }
+  },
+  "run": {
+   "derived": [],
+   "libs": [
+    {
+     "path": "/usr/local/nvidia/lib64/libcuda.so.580.196.07",
+     "sha256": "a5c77bf2de83c0ec06ecd368d224c3e0d653d658d6f99319921e976f21867b14"
+    }
+   ],
+   "libs_sha256": "e1096184fcebef9f67912f2f1710c7bb8876840b9559a58e8c5109256c730f5a",
+   "runner_sha256": "96a7c833d7bc7258d42c55580d4074eebc6d15dfd54381909825f3c91eb47007",
+   "tool_commit": "7aa0012482c92d1cae056dc79a10601dfb3b3c3c"
+  }
+ },
+ "obligations": {
+  "exec_ok": {
+   "cases": [
+    "rows8"
+   ],
+   "status": "pass"
+  },
+  "frame_ok": {
+   "cases": [
+    "rows8"
+   ],
+   "status": "pass"
+  },
+  "read_ok": {
+   "cases": [
+    "rows8"
+   ],
+   "status": "pass"
+  },
+  "rho_ok": {
+   "cases": [
+    "rows8"
+   ],
+   "status": "pass"
+  }
+ },
+ "pdl": {
+  "early_reads_disjoint": {
+   "cases": [
+    "rows8"
+   ],
+   "status": "pass"
+  },
+  "early_writes_empty": {
+   "cases": [
+    "rows8"
+   ],
+   "status": "pass"
+  }
+ },
+ "receipt_sha256": "d4e0e75eb8deb3e1de68ae9c2bee7c5192306937a5abe2dd3490b88bdd87b1ce",
+ "report_sha256": "11393a4a4892856de8ab03a8960d7ffc15524a9cc88848417c60bb9e3d417f19",
+ "runner": "h100-live",
+ "schema": "coral-litmus-receipt/1"
+}

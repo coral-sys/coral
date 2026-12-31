@@ -1,0 +1,9 @@
+# Control: a kernel whose symbol is not ASCII has a launch digest, though the bytes that a digest is of are none. facts_digest must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-table-symbol-unread"]
+site = "std/backends/gpu/src/table.rs::facts_digest"
+by = "proof"
+[[planted_features.expect."PF-coral-backend-gpu.mut-table-symbol-unread".edit]]
+file = "std/backends/gpu/src/table.rs"
+fn = "facts_digest"
+replace = 'if !is_ascii(symbol) {'
+with = 'if false && !is_ascii(symbol) {'

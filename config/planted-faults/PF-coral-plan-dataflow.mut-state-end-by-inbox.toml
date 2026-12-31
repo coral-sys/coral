@@ -1,0 +1,8 @@
+# Control: the state's last step is named by the inbox's row starts, which the host may write over while the record runs (expected refusal: kept_state_check.rs::build_named_token).
+[planted_features.expect."PF-coral-plan-dataflow.mut-state-end-by-inbox"]
+site = "plan/dataflow/src/kept_state_check.rs::build_named_token"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-state-end-by-inbox".edit]]
+file = "plan/dataflow/src/kept_state_check.rs"
+fn = "build_named_token"
+replace = 'Some(s) if after.is_some() =>'
+with = 'Some(s) if false =>'

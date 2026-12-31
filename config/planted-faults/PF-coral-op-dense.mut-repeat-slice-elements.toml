@@ -1,0 +1,27 @@
+# `repeat-slice` repeating each element.
+[planted_features.expect."PF-coral-op-dense.mut-repeat-slice-elements"]
+site = "std/ops/dense/src/copy.rs::control_repeat_slice_elements"
+[[planted_features.expect."PF-coral-op-dense.mut-repeat-slice-elements".edit]]
+file = "std/ops/dense/src/copy.rs"
+replace = '''
+use vstd::prelude::*;
+'''
+with = '''
+#[cfg(verus_keep_ghost)]
+use crate::examples::example_repeat_slice;
+use vstd::prelude::*;
+'''
+[[planted_features.expect."PF-coral-op-dense.mut-repeat-slice-elements".edit]]
+file = "std/ops/dense/src/copy.rs"
+replace = '''
+pub struct Concat;
+'''
+with = '''
+/// Planted control `mut-repeat-slice-elements`: each element repeated, not the run.
+proof fn control_repeat_slice_elements() {
+    example_repeat_slice();
+    let x = seq![1real, 2real, 3real, 4real];
+    assert(RepeatSlice::exact(seq![4, 2, 2, 2], seq![seq![x]]) == Some(seq![3real, 3real, 4real, 4real]));
+}
+pub struct Concat;
+'''

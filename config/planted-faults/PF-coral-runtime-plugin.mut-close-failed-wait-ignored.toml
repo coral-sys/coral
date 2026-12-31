@@ -1,0 +1,17 @@
+# Control: a device whose wait failed is taken as one whose work ended, so its communicator ends and
+# its memory is freed; close_devices must not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-close-failed-wait-ignored"]
+site = "runtime/plugin/src/plugin/close.rs::close_devices"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-close-failed-wait-ignored".edit]]
+file = "runtime/plugin/src/plugin/close.rs"
+fn = "close_devices"
+replace = '''
+if let Err(f) = d {
+            let first = FaultAt { device: rested.len(), fault: f };
+            rested.push(dev);
+            rested.append(&mut devs);
+            give_up(rested);
+            return Err(first);
+        }
+'''
+with = ''

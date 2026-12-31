@@ -1,0 +1,8 @@
+# Control: the walk leaves the table of cells out; push_state must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-store-cells-unfilled"]
+site = "runtime/table-checks/src/staged_facts/record_reads.rs::push_state"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-store-cells-unfilled".edit]]
+file = "runtime/table-checks/src/staged_facts/record_reads.rs"
+fn = "push_state"
+replace = 'if !push_span(spans, at, requests, s.kind) {'
+with = 'if false {'

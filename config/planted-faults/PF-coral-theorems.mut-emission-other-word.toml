@@ -1,0 +1,8 @@
+# Control: the word that was read need not be the valuation's (lemma_serve_holds_follows).
+[planted_features.expect."PF-coral-theorems.mut-emission-other-word"]
+site = "core/theorems/src/execution/run/emissions_explained/serve_proof.rs::lemma_serve_holds_follows"
+[[planted_features.expect."PF-coral-theorems.mut-emission-other-word".edit]]
+file = "core/theorems/src/execution/run/emissions_explained/named_holds.rs"
+fn = "emission_said"
+replace = '&&& env[o.value] is Ok ==> env[o.value] == Outcome::Ok(o.out)'
+with = '&&& true'

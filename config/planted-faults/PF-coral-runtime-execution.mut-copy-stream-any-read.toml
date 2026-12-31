@@ -1,0 +1,8 @@
+# Control: copies run concurrently with steps that read a page pool in another way than by their own record's tables.
+[planted_features.expect."PF-coral-runtime-execution.mut-copy-stream-any-read"]
+site = "runtime/execution/src/session/opened_plans/copy_stream_eligible.rs::keeps"
+[[planted_features.expect."PF-coral-runtime-execution.mut-copy-stream-any-read".edit]]
+file = "runtime/execution/src/session/opened_plans/copy_stream_eligible.rs"
+fn = "keeps"
+replace = ' && check_concurrent_page_copies(d, p, po.table_places(), cs)'
+with = ''

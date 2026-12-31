@@ -1,0 +1,14 @@
+# std/executors/ (plugin kind `executors`): an executor of its own beside Coral's session (`Executor` and `BatchExecutor` of runtime/executor). What it gives out is outside the release
+# claim, so no server links one (strata.toml). It uses the traits between a server and an engine and their plain data. It uses no engine, no plan, no backend and no other plugin.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+# Controls: tools/lint_tests/test_tiers.py (PluginKinds).
+[[layer]]
+name = "std/executors"
+dir = "std/executors"
+report_unused = false
+may_depend_on = [
+  "runtime/executor",
+  "runtime/requests",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

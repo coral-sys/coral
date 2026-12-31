@@ -1,0 +1,44 @@
+# The minutes are read from the times of the commits, with the waits for the pool left out as far as the logs show them.
+entry = "starts_parted"
+contracts = ["attention::mixed_kv"]
+device = "hip:gfx90a"
+date = 2026-12-28
+case = "new"
+agent = "gemma-step"
+
+[minutes]
+source = 4
+build = 8
+contract = 25
+checks = 30
+oracle = 0
+hardware = 20
+land = 0
+
+[lines]
+contract = 136
+part = 9
+oracle = 0
+other = 58
+
+[scaffold]
+slots = 0
+filled = 0
+corrected = 0
+
+[[fault]]
+what = "a table of first rows that begins at 64 or later gives the unified kernel's first block a negative place"
+caught = "review"
+
+[[fault]]
+what = "two catalog rows of one name, which a start would refuse"
+caught = "check"
+
+[[fault]]
+what = "no launch asked that the lengths are written before it finds keys by them"
+caught = "check"
+
+[[friction]]
+kind = "language"
+minutes = 10
+note = "a fact over two tables has to stand at the launch that is given both; no launch was, so the shared text of attention got a constant for that"

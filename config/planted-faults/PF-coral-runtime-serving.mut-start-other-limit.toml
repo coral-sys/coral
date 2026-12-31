@@ -1,0 +1,14 @@
+# Control: the engine is opened with another limit of host memory than the session says. The session's
+# settings are those of the options that it was opened with, so the serving side sees the other number.
+[planted_features.expect."PF-coral-runtime-serving.mut-start-other-limit"]
+site = "runtime/serving/src/start.rs::start"
+[[planted_features.expect."PF-coral-runtime-serving.mut-start-other-limit".edit]]
+file = "runtime/serving/src/start.rs"
+fn = "start"
+replace = '''
+    let model = ModelNames { name: c.name, rules: rules_of(d) };
+'''
+with = '''
+    let options = SessionOptions { sizes: PathSizes { limit: 0, ..options.sizes }, ..options };
+    let model = ModelNames { name: c.name, rules: rules_of(d) };
+'''

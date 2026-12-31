@@ -1,0 +1,23 @@
+# `external_body` only in the trusted crates of support/ and in the exact paths listed below, each with its trust assumption.
+[ast.rules.tcb-external-body]
+kind = "tcb_boundary"
+forbid = ["external_body"]
+exclude = [
+  "std/backends/cuda/src/vendor/raw.rs",  # assumption cuda-open: the calls that open a CUDA GPU, cuBLASLt and NCCL
+  "std/backends/gpu/src/backend/host_parts.rs",  # assumption side-by-side: the parts of a host buffer, filled by threads
+  "std/backends/gpu/src/backend/vendor/raw.rs",  # the names that the raw calls share (assumption simt-vendor-calls)
+  "std/backends/gpu/src/backend/vendor/raw/comm.rs",  # communicators (assumption simt-collectives)
+  "std/backends/gpu/src/backend/vendor/raw/launch.rs",  # launches, copies and the load of a kernel (assumption simt-launch)
+  "std/backends/gpu/src/backend/vendor/raw/lt.rs",  # picks of the matrix library (assumption simt-picks)
+  "std/backends/gpu/src/backend/vendor/raw/mem.rs",  # device and slot memory (assumption simt-memory)
+  "std/backends/gpu/src/backend/vendor/raw/run.rs",  # graphs, waits and the end of a GPU (assumption simt-capture-replay)
+  "std/backends/gpu/src/files/format_spec.rs",  # assumption kernel-declarations: that a number format is a type, opaque
+  "std/backends/hip/src/vendor/raw.rs",  # assumption hip-open: the calls that open a HIP GPU, hipBLASLt and RCCL
+  "std/drivers/cuda/**",  # the CUDA driver (assumption std/drivers/cuda)
+  "std/drivers/hip/**",  # the HIP driver (assumption std/drivers/hip)
+  "std/kernels/h100-declarations/src/lib.rs",  # assumption kernel-declarations: what the H100's texts declare of a kernel
+  "std/kernels/mi210-declarations/src/lib.rs",  # the same for the MI210
+  "tests/simulated-driver/src/device.rs",  # assumption cpu-device: the CPU kernel table and one kernel run
+]
+tests = true
+reason = "outside the trusted crates of support/ and the exact paths this rule's exclude lists (each with its trust assumption beside it)"

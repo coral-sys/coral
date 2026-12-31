@@ -1,0 +1,346 @@
+{
+ "covered_rows": [
+  1,
+  2048
+ ],
+ "entry": "pfx_fwd_bf16_qh16_kvh4_d128_p16",
+ "key": {
+  "code_sha256": "4e9a6ec03ea87d7e5ad28a486fcf589a5364131ef14bf4ce70978050fa5eb412",
+  "decl_digest": "dedfec612d318c6305ad4334a7d7b5cbf5befb044b500ea7f7475542d82f30d0",
+  "entry": "pfx_fwd_bf16_qh16_kvh4_d128_p16",
+  "launch_config": {
+   "block": [
+    256,
+    1,
+    1
+   ],
+   "cluster": null,
+   "covered": {
+    "max_pos": 131071,
+    "rows": [
+     1,
+     2048
+    ],
+    "words": [
+     {
+      "block_stride": 524288
+     }
+    ]
+   },
+   "fixes": [
+    [
+     "BLOCK_DMODEL",
+     128
+    ],
+    [
+     "BLOCK_DMODEL_PADDED",
+     128
+    ],
+    [
+     "BLOCK_M",
+     128
+    ],
+    [
+     "BLOCK_N",
+     64
+    ],
+    [
+     "BLOCK_SIZE",
+     32
+    ],
+    [
+     "CTX_SKIP_ALIGN",
+     32
+    ],
+    [
+     "INTERLEAVED_V_PACK_FACTOR",
+     0
+    ],
+    [
+     "MAX_CTX_LEN",
+     0
+    ],
+    [
+     "MAX_Q_LEN",
+     0
+    ],
+    [
+     "PHYSICAL_BLOCK_SIZE",
+     16
+    ],
+    [
+     "SLIDING_WINDOW",
+     0
+    ],
+    [
+     "num_queries_per_kv",
+     4
+    ],
+    [
+     "num_unroll_cache",
+     4
+    ],
+    [
+     "num_unroll_request",
+     1
+    ],
+    [
+     "stride_b_loc_s",
+     1
+    ],
+    [
+     "stride_k_cache_bl",
+     512
+    ],
+    [
+     "stride_k_cache_x",
+     1
+    ],
+    [
+     "stride_kd",
+     1
+    ],
+    [
+     "stride_od",
+     1
+    ],
+    [
+     "stride_qd",
+     1
+    ],
+    [
+     "stride_v_cache_d",
+     1
+    ],
+    [
+     "stride_vd",
+     1
+    ],
+    [
+     "x",
+     8
+    ]
+   ],
+   "grid_rule": "[c:prompt_rows, 16, (rows + 127) / 128]",
+   "pdl": {
+    "enabled": false
+   },
+   "shared": 32768
+  },
+  "operands": [
+   {
+    "dtype": "Bf16",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   {
+    "dtype": "Bf16",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   {
+    "dtype": "Bf16",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   {
+    "dtype": "Bf16",
+    "layout": "PagedKv",
+    "row": 0
+   },
+   {
+    "dtype": "Bf16",
+    "layout": "PagedKv",
+    "row": 0
+   },
+   {
+    "dtype": "I32",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   null,
+   {
+    "dtype": "F32",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   {
+    "dtype": "F32",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   null,
+   {
+    "dtype": "I32",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   {
+    "dtype": "I32",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   {
+    "dtype": "Bf16",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "ops": [
+   "attention.core"
+  ],
+  "output_match_summary": {
+   "mode": "approximate",
+   "outputs": {
+    "Out": "admissible"
+   }
+  },
+  "rel_spec_runtime_encoding": "7b22657874656e7473223a7b7d2c2272656c6174696f6e73223a7b224f7574223a7b22616363657074223a2261646d69737369626c65222c22636c617373223a226633325f616363222c22656c656d223a2262663136222c226b696e64223a2272656c222c226f7261636c65223a226636345f726566222c2272656c5f726f77223a22325e2d38222c22726f77223a323034382c22756c7073223a312e307d7d2c227772697474656e223a7b7d7d",
+  "target": "hip:gfx90a:64",
+  "vendor_config_bytes": "",
+  "view_digest": "c91388c83f2d9ecbc7003651c0da0a87ae5e734938ec088f006e662eaa59365f"
+ },
+ "lines": [
+  "b4596714332746cfe1bbba51794da9a0d2c2e310534b024f5676f9bab262181c"
+ ],
+ "log_sha256": "3f0dbbeede30e4f7371490ee552d6798b79094cdf9da7887b577aedcf76a0406",
+ "measured": {
+  "admissible": {
+   "controls": {
+    "cases": [],
+    "status": "pass"
+   },
+   "held": [],
+   "locality_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "nonfinite_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "shared": [
+    {
+     "operand": "K_cache",
+     "reason": "fixed_span"
+    },
+    {
+     "operand": "V_cache",
+     "reason": "fixed_span"
+    },
+    {
+     "operand": "B_Loc",
+     "reason": "fixed_span"
+    },
+    {
+     "operand": "B_Start_Loc",
+     "reason": "fixed_span"
+    },
+    {
+     "operand": "B_Seqlen",
+     "reason": "fixed_span"
+    }
+   ],
+   "unowned": [],
+   "unperturbed": []
+  },
+  "numeric_controls": [
+   {
+    "output": "Out",
+    "plant": "one_off",
+    "shape": "rows8_q_heads16_kv_heads4_head_dim128_page_rows16_q_width2048_page_bytes1048576_table_width8192_window0_score_scalar128_block_stride524288",
+    "share": 6.153846153846154,
+    "status": "refused",
+    "why": "element 412 (row 0): -2.34375 vs reference -2.5, allowed 0.025390625"
+   },
+   {
+    "output": "Out",
+    "plant": "drift",
+    "shape": "rows8_q_heads16_kv_heads4_head_dim128_page_rows16_q_width2048_page_bytes1048576_table_width8192_window0_score_scalar128_block_stride524288",
+    "share": 4.7407407407407405,
+    "status": "refused",
+    "why": "element 0 (row 0): -1.5078125 vs reference -1.4609375, allowed 0.017578125"
+   },
+   {
+    "output": "Out",
+    "plant": "zero_small",
+    "shape": "rows8_q_heads16_kv_heads4_head_dim128_page_rows16_q_width2048_page_bytes1048576_table_width8192_window0_score_scalar128_block_stride524288",
+    "share": 4.9815950920245395,
+    "status": "refused",
+    "why": "element 21 (row 0): 0 vs reference 0.047607421875, allowed 0.010009765625"
+   }
+  ],
+  "outputs": {
+   "Out": {
+    "max_err_over_bound": 0.6432160804020101,
+    "rho_hw": {
+     "abs": 0.015625,
+     "rel_row": 0.007042253521126761
+    }
+   }
+  },
+  "run": {
+   "derived": [],
+   "libs": [
+    {
+     "path": "/opt/rocm/core-10.2/lib/libamdhip64.so.7.17.26434-0000000",
+     "sha256": "3eb7b537d2a45ca1337afd1e9fa3b9106789dc3070087ffb3e36ca5967609f99"
+    },
+    {
+     "path": "/opt/rocm/core-10.2/lib/libhsa-runtime64.so.1.21.0",
+     "sha256": "de65b5ad17fc9681c460e73e6c44f6643b7798a61a746a35cc5b88fd6ae0008d"
+    }
+   ],
+   "libs_sha256": "4c7e59ce692efef8dd83bd63d910f41229a1c8f5e72a50681bd0a3dc38561fab",
+   "runner_sha256": "f1acdcced23640388747388510c507f06592cb25432bd1e3b45f8d13dfd74636",
+   "tool_commit": "cc97d9d148903bc07da5d0ed0082dc79f39d617e"
+  }
+ },
+ "obligations": {
+  "exec_ok": {
+   "cases": [
+    "rows8_q_heads16_kv_heads4_head_dim128_page_rows16_q_width2048_page_bytes1048576_table_width8192_window0_score_scalar128_block_stride524288"
+   ],
+   "status": "pass"
+  },
+  "frame_ok": {
+   "cases": [
+    "rows8_q_heads16_kv_heads4_head_dim128_page_rows16_q_width2048_page_bytes1048576_table_width8192_window0_score_scalar128_block_stride524288"
+   ],
+   "status": "pass"
+  },
+  "read_ok": {
+   "cases": [
+    "rows8_q_heads16_kv_heads4_head_dim128_page_rows16_q_width2048_page_bytes1048576_table_width8192_window0_score_scalar128_block_stride524288"
+   ],
+   "status": "pass"
+  },
+  "rho_ok": {
+   "cases": [
+    "rows8_q_heads16_kv_heads4_head_dim128_page_rows16_q_width2048_page_bytes1048576_table_width8192_window0_score_scalar128_block_stride524288"
+   ],
+   "status": "pass"
+  }
+ },
+ "receipt_sha256": "6a18d834a95687026b87bf4d628c3b165e20787c650b2715a2d6468e7cc245df",
+ "report_sha256": "6b6dc6dba0496ec62c13efe836200d0e353a4a8c01028e17df89dc3dc97563e2",
+ "runner": "mi210-live",
+ "schema": "coral-litmus-receipt/1"
+}

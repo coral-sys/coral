@@ -1,0 +1,9 @@
+# Control: an exit fact over a smaller box passes for one that says what the entry fact says;
+# check_says_same must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-whole-any-box"]
+site = "plan/dataflow/src/kept_whole.rs::check_says_same"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-whole-any-box".edit]]
+file = "plan/dataflow/src/kept_whole.rs"
+fn = "check_says_same"
+replace = 'let one_box = check_same_bounds(d, &v1.bounds, &v0.bounds, steps);'
+with = 'let one_box = v1.bounds.len() == v0.bounds.len();'

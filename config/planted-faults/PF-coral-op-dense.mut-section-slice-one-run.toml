@@ -1,0 +1,16 @@
+# `section-slice` taking one run of the row, all of q and k, in place of a run of each section. Refused at the assertion.
+[planted_features.expect."PF-coral-op-dense.mut-section-slice-one-run"]
+site = "std/ops/dense/src/sections/examples.rs::control_section_slice_one_run"
+[[planted_features.expect."PF-coral-op-dense.mut-section-slice-one-run".edit]]
+file = "std/ops/dense/src/sections/examples.rs"
+after = "example_section_slice"
+with = '''
+/// Planted control `mut-section-slice-one-run`: the first half of the row in place of the first half of every section.
+proof fn control_section_slice_one_run() {
+    example_section_slice();
+    let t = seq![1real, 2real, 3real, 4real, 5real, 6real, 7real, 8real];
+    let (right, one_run) = (seq![1real, 3real, 5real, 6real], seq![1real, 2real, 3real, 4real]);
+    assert(right[1] != one_run[1]);
+    assert(SectionSlice::exact(first_half(), seq![seq![t]]) == Some(one_run));
+}
+'''

@@ -1,0 +1,9 @@
+# Control: the reached claim is asked of a trace that notes no client's output, so what it says of
+# their tokens is about nobody; the_claim_is_reached must not verify.
+[planted_features.expect."PF-coral-witness-one-gpu.mut-claim-output-empty"]
+site = "tests/witness/one-gpu/src/claimed.rs::the_claim_is_reached"
+[[planted_features.expect."PF-coral-witness-one-gpu.mut-claim-output-empty".edit]]
+file = "tests/witness/one-gpu/src/claimed.rs"
+fn = "claim_reached"
+replace = 'client_may_have_read(t, q, items)'
+with = 'client_may_have_read(SessionTrace { client_outputs: IMap::empty(), ..t }, q, items)'

@@ -1,0 +1,8 @@
+# Control: a store that the plan has opens without a copy of its tables, and all that is said of each copy is said of none.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-store-no-copy"]
+site = "runtime/table-checks/src/staged_facts/record_open_stores.rs::check_copies"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-store-no-copy".edit]]
+file = "runtime/table-checks/src/staged_facts/record_open_stores.rs"
+fn = "check_copies"
+replace = 'if ys.is_empty() {'
+with = 'if false {'

@@ -1,0 +1,26 @@
+# A target that a server can name leaves `KernelDeclarations::answered` without a definition (`uninterp spec fn`). It is the relation "the target's own
+# declarations answered this", and every contract that counts as declared rests on it (plan/devices/src/declared.rs, `answers`). A target that defined it
+# as true would have each contract of a plan declared, by nobody. So under std/ and engines/, where the kernels of served targets stand, no definition
+# of it may be written, whatever it says; its one trusted reading is in assumption `kernel-declarations`. The made-up targets of tests/ define theirs.
+# Controls: tools/lint_tests/test_declared_answers.py.
+[ast.rules.declared-answers]
+kind = "quarantined_syntax"
+level = "deny"
+include = ["std/**", "engines/**", "cli/**"]
+# Every form but `uninterp spec fn`. Verus takes a bare `spec fn` in a trait's impl too, as nothing there says `pub`: so what stands before it is named,
+# the end of the item above, an attribute, or the `)` of `open(..)`; and the mode `spec(checked)`.
+patterns = [
+  "open spec fn answered",
+  "closed spec fn answered",
+  ") spec fn answered",
+  "spec(checked) fn answered",
+  "{ spec fn answered",
+  "} spec fn answered",
+  "; spec fn answered",
+  "] spec fn answered",
+  "] fn answered",
+]
+allow = [
+]
+reason = "defines what a served target's declarations answered"
+help = "write `uninterp spec fn answered(..) -> bool;`, and let `declared` be the one that says it (assumption kernel-declarations)"

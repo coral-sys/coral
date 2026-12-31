@@ -1,0 +1,14 @@
+# Control: a batched request feeds an output under a number that was not delivered at its parent's step.
+# Planted control: a row feeds an output under a number that was not delivered at that step. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-checks-fed-other-number"]
+site = "runtime/session/src/execution_state/submit/checks.rs::ExecutionState::output_of"
+[[planted_features.expect."PF-coral-runtime-session.mut-checks-fed-other-number".edit]]
+file = "runtime/session/src/execution_state/submit/checks.rs"
+fn = "output_of"
+replace = '''
+        if !given {
+'''
+with = '''
+        let given = true;
+        if !given {
+'''

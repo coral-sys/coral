@@ -1,0 +1,8 @@
+# Control: a copy out of a host cache slot is not compared with the slot that the caller named.
+[planted_features.expect."PF-coral-runtime-execution.mut-restore-item-unread"]
+site = "runtime/execution/src/session/path/host_cache_slot_changes.rs::copy_fits"
+[[planted_features.expect."PF-coral-runtime-execution.mut-restore-item-unread".edit]]
+file = "runtime/execution/src/session/path/host_cache_slot_changes.rs"
+fn = "copy_fits"
+replace = 'Doing::RestoreCopy { src, .. } => f.last_fill.is_some() && src.same(at),'
+with = 'Doing::RestoreCopy { .. } => f.last_fill.is_some(),'

@@ -1,0 +1,15 @@
+# Control: an item of any dimensions at the input node (lemma_input_ingress_upto).
+# Planted control `mut-input-ingress-any-shape`: a row may have any dimensions; `lemma_input_ingress_upto` must fail
+# (a value's length is then not the leaf's).
+[planted_features.expect."PF-coral-runtime-execution.mut-input-ingress-any-shape"]
+site = "runtime/execution/src/session/input_ingress.rs::lemma_input_ingress_upto"
+[[planted_features.expect."PF-coral-runtime-execution.mut-input-ingress-any-shape".edit]]
+file = "runtime/execution/src/session/row_lines.rs"
+fn = "rows_shaped"
+replace = '''
+    let shaped = forall|s: StepId| s.0 < t.steps.len() ==> ((#[trigger] line(t.steps, s)).token matches Some(x) ==> x.shape == shape);
+'''
+with = '''
+    let shaped = forall|s: StepId| s.0 < t.steps.len() ==> ((#[trigger] line(t.steps, s)).token matches Some(x) ==> x.shape == shape);
+    let shaped = true;
+'''

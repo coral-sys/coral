@@ -1,0 +1,4 @@
+# rustfmt's standard form, but for the order of modules and imports: module order changes what the Verus solver sees and
+# so what a proof costs (reordered modules once brought a function over the 1M rlimit ceiling).
+reorder_modules = false
+reorder_imports = false

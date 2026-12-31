@@ -1,0 +1,1963 @@
+# Provenance of the vendored files under this directory. They are never edited; sha256 is of our bytes.
+#
+# flash-attention: vllm-project/flash-attention at the commit vLLM v0.34.0 pins (GIT_TAG in
+# cmake/external_projects/vllm_flash_attn.cmake), the source of vLLM's FA3 extension _vllm_fa3_C. Only the files the
+# six compiled sources below include are copied (nvcc -M with vLLM's flags): hopper/instantiations/
+# flash_fwd_hdim192_128_bf16_sm90.cu, flash_fwd_hdim256_bf16_paged_split_sm90.cu, flash_fwd_hdim256_bf16_paged_sm90.cu
+# and flash_fwd_hdim64_512_bf16_paged_split_sm90.cu (the attention kernels), hopper/flash_fwd_combine.cu (the split-KV
+# combine) and hopper/flash_prepare_scheduler.cu (the varlen scheduler metadata kernel), plus the LICENSE.
+# cutlass: NVIDIA/cutlass at the flash-attention commit's csrc/cutlass submodule (v3.9), only the headers those
+# sources include, plus LICENSE.txt. Each file keeps its upstream path below its project directory.
+
+[[file]]
+path = "cutlass/LICENSE.txt"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "LICENSE.txt"
+license = "BSD-3-Clause"
+sha256 = "42fec630f410aa308f70a51a89fadcd19586fa620f9831a32bee528a9a10000e"
+
+[[file]]
+path = "cutlass/include/cute/algorithm/axpby.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/algorithm/axpby.hpp"
+license = "BSD-3-Clause"
+sha256 = "8eccbe198a684ed5732c36dbeb9f2666babe5eaa881023f2afad6f13e81c2c0f"
+
+[[file]]
+path = "cutlass/include/cute/algorithm/clear.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/algorithm/clear.hpp"
+license = "BSD-3-Clause"
+sha256 = "28f97f81b281fea7ccde08a6e1f082f63384e741943b64d304df2e00bc2e5965"
+
+[[file]]
+path = "cutlass/include/cute/algorithm/cooperative_copy.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/algorithm/cooperative_copy.hpp"
+license = "BSD-3-Clause"
+sha256 = "e57da57c7c00d446e0a827138798fa3f257539b3c3eb347b3243bca1b461c105"
+
+[[file]]
+path = "cutlass/include/cute/algorithm/cooperative_gemm.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/algorithm/cooperative_gemm.hpp"
+license = "BSD-3-Clause"
+sha256 = "947d02879970f3e55f9b3009ef2515ba81f58982f9bea5bc549e39b911f4344b"
+
+[[file]]
+path = "cutlass/include/cute/algorithm/copy.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/algorithm/copy.hpp"
+license = "BSD-3-Clause"
+sha256 = "6ef77fc75131befa352066d292a50005bf7768dbdd0978fbbb8a00d28f599e0c"
+
+[[file]]
+path = "cutlass/include/cute/algorithm/fill.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/algorithm/fill.hpp"
+license = "BSD-3-Clause"
+sha256 = "e06904e6b029b9a96f4806abd9d7a2006052bff8249fe54d010dc3f682580bce"
+
+[[file]]
+path = "cutlass/include/cute/algorithm/functional.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/algorithm/functional.hpp"
+license = "BSD-3-Clause"
+sha256 = "db90b96cc1e9b76f1dbbbda3f455367fe2e90cb60a95d91940dccffdb162680b"
+
+[[file]]
+path = "cutlass/include/cute/algorithm/gemm.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/algorithm/gemm.hpp"
+license = "BSD-3-Clause"
+sha256 = "25272aefdc06ac7b90ac8b638b651730d9ffd0b9e89b6bc56440deef21e2e0ea"
+
+[[file]]
+path = "cutlass/include/cute/algorithm/prefer.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/algorithm/prefer.hpp"
+license = "BSD-3-Clause"
+sha256 = "4faa5471b2712b90de71825644025212246a5cdd499fae27f4da6c1ec71e38d7"
+
+[[file]]
+path = "cutlass/include/cute/algorithm/prefetch.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/algorithm/prefetch.hpp"
+license = "BSD-3-Clause"
+sha256 = "a4008f8c7cae38cb62673a922d2abc625ae3848e2cf9c52f83ce2e730552ae5d"
+
+[[file]]
+path = "cutlass/include/cute/algorithm/tensor_algorithms.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/algorithm/tensor_algorithms.hpp"
+license = "BSD-3-Clause"
+sha256 = "e527289dff0c59cd5377cb061a21af3648f2fca298e69c43785819f5ae79356e"
+
+[[file]]
+path = "cutlass/include/cute/algorithm/tuple_algorithms.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/algorithm/tuple_algorithms.hpp"
+license = "BSD-3-Clause"
+sha256 = "36270b3b21a5c83b17f41148f60cd44da3cddb645e0d007904d12c7dfb46a6b2"
+
+[[file]]
+path = "cutlass/include/cute/arch/cluster_sm100.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/cluster_sm100.hpp"
+license = "BSD-3-Clause"
+sha256 = "f413d655b21b6b17edcbdeb0c9fc3fa0ec404c2f9750b65092955ecf78d907f6"
+
+[[file]]
+path = "cutlass/include/cute/arch/cluster_sm90.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/cluster_sm90.hpp"
+license = "BSD-3-Clause"
+sha256 = "06770b2445e2017e0abcb07112a4fab095585d625322fe0013570a5594a5f3dc"
+
+[[file]]
+path = "cutlass/include/cute/arch/config.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/config.hpp"
+license = "BSD-3-Clause"
+sha256 = "bd5b1d769ffaa88b18e76d58a60302d1b13e5c4039831e1245132978cc2f90a7"
+
+[[file]]
+path = "cutlass/include/cute/arch/copy.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/copy.hpp"
+license = "BSD-3-Clause"
+sha256 = "ec31401d27eb23ace72211c1345178934c6a242a36adc8e2f7196bef08920eea"
+
+[[file]]
+path = "cutlass/include/cute/arch/copy_sm100.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/copy_sm100.hpp"
+license = "BSD-3-Clause"
+sha256 = "7e3ed11768cfc7b5f55e0d6f9770fad23f8492827b74f236dc0242fab8160387"
+
+[[file]]
+path = "cutlass/include/cute/arch/copy_sm100_tma.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/copy_sm100_tma.hpp"
+license = "BSD-3-Clause"
+sha256 = "9a9f051c5efead9a0d810905603f2806c76b6b902f66b577814645c750f5f6c7"
+
+[[file]]
+path = "cutlass/include/cute/arch/copy_sm50.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/copy_sm50.hpp"
+license = "BSD-3-Clause"
+sha256 = "523dc2ea1257bb0efff64f626c3aadcfc623e02cbdef249ab8ab57d6475796a5"
+
+[[file]]
+path = "cutlass/include/cute/arch/copy_sm75.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/copy_sm75.hpp"
+license = "BSD-3-Clause"
+sha256 = "dbffdbb5e9425898fa342471d021b212ced2e3b2340637fe7fde5a8109d4ec9a"
+
+[[file]]
+path = "cutlass/include/cute/arch/copy_sm80.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/copy_sm80.hpp"
+license = "BSD-3-Clause"
+sha256 = "f98ebf662eb95419bf2dfcbcbe9b9e54ba0fd965b8d65f5a850f56c71b158b94"
+
+[[file]]
+path = "cutlass/include/cute/arch/copy_sm90.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/copy_sm90.hpp"
+license = "BSD-3-Clause"
+sha256 = "7668c6f9304866f65655555c39f5e10fa6ffb02df964a8e7918ac877d41cc0db"
+
+[[file]]
+path = "cutlass/include/cute/arch/copy_sm90_desc.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/copy_sm90_desc.hpp"
+license = "BSD-3-Clause"
+sha256 = "5afb140619f0486e919f7ba11dfef49c772f4ca778b446d49be6ddfa943e22fa"
+
+[[file]]
+path = "cutlass/include/cute/arch/copy_sm90_tma.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/copy_sm90_tma.hpp"
+license = "BSD-3-Clause"
+sha256 = "d31756a7105dc875751fdef875be1b9f2bc008111d0c45734fed39465c12c636"
+
+[[file]]
+path = "cutlass/include/cute/arch/mma.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/mma.hpp"
+license = "BSD-3-Clause"
+sha256 = "8f65943f681e16ed11df4bc7bcf6c97ebd808b6b2d950f6cc5ef29805a154029"
+
+[[file]]
+path = "cutlass/include/cute/arch/mma_sm100.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/mma_sm100.hpp"
+license = "BSD-3-Clause"
+sha256 = "754040cf2e44669872ab05959c57bab7710a95046b8378acbf1836b6d612dc35"
+
+[[file]]
+path = "cutlass/include/cute/arch/mma_sm100_desc.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/mma_sm100_desc.hpp"
+license = "BSD-3-Clause"
+sha256 = "3fdf3acfa952e514e19e8539cea20555fd25a4b2a2ef4e189a72ef6973586fe5"
+
+[[file]]
+path = "cutlass/include/cute/arch/mma_sm100_umma.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/mma_sm100_umma.hpp"
+license = "BSD-3-Clause"
+sha256 = "7439df9161ea5ee278d25b4e833dfcfc61babda61d1279c6820403a30e00a7ec"
+
+[[file]]
+path = "cutlass/include/cute/arch/mma_sm120.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/mma_sm120.hpp"
+license = "BSD-3-Clause"
+sha256 = "071b39b334c883dda2afb20acfd4bc0d4c3ce71242288809fdf476261b8eaa7e"
+
+[[file]]
+path = "cutlass/include/cute/arch/mma_sm120_sparse.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/mma_sm120_sparse.hpp"
+license = "BSD-3-Clause"
+sha256 = "9926f677ef823178f653c9e6c6d810ccec16a6f34ab781901a57797c2388a724"
+
+[[file]]
+path = "cutlass/include/cute/arch/mma_sm61.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/mma_sm61.hpp"
+license = "BSD-3-Clause"
+sha256 = "33e3511cf8884660145c946cb75c05763bfafdcb2932b4763ceedf9b59bbcffa"
+
+[[file]]
+path = "cutlass/include/cute/arch/mma_sm70.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/mma_sm70.hpp"
+license = "BSD-3-Clause"
+sha256 = "c7ecaf1ab57557ed6c4baab62032b27d372b6f71138c5b2adf6da9f53402b302"
+
+[[file]]
+path = "cutlass/include/cute/arch/mma_sm75.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/mma_sm75.hpp"
+license = "BSD-3-Clause"
+sha256 = "68f7a26da6c89c3b219afc5f65a2e44da83c8f7bff8f9491799c27257dcafdd5"
+
+[[file]]
+path = "cutlass/include/cute/arch/mma_sm80.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/mma_sm80.hpp"
+license = "BSD-3-Clause"
+sha256 = "4d1315c12cccc6652a1dced6d6cb2d13a0390da5829978b5e01895571b677a60"
+
+[[file]]
+path = "cutlass/include/cute/arch/mma_sm90.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/mma_sm90.hpp"
+license = "BSD-3-Clause"
+sha256 = "eede4c08af6c2d79a6a956072c91a902026dec8112fa8f43392fd11a2dab9de5"
+
+[[file]]
+path = "cutlass/include/cute/arch/mma_sm90_desc.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/mma_sm90_desc.hpp"
+license = "BSD-3-Clause"
+sha256 = "4ae842109e111094fe5fd5276e46bb99f5446f97e806b50ecd55ac47dc9fa658"
+
+[[file]]
+path = "cutlass/include/cute/arch/mma_sm90_gmma.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/mma_sm90_gmma.hpp"
+license = "BSD-3-Clause"
+sha256 = "bbe378e69891013e93ae348850a80d39ea299249d0211758c5d849cd46b4c17a"
+
+[[file]]
+path = "cutlass/include/cute/arch/mma_sm90_gmma_ext.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/mma_sm90_gmma_ext.hpp"
+license = "BSD-3-Clause"
+sha256 = "af6c9ea73dce26b0e19e66d9d8596fea671f2a2b730d6b9a1579a513ccc647e1"
+
+[[file]]
+path = "cutlass/include/cute/arch/mma_sm90_gmma_sparse.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/mma_sm90_gmma_sparse.hpp"
+license = "BSD-3-Clause"
+sha256 = "0831b148aff7d99793625f9f10669555ab8b97fa506cb9fcf11f267411b4101e"
+
+[[file]]
+path = "cutlass/include/cute/arch/mma_sm90_gmma_sparse_ext.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/mma_sm90_gmma_sparse_ext.hpp"
+license = "BSD-3-Clause"
+sha256 = "d9208b9dfcfefe4a4bd26e343f5d6b164c4916b6673bf559767660764af951e0"
+
+[[file]]
+path = "cutlass/include/cute/arch/util.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/arch/util.hpp"
+license = "BSD-3-Clause"
+sha256 = "d71e5e7df9cdc0ca17dd93770fbd8af18ef30c5f089f11e19c8d966bc6338239"
+
+[[file]]
+path = "cutlass/include/cute/atom/copy_atom.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/copy_atom.hpp"
+license = "BSD-3-Clause"
+sha256 = "0ad41b2deb9f5dd093b5816dd959124f2cd2d98ba0559d8e387f12fb61ac5c72"
+
+[[file]]
+path = "cutlass/include/cute/atom/copy_traits.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/copy_traits.hpp"
+license = "BSD-3-Clause"
+sha256 = "f1434137f94707650fba379eb53b8c307273917d33329e2688f556e5e5d162ca"
+
+[[file]]
+path = "cutlass/include/cute/atom/copy_traits_sm100.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/copy_traits_sm100.hpp"
+license = "BSD-3-Clause"
+sha256 = "d5f041150546e97bf6354db6e2922dcce7c04a1469d1f630d39e34615fd49365"
+
+[[file]]
+path = "cutlass/include/cute/atom/copy_traits_sm100_tma.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/copy_traits_sm100_tma.hpp"
+license = "BSD-3-Clause"
+sha256 = "6740c021350036b2692d7c31aba5a681a2932ee5169f3d5c049d6fc8e69d791d"
+
+[[file]]
+path = "cutlass/include/cute/atom/copy_traits_sm50.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/copy_traits_sm50.hpp"
+license = "BSD-3-Clause"
+sha256 = "312058966e3779166e8eb164cd9b5845b3a716f91fd5590c347b04b8c6a103b7"
+
+[[file]]
+path = "cutlass/include/cute/atom/copy_traits_sm75.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/copy_traits_sm75.hpp"
+license = "BSD-3-Clause"
+sha256 = "353af92d4da6f63dfbab76702b0935d9be01064b3dbeb6561df40be80f7ee9ad"
+
+[[file]]
+path = "cutlass/include/cute/atom/copy_traits_sm80.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/copy_traits_sm80.hpp"
+license = "BSD-3-Clause"
+sha256 = "9d768405d7ddcb1612572cb7439fb522fb96f3121337bfc0bc188e4d5ebd1e78"
+
+[[file]]
+path = "cutlass/include/cute/atom/copy_traits_sm90.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/copy_traits_sm90.hpp"
+license = "BSD-3-Clause"
+sha256 = "843805a1b64a5c9c2d21871cb96e5b49f2c2a202bea17c3dd18812264fb22c9b"
+
+[[file]]
+path = "cutlass/include/cute/atom/copy_traits_sm90_tma.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/copy_traits_sm90_tma.hpp"
+license = "BSD-3-Clause"
+sha256 = "a8f843eecf712cd3af447891a7cd21d3aac7cfa6a68a343b81647edb5fa08f7e"
+
+[[file]]
+path = "cutlass/include/cute/atom/copy_traits_sm90_tma_swizzle.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/copy_traits_sm90_tma_swizzle.hpp"
+license = "BSD-3-Clause"
+sha256 = "ab2331957477cb12f1f1161a072b3643c5847f5f5338872d7f16e528df11a561"
+
+[[file]]
+path = "cutlass/include/cute/atom/mma_atom.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/mma_atom.hpp"
+license = "BSD-3-Clause"
+sha256 = "532a6981b2296f73ffe6326cba0203c217d69e99a89e5f041e614725fa3f9e22"
+
+[[file]]
+path = "cutlass/include/cute/atom/mma_traits.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/mma_traits.hpp"
+license = "BSD-3-Clause"
+sha256 = "c4d72caf948ac44900792a8617698fe76bbf507f6733a2221928a3db3f1f0016"
+
+[[file]]
+path = "cutlass/include/cute/atom/mma_traits_sm100.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/mma_traits_sm100.hpp"
+license = "BSD-3-Clause"
+sha256 = "0daa57901a23c83e820bcf6532a16b158b537ebdbd1171d0d142e2804fe17a51"
+
+[[file]]
+path = "cutlass/include/cute/atom/mma_traits_sm120.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/mma_traits_sm120.hpp"
+license = "BSD-3-Clause"
+sha256 = "084d939b07fd21651841edfeca3edfa679c2fd59279e769d65256d9a865c2bcb"
+
+[[file]]
+path = "cutlass/include/cute/atom/mma_traits_sm120_sparse.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/mma_traits_sm120_sparse.hpp"
+license = "BSD-3-Clause"
+sha256 = "be6f0182446037c966eb98404580457b5434021e07e8044b4236b3034129e456"
+
+[[file]]
+path = "cutlass/include/cute/atom/mma_traits_sm61.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/mma_traits_sm61.hpp"
+license = "BSD-3-Clause"
+sha256 = "9a9d01cbfea0a69525d073bc7b973740d5ba2e0929f76067d54858357d8ef057"
+
+[[file]]
+path = "cutlass/include/cute/atom/mma_traits_sm70.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/mma_traits_sm70.hpp"
+license = "BSD-3-Clause"
+sha256 = "23c72c128f8d58cac840089bcf07b120a2f4f6cb1b1b95c3b055dae2c34df8eb"
+
+[[file]]
+path = "cutlass/include/cute/atom/mma_traits_sm75.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/mma_traits_sm75.hpp"
+license = "BSD-3-Clause"
+sha256 = "6cc3179ea53ef83d2f12373c2c421fd94dad84afab477876f43f77d24c281b0f"
+
+[[file]]
+path = "cutlass/include/cute/atom/mma_traits_sm80.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/mma_traits_sm80.hpp"
+license = "BSD-3-Clause"
+sha256 = "58b972a2ec119bb15db0605a2613cd39ca52e09f630095e35677f5a17770d084"
+
+[[file]]
+path = "cutlass/include/cute/atom/mma_traits_sm90.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/mma_traits_sm90.hpp"
+license = "BSD-3-Clause"
+sha256 = "10965f179974148f8febbe9cd771a5f5c742c4d2444d72cad22bc23b5693ec25"
+
+[[file]]
+path = "cutlass/include/cute/atom/mma_traits_sm90_gmma.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/mma_traits_sm90_gmma.hpp"
+license = "BSD-3-Clause"
+sha256 = "6cbc215dd352c4d301fd1d4a43a5a28dc06b941aea757c4f5b81e371fecaf48d"
+
+[[file]]
+path = "cutlass/include/cute/atom/mma_traits_sm90_gmma_ext.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/mma_traits_sm90_gmma_ext.hpp"
+license = "BSD-3-Clause"
+sha256 = "d0e1e9736ad8eadda9ef36268a9e92d1488d37579566c4936f3a9ccdffdb0e42"
+
+[[file]]
+path = "cutlass/include/cute/atom/mma_traits_sm90_gmma_sparse.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/mma_traits_sm90_gmma_sparse.hpp"
+license = "BSD-3-Clause"
+sha256 = "3e4fde935f2c1134dfb99de542358f0d5aa3b23f53473b97b8b102424fdb7205"
+
+[[file]]
+path = "cutlass/include/cute/atom/mma_traits_sm90_gmma_sparse_ext.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/mma_traits_sm90_gmma_sparse_ext.hpp"
+license = "BSD-3-Clause"
+sha256 = "6b5b3fd9c3a115bba3af79fb4c3525b4ad9340dcd4e5211a6bb8daf551f1b986"
+
+[[file]]
+path = "cutlass/include/cute/atom/partitioner.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/atom/partitioner.hpp"
+license = "BSD-3-Clause"
+sha256 = "3c23e2fe7e93f85163d818080cff3b758090b40c18c2a9a087af1f64ec896642"
+
+[[file]]
+path = "cutlass/include/cute/config.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/config.hpp"
+license = "BSD-3-Clause"
+sha256 = "a9bc5b4c66f3b0c8d2662755b5f680c5879790a4f8ddf734fc99847b3341fa56"
+
+[[file]]
+path = "cutlass/include/cute/container/alignment.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/container/alignment.hpp"
+license = "BSD-3-Clause"
+sha256 = "7b7944102b31e03d868548d44c2555baa7b167a9a42200361269860af0f06260"
+
+[[file]]
+path = "cutlass/include/cute/container/array.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/container/array.hpp"
+license = "BSD-3-Clause"
+sha256 = "0b73e0922ec56db8284aaac660c91044c12b8ba77b3ad14eaa51e24c99f644ba"
+
+[[file]]
+path = "cutlass/include/cute/container/array_aligned.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/container/array_aligned.hpp"
+license = "BSD-3-Clause"
+sha256 = "def0627cc4c07ea19b41f2582c30832ba44daa1cab68ba26418c52c176a0f765"
+
+[[file]]
+path = "cutlass/include/cute/container/array_subbyte.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/container/array_subbyte.hpp"
+license = "BSD-3-Clause"
+sha256 = "c3a2dcf73642be42e3cbec1ce386c5b21ea2f3e9f5896790af1d2fb6e043c37e"
+
+[[file]]
+path = "cutlass/include/cute/container/bit_field.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/container/bit_field.hpp"
+license = "BSD-3-Clause"
+sha256 = "44c497437463c5b0e44289b4c0c7d9c69043c3095ab93132ce855ada7158ff8a"
+
+[[file]]
+path = "cutlass/include/cute/container/cuda_types.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/container/cuda_types.hpp"
+license = "BSD-3-Clause"
+sha256 = "2726a840e42e21c4840127fcb9c492ba99b5de2ee368034e837e0d4da2088443"
+
+[[file]]
+path = "cutlass/include/cute/container/tuple.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/container/tuple.hpp"
+license = "BSD-3-Clause"
+sha256 = "a01983b6cc7259921b209ead48442a251979cf1382a24a36fdc4644f6f325580"
+
+[[file]]
+path = "cutlass/include/cute/container/type_list.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/container/type_list.hpp"
+license = "BSD-3-Clause"
+sha256 = "70412960c334f36db42effb7782ea4dfafcea925b172b7aa4dba31c3550b69c0"
+
+[[file]]
+path = "cutlass/include/cute/int_tuple.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/int_tuple.hpp"
+license = "BSD-3-Clause"
+sha256 = "c24e9f65815221a0c81ddd59dece334ad5169ebd3e82527181cc6859931df9b3"
+
+[[file]]
+path = "cutlass/include/cute/layout.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/layout.hpp"
+license = "BSD-3-Clause"
+sha256 = "8ea2a6ba6d45ccbe6d338b9a38f047c7d1681b8bd20d1c59662879e010e284c3"
+
+[[file]]
+path = "cutlass/include/cute/layout_composed.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/layout_composed.hpp"
+license = "BSD-3-Clause"
+sha256 = "54f1fbd500c43c68755c018f8eb1706b43e463e5a35527714e7e9e7eef2d34f1"
+
+[[file]]
+path = "cutlass/include/cute/numeric/arithmetic_tuple.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/numeric/arithmetic_tuple.hpp"
+license = "BSD-3-Clause"
+sha256 = "92f16695be01c7dacc157d2f96d11106a148434162a08a414c00cff3f8bfb54d"
+
+[[file]]
+path = "cutlass/include/cute/numeric/complex.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/numeric/complex.hpp"
+license = "BSD-3-Clause"
+sha256 = "2852d6ca5131305f3e6c9c40082a616afd1085b8c1420d31a7a22c5d91803223"
+
+[[file]]
+path = "cutlass/include/cute/numeric/int.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/numeric/int.hpp"
+license = "BSD-3-Clause"
+sha256 = "b00f882518fc0bbd74f60b1150ae83d25c718a684e47eb80c79f5fb9d7d88a31"
+
+[[file]]
+path = "cutlass/include/cute/numeric/integer_sequence.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/numeric/integer_sequence.hpp"
+license = "BSD-3-Clause"
+sha256 = "34dcf102cedc0bf4e30891fec07cffee5d2e7ad7f0998ca64dd981cc45fe69d3"
+
+[[file]]
+path = "cutlass/include/cute/numeric/integral_constant.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/numeric/integral_constant.hpp"
+license = "BSD-3-Clause"
+sha256 = "e7f31b04fc2d76e3f239c4df691bd4d394b3df2aab471c4276130a2ef94254c0"
+
+[[file]]
+path = "cutlass/include/cute/numeric/integral_ratio.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/numeric/integral_ratio.hpp"
+license = "BSD-3-Clause"
+sha256 = "3ef86e565a871b333686675b788676acd3780d204146669412a84fec64cb699c"
+
+[[file]]
+path = "cutlass/include/cute/numeric/math.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/numeric/math.hpp"
+license = "BSD-3-Clause"
+sha256 = "4ac1342ed2fd4917ebab9b980ade6202de509d2cb5943042f35fa384e36af7f8"
+
+[[file]]
+path = "cutlass/include/cute/numeric/numeric_types.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/numeric/numeric_types.hpp"
+license = "BSD-3-Clause"
+sha256 = "31182a9e1a13a409cf0640a017c91aa47d42c6c6dfa3ecaf7bf488d804f74eab"
+
+[[file]]
+path = "cutlass/include/cute/numeric/real.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/numeric/real.hpp"
+license = "BSD-3-Clause"
+sha256 = "04d22a2a9a9f7d7a02b744de255a55df30ba12b2105ce0585b2f7f8a10724fa1"
+
+[[file]]
+path = "cutlass/include/cute/pointer.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/pointer.hpp"
+license = "BSD-3-Clause"
+sha256 = "df9127e7a1be031faffa89ac8413653f12af3bb6d2d2459d9e972e8905e659c1"
+
+[[file]]
+path = "cutlass/include/cute/pointer_base.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/pointer_base.hpp"
+license = "BSD-3-Clause"
+sha256 = "c08b55b9134966c56bea7ad8a9a08395be574a264c42b0b31cbcae330f71aac7"
+
+[[file]]
+path = "cutlass/include/cute/pointer_flagged.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/pointer_flagged.hpp"
+license = "BSD-3-Clause"
+sha256 = "ff5bcbac22857bc9195b948f55560211091305c35d3465b727f208ae57c9bfaf"
+
+[[file]]
+path = "cutlass/include/cute/pointer_sparse.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/pointer_sparse.hpp"
+license = "BSD-3-Clause"
+sha256 = "21a60a84ded6bcb2243292ca5ec7a5e495928921071848935e99ebef8659cbca"
+
+[[file]]
+path = "cutlass/include/cute/pointer_swizzle.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/pointer_swizzle.hpp"
+license = "BSD-3-Clause"
+sha256 = "5452d2cd15476b2d0e62fcb739b918f5b2dc1cc7fff1f9c3aaee068f30d51fa2"
+
+[[file]]
+path = "cutlass/include/cute/stride.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/stride.hpp"
+license = "BSD-3-Clause"
+sha256 = "e77d5febafa814d8bc6150261e099f3b54dcbb74d653415fd6f4c8c4c68fbeb8"
+
+[[file]]
+path = "cutlass/include/cute/swizzle.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/swizzle.hpp"
+license = "BSD-3-Clause"
+sha256 = "308f641a775688413cc2c0e2ba5a5b52670589b731e468acb8929dd6ff6c0a34"
+
+[[file]]
+path = "cutlass/include/cute/swizzle_layout.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/swizzle_layout.hpp"
+license = "BSD-3-Clause"
+sha256 = "fa3d93d7106f0cdff02f596dd223b72300dcbe6f65482bb4bdf9e4f2e14a5bb9"
+
+[[file]]
+path = "cutlass/include/cute/tensor.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/tensor.hpp"
+license = "BSD-3-Clause"
+sha256 = "7314b5bae972984606fc712489d9887443e14990d4aea564b83e085aad3c775e"
+
+[[file]]
+path = "cutlass/include/cute/tensor_impl.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/tensor_impl.hpp"
+license = "BSD-3-Clause"
+sha256 = "119ae8461ac041a29fd6285f3df170ace18d45afb58fb5f835e2cec0f6492ad9"
+
+[[file]]
+path = "cutlass/include/cute/tensor_predicate.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/tensor_predicate.hpp"
+license = "BSD-3-Clause"
+sha256 = "07f4a73018a32e675ee58a5e31040773b25fee6bf3042d687605fe33172dba89"
+
+[[file]]
+path = "cutlass/include/cute/tensor_zip.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/tensor_zip.hpp"
+license = "BSD-3-Clause"
+sha256 = "aec4c5c59b3c603af1d4b91f2251f4ea2b253d9c4894a2112ed5fdd47c31d41f"
+
+[[file]]
+path = "cutlass/include/cute/underscore.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/underscore.hpp"
+license = "BSD-3-Clause"
+sha256 = "65edce496beb4b954cc64602ccb9b81a11635187b0626c9a95e327a68604f5f5"
+
+[[file]]
+path = "cutlass/include/cute/util/debug.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/util/debug.hpp"
+license = "BSD-3-Clause"
+sha256 = "11960fcac4506a9ef06f25cc0cddc3a01c5a9f3a09b06e86fe837d6195093043"
+
+[[file]]
+path = "cutlass/include/cute/util/print.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/util/print.hpp"
+license = "BSD-3-Clause"
+sha256 = "de44a6e9bce60ba5e3ddc601bbb815d2248d65e6ce87fa94f134374dc0cb175f"
+
+[[file]]
+path = "cutlass/include/cute/util/type_traits.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cute/util/type_traits.hpp"
+license = "BSD-3-Clause"
+sha256 = "031421a7511e2644c8f40b238103376c3c310a95f46b7f5047e86eeda1264939"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/arch.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/arch.h"
+license = "BSD-3-Clause"
+sha256 = "6c4e5e9f4f4ae0a7fb51b48209fc85efca91aeefa2a0981be57e4d6405188ab9"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/barrier.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/barrier.h"
+license = "BSD-3-Clause"
+sha256 = "e52c4295866d35fb4eca379a3022f4b69ac7169e844b693e7a96045dfc1d8a2f"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/cache_operation.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/cache_operation.h"
+license = "BSD-3-Clause"
+sha256 = "66b10bb160c54e5ccb4ef8b6c16b9558a5d1501e47a23a7485be6753d08cc8be"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/config.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/config.h"
+license = "BSD-3-Clause"
+sha256 = "b3acc13f4e7f56050bda90331d4ca77df5dcfc0b784c6bed2900b77b813848aa"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/grid_dependency_control.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/grid_dependency_control.h"
+license = "BSD-3-Clause"
+sha256 = "e626cabc7e34f3cd29b5b278d3ca92fef0af614656c50c4c4a7bbe6d1ee04e38"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/memory.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/memory.h"
+license = "BSD-3-Clause"
+sha256 = "e122de5fe050aef21e3004e5fe853da7fc541d5ee52b48136ec34a1772f7ae75"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/memory_sm75.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/memory_sm75.h"
+license = "BSD-3-Clause"
+sha256 = "7bf3f6f4be6d14220f1dbdaef966f97a31a1295c1ce7fdf2e95c0e5afabbae15"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/memory_sm80.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/memory_sm80.h"
+license = "BSD-3-Clause"
+sha256 = "b5854cbc30ba2270de61a8fd0527b3bbb655f9d7f01a471639bf33c9806d7ba9"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/mma.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/mma.h"
+license = "BSD-3-Clause"
+sha256 = "995520aa528c8c3e8b3f2aceb91fd0f536255dd900eca24184bda0f9af020429"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/mma_sm50.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/mma_sm50.h"
+license = "BSD-3-Clause"
+sha256 = "3cadc148bca05b97ba8e5a35307b24ceaea1c32ecb580e05076fec8d7e0f8c74"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/mma_sm60.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/mma_sm60.h"
+license = "BSD-3-Clause"
+sha256 = "421c584d982d200c260093a0e34c5dd5bac59d0905f590e1028328bc1511b9f4"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/mma_sm61.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/mma_sm61.h"
+license = "BSD-3-Clause"
+sha256 = "60ffa31a2e9dcb3ff97aaf3776c0aacf5714667d68f478842b132fba8261b8a4"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/mma_sm70.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/mma_sm70.h"
+license = "BSD-3-Clause"
+sha256 = "6df9af158104bcc71291a3113a452b32847262f1e0175ece3b3373427c030ed3"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/mma_sm75.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/mma_sm75.h"
+license = "BSD-3-Clause"
+sha256 = "2414693c0c23ec682d46ce59b8b94025c779aecdf8f09a3e536b92989021b920"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/mma_sm80.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/mma_sm80.h"
+license = "BSD-3-Clause"
+sha256 = "19d4a53dd66cac323aa6afaa976d56520db21b5f8fe8d3cb330a83eb7979b9a6"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/mma_sm89.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/mma_sm89.h"
+license = "BSD-3-Clause"
+sha256 = "9470fba1115f96d348046363b7bbedeef981540ba75d793f2d41f1c08b1ba0c2"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/mma_sm90.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/mma_sm90.h"
+license = "BSD-3-Clause"
+sha256 = "9619f257a0f2143f345f39ab4b3d66b4b83c293998dff09f70fc5e1edfae112e"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/mma_sparse_sm80.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/mma_sparse_sm80.h"
+license = "BSD-3-Clause"
+sha256 = "3ca167c2ac8f79abd37831f01eafa0e20d4ea6031c0afe5520b0ca11e50ab58c"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/mma_sparse_sm89.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/mma_sparse_sm89.h"
+license = "BSD-3-Clause"
+sha256 = "123eaedbde8a8bf09932e154b6455fc600b362e55385f038e8e00b4a93dd6b67"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/reg_reconfig.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/reg_reconfig.h"
+license = "BSD-3-Clause"
+sha256 = "0355ef83e53129d9103487118c8561e9e3c18fb1e830cf2c3b2be6a32ba3e758"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/synclog.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/synclog.hpp"
+license = "BSD-3-Clause"
+sha256 = "d26f6f79ce325e8c5aea964cbadb4ea239e9e26faffe7320d6725eefe0b9d5fd"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/wmma.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/wmma.h"
+license = "BSD-3-Clause"
+sha256 = "b556c182e85ede8eb6d375ae973a0cad267675db67ae5c0ca6f2b1916f113ce3"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/wmma_sm70.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/wmma_sm70.h"
+license = "BSD-3-Clause"
+sha256 = "aa640c18f1b7816d60bab4bafafbb13ac26d20905b66d918d0bc4570f92fc7ad"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/wmma_sm72.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/wmma_sm72.h"
+license = "BSD-3-Clause"
+sha256 = "645d16ef8cc846f5089a3e6be59220d2763af3cec1a8043e842d9d2e7894ad65"
+
+[[file]]
+path = "cutlass/include/cutlass/arch/wmma_sm75.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/arch/wmma_sm75.h"
+license = "BSD-3-Clause"
+sha256 = "195cfce5d24aeb5bcd2d70587541ce7ac3c870e70f2c22b8c9814a223c0143d6"
+
+[[file]]
+path = "cutlass/include/cutlass/array.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/array.h"
+license = "BSD-3-Clause"
+sha256 = "54adc810a110351a78723338fb0883180baf464e24d09c75c2d63573f8feff1d"
+
+[[file]]
+path = "cutlass/include/cutlass/array_subbyte.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/array_subbyte.h"
+license = "BSD-3-Clause"
+sha256 = "c1f59483ae0e2ffe1378dabe5779d3a4dcf30ce841fd7b1e214473e915d53eb2"
+
+[[file]]
+path = "cutlass/include/cutlass/barrier.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/barrier.h"
+license = "BSD-3-Clause"
+sha256 = "27971bdaa2e217c0d535481c951e2b37e19456f83224a2e91a030d7b1685f468"
+
+[[file]]
+path = "cutlass/include/cutlass/bfloat16.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/bfloat16.h"
+license = "BSD-3-Clause"
+sha256 = "355024524c529f73ac8a8d7e406cad60e9cb1f4aac9ae5fa203216bf7a1dc86d"
+
+[[file]]
+path = "cutlass/include/cutlass/cluster_launch.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/cluster_launch.hpp"
+license = "BSD-3-Clause"
+sha256 = "96e29cbb169d9faae4893e912ba1a0652e417a0c96f41447dd3265921690cb6c"
+
+[[file]]
+path = "cutlass/include/cutlass/complex.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/complex.h"
+license = "BSD-3-Clause"
+sha256 = "fc335a8d29b5120c194cb48dd5dbce29e3d0154185f8968a556ea7e276712f60"
+
+[[file]]
+path = "cutlass/include/cutlass/constants.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/constants.h"
+license = "BSD-3-Clause"
+sha256 = "d676e2aff49f1561e3b92aadc0ec720ea38a64354e694e6a2664b1c5232c2d82"
+
+[[file]]
+path = "cutlass/include/cutlass/conv/convolution.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/conv/convolution.h"
+license = "BSD-3-Clause"
+sha256 = "bcd79d6d36415c0082fb1d16329d05ee25b27cab0d30c0f33df8fdd035c9d247"
+
+[[file]]
+path = "cutlass/include/cutlass/conv/dispatch_policy.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/conv/dispatch_policy.hpp"
+license = "BSD-3-Clause"
+sha256 = "88fa40aa4196f9c2e1f67ac2685f45fa7d7d3fe6c0ce855d15a4f923d802b58b"
+
+[[file]]
+path = "cutlass/include/cutlass/coord.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/coord.h"
+license = "BSD-3-Clause"
+sha256 = "0d921cbfa4e2b586f0523dddec213925c92ab15793be926676a4a5d6b99ebfef"
+
+[[file]]
+path = "cutlass/include/cutlass/cuda_host_adapter.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/cuda_host_adapter.hpp"
+license = "BSD-3-Clause"
+sha256 = "3211a0f68d4835b92d0c1d84b038b97c1204350b1d81a77bedcf8f0b283ad91c"
+
+[[file]]
+path = "cutlass/include/cutlass/cutlass.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/cutlass.h"
+license = "BSD-3-Clause"
+sha256 = "07f5cf03084d62bcb9848c6c8c0e823f07305433491195001c06fed00c6543bf"
+
+[[file]]
+path = "cutlass/include/cutlass/detail/collective.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/detail/collective.hpp"
+license = "BSD-3-Clause"
+sha256 = "30a97c79bfa752036478816c031ff2c42bebfd7ef19877beb7ac72eeaaae5cbd"
+
+[[file]]
+path = "cutlass/include/cutlass/detail/dependent_false.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/detail/dependent_false.hpp"
+license = "BSD-3-Clause"
+sha256 = "4bf38c035f080d1a0cd49722cd81990f0ae34368ada7efa304f76f7367231513"
+
+[[file]]
+path = "cutlass/include/cutlass/detail/helper_macros.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/detail/helper_macros.hpp"
+license = "BSD-3-Clause"
+sha256 = "6cf5dcd7f6e5cc8d2b56073a344001bd7a354d8401d001f50544f2442db23994"
+
+[[file]]
+path = "cutlass/include/cutlass/detail/layout.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/detail/layout.hpp"
+license = "BSD-3-Clause"
+sha256 = "cdb12831025c5ecb170317e61f78af57e897a767ae7171a1a4780b3cb9d505e5"
+
+[[file]]
+path = "cutlass/include/cutlass/device_kernel.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/device_kernel.h"
+license = "BSD-3-Clause"
+sha256 = "d89142657ea2a51838d42150c9092922c8e52ab1c14e967e8d11df668a7d23b5"
+
+[[file]]
+path = "cutlass/include/cutlass/epilogue/collective/builders/sm90_common.inl"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/epilogue/collective/builders/sm90_common.inl"
+license = "BSD-3-Clause"
+sha256 = "31972886f6f09fda39a7e6f3fad6008e1ac91ee9d4711f7c5190af79f10ffb9a"
+
+[[file]]
+path = "cutlass/include/cutlass/epilogue/thread/activation.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/epilogue/thread/activation.h"
+license = "BSD-3-Clause"
+sha256 = "362f4a475c47ebd2ca178127013c1e8ae7d1d6ce58785465e8b5b4c1c20616da"
+
+[[file]]
+path = "cutlass/include/cutlass/exmy_base.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/exmy_base.h"
+license = "BSD-3-Clause"
+sha256 = "49bdc92fd4e2f2264ab777358b7a2810d697ef7069b484a5eaa9715def8db859"
+
+[[file]]
+path = "cutlass/include/cutlass/fast_math.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/fast_math.h"
+license = "BSD-3-Clause"
+sha256 = "232abf50c307c60272f1ad43657726ff57d2027f9a15c3a81be275a256b9d56d"
+
+[[file]]
+path = "cutlass/include/cutlass/float8.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/float8.h"
+license = "BSD-3-Clause"
+sha256 = "a01460fc3a3fcc39ffcaabfe3acb88dfc445a868a3a428c5c6154601ff414623"
+
+[[file]]
+path = "cutlass/include/cutlass/float_subbyte.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/float_subbyte.h"
+license = "BSD-3-Clause"
+sha256 = "8ef69d674fd9384fd21e9f34a1016c6dd9496b7288c68b4b7623855d5a92a541"
+
+[[file]]
+path = "cutlass/include/cutlass/functional.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/functional.h"
+license = "BSD-3-Clause"
+sha256 = "6ef7c669abd6b5c77fe4881e8e1f9535d14daecf2662c50f84b39e57e8898145"
+
+[[file]]
+path = "cutlass/include/cutlass/gemm/collective/builders/sm90_common.inl"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/gemm/collective/builders/sm90_common.inl"
+license = "BSD-3-Clause"
+sha256 = "b731f4bce4905bec540c9e1c220e69fe80d2692231f7a7aaa8fe3f3bd42a3404"
+
+[[file]]
+path = "cutlass/include/cutlass/gemm/dispatch_policy.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/gemm/dispatch_policy.hpp"
+license = "BSD-3-Clause"
+sha256 = "33481f7f03df59e2d4c9f96e561f00cf9ca2c672cfb30ae29b6654d6a6ed02fa"
+
+[[file]]
+path = "cutlass/include/cutlass/gemm/gemm.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/gemm/gemm.h"
+license = "BSD-3-Clause"
+sha256 = "bc3413d897c767a0aba7dc1f5b1954cb3e1f3367c4fbc4018596b4639827fc6e"
+
+[[file]]
+path = "cutlass/include/cutlass/gemm/gemm_enumerated_types.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/gemm/gemm_enumerated_types.h"
+license = "BSD-3-Clause"
+sha256 = "93833fb86b1a2bf87f0ec4b64d51d2d5f65399ea40ba84cdef2e8b3489a8c144"
+
+[[file]]
+path = "cutlass/include/cutlass/gemm_coord.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/gemm_coord.h"
+license = "BSD-3-Clause"
+sha256 = "1b9d463105ef5a9f3b66b7ee4c589e3e9535241ec44d146fe4a12c5209f29ac9"
+
+[[file]]
+path = "cutlass/include/cutlass/half.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/half.h"
+license = "BSD-3-Clause"
+sha256 = "b581963b046639d07f4891d9b6e2081bc886150f1db688732e453f406dc3c07c"
+
+[[file]]
+path = "cutlass/include/cutlass/integer_subbyte.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/integer_subbyte.h"
+license = "BSD-3-Clause"
+sha256 = "4985c385318e0eda0361562b6fc0f6961da4c750b8bdd88df9489935945336dc"
+
+[[file]]
+path = "cutlass/include/cutlass/kernel_hardware_info.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/kernel_hardware_info.h"
+license = "BSD-3-Clause"
+sha256 = "ca53470fc0d65239c4bf0a02acc5ceafaf92090ace125ed7a0e5ab459bc4f678"
+
+[[file]]
+path = "cutlass/include/cutlass/kernel_launch.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/kernel_launch.h"
+license = "BSD-3-Clause"
+sha256 = "d9cb7d3bea0446c1f6f7a441758ce3357403796ba5fa98f1f1b39c71b3a681e3"
+
+[[file]]
+path = "cutlass/include/cutlass/layout/matrix.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/layout/matrix.h"
+license = "BSD-3-Clause"
+sha256 = "f7ff90051e0b2c7ea6f1295e62a2550e89aec5f8385a26c38ad38890a670341d"
+
+[[file]]
+path = "cutlass/include/cutlass/layout/pitch_linear.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/layout/pitch_linear.h"
+license = "BSD-3-Clause"
+sha256 = "f3d01d0cafed30d817c41ec5c4acc8c89d405bce9854eb7f0cd68f8363ed146a"
+
+[[file]]
+path = "cutlass/include/cutlass/layout/tensor.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/layout/tensor.h"
+license = "BSD-3-Clause"
+sha256 = "5476d9db5a0ac0427f2397d55c8ffa45df0526080ada4a79ada61b6d33930eab"
+
+[[file]]
+path = "cutlass/include/cutlass/layout/vector.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/layout/vector.h"
+license = "BSD-3-Clause"
+sha256 = "4c08c6e7935d76ba92318c281abb803b3cf669a76ac87f15881fdc8ab526c90a"
+
+[[file]]
+path = "cutlass/include/cutlass/matrix.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/matrix.h"
+license = "BSD-3-Clause"
+sha256 = "e0ed28bc4740250ef1b0c0cd980134f56639336fa970d9d0c45ccf1220718eaf"
+
+[[file]]
+path = "cutlass/include/cutlass/matrix_coord.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/matrix_coord.h"
+license = "BSD-3-Clause"
+sha256 = "22b96274790f0f1dfd44aa476c1575c3ba44ac905353efc3325404530e39fe7e"
+
+[[file]]
+path = "cutlass/include/cutlass/numeric_conversion.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/numeric_conversion.h"
+license = "BSD-3-Clause"
+sha256 = "79d8304634be239a5596d2d0e4ebf750472b42cb1a3669affdfc6d988d3c03c5"
+
+[[file]]
+path = "cutlass/include/cutlass/numeric_size.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/numeric_size.h"
+license = "BSD-3-Clause"
+sha256 = "b942cacdbfeee03c23a7b6259624693de042b1c46054f3a358ae2c83c887714f"
+
+[[file]]
+path = "cutlass/include/cutlass/numeric_types.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/numeric_types.h"
+license = "BSD-3-Clause"
+sha256 = "d48052e1f8eefc2d7a273fa762641813c0baa9920a5ec43d417c52639f8b2418"
+
+[[file]]
+path = "cutlass/include/cutlass/pipeline/pipeline.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/pipeline/pipeline.hpp"
+license = "BSD-3-Clause"
+sha256 = "d0095570d60cf1ca77d8d8532b24afdea29d41d08c9be80c37b102996d83bf74"
+
+[[file]]
+path = "cutlass/include/cutlass/pipeline/sm100_pipeline.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/pipeline/sm100_pipeline.hpp"
+license = "BSD-3-Clause"
+sha256 = "3906e2b22135f795841ac251dd91e7efc54c352c3e684503f976961045472753"
+
+[[file]]
+path = "cutlass/include/cutlass/pipeline/sm90_pipeline.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/pipeline/sm90_pipeline.hpp"
+license = "BSD-3-Clause"
+sha256 = "da29fbf073195180b6c2d8d0c90bf5a2fb0b7b8ef1febca8d15420f439f8c6d9"
+
+[[file]]
+path = "cutlass/include/cutlass/pitch_linear_coord.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/pitch_linear_coord.h"
+license = "BSD-3-Clause"
+sha256 = "5ae2681cc9098e616dafebe3386bdd5d56c7dce33754beb6f6485716d127c952"
+
+[[file]]
+path = "cutlass/include/cutlass/platform/platform.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/platform/platform.h"
+license = "BSD-3-Clause"
+sha256 = "e4f00bea10f586f24481b1ae8652ddaedd3cccab4351e7ba775adcc4a02fec0a"
+
+[[file]]
+path = "cutlass/include/cutlass/quaternion.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/quaternion.h"
+license = "BSD-3-Clause"
+sha256 = "521209fca5d47f6a11fecbcbe03af5ad0e84375e63f44d2031614b3b4e1d4bd6"
+
+[[file]]
+path = "cutlass/include/cutlass/real.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/real.h"
+license = "BSD-3-Clause"
+sha256 = "6fd96474fd128d6ee44bfdc9274a9cabf805bd726ff7a1563b70fd3b41fbbf44"
+
+[[file]]
+path = "cutlass/include/cutlass/tensor_coord.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/tensor_coord.h"
+license = "BSD-3-Clause"
+sha256 = "e97dbe66edce5c63d4207355163188fc50c10a86359f51e111478f51f7089214"
+
+[[file]]
+path = "cutlass/include/cutlass/tfloat32.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/tfloat32.h"
+license = "BSD-3-Clause"
+sha256 = "16a926b8caf6eef11d511f998fa51b922f6065a1fc4a5bde788dceaf241b2228"
+
+[[file]]
+path = "cutlass/include/cutlass/trace.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/trace.h"
+license = "BSD-3-Clause"
+sha256 = "b124b4c1cb13a7877188f142a39fb88f652ac3ff0bf7a1d8af9faed29b805f96"
+
+[[file]]
+path = "cutlass/include/cutlass/transform/thread/unary_op.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/transform/thread/unary_op.h"
+license = "BSD-3-Clause"
+sha256 = "7f9a91bdc04947599cecede830e1f33ed90d9ee8beb4c446cb0d62d66a1929f5"
+
+[[file]]
+path = "cutlass/include/cutlass/uint128.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/uint128.h"
+license = "BSD-3-Clause"
+sha256 = "8637bb2379477ec4850d6c97a2cd3507a460bc2f8dabc48d0264866fbba0dda8"
+
+[[file]]
+path = "cutlass/include/cutlass/wmma_array.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+commit = "62750a2b75c802660e4894434dc55e839f322277"
+upstream_path = "include/cutlass/wmma_array.h"
+license = "BSD-3-Clause"
+sha256 = "747b26a6980c2e20b7f5f80d907ea40ea6dabeec8ec23be26fa9f5da61c6a63d"
+
+[[file]]
+path = "flash-attention/LICENSE"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "LICENSE"
+license = "BSD-3-Clause"
+sha256 = "8c9ccb96c065e706135b6cbad279b721da6156e51f3a5f27c6b3329af9416d73"
+
+[[file]]
+path = "flash-attention/hopper/block.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/block.h"
+license = "BSD-3-Clause"
+sha256 = "d81addf78b617ced7cc8f420287e2203a5f3b3275fb2be3a1360b5eec310306b"
+
+[[file]]
+path = "flash-attention/hopper/cuda_check.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/cuda_check.h"
+license = "BSD-3-Clause"
+sha256 = "6c1e6668f48f5f3350020d2dc03798ab76ee8eebbcd626d45b619d42f5985fa0"
+
+[[file]]
+path = "flash-attention/hopper/epilogue_fwd.hpp"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/epilogue_fwd.hpp"
+license = "BSD-3-Clause"
+sha256 = "df21756368e1acb37a6088031f4f9393fc2d5d93f0db60910c33aa3eae3bf370"
+
+[[file]]
+path = "flash-attention/hopper/flash.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/flash.h"
+license = "BSD-3-Clause"
+sha256 = "bdf66422e0a68985cd61753d2fb1cf78fdc772610645962b1f399ea835af3416"
+
+[[file]]
+path = "flash-attention/hopper/flash_fwd_combine.cu"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/flash_fwd_combine.cu"
+license = "BSD-3-Clause"
+sha256 = "da80474797410132e881625b14352eb8f2b78a5535a965f0c0ef6f3898f19825"
+
+[[file]]
+path = "flash-attention/hopper/flash_fwd_combine_kernel.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/flash_fwd_combine_kernel.h"
+license = "BSD-3-Clause"
+sha256 = "2f5132e23023e3f64e39122f500dcea564019d5ba55bc717146388f5c4a9ef42"
+
+[[file]]
+path = "flash-attention/hopper/flash_fwd_combine_launch_template.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/flash_fwd_combine_launch_template.h"
+license = "BSD-3-Clause"
+sha256 = "fd78b0769d71a8897012249bb04cf4addbc22676296589d7df2c2b8af5aef918"
+
+[[file]]
+path = "flash-attention/hopper/flash_fwd_kernel_sm80.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/flash_fwd_kernel_sm80.h"
+license = "BSD-3-Clause"
+sha256 = "24fa9d7d383a69f1f40ebb2343114f645bfbac72ac61e188f268c71f796b755b"
+
+[[file]]
+path = "flash-attention/hopper/flash_fwd_kernel_sm90.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/flash_fwd_kernel_sm90.h"
+license = "BSD-3-Clause"
+sha256 = "fe8794ea85c37522984ddf3b6bb8492df14e7ce0e7195bdce248b218d5accf9b"
+
+[[file]]
+path = "flash-attention/hopper/flash_fwd_launch_template.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/flash_fwd_launch_template.h"
+license = "BSD-3-Clause"
+sha256 = "2bd49ffec88c8341a238cd9237558c1d478b943712ee99eca87e436d550bef29"
+
+[[file]]
+path = "flash-attention/hopper/flash_prepare_scheduler.cu"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/flash_prepare_scheduler.cu"
+license = "BSD-3-Clause"
+sha256 = "8f7fbc115079f3150f5b7126378b0e90de7a44a8ca215e6c98c482cd5f1d965a"
+
+[[file]]
+path = "flash-attention/hopper/heuristics.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/heuristics.h"
+license = "BSD-3-Clause"
+sha256 = "f2665aae67c6879257161faf7bc4efef1aa6161bf6bdccae6452f40a160e85ab"
+
+[[file]]
+path = "flash-attention/hopper/instantiations/flash_fwd_hdim192_128_bf16_sm90.cu"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/instantiations/flash_fwd_hdim192_128_bf16_sm90.cu"
+license = "BSD-3-Clause"
+sha256 = "115dd29f2045df9e2b61458be3ffbd38c9c60ab90897164fc9cad20c9f7b962b"
+
+[[file]]
+path = "flash-attention/hopper/instantiations/flash_fwd_hdim128_bf16_paged_sm90.cu"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/instantiations/flash_fwd_hdim128_bf16_paged_sm90.cu"
+license = "BSD-3-Clause"
+sha256 = "312bba8772f47c59409dc4fa44f7f565c00285188bee788ed8c2fe0c11dd3d39"
+
+[[file]]
+path = "flash-attention/hopper/instantiations/flash_fwd_hdim128_bf16_paged_split_sm90.cu"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/instantiations/flash_fwd_hdim128_bf16_paged_split_sm90.cu"
+license = "BSD-3-Clause"
+sha256 = "9776b73935b356d1aa3fd017aa93f7a63ea030e12981c94fb4beb16a4899fe1f"
+
+[[file]]
+path = "flash-attention/hopper/instantiations/flash_fwd_hdim256_bf16_paged_sm90.cu"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/instantiations/flash_fwd_hdim256_bf16_paged_sm90.cu"
+license = "BSD-3-Clause"
+sha256 = "c4fbd1067f22a99a2f63ab009d13788513370f098884c3781e9fd7b94f29772d"
+
+[[file]]
+path = "flash-attention/hopper/instantiations/flash_fwd_hdim256_bf16_paged_split_sm90.cu"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/instantiations/flash_fwd_hdim256_bf16_paged_split_sm90.cu"
+license = "BSD-3-Clause"
+sha256 = "990ffc7aa5813606af6f23d6a077b233b66a530e316dd837ec8775bf1989b3dc"
+
+[[file]]
+path = "flash-attention/hopper/instantiations/flash_fwd_hdim64_512_bf16_paged_split_sm90.cu"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/instantiations/flash_fwd_hdim64_512_bf16_paged_split_sm90.cu"
+license = "BSD-3-Clause"
+sha256 = "5b04f719f2f78cd7299d9e0f89f1eba85f23e247142c52cfdaa8344c8b30972d"
+
+[[file]]
+path = "flash-attention/hopper/mainloop_fwd_sm80.hpp"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/mainloop_fwd_sm80.hpp"
+license = "BSD-3-Clause"
+sha256 = "6fabe326287f590d17cc61631369ca413f9c74e81fb06ef19234d91d6c0e19de"
+
+[[file]]
+path = "flash-attention/hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp"
+license = "BSD-3-Clause"
+sha256 = "efeb49a717fd8c5361d9363f68680a9751414c064445f2b1234725c133dd3476"
+
+[[file]]
+path = "flash-attention/hopper/mask.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/mask.h"
+license = "BSD-3-Clause"
+sha256 = "69bf3d5dad1684dafe319b11fb288baa685da951c6ccbf9b9b5140b01b8baab8"
+
+[[file]]
+path = "flash-attention/hopper/named_barrier.hpp"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/named_barrier.hpp"
+license = "BSD-3-Clause"
+sha256 = "878b7ba54627d26f5efd45fef9532e258baa3da997ecc382bd2888b5e24ca2fa"
+
+[[file]]
+path = "flash-attention/hopper/pack_gqa.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/pack_gqa.h"
+license = "BSD-3-Clause"
+sha256 = "63bbceac009290ca0cb1d9f8a69f58a1a12862922a26c0c7cb7df96e37d75966"
+
+[[file]]
+path = "flash-attention/hopper/paged_kv.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/paged_kv.h"
+license = "BSD-3-Clause"
+sha256 = "178f9833cec3173fe5320f1cbdaac26eed5334052a0c97dd01f514e3c58b251c"
+
+[[file]]
+path = "flash-attention/hopper/rotary.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/rotary.h"
+license = "BSD-3-Clause"
+sha256 = "13b0b2abf945a23ebd6c8aab864e6fef6c94bffa01524bb92f3ccd5d33f8bf0b"
+
+[[file]]
+path = "flash-attention/hopper/seqlen.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/seqlen.h"
+license = "BSD-3-Clause"
+sha256 = "4574aaaf24f9d8923283aef4fc494ae8722ebe0b61f3d8f36c316d6fdad6983b"
+
+[[file]]
+path = "flash-attention/hopper/sm90_pipeline_no_cluster.hpp"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/sm90_pipeline_no_cluster.hpp"
+license = "BSD-3-Clause"
+sha256 = "47ac659da0942736792bcd8386876464722336a4b626dc4fa565bbe8bbafdbd3"
+
+[[file]]
+path = "flash-attention/hopper/softmax.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/softmax.h"
+license = "BSD-3-Clause"
+sha256 = "2c628eaf9770b34478b65aba5574eb17a09cc9aa1bf086d3e817a9aa06526490"
+
+[[file]]
+path = "flash-attention/hopper/static_switch.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/static_switch.h"
+license = "BSD-3-Clause"
+sha256 = "5f346e5cfe072e63556bda5bf65402dfad6b0bbbfac88d716bca1bcf63b360ff"
+
+[[file]]
+path = "flash-attention/hopper/tile_scheduler.hpp"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/tile_scheduler.hpp"
+license = "BSD-3-Clause"
+sha256 = "767c58a448ba07f855cba80992f0e44ee8928483623eed1f062da7e5d31b9999"
+
+[[file]]
+path = "flash-attention/hopper/tile_size.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/tile_size.h"
+license = "BSD-3-Clause"
+sha256 = "02ed3f2fe20ab0439aa4836b3355132fa66a2ae85740d74e0c6f938a5616ee37"
+
+[[file]]
+path = "flash-attention/hopper/utils.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/flash-attention"
+commit = "d8dca8f06c7458a0c0e79dd9400c0446a4e77b9c"
+upstream_path = "hopper/utils.h"
+license = "BSD-3-Clause"
+sha256 = "24a3785bcd33091c050236fbb4f91d1b1d2fb459db9597c857edc13edc3b516f"

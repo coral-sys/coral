@@ -1,0 +1,14 @@
+# Control: a port that reads one position fewer than the graph's window holds passes; check_window_key
+# must not verify.
+[planted_features.expect."PF-coral-plan-units.mut-plan-keys-window-short"]
+site = "plan/units/src/key_forms.rs::check_window_key"
+[[planted_features.expect."PF-coral-plan-units.mut-plan-keys-window-short".edit]]
+file = "plan/units/src/key_forms.rs"
+fn = "check_window_key"
+replace = '''
+    let ok = check_read_with(ns, n, u, p, PortReach::Window { window }, steps);
+'''
+with = '''
+    let window = if window < u64::MAX { window + 1 } else { window };
+    let ok = check_read_with(ns, n, u, p, PortReach::Window { window }, steps);
+'''

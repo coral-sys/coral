@@ -1,0 +1,10 @@
+{
+ "about": "The text_compare.py prompt shapes for the CPU tiny model (serve_tiny: 32 one-character tokens, lowercase letters, space and . , ! ?, a chat template that joins the contents, 64 positions a request): a dry run of the client against coral serve, with --max-tokens=16.",
+ "cases": [
+  {"id": "plain", "prompt": "the cat sat on the"},
+  {"id": "chat-one-turn", "messages": [{"role": "user", "content": "hello there"}]},
+  {"id": "chat-turns", "messages": [{"role": "system", "content": "be brief."}, {"role": "user", "content": "ab"}, {"role": "assistant", "content": "cd"}, {"role": "user", "content": "ef?"}]},
+  {"id": "shared-first", "prompt": "a long shared start, then one"},
+  {"id": "shared-last", "prompt": "a long shared start, then two"}
+ ]
+}

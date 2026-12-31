@@ -1,0 +1,19 @@
+# Control: a unit that has work of the host is asked nothing, though a kernel stands beside it. Verus refuses control_kernel_beside_host_work.
+[planted_features.expect."PF-coral-theorems.mut-claim-kernel-beside-host"]
+site = "core/theorems/src/execution/sent_declared.rs::control_kernel_beside_host_work"
+[[planted_features.expect."PF-coral-theorems.mut-claim-kernel-beside-host".edit]]
+file = "core/spec/src/execution/run/device_assumptions.rs"
+fn = "contracts_declared"
+replace = '''
+(!unit_host_built(
+            d,
+            p as nat,
+            u,
+        ) || launches_off_host(d, p as nat, u)) ==> declared.contains(
+            (p as nat, #[trigger] d.plans[p].units[u].contract),'''
+with = '''
+!unit_host_built(
+            d,
+            p as nat,
+            u,
+        ) ==> declared.contains((p as nat, #[trigger] d.plans[p].units[u].contract)'''

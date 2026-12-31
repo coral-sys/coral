@@ -1,0 +1,8 @@
+# Control: A fact of the state on the way is taken without its guard that the batched request leaves one.
+[planted_features.expect."PF-coral-plan-dataflow.mut-state-on-the-way-unguarded"]
+site = "plan/dataflow/src/kept_state_check.rs::check_left_guards"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-state-on-the-way-unguarded".edit]]
+file = "plan/dataflow/src/kept_state_check.rs"
+fn = "check_left_guards"
+replace = 'let ok = gs.len() == 2 && affine_eq(&gs[0], &g) && affine_eq(&gs[1], &way);'
+with = 'let ok = gs.len() == 2 && affine_eq(&gs[0], &g);'

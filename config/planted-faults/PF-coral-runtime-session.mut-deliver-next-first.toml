@@ -1,0 +1,8 @@
+# Control: a delivery's answer names the first output that was delivered, whichever the rule goes on from; note_continuation_outputs must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-deliver-next-first"]
+site = "runtime/session/src/execution_state/deliver.rs::ExecutionState::note_continuation_outputs"
+[[planted_features.expect."PF-coral-runtime-session.mut-deliver-next-first".edit]]
+file = "runtime/session/src/execution_state/deliver.rs"
+fn = "ExecutionState::note_continuation_outputs"
+replace = 'places.push(next[i].candidate);'
+with = 'places.push(0);'

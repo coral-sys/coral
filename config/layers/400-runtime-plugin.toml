@@ -1,0 +1,20 @@
+# runtime/plugin (coral-runtime-plugin): the plugin traits and the request seam, over the core's types.
+[[layer]]
+name = "runtime/plugin"
+dir = "runtime/plugin"
+may_depend_on = [
+  "support/collections",
+  "runtime/submission",
+  "support/sha256",
+  "core/theorems",
+  "core/spec",
+  "graph/ir",
+  "plan/ir",
+  "support/math",
+  "plan/devices",
+  "plan/dataflow",
+  "plan/verifier",
+  "runtime/plugin",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

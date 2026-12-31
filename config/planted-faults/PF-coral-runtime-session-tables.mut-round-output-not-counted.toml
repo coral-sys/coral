@@ -1,0 +1,8 @@
+# Control: an output of a round is not counted, so the next round never goes; `given_a_block` must not verify.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-round-output-not-counted"]
+site = "runtime/session-tables/src/request_slots/rows.rs::RequestSlotTable::given_a_block"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-round-output-not-counted".edit]]
+file = "runtime/session-tables/src/request_slots/rows.rs"
+fn = "RequestSlotTable::given_a_block"
+replace = 'got: self.entries[i].got + 1, '
+with = ''

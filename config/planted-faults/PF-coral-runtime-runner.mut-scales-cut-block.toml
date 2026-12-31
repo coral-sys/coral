@@ -1,0 +1,8 @@
+# Control: a tensor of codes with another behind it may end inside a block.
+[planted_features.expect."PF-coral-runtime-runner.mut-scales-cut-block"]
+site = "runtime/runner/src/loader/model_weights.rs::unfit"
+[[planted_features.expect."PF-coral-runtime-runner.mut-scales-cut-block".edit]]
+file = "runtime/runner/src/loader/model_weights.rs"
+fn = "unfit"
+replace = 'if p + 1 < n && source'
+with = 'if false && source'

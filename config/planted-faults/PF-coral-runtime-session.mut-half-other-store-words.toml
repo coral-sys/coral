@@ -1,0 +1,8 @@
+# Control: a record is opened with other words than those of the stores' answer that it keeps, and nobody asks again behind the wait; open_on must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-half-other-store-words"]
+site = "runtime/session/src/execution_state/submit/opened.rs::ExecutionState::open_on"
+[[planted_features.expect."PF-coral-runtime-session.mut-half-other-store-words".edit]]
+file = "runtime/session/src/execution_state/submit/opened.rs"
+fn = "ExecutionState::open_on"
+replace = '<DriverListOf<L> as RequestStores>::words(&own, &mut said);'
+with = ''

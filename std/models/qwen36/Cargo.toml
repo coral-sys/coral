@@ -1,0 +1,30 @@
+[package]
+name = "coral-model-qwen36"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Coral Qwen3.6: the reference graph of one token step, read from the checkpoint's configuration."
+
+[lib]
+name = "coral_model_qwen36"
+path = "src/lib.rs"
+
+[dependencies]
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+
+[package.metadata.coral]
+# Directories outside this crate that it reads by path (include_str!), relative to this crate: the
+# tests read the published config.json files, and the tiny model's with the tokens that the
+# published code gives for it.
+reads = ["../configs", "../../../tests/hardware/bench/reference"]
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false

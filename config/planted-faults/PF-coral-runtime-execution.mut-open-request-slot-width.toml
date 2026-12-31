@@ -1,0 +1,10 @@
+# Control of the buffer parts (buffer_part.rs of the engine): verified startup does not look whether a usize holds every u64
+# (expected refusal: buffer_part.rs::check_buffer_parts).
+# Planted control: the width of `usize` is not looked at. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-request-slot-width"]
+site = "runtime/execution/src/session/opened_plans/buffer_part.rs::check_buffer_parts"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-request-slot-width".edit]]
+file = "runtime/execution/src/session/opened_plans/buffer_part.rs"
+fn = "check_buffer_parts"
+replace = 'let wide = usize::MAX as u64 == u64::MAX;'
+with = 'let wide = true;'

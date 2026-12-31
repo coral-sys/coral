@@ -1,0 +1,81 @@
+{
+ "entry": "v4_table_topk6_f32_e256",
+ "compiler": "nvcc",
+ "reason": "vLLM 0.34.0's dsv4HashTopkSoftplusSqrt<int, int> (csrc/moe/topk_softplus_sqrt_kernels.cuh:84), verbatim: the six experts of a row in DeepSeek-V4-Flash's first three layers, which a table of the checkpoint names for each token, and their weights: sqrt(softplus(score)) of each, times a factor, over the sum of the six. vLLM launches it for f32 scores, six experts a row, weights that are divided by their sum, and 256 or 384 experts (topk_softplus_sqrt_kernels.cuh:772). A warp a row, four rows a block: grid ceil(rows / 4), 128 threads. is_padding and bias_vl are null and image_sentinel_lo 0: this model has no images. The numbers of the tokens and of the experts are int32, as in vLLM's model without native MegaMoE (models/deepseek_v4/nvidia/model.py:288). Flags: vLLM 0.34's CUDA build of its stable-ABI extension, as for the kernels of sm90-vllm034-moe.",
+ "file": "src/vllm/csrc/moe/topk_softplus_sqrt_f32_int32.cu",
+ "source_sha256": "6bf56d25a2d10b29f17a4220442379bf09440870b7037369e3e6812eb824e1fb",
+ "kernel": "_ZN4vllm3moe24dsv4HashTopkSoftplusSqrtIiiEEvPKfPfPT_iifPKT0_S9_PKbS3_l",
+ "target": "cuda:90:32",
+ "block": 128,
+ "shared": 0,
+ "trees": [
+  "src/torch/include",
+  "src/vllm/csrc"
+ ],
+ "flags": [
+  "-std=c++20",
+  "-DNDEBUG",
+  "--expt-relaxed-constexpr",
+  "-DENABLE_FP8",
+  "-DTORCH_TARGET_VERSION=0x020B000000000000ULL",
+  "-DUSE_CUDA",
+  "-DTORCH_EXTENSION_NAME=_moe_C_stable_libtorch"
+ ],
+ "params": [
+  [
+   "input",
+   "ptr",
+   4
+  ],
+  [
+   "output",
+   "ptr",
+   4
+  ],
+  [
+   "indices",
+   "ptr",
+   4
+  ],
+  [
+   "num_rows",
+   "i32",
+   1
+  ],
+  [
+   "num_experts",
+   "i32",
+   1
+  ],
+  [
+   "routed_scaling_factor",
+   "f32",
+   1
+  ],
+  [
+   "input_ids",
+   "ptr",
+   4
+  ],
+  [
+   "tid2eid",
+   "ptr",
+   4
+  ],
+  [
+   "is_padding",
+   "ptr",
+   1
+  ],
+  [
+   "bias_vl",
+   "ptr",
+   4
+  ],
+  [
+   "image_sentinel_lo",
+   "i64",
+   1
+  ]
+ ]
+}

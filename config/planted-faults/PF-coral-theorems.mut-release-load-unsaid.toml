@@ -1,0 +1,8 @@
+# Control: the claim no longer says that each step reads the weights that the load made. That a graph without a load is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-release-load-unsaid"]
+site = "core/theorems/src/end_to_end/controls/load.rs::control_never_loaded"
+[[planted_features.expect."PF-coral-theorems.mut-release-load-unsaid".edit]]
+file = "core/spec/src/claim.rs"
+fn = "session_trace_consistent"
+replace = ' && steps_read_loaded_weights(t)'
+with = ''

@@ -1,0 +1,8 @@
+# Control: a paged fact finds its pages in any table (expected refusal: table_of.rs::check_fact_on).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-table-page-elsewhere"]
+site = "runtime/table-checks/src/staged_facts/table_of.rs::check_fact_on"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-table-page-elsewhere".edit]]
+file = "runtime/table-checks/src/staged_facts/table_of.rs"
+fn = "check_fact_on"
+replace = 'if !paged_x(a) {'
+with = 'if paged_x(a) {'

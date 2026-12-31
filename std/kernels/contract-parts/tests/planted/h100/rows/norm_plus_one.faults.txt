@@ -1,0 +1,25 @@
+# Another width than the one that is compiled in.
+fault norm_plus_one
+- { binary: FI_CUTE_RMSNORM_WB1_BF16_H2048, WIDTH: 2048,
++ { binary: FI_CUTE_RMSNORM_WB1_BF16_H2048, WIDTH: 4096,
+says the build was compiled with another number than the contract says
+
+# The norm by the stored weight itself: the build adds 1 to it.
+fault norm_plus_one
+-     io: rms_norm_plus_one::Buffers<bf16, WIDTH, EPS_NUM, EPS_DEN, rows>,
+- ) {
+-     built(binary {
+-         H: WIDTH,
+-         weight_bias: 1,
++     io: rms_norm_plus_one::Buffers<bf16, WIDTH, EPS_NUM, EPS_DEN, rows>,
++ ) {
++     built(binary {
++         H: WIDTH,
++         weight_bias: 0,
+says the build was compiled with another number than the contract says
+
+# Another format than the tensors of the build's call.
+fault add_norm_plus_one
+- add_norm_plus_one_fused_in_place::Buffers<bf16,
++ add_norm_plus_one_fused_in_place::Buffers<f16,
+says a buffer is given to a pointer to another format

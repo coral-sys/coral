@@ -1,0 +1,58 @@
+{
+ "entry": "add_rmsnorm_fp8_bf16_h2048",
+ "compiler": "nvcc",
+ "reason": "own: FlashInfer's fused_add_rmsnorm and vLLM's per_token_group_quant behind it in one launch, with the bits of the two. Two published kernels do the three with a scale for each 128 numbers, FlashInfer 0.7.3's FusedAddRMSNormFP8BlockQuant and vLLM 0.34.0's rms_norm_per_block_quant. Both multiply by w, and Qwen3.6's norm by 1 + w, which 16 bits do not hold; the first stores the scales group by group alone, and the second does not store the norm itself, which the router and the recurrent rates read. MEASURED on an H100 with a first text of it: 79 such pairs take 207 us less of a step of 8 rows of Qwen3.6-35B-A3B on FP8 weights. Grid (rows), 256 threads.",
+ "file": "src/coral/add_rmsnorm_fp8.cu",
+ "source_sha256": "b1e01706c64b74d5c7d04d355b7d7acfc09e09e6685ec2c9e627df89126c5f12",
+ "kernel": "coral_add_rmsnorm_fp8",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [],
+ "headers": [],
+ "defines": {
+  "CORAL_HIDDEN": 2048,
+  "CORAL_WEIGHT_BIAS": 1
+ },
+ "params": [
+  [
+   "x",
+   "ptr",
+   16
+  ],
+  [
+   "residual",
+   "ptr",
+   16
+  ],
+  [
+   "w",
+   "ptr",
+   16
+  ],
+  [
+   "codes",
+   "ptr",
+   8
+  ],
+  [
+   "scales",
+   "ptr",
+   4
+  ],
+  [
+   "step_g",
+   "i64",
+   1
+  ],
+  [
+   "step_m",
+   "i64",
+   1
+  ],
+  [
+   "eps",
+   "f32",
+   1
+  ]
+ ]
+}

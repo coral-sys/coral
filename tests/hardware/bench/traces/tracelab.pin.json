@@ -1,0 +1,19 @@
+{
+  "name": "tracelab-c8",
+  "about": "The chat file that the evaluation replays. It is MADE UP, not recorded: the 303 rows of examples/multi_session_large.csv of the load generator request-factory, with a name for each request and an arrival time of 0 put in front. That file names no source; its lengths and waits are spread evenly. It was taken for a sample of the TraceLab dataset, and the name of this pin still says so. 48 multi-round sessions: per round, the reusable prefix, new input and output token counts and the tool wait after it; every session arrives at t = 0. The file is not in the repository: stage it and pass its path (TRACELAB_TRACE). Reusable prefix = prefix_tokens / prompt_tokens = 81.7%.",
+  "trace": {
+    "format": "request-factory text-generation-session-execution-v2 CSV (request_id, arrival_time_ms, session_id, round_idx, input_len, output_len, prefix_len, tool_wait_after_ms)",
+    "bytes": 14561,
+    "sha256": "cabcaa67013bc8e5579c7277883813589c69293cbb5dc6d4026d73f36a41a500",
+    "sessions": 48,
+    "rounds": 303,
+    "output_tokens": 58678,
+    "prefix_tokens": 939365,
+    "prompt_tokens": 1150397
+  },
+  "corpus": {
+    "about": "The text pool request-factory's session_runner draws prompt text from (--text-file). Large enough (9.5 MB) that no prompt repeats text inside itself, which would inflate prefix-cache hits. bench_openai.py does not read it (it builds token-id prompts).",
+    "bytes": 9477780,
+    "sha256": "02f0d173c79c5ad01ebf0fdb5b49294c0acae5bff12e5995bf4bcf92dfb61d61"
+  }
+}

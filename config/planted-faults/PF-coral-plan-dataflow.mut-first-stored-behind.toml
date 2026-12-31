@@ -1,0 +1,8 @@
+# Control: a pass that stores nothing is said to read what a pass behind it stores (expected refusal: first_positions/copies.rs::stored_in_front).
+[planted_features.expect."PF-coral-plan-dataflow.mut-first-stored-behind"]
+site = "plan/dataflow/src/first_positions/copies.rs::stored_in_front"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-first-stored-behind".edit]]
+file = "plan/dataflow/src/first_positions/copies.rs"
+fn = "stored_in_front"
+replace = 'if (w.0 < at.0 || (w.0 == at.0 && w.1 <= at.1)) && alloc_of(&p.frame, buffer_of(d, q, w)) == al {'
+with = 'if alloc_of(&p.frame, buffer_of(d, q, w)) == al {'

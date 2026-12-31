@@ -1,0 +1,27 @@
+# Control: an arena without one of the session's handles.
+[planted_features.expect."PF-coral-runtime-plugin.mut-arena-handle-held-back"]
+site = "runtime/plugin/src/plugin/arena.rs::control_handle_held_back"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-arena-handle-held-back".edit]]
+file = "runtime/plugin/src/plugin/arena.rs"
+after = "opened_for_a_step"
+with = '''
+/// Planted `mut-arena-handle-held-back`: the arena is made of one of the session's two handles, so the names could meet the memory
+/// of the other. `new` refuses it for `all_held`.
+fn control_handle_held_back<B: Backend>(session: RegisteredSession, a: (B, crate::plugin::joined::GpuCommunicators<B>), b: B, limit: u64, d: Ghost<Deployment>) -> (r: Result<
+    StartupArena<B>,
+    ArenaRefusedAndClosed,
+>)
+    requires
+        all_held(session, d@, seq![a.0, b], Seq::empty()),
+        unused(a.0, d@, session.sid(), Seq::empty()) && a.0.view().given.len() == 0,
+        tokens_right::<B>(seq![a.1], seq![a.0]),
+        a.0.view().device != b.view().device,
+{
+    let mut devs: Vec<B> = Vec::new();
+    let mut comms: SealedCommunicators<B> = crate::plugin::joined::SealedCommunicators::none();
+    devs.push(a.0);
+    comms.push(a.1);
+    assert(devs@ =~= seq![a.0] && comms@ =~= seq![a.1]);
+    StartupArena::new(session, (devs, comms), Vec::new(), limit, d)
+}
+'''

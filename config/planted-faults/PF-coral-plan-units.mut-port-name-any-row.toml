@@ -1,0 +1,12 @@
+# Control: the name of the state before a piece may be of another batch token than the first of its request (`names_first`).
+[planted_features.expect."PF-coral-plan-units.mut-port-name-any-row"]
+site = "plan/units/src/port_points.rs::check_bound_port"
+[[planted_features.expect."PF-coral-plan-units.mut-port-name-any-row".edit]]
+file = "plan/units/src/port_points.rs"
+fn = "check_bound_port"
+replace = '''
+if !check_names_member(t) || !check_names_first(q, t) {
+'''
+with = '''
+if !check_names_member(t) {
+'''

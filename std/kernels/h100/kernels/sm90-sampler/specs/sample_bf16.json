@@ -1,0 +1,46 @@
+{
+ "entry": "sample_bf16",
+ "compiler": "nvcc",
+ "reason": "own: the device sampler, the sampling op (coral_spec ops::sample, sample_row) over bf16 logits rows in f32: greedy first maximum, else min-p, top-k and top-p cuts and the exponential race over Philox4x32-10 draws; one 1024-thread block per row; the sm_90 build of the gfx90a entry of the same name: the vendor-neutral sample.cuh under its CUDA front end src/sample.cu (32-lane warp shuffles; every reduction is an integer sum or a total order, so the warp width changes no token); no vLLM kernel to adopt (vLLM samples with PyTorch ops)",
+ "file": "../../../mi210/kernels/gfx90a/src/sample.cu",
+ "source_sha256": "9ebf93ba97d5d04a992dc6e7c29b346f16372db1222de8d7ebb1b9585fdf1558",
+ "kernel": "coral_sample_bf16",
+ "target": "cuda:90:32",
+ "block": 1024,
+ "headers": [
+  "sample.cuh"
+ ],
+ "defines": {},
+ "params": [
+  [
+   "logits",
+   "ptr",
+   2
+  ],
+  [
+   "words",
+   "ptr",
+   4
+  ],
+  [
+   "pos",
+   "ptr",
+   8
+  ],
+  [
+   "out",
+   "ptr",
+   8
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "vocab",
+   "i64",
+   1
+  ]
+ ]
+}

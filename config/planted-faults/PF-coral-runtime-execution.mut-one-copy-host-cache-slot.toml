@@ -1,0 +1,9 @@
+# A slot of the host cache is asked for as one for one copy. It is copied to the GPU more than once, so the second copy would send bytes of
+# which nothing is said. `allocate_host_cache_slot` must refuse.
+[planted_features.expect."PF-coral-runtime-execution.mut-one-copy-host-cache-slot"]
+site = "runtime/execution/src/session/path/open/host_cache_slots_made.rs::allocate_host_cache_slot"
+[[planted_features.expect."PF-coral-runtime-execution.mut-one-copy-host-cache-slot".edit]]
+file = "runtime/execution/src/session/path/open/host_cache_slots_made.rs"
+fn = "allocate_host_cache_slot"
+replace = 'arena.slot(e, gpus_with_hosts[e].1, x.1, false)'
+with = 'arena.slot(e, gpus_with_hosts[e].1, x.1, true)'

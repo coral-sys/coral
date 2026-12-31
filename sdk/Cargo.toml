@@ -1,0 +1,47 @@
+[package]
+name = "coral-sdk"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Build a model for Coral, plan it, and run it in a verified session."
+
+[lib]
+name = "coral"
+
+[dependencies]
+coral-decode-rules = { path = "../std/decode/rules", version = "0.1.0" }
+coral-format-tensor = { path = "../std/formats/tensor", version = "0.1.0" }
+coral-graph-ir = { path = "../graph/ir", version = "0.1.0" }
+coral-graph-verifier = { path = "../graph/verifier", version = "0.1.0" }
+coral-kernel-contract-forms = { path = "../std/kernels/contract-forms", version = "0.1.0" }
+coral-kernel-host = { path = "../std/kernels/host", version = "0.1.0" }
+coral-math = { path = "../support/math", version = "0.1.0" }
+coral-op-dense = { path = "../std/ops/dense", version = "0.1.0" }
+coral-plan-contract-builders = { path = "../plan/contract-builders", version = "0.1.0" }
+coral-plan-dataflow = { path = "../plan/dataflow", version = "0.1.0" }
+coral-plan-ir = { path = "../plan/ir", version = "0.1.0" }
+coral-plan-schema = { path = "../plan/schema", version = "0.1.0" }
+coral-plan-verifier = { path = "../plan/verifier", version = "0.1.0" }
+coral-planner-lm = { path = "../std/planners/lm", version = "0.1.0" }
+coral-real-axioms = { path = "../support/real-axioms", version = "0.1.0" }
+coral-runtime-execution = { path = "../runtime/execution", version = "0.1.0" }
+coral-runtime-plugin = { path = "../runtime/plugin", version = "0.1.0" }
+coral-runtime-requests = { path = "../runtime/requests", version = "0.1.0" }
+coral-runtime-serving = { path = "../runtime/serving", version = "0.1.0" }
+coral-runtime-submission = { path = "../runtime/submission", version = "0.1.0" }
+coral-runtime-table-checks = { path = "../runtime/table-checks", version = "0.1.0" }
+coral-server-scheduling-policy = { path = "../server/scheduling-policy", version = "0.1.0" }
+coral-server-worker = { path = "../server/worker", version = "0.1.0" }
+coral-spec = { path = "../core/spec", version = "0.1.0" }
+coral-theorems = { path = "../core/theorems", version = "0.1.0" }
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false

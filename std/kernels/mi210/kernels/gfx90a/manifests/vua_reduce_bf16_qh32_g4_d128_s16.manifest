@@ -1,0 +1,47 @@
+coral-code-object 1
+entry vua_reduce_bf16_qh32_g4_d128_s16
+symbol reduce_segments
+target hip:gfx90a:64
+code-sha256 ee49e7455c64106c2b60aef4f6367a11e0121fcf499581832eeae2abaead0a53
+block 256
+shared 2048
+param output_ptr ptr 16 range32
+param segm_output_ptr ptr 16 range32
+param segm_max_ptr ptr 16 range32
+param segm_expsum_ptr ptr 16 range32
+param seq_lens_ptr ptr 16 range32
+param num_seqs i32 1
+param out_scale_inv f32 1
+param output_stride_0 i64 16
+param output_stride_1 i64 16
+param block_table_stride i64 16
+param query_start_len_ptr ptr 16 range32
+param global_scratch null 1
+param profile_scratch null 1
+const BLOCK_Q 4
+const FP8_MAX 448.0
+const FP8_MIN -448.0
+const HEAD_SIZE 128
+const HEAD_SIZE_PADDED 128
+const NUM_SEGMENTS_PER_SEQ 16
+const SLIDING_WINDOW 0
+const TILE_SIZE 16
+const USE_FP8 false
+const WINDOW_SEGMENTS false
+const num_query_heads 32
+provenance source vllm.v1.attention.ops.triton_unified_attention 804f6414999a40053af64ed1a04113db97e1452b8c0b600d4c0067b83d4bbf8f
+provenance compiler triton 3.8.0 warps 4 stages 2 line-info off
+provenance triton-files-sha256 cf673875be70b48ca0815c00878a9351c6c802d01a85932c150681577c8cffda
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 4
+abi 44 4
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 8
+abi 88 8

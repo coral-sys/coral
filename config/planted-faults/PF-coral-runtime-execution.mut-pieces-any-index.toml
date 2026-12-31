@@ -1,0 +1,8 @@
+# Control: a port with the step before a piece may have any index, the first batch token of the next request among them (expected refusal: check_store).
+[planted_features.expect."PF-coral-runtime-execution.mut-pieces-any-index"]
+site = "runtime/execution/src/session/names/pieces_read_by_tables.rs::check_store"
+[[planted_features.expect."PF-coral-runtime-execution.mut-pieces-any-index".edit]]
+file = "runtime/execution/src/session/names/pieces_read_by_tables.rs"
+fn = "check_store"
+replace = 'if !is_word_of_row(&b.inputs[p].index, &starts, kind) {'
+with = 'if false {'

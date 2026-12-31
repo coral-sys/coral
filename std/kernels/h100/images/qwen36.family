@@ -1,0 +1,580 @@
+# What each parameter of each kernel in qwen36.cu means (Qwen3.6-35B-A3B FP8), for the checked launch.
+# tools/kbuild/family.py reads it. Sizes are sums of products (a factor is a dim, a literal or `ceil(P/Q)`), a constant of
+# qwen36.cu written by name has the source's value, and `premise:` comments name data-indexed accesses that no word bounds:
+# st-cache-lane-pos, expert-ids, vocab-shape, and acc-index (a row picked by the device-written accept count).
+# - Call sites name files of the program that this image was first built for (forward.rs, prefill.rs, device.rs) at pass 1's lines (they are
+#   not kept current); each entry's qwen36.cu line is main's.
+# - Launch contexts: "decode" = the target step graphs (forward.rs:857 node_calls, device.rs:347; tt = 1, or 4 to
+#   verify); "run" = the prompt-run graphs (forward.rs:836 prefill_calls -> node_calls with nb = 1, tt = width up to
+#   32, device.rs:128; their head and pick calls are added then dropped, forward.rs:840); "mtp" = the MTP draft graphs
+#   (forward.rs:1198 build_mtp, device.rs:113, and the run graphs' MTP part, forward.rs:843); "prefill" = the eager
+#   wide prefill (forward.rs:885 run_prefill, gpu.launch_direct).
+# - Model values (QWEN36_35B_A3B): hidden 2048, nk 16, nv 32, conv_dim 8192, gdn_proj 12288, nq 16, nkv 2, hd 256,
+#   rot 64, nqkv 18, mix 4096, n_exp 256 (router rows 257), k = top 8, slots 9, inter 512, vocab 248320.
+#   cache_lanes = Buffers lanes + 1 (the scratch lane, forward.rs:287).
+# - FP8 bytes (declared `u8*` in the .cu) are typed fp8e4m3.
+#
+
+# qwen36.cu:426. forward.rs:560 (gemv_fp8: y = proj, resid null; GDN qkvz / attention qkv), forward.rs:571
+# (gemv_fp8_resid: y null, resid = x; out_proj / o_proj), forward.rs:711 (shared gate_up, y = sh_gu_bf),
+# forward.rs:719 (shared down, a8 = sh_act8, y = sh_y_bf). Contexts: decode, run, mtp. Block 256.
+entry q_gemv_fp8
+dims n k rows
+grid ceil(n/16) ceil(rows/32) 1
+block 256
+param tag tag
+param W buf read fp8e4m3 row_major n*k
+param S buf read f32 row_major ceil(n/QB)*ceil(k/QB)
+param a8 buf read fp8e4m3 row_major rows*k
+param as buf read f32 row_major rows*ceil(k/QB)
+param y opt write bf16 row_major rows*n    #  note: exactly one of y / resid is non-null (kernel writes resid if set, else y): y at forward.rs:560,711,719; null at forward.rs:571
+param resid opt readwrite f32 row_major rows*n    #  note: resid += bf16(W a8) (the residual stream x) at forward.rs:571; null at forward.rs:560,711,719
+param n i64 n
+param k i64 k
+param nb i64 rows
+rel Divides 16 n
+rel In k {512,2048,4096}    # the kernel traps otherwise (shared down, hidden, mix)
+rel AtMost k 4096
+rel AtLeast rows 1
+rel AtMost rows MAXLANES
+end
+
+# qwen36.cu:543. forward.rs:868 (decode, run: ids = Buffers id rings, ring = IDS_RING), forward.rs:897 (prefill:
+# ids = PrefillBuffers ids, ring = prefill_ring(tt)). Block 1024.
+entry q_embed
+dims nb tt hidden ring vocab slots depth
+grid nb*tt 1 1
+block 1024
+param tag tag
+param ids buf read i32 row_major nb*ring    #  slot (position + j) & (ring - 1), position from device pos words
+param pos buf read i32 contiguous nb
+param gdn_src buf read i32 contiguous nb    # the step's GDN read words, checked here once for every GDN kernel after it (a live lane's 0 read word past position 0 traps)
+param gdn_out buf read i32 contiguous nb    # the step's GDN write words, checked here (a live lane's 0 write word traps)
+param table buf read bf16 row_major vocab*hidden    #  premise: vocab-shape (token ids index the table: prompt ids < manifest vocab is proved at admission and sampled ids < the logits width; what remains is manifest vocab == embedding rows == logits width, the boot vocab-shape check worker A adds after #11795)
+param x buf write f32 row_major nb*tt*hidden
+param norm_w buf read bf16 contiguous hidden
+param xn buf write bf16 row_major nb*tt*hidden
+param xq8 buf write fp8e4m3 row_major nb*tt*hidden
+param xqs buf write f32 row_major nb*tt*ceil(hidden/QB)
+param hidden i64 hidden
+param ring i64 ring
+param T i64 tt
+param eps given32
+param chained buf read i32 contiguous nb    #  1: the lane's row 0 takes its token from the cells, not ids (traps for a lane with no cache lane)
+param cell_ix buf read i32 contiguous 2    #  the cell-index words: word 0 the cell a chained row reads (traps unless 0 <= cell_ix[0] < depth), word 1 the cell this step's pick writes
+param cells buf read i32 row_major depth*slots    #  premise: token-cell (a chained lane's row 0 reads cell cell_ix[0], word (pos[b] >> POS_BITS) - 1, its cache lane; q_pick writes cell cell_ix[1]; step k+1's read of cell k mod D is ordered by E2-A's carried fact, writer = step k's sampler node)
+param used buf write i64 contiguous nb    #  row 0's token (sign-extended) as used (the cell's or the uploaded one), read back
+param slots i64 slots
+param depth i64 depth
+rel Divides 128 hidden
+rel PowerOfTwo ring    # the kernel traps otherwise
+rel AtLeast slots 1
+rel AtLeast depth 1
+end
+
+# qwen36.cu:633. forward.rs:635 only (target GDN layers; decode tt <= keep, every row snapshots; run graphs nb = 1,
+# tt up to 32 > keep, only the last row snapshots). Block 512 (4 slices x 128).
+entry q_gdn
+dims nb tt nk nv hidden mix keep depth cache_lanes
+grid nv nb 1
+block 512
+param tag tag
+param proj buf read bf16 row_major nb*tt*256*nk+nb*tt*256*nv    # the call site's gdn_proj_rows (checked at forward.rs:611)
+param wba buf read bf16 row_major 2*nv*hidden    #  rows in_proj_b[nv] then in_proj_a[nv]; 128 threads x 16 elements: needs hidden = 2048 (no trap)
+param xn buf read bf16 row_major nb*tt*hidden
+param conv_w buf read bf16 row_major 4*256*nk+4*128*nv
+param taps buf readwrite bf16 contiguous cache_lanes*depth*nv*3*GDN_TAPS*128    #  premise: KF-gdn-ring (the ring slots the lane's slot words name: reads gdn_src's slot, writes gdn_out's ring slots and gdn_snap's override; checked live by the step's q_embed)
+param state buf readwrite f32 contiguous cache_lanes*depth*nv*128*128    #  premise: KF-gdn-ring (the same slots as taps)
+param a_log buf read bf16 contiguous nv
+param dt_bias buf read bf16 contiguous nv
+param norm_w buf read bf16 contiguous 128
+param pos_p buf read i32 contiguous nb
+param gdn_src buf read i32 contiguous nb    # each lane's read slot plus one (0: none)
+param gdn_out buf read i32 contiguous nb    # each lane's write slot plus one
+param gdn_snap buf read i32 contiguous nb    # each lane's snapshot-override slot plus one (0: none)
+param out8 buf write fp8e4m3 row_major nb*tt*mix    #  bytes [0, nv x 128) of each row
+param outs buf write f32 row_major nb*tt*ceil(mix/QB)
+param nk i64 nk
+param nv i64 nv
+param hidden i64 hidden
+param mix i64 mix
+param T i64 tt
+param keep i64 keep
+param depth i64 depth
+param eps given32
+rel Eq hidden 2048
+rel Divides 128 mix
+rel AtMost nv*128 mix
+rel AtLeast nk 1
+rel Less keep depth
+rel Divides nk nv
+end
+
+# qwen36.cu:807. forward.rs:645 (decode, run: target attention layers, pos_p = pos; mtp: pos_p = mpos, MTP caches),
+# forward.rs:972 (prefill target, pos), forward.rs:1186 (prefill MTP layer, pos_p = mpos). Block 128 = hd / 2.
+entry q_attn_prep
+dims nb tt nq nkv hd rot cache_lanes maxp lastp bstride
+grid nq+nkv nb*tt 1  # one block per q head, then per kv head
+block 128
+param tag tag
+param proj buf read bf16 row_major nb*tt*2*hd*nq+nb*tt*2*hd*nkv    # [q|gate per q head][k][v]; reads q halves, k, v;
+param q_norm buf read bf16 contiguous hd
+param k_norm buf read bf16 contiguous hd
+param pos_p buf read i32 contiguous nb
+param q_out buf write bf16 row_major nb*tt*nq*hd
+param k_cache buf readwrite bf16 paged_kv lastp*bstride+KV_PAGE*nkv*hd    #  premise: page-table (lastp = the pool's pages minus one: the view runs from the layer's base in page 0 to the end of its rows in the last page; the layer's K pages of the engine pool, page e at e x bstride from the layer's base: appends row (position + j) % KV_PAGE of page bt[cache lane x maxp + (position + j) / KV_PAGE]; the kernel only stores here, readwrite per the format's "KV append")
+param v_cache buf readwrite bf16 paged_kv lastp*bstride+KV_PAGE*nkv*hd    #  premise: page-table (as k_cache, the layer's V pages)
+param bt buf read i32 contiguous cache_lanes*maxp    # the step's page table (an entry of -1 names no page: the row writes nothing)
+param maxp i64 maxp
+param bstride i64 bstride
+param nq i64 nq
+param nkv i64 nkv
+param hd i64 hd
+param rot i64 rot
+param T i64 tt
+param theta given32
+param eps given32
+rel Eq hd 256    # block = hd / 2 = 128 threads (ENTRIES)
+rel AtMost rot hd
+rel Divides 2 rot
+rel AtMost KV_PAGE*nkv*hd bstride
+end
+
+# qwen36.cu:883. forward.rs:659 (decode, run, mtp), forward.rs:992 (prefill target; the prefill MTP layer runs no
+# q_attn). Block 256.
+entry q_attn
+dims nb tt nq nkv mix cache_lanes maxp lastp bstride
+grid nq nb*tt 1
+block 256
+param tag tag
+param q buf read bf16 row_major nb*tt*nq*256
+param k_cache buf read bf16 paged_kv lastp*bstride+KV_PAGE*nkv*256    #  premise: page-table (lastp = the pool's pages minus one; keys 0..position of the row's cache lane through bt, page e at e x bstride from the layer's base)
+param v_cache buf read bf16 paged_kv lastp*bstride+KV_PAGE*nkv*256    #  premise: page-table (as k_cache)
+param proj buf read bf16 row_major nb*tt*2*256*nq+nb*tt*2*256*nkv    # the q_attn_prep view; reads only the gate halves;
+param pos_p buf read i32 contiguous nb
+param out8 buf write fp8e4m3 row_major nb*tt*mix
+param outs buf write f32 row_major nb*tt*ceil(mix/QB)
+param bt buf read i32 contiguous cache_lanes*maxp    # the step's page table (traps on a position past maxp x KV_PAGE)
+param maxp i64 maxp
+param bstride i64 bstride
+param nq i64 nq
+param nkv i64 nkv
+param mix i64 mix
+param T i64 tt
+param scale given32
+rel Divides 128 mix
+rel AtMost nq*256 mix
+rel AtLeast nkv 1
+rel Divides nkv nq
+rel AtMost KV_PAGE*nkv*256 bstride
+end
+
+# qwen36.cu:991. forward.rs:756 (decode, run, mtp when the fused MoE is absent or rows < 16). Block 256.
+entry q_moe_gate_up
+dims rows k inter hidden
+grid ceil(inter/64) min(rows*k,256)+ceil(rows/32) 1  # forward.rs:742
+block 256
+param tag tag
+param W buf read fp8e4m3 row_major 256*2*inter*hidden    #  premise: expert-ids (expert index read from groups (device data); < 256 since top-k scans 256 logits)
+param S buf read f32 row_major 256*2*ceil(inter/QB)*ceil(hidden/QB)
+param Wsh buf read fp8e4m3 row_major 2*inter*hidden    #  shared gate|up, sized by inter (shared_expert_intermediate_size = moe_intermediate_size = 512)
+param Ssh buf read f32 row_major 2*ceil(inter/QB)*ceil(hidden/QB)
+param x8 buf read fp8e4m3 row_major rows*hidden
+param xs buf read f32 row_major rows*ceil(hidden/QB)
+param groups buf read i32 contiguous 4097    #  premise: expert-ids (CSR by expert (count, G_E, G_OFF, G_CNT, G_MEM; 1 + 4 MAXPICKS) read at device-written offsets)
+param act buf write bf16 row_major rows*inter*k+rows*inter
+param hidden i64 hidden
+param inter i64 inter
+param k i64 k
+param nb i64 rows
+rel Eq hidden 2048
+rel Divides 128 inter
+rel AtMost rows MAXLANES
+rel AtMost rows*k MAXPICKS
+end
+
+# qwen36.cu:1101. forward.rs:760 (decode, run, mtp: total_rows = rows (k + 1)), forward.rs:1098 (prefill; the
+# shared slot of act was never written by q_moe_gate_up_pf and is quantized unused). Block 256.
+entry q_quant_act
+dims total_rows inter
+grid ceil(total_rows*inter/1024) 1 1  # ceil(total_rows * (inter / 128) / 8) with inter a multiple of 128; extra blocks return
+block 256
+param tag tag
+param act buf read bf16 row_major total_rows*inter
+param act8 buf write fp8e4m3 row_major total_rows*inter
+param acts buf write f32 row_major total_rows*ceil(inter/QB)
+param total_rows i64 total_rows
+param inter i64 inter
+rel Divides 128 inter
+end
+
+# qwen36.cu:1117. forward.rs:775 (decode, run, mtp when the fused MoE is absent or rows < 16). Block 256.
+entry q_moe_down
+dims rows k inter hidden
+grid ceil(hidden/128) min(rows*k,256)+ceil(rows/32) 1  # forward.rs:742
+block 256
+param tag tag
+param W buf read fp8e4m3 row_major 256*hidden*inter    #  premise: expert-ids (expert index from groups (device data), < 256)
+param S buf read f32 row_major 256*ceil(hidden/QB)*ceil(inter/QB)
+param Wsh buf read fp8e4m3 row_major hidden*inter
+param Ssh buf read f32 row_major ceil(hidden/QB)*ceil(inter/QB)
+param act8 buf read fp8e4m3 row_major rows*inter*k+rows*inter
+param acts buf read f32 row_major rows*k*ceil(inter/QB)+rows*ceil(inter/QB)
+param groups buf read i32 contiguous 4097    #  premise: expert-ids (CSR read at device-written offsets (as q_moe_gate_up))
+param top_w buf read f32 row_major rows*k
+param part buf write f32 row_major rows*hidden*k+rows*hidden
+param hidden i64 hidden
+param inter i64 inter
+param k i64 k
+param nb i64 rows
+rel AtMost inter DOWN_INTER
+rel AtMost DOWN_INTER inter
+rel Divides DOWN_ROWS_PER_BLOCK hidden
+rel AtMost rows MAXLANES
+rel AtMost rows*k MAXPICKS
+end
+
+# qwen36.cu:1153. forward.rs:789 (decode, run, mtp without the fused MoE), forward.rs:1133 (prefill without it).
+# Block 256.
+entry q_moe_combine_norm
+dims rows hidden
+grid rows 1 1
+block 256
+param tag tag
+param part buf read f32 row_major rows*9*hidden    #  slots 0..7 routed, 8 shared (k = 8 enforced)
+param logits buf read f32 row_major rows*257    # reads element n_exp (the shared gate) of each row;
+param resid buf readwrite f32 row_major rows*hidden
+param norm_w buf read bf16 contiguous hidden
+param xn buf write bf16 row_major rows*hidden
+param xq8 buf write fp8e4m3 row_major rows*hidden
+param xqs buf write f32 row_major rows*ceil(hidden/QB)
+param hidden i64 hidden
+param k i64 8
+param n_exp i64 256
+param nb i64 rows
+param eps given32
+rel Eq hidden 2048
+end
+
+# qwen36.cu:1232. forward.rs:821 (decode modes 0/1, mtp mode 2). Block 128, one block.
+entry q_pick
+dims nb tt max_seq ring mode parts slots depth
+grid 1 1 1
+block 1024
+param tag tag
+param best buf readwrite u64 contiguous 2*nb*tt*parts    #  one (i64 key, i64 index) partial (longlong2, two u64 words) per column and part; each column merges its parts and clears them
+param ids buf readwrite i32 row_major nb*ring    #  premise: st-cache-lane-pos (slots (position + 1 + j) & (ring - 1) from device pos / mpos words; mode 1 compares drafts before writing)
+param pos_p buf readwrite i32 contiguous nb    #  read in every mode, written in modes 0 and 1
+param acc buf readwrite i32 contiguous nb    #  written in mode 1, read in mode 2 with tt > 1
+param mpos buf readwrite i32 contiguous nb
+param picked buf write i64 contiguous nb    #  each lane's pick (-1: none)
+param nb i64 nb*tt
+param max_seq i64 max_seq
+param ring i64 ring
+param T i64 tt
+param mode i64 mode
+param parts i64 parts
+param cells buf write i32 row_major depth*slots    #  token cells: modes 0 and 1 write cell cell_ix[1], word (each lane's cache lane) = picked (-1: none); a padding lane and mode 2 write none
+param cell_ix buf read i32 contiguous 2    #  the step's cell-index words: word 0 the cell a chained row reads (q_embed), word 1 the cell this pick writes; traps unless 0 <= cell_ix[1] < depth
+param slots i64 slots    #  traps unless every written cache lane is below slots
+param depth i64 depth
+rel AtMost nb*tt MAXLANES
+rel AtMost mode 2    # note: mode selects which of pos_p / acc / mpos / plen are read or written
+rel PowerOfTwo ring    # the kernel traps otherwise
+rel AtLeast parts 1
+rel AtLeast slots 1
+rel AtLeast depth 1
+end
+
+# qwen36.cu:1302. forward.rs:1219 (mtp: ids / pos_p = Buffers id rings / mpos, hsrc = xn, sel = acc when
+# HiddenFrom::accepted else null; (tt, tsrc) = (4, 4), (1, 4) accepted, (1, 1), device.rs:108-113; run graphs
+# (tt, tt)), forward.rs:1152 (prefill: ids = PrefillBuffers ids, sel null, tsrc = tt). Block 256.
+entry q_mtp_in
+dims nb tt tsrc hidden ring vocab
+grid nb*tt 1 1
+block 256
+param tag tag
+param ids buf read i32 row_major nb*ring    #  slot (position + j + 1) & (ring - 1)
+param pos_p buf read i32 contiguous nb
+param table buf read bf16 row_major vocab*hidden    #  premise: vocab-shape (token ids index the table: prompt ids < manifest vocab is proved at admission and sampled ids < the logits width; what remains is manifest vocab == embedding rows == logits width, the boot vocab-shape check worker A adds after #11795)
+param hsrc buf read bf16 row_major nb*tsrc*hidden    #  premise: acc-index (with sel, row b tsrc + sel[b] (device data, must be < tsrc))
+param sel opt read i32 contiguous nb    #  note: optional: acc at forward.rs:1219 when accepted; null at forward.rs:1219 otherwise and at forward.rs:1152
+param we buf read bf16 contiguous hidden
+param wh buf read bf16 contiguous hidden
+param cat buf write bf16 row_major nb*tt*2*hidden
+param hidden i64 hidden
+param ring i64 ring
+param T i64 tt
+param Tsrc i64 tsrc
+param eps given32
+rel AtMost tt tsrc
+rel PowerOfTwo ring    # the kernel traps otherwise
+end
+
+# qwen36.cu:1333. forward.rs:1221 only (mtp fc: W = mtp.fc, a = cat, resid = x, counter = sync). Block 256.
+entry q_gemv_bf16
+dims hidden rows
+grid ceil(hidden/16) 1 1
+block 256
+param tag tag
+param W buf read bf16 row_major hidden*2*hidden
+param a buf read bf16 row_major rows*2*hidden
+param resid buf write f32 row_major rows*hidden    #  every block stores its rows; the last block reads them all back
+param norm_w buf read bf16 contiguous hidden
+param xn buf write bf16 row_major rows*hidden
+param xq8 buf write fp8e4m3 row_major rows*hidden
+param xqs buf write f32 row_major rows*ceil(hidden/QB)
+param counter buf readwrite u32 contiguous 1    #  last-block counter; must be 0 on entry, the last block resets it
+param n i64 hidden
+param k i64 2*hidden
+param nb i64 rows
+param eps given32
+rel Eq hidden 2048
+end
+
+# qwen36.cu:1371. forward.rs:584 (decode, run, mtp: after out_proj / o_proj), forward.rs:1015 (prefill post-attention
+# norm), forward.rs:1169 (prefill MTP input norm). Block 256.
+entry q_rmsnorm_pf
+dims hidden rows
+grid rows 1 1
+block 256
+param tag tag
+param resid buf read f32 row_major rows*hidden
+param norm_w buf read bf16 contiguous hidden
+param xn buf write bf16 row_major rows*hidden
+param xq8 buf write fp8e4m3 row_major rows*hidden
+param xqs buf write f32 row_major rows*ceil(hidden/QB)
+param n i64 hidden
+param nb i64 rows
+param eps given32
+rel Eq hidden 2048
+end
+
+# qwen36.cu:1411. forward.rs:672 (decode, run, mtp), forward.rs:1018 (prefill). Block 256.
+entry q_router_pf
+dims hidden rows
+grid 17 ceil(rows/16) 1  # ceil(257 / 16)
+block 256
+param tag tag
+param W buf read bf16 row_major 257*hidden    #  router rows then the shared-expert gate row (n_exp = 256 enforced)
+param x buf read bf16 row_major rows*hidden
+param logits buf write f32 row_major rows*257
+param n_exp i64 256
+param hidden i64 hidden
+param nb i64 rows
+rel Divides 256 hidden
+end
+
+# qwen36.cu:1460. forward.rs:674 (decode, run, mtp), forward.rs:1020 (prefill). Block 256.
+entry q_router_topk_pf
+dims rows k
+grid ceil(rows/8) 1 1
+block 256
+param tag tag
+param logits buf read f32 row_major rows*257    # reads entries 0..255 of each row (8 x 32 hard-coded); n_exp is pinned to 256, the value q_router_pf (which writes these logits) enforces
+param top_id buf write i32 row_major rows*k
+param top_w buf write f32 row_major rows*k
+param err buf readwrite u8 contiguous 4    #  the sticky error flag: a row with a non-finite logit stores 0xff (only nonzero bytes; the host faults the step)
+param n_exp i64 256
+param k i64 k
+param nb i64 rows
+rel AtLeast k 1
+rel AtMost k 8
+end
+
+# qwen36.cu:1520. forward.rs:740 (decode, run, mtp without the fused MoE or rows < 16). Block 256, one block.
+entry q_router_group_dec
+dims npicks
+grid 1 1 1
+block 256
+param tag tag
+param top_id buf read i32 contiguous npicks    # premise: expert-ids (values below 256, the shared histogram)
+param groups buf write i32 contiguous 4097    #  layout 1 + 4 MAXPICKS; members at 3073 + [0, npicks)
+param npicks i64 npicks
+rel AtMost npicks MAXPICKS
+end
+
+# qwen36.cu:1557. prefill.rs:318 (gemm_fp8, out = PrefillBuffers w_bf), called from forward.rs:903 (qkvz), 958 (qkv),
+# 1007 (out_proj / o_proj), 1024 (shared gate_up), 1030 (shared down), 1172 (MTP qkv). Block 256.
+entry q_dequant_fp8_bf16
+dims rows cols
+grid ceil(rows/128)*ceil(cols/16) 1 1  # = ceil(rows cols / 2048) under the multiple-of-128 rels
+block 256
+param tag tag
+param W buf read fp8e4m3 row_major rows*cols
+param S buf read f32 row_major ceil(rows/QB)*ceil(cols/QB)
+param out buf write bf16 row_major rows*cols
+param rows i64 rows
+param cols i64 cols
+rel Divides 128 rows
+rel Divides 128 cols
+end
+
+# qwen36.cu:1573. forward.rs:1002 (prefill attention layers: mq8 / mqs -> mix_bf, cols = mix). Block 256.
+entry q_dequant_act_bf16
+dims rows cols
+grid ceil(rows*cols/2048) 1 1
+block 256
+param tag tag
+param a8 buf read fp8e4m3 row_major rows*cols
+param as buf read f32 row_major rows*ceil(cols/QB)
+param out buf write bf16 row_major rows*cols
+param rows i64 rows
+param cols i64 cols
+rel Divides 2048 cols
+end
+
+# qwen36.cu:1589. forward.rs:1009 (prefill: x += y_bf, add = 1), forward.rs:1156 (prefill MTP: x = y_bf, add = 0).
+# n = rows x hidden. Block 256.
+entry q_add_bf16_to_f32
+dims n add
+grid ceil(n/1024) 1 1
+block 256
+param tag tag
+param y buf read bf16 contiguous n
+param x buf readwrite f32 contiguous n    #  note: role depends on a word: write when add = 0 (forward.rs:1156)
+param n i64 n
+param add i64 add
+rel Divides 4 n
+rel AtMost add 1
+end
+
+# qwen36.cu:1609. forward.rs:1026 (prefill shared expert: sh_gu_bf -> sh_act_bf). Block 256.
+entry q_swiglu_bf16
+dims rows inter
+grid ceil(rows*inter/256) 1 1
+block 256
+param tag tag
+param gu buf read bf16 row_major rows*2*inter
+param out buf write bf16 row_major rows*inter
+param rows i64 rows
+param inter i64 inter
+rel Divides 256 inter
+end
+
+# qwen36.cu:1624. forward.rs:924 (prefill GDN layers). Block 128.
+entry q_gdn_prep_pf
+dims nb tt nk nv hidden depth cache_lanes
+grid nv nb*tt 1
+block 128
+param tag tag
+param proj buf read bf16 row_major nb*tt*256*nk+nb*tt*256*nv    # q, k, v channels of the row and up to 3 earlier rows of its lane (z not read);
+param wba buf read bf16 row_major 2*nv*hidden    #  128 threads x 16 elements: needs hidden = 2048 (no trap)
+param xn buf read bf16 row_major nb*tt*hidden
+param conv_w buf read bf16 row_major 4*256*nk+4*128*nv
+param taps buf read bf16 contiguous cache_lanes*depth*nv*3*GDN_TAPS*128    #  premise: KF-gdn-ring (reads gdn_src's slot)
+param pos_p buf read i32 contiguous nb
+param gdn_src buf read i32 contiguous nb    # each lane's read slot plus one (0: none)
+param mixed buf write bf16 row_major nb*tt*(256*nk+128*nv)    #  vLLM's conv output row (mixed_qkv): q and k channels by the first value head of each key head, v by every head
+param ga buf write bf16 row_major nb*tt*nv
+param gb buf write bf16 row_major nb*tt*nv
+param nk i64 nk
+param nv i64 nv
+param hidden i64 hidden
+param T i64 tt
+param depth i64 depth
+rel Eq hidden 2048
+rel AtLeast depth 1
+rel Divides nk nv
+end
+
+# qwen36.cu:1708. forward.rs:953 (prefill GDN layers; mix_bf = PrefillBuffers mix_bf). Block 128.
+entry q_gdn_norm_pf
+dims nb tt nk nv mix keep depth cache_lanes
+grid nv nb*tt 1
+block 128
+param tag tag
+param gdn_o buf read bf16 row_major nb*tt*nv*128    # q_gdn_recur_pf's output o
+param proj buf read bf16 row_major nb*tt*256*nk+nb*tt*256*nv    # z of the row; snapshot rows also read q, k, v inputs of up to 2 earlier rows;
+param norm_w buf read bf16 contiguous 128
+param taps buf readwrite bf16 contiguous cache_lanes*depth*nv*3*GDN_TAPS*128    #  premise: KF-gdn-ring (snapshot rows read gdn_src's slot and write their gdn_out ring slot or gdn_snap's override)
+param pos_p buf read i32 contiguous nb
+param gdn_src buf read i32 contiguous nb
+param gdn_out buf read i32 contiguous nb
+param gdn_snap buf read i32 contiguous nb
+param mix_bf buf write bf16 row_major nb*tt*mix
+param nk i64 nk
+param nv i64 nv
+param mix i64 mix
+param T i64 tt
+param keep i64 keep
+param depth i64 depth
+param eps given32
+rel AtMost nv*128 mix
+rel Less keep depth
+rel Divides nk nv
+end
+
+# qwen36.cu:1758. forward.rs:692 (decode, run, mtp with the fused MoE and rows >= 16: block_size 16),
+# forward.rs:1047 (prefill with the fused MoE: block_size 32). max_padded = max_blocks x block_size. Block 256.
+entry q_moe_align_blocks_pf
+dims npicks block_size max_blocks
+grid 1 1 1
+block 256
+param tag tag
+param top_id buf read i32 contiguous npicks    # premise: expert-ids (values below 256, the shared histogram)
+param sorted_ids buf write i32 contiguous max_blocks*block_size    # fits since max_padded = ceil((npicks + 256 bs) / bs) bs (forward.rs:683, 1038)
+param expert_ids buf write i32 contiguous max_blocks    #  note: written up to the device-computed padded count / block_size (<= max_blocks)
+param num_padded buf write i32 contiguous 1
+param npicks i64 npicks
+param block_size i64 block_size
+param max_padded i64 max_blocks*block_size
+rel AtLeast block_size 1
+rel AtMost npicks+256*block_size max_blocks*block_size    # what makes num_padded fit
+end
+
+# qwen36.cu:1796. forward.rs:701 (decode, run, mtp fused MoE: moe_gu_bf -> act8, total_rows = npicks),
+# forward.rs:716 (shared expert: sh_gu_bf -> sh_act8, total_rows = rows), forward.rs:1056 (prefill fused MoE).
+# Block 256.
+entry q_swiglu_quant_fp8
+dims total_rows inter
+grid ceil(total_rows*inter/1024) 1 1  # ceil(total_rows * (inter / 128) / 8) with inter a multiple of 128; extra blocks return
+block 256
+param tag tag
+param gu buf read bf16 row_major total_rows*2*inter
+param act8 buf write fp8e4m3 row_major total_rows*inter
+param acts buf write f32 row_major total_rows*ceil(inter/QB)
+param total_rows i64 total_rows
+param inter i64 inter
+rel Divides 128 inter
+end
+
+# qwen36.cu:1820. forward.rs:737 (decode, run, mtp fused MoE: routed = moe_dn_bf, shared = sh_y_bf), forward.rs:1077
+# (prefill fused MoE: shared = y_bf). Block 256.
+entry q_moe_combine_norm_bf16
+dims rows hidden
+grid rows 1 1
+block 256
+param tag tag
+param routed buf read bf16 row_major rows*8*hidden    #  [pick = row x 8 + slot][hidden] (k = 8 enforced)
+param shared buf read bf16 row_major rows*hidden
+param logits buf read f32 row_major rows*257    # reads element n_exp of each row;
+param resid buf readwrite f32 row_major rows*hidden
+param norm_w buf read bf16 contiguous hidden
+param xn buf write bf16 row_major rows*hidden
+param xq8 buf write fp8e4m3 row_major rows*hidden
+param xqs buf write f32 row_major rows*ceil(hidden/QB)
+param hidden i64 hidden
+param k i64 8
+param n_exp i64 256
+param nb i64 rows
+param eps given32
+rel Eq hidden 2048
+end
+
+# qwen36.cu:1887. forward.rs:802 (decode, run, mtp head when rows >= 16, except an mtp step with tt > 1; logits = the
+# cuBLASLt head's output). Block 256.
+entry q_argmax_bf16
+dims rows tt vocab slices
+grid rows slices 1
+block 256
+param tag tag
+param logits buf read bf16 row_major rows*tt*vocab    #  premise: acc-index (with tt > 1, lane r's row r tt + acc[r] only)
+param best buf readwrite u64 contiguous 2*rows*slices    #  one (i64 key, i64 index) partial (longlong2, two u64 words) per row and slice: block s writes its slice's greedy partial (zero on entry; q_pick clears it after merging)
+param vocab i64 vocab
+param rows i64 rows
+param acc buf read i32 contiguous rows    #  read only with tt > 1 (each lane's accepted row)
+param T i64 tt
+rel Divides 4 vocab
+rel AtLeast tt 1
+end

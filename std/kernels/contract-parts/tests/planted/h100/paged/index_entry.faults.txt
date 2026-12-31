@@ -1,0 +1,23 @@
+# The entry is made before its places are known.
+fault index_entry_row
+-     .after(placed);
++     ;
+none at 0 of ROWS
+says a launch reads a buffer that an earlier one writes, and does not wait for it
+
+# Which pages belong to a token's request is not told.
+fault index_entry_row
+-             token_to_req_indices_ptr: &cells,
++             // left out
+says a parameter of the build is given nothing
+
+# The scale of an entry is no value that is stored.
+fault index_entry_row
+in part index_entry
+-         pool[S.PAGE_BYTES * p + S.EACH * S.WIDTH + size(f32) * i + size(f32) * el]
+-             [t < n, _ < 1, el < 1, z < S.EACH * pages + 1, p < pages, i < S.EACH] holds f32
+-         live (0 <= slots_2[t] && S.BLOCK * z <= slots_2[t] + 1)
+-         where S.BLOCK * z <= slots_2[t] + S.BLOCK && slots_2[t] + 1 <= S.BLOCK * z
+-             && z <= S.EACH * p + i + 1 && S.EACH * p + i + 1 <= z,
++         // not written
+says no launch writes the cells of an output

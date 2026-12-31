@@ -1,0 +1,41 @@
+[package]
+name = "coral-plan-units"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Coral plan verifier, part units: the checks of one unit against the graph it computes."
+
+[lib]
+name = "coral_plan_units"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-collections = { path = "../../support/collections", version = "0.1.0" }
+coral-graph-ir = { path = "../../graph/ir", version = "0.1.0" }
+coral-graph-rewrites = { path = "../../graph/rewrites", version = "0.1.0" }
+coral-graph-verifier = { path = "../../graph/verifier", version = "0.1.0" }
+coral-math = { path = "../../support/math", version = "0.1.0" }
+coral-plan-analysis = { path = "../analysis", version = "0.1.0" }
+coral-plan-ir = { path = "../ir", version = "0.1.0" }
+coral-theorems = { path = "../../core/theorems", version = "0.1.0" }
+coral-spec = { path = "../../core/spec", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus. A new
+# control adds no line here: its name is the value of the compiler cfg `coral_mut`.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false

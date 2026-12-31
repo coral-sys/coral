@@ -1,0 +1,8 @@
+# Control: a library of the closure that no object maps is let through.
+[planted_features.expect."PF-coral-driver-ffi.mut-loaded-not-there"]
+site = "std/drivers/ffi/src/checks/loaded.rs::check_closure"
+[[planted_features.expect."PF-coral-driver-ffi.mut-loaded-not-there".edit]]
+file = "std/drivers/ffi/src/checks/loaded.rs"
+fn = "check_closure"
+replace = 'if !mapped_by_one(objects, &libs[k]) {'
+with = 'if false {'

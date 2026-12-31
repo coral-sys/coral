@@ -1,0 +1,15 @@
+# starts_parted.family: what the pointers of coral_starts_parted are to (src/starts_parted.hip, this project's own kernel): the table of the requests' first rows, requests + 1 numbers, and the two that it
+# is parted into for the attention of the first requests, of at most `most` rows each and `room` in all, and that of the others.
+
+entry starts_parted
+dims requests most room
+grid 1 1 1
+block 64
+param starts buf read i32 contiguous requests+1
+param few buf write i32 contiguous requests+1
+param rest buf write i32 contiguous requests+1
+param requests i32 requests
+param most i32 most
+param room i32 room
+rel AtLeast requests 1
+end

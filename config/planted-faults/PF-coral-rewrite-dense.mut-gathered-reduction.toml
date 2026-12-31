@@ -1,0 +1,18 @@
+# A concatenation taken as the sum that combines a reduction split. Refused at the call.
+[planted_features.expect."PF-coral-rewrite-dense.mut-gathered-reduction"]
+site = "std/rewrites/dense/src/partition/small_ops.rs::control_gathered_reduction"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-gathered-reduction".edit]]
+file = "std/rewrites/dense/src/partition/small_ops.rs"
+after = "lemma_sum_adds"
+with = '''
+/// `mut-gathered-reduction`: a concatenation of the partial sums is not their sum.
+proof fn control_gathered_reduction<O: At<Add, A>, A>(x: SplitAxis, o: OpId, len: nat, w: Seq<nat>)
+    requires
+        ids_distinct::<O>(),
+        op_is::<Concat>(x.ops@, o, w),
+    ensures
+        adds(operator_semantics_of::<O>(x.ops@), o, x.parts@.len(), len),
+{
+    lemma_sum_adds::<O, A>(x, o, len);
+}
+'''

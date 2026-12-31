@@ -1,0 +1,13 @@
+# Control: a running session is put together from one call's session and the options of another call. The session's number stands in both, so without the
+# demand that they agree `of` cannot say with which settings it runs.
+[planted_features.expect."PF-coral-runtime-serving.mut-running-options-of-another"]
+site = "runtime/serving/src/running.rs::RunningSession::of"
+[[planted_features.expect."PF-coral-runtime-serving.mut-running-options-of-another".edit]]
+file = "runtime/serving/src/running.rs"
+fn = "of"
+replace = '''
+            execution.execution_state().settings() == asked.options().asked(),
+'''
+with = '''
+            execution.execution_state().settings().queue == asked.options().asked().queue,
+'''

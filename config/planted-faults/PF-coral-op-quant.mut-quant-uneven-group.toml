@@ -1,0 +1,23 @@
+# Groups of 3 in rows of 4.
+[planted_features.expect."PF-coral-op-quant.mut-quant-uneven-group"]
+site = "std/ops/quant/src/fp8.rs::control_quant_uneven_group"
+[[planted_features.expect."PF-coral-op-quant.mut-quant-uneven-group".edit]]
+file = "std/ops/quant/src/fp8.rs"
+replace = '''
+use crate::scale::*;
+'''
+with = '''
+use crate::scale::*;
+#[cfg(verus_keep_ghost)]
+use crate::edges::example_words;
+'''
+[[planted_features.expect."PF-coral-op-quant.mut-quant-uneven-group".edit]]
+file = "std/ops/quant/src/fp8.rs"
+after = "quant_exact"
+with = '''
+/// Planted control `mut-quant-uneven-group`: groups of 3 in rows of 4.
+proof fn control_quant_uneven_group() {
+    example_words();
+    assert(QuantFp8::wf(seq![1, 4, 3, 0]));
+}
+'''

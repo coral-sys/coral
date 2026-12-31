@@ -1,0 +1,19 @@
+# Control: a trace with a question that nobody asked.
+# This client's question is the real one; the trace holds another that this gate was never asked.
+[planted_features.expect."PF-coral-runtime-plugin.mut-gate-question-nobody-asked"]
+site = "runtime/plugin/src/plugin/serving/gate.rs::control_question_nobody_asked"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-gate-question-nobody-asked".edit]]
+file = "runtime/plugin/src/plugin/serving/gate.rs"
+after = "lemma_end_is_last"
+with = '''
+fn control_question_nobody_asked(g: &mut Gate, q: ReqId, item: StreamItem, Ghost(t): Ghost<SessionTrace>, Tracked(seen): Tracked<&DeviceRecordsSeen>) -> (w: ReleasedToken)
+    requires
+        t.opened == Gate::opened(old(g)) && t.world == DeviceRecordsSeen::says(seen) && t.asked.contains_key(q) && release_claim(t) && claimed_by_any(t),
+        t.world.sid == Gate::session(old(g)),
+        t.asked[q] == Gate::asked(old(g))[q] && Gate::asked(old(g)).contains_key(q),
+        exists|p: ReqId| t.asked.contains_key(p) && !Gate::asked(old(g)).contains_key(p),
+        client_may_have_read(t, q, Gate::given(old(g), q).push(response_item(item))),
+{
+    g.release_token(q, item, Ghost(t), Tracked(seen))
+}
+'''

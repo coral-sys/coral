@@ -1,0 +1,9 @@
+# Control: a number with bits above its width is passed. check_plain must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-pack-value-too-wide"]
+site = "std/backends/gpu/src/pack.rs::check_plain"
+by = "proof"
+[[planted_features.expect."PF-coral-backend-gpu.mut-pack-value-too-wide".edit]]
+file = "std/backends/gpu/src/pack.rs"
+fn = "check_plain"
+replace = 'if width < 8 && value >> ((8 * width as u32) as u64) != 0 {'
+with = 'if false {'

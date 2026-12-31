@@ -1,0 +1,24 @@
+# A part whose value heads are halved without its key heads, or whose key heads have other value heads. Refused at the assertion.
+[planted_features.expect."PF-coral-rewrite-dense.mut-heads-other-share"]
+site = "std/rewrites/dense/src/partition/heads.rs::control_heads_other_share"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-heads-other-share".edit]]
+file = "std/rewrites/dense/src/partition/heads.rs"
+after = "lemma_heads_split"
+with = '''
+/// `mut-heads-other-share`: the parts have the whole's value heads and as many key heads as they like.
+proof fn control_heads_other_share<A: HeadOp>(x: SplitAxis, u: PartUseData, z: HeadUnit, own: HeadUnit)
+    requires
+        z.wf() && own.wf(),
+        own.per() == z.per() && own.key == z.key && own.value == z.value && own.num == z.num && own.den == z.den && own.format == z.format,
+        op_is::<A>(x.ops@, OpId(u.op as nat), A::head_words(z, x.extent as nat)),
+        u.ops@.len() == x.parts@.len(),
+        forall|k: int|
+            0 <= k < u.ops@.len() ==> op_is::<A>(x.ops@, OpId(#[trigger] u.ops@[k] as nat), A::head_words(own, units_of(x, k))),
+        u.in_slices@.len() == A::form(z).reads.len(),
+        forall|i: int|
+            0 <= i < u.in_slices@.len() ==> (#[trigger] u.in_slices@[i] matches Some(l) && A::form(z).reads[i].sliced_by(x, z, l.ops@)),
+{
+    reveal(head_ops);
+    assert(head_ops::<A>(x, u, z));
+}
+'''

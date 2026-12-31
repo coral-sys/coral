@@ -1,0 +1,8 @@
+# Control: a unit's tokens may be other tokens of the step than its first says (check_has_tokens).
+[planted_features.expect."PF-coral-plan-dataflow.mut-card-items-elsewhere"]
+site = "plan/dataflow/src/card_rows/found.rs::check_has_tokens"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-card-items-elsewhere".edit]]
+file = "plan/dataflow/src/card_rows/found.rs"
+fn = "check_has_tokens"
+replace = '!affine_eq(&b.item_index, &first) || '
+with = ''

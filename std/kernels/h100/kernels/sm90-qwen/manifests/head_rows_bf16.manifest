@@ -1,0 +1,25 @@
+coral-code-object 1
+entry head_rows_bf16
+symbol coral_embed_gather
+target cuda:sm_90:32
+code-sha256 59e8984bd641f76094cfe5510f71c6d75a1d605d2febd499206165cd840e9d38
+block 256
+shared 0
+param tok ptr 4
+param table ptr 16
+param out ptr 16
+param err ptr 4
+param rows i64 1
+param n i64 1
+param vocab i64 1
+provenance source ../../../mi210/kernels/gfx90a/src/embed.hip ffb9dec834e655383bbf655863a5c8d351e1f5b82d6f884c47c8031076fb1126
+provenance shim include/hip/hip_runtime.h 3a9adc4003bede132ae0ea2152ec8bc8e57848418758711efc598b4a69fe422a
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -Iinclude
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _ffb9dec8_9_embed_hip
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8

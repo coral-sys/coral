@@ -1,0 +1,17 @@
+# Control: without the launch's fact on a live count, the promise may be for fewer items than the output has; lemma_items_kept must not verify.
+[planted_features.expect."PF-coral-theorems.mut-live-count-unasked"]
+site = "core/theorems/src/execution/run/read_back/left.rs::lemma_items_kept"
+[[planted_features.expect."PF-coral-theorems.mut-live-count-unasked".edit]]
+file = "core/theorems/src/execution/run/read_back/left.rs"
+fn = "items_kept"
+replace = '''
+< asked.len() && asked[f] == count_kept(
+            p,
+            at.items,
+        ),
+    }
+}'''
+with = '''
+< asked.len(),
+    }
+}'''

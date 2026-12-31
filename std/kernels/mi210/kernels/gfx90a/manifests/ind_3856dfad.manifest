@@ -1,0 +1,26 @@
+coral-code-object 1
+entry ind_3856dfad
+symbol triton_poi_fused__to_copy_add_cat_rms_norm_slice_split_with_sizes_view_7
+target hip:gfx90a:64
+code-sha256 16307db92b35dc4c89b6115f1b62c68f21172c4a060641c1c4abce1002bbd72f
+code-text-sha256 e77d3723c0fe8b0f9d3c36df924c301eca16c89e70bb984790c0908490add54b
+block 256
+shared 0
+param in_ptr0 ptr 16
+param in_ptr1 ptr 16
+param in_ptr2 ptr 16 range32
+param out_ptr0 ptr 16
+param xnumel i32 16
+param global_scratch null 1
+param profile_scratch null 1
+provenance source k_3856dfad 3856dfad058603847eb48bbc6cf42ad25f0da8eeacafe4020b62656d3c65e7f1
+provenance compiler triton 3.8.0 warps 4 stages 1 line-info off
+provenance triton-record-sha256 e9412a5d51c7fe3d451ef22633638ef4201f0e69df20144dbb01865f1c84eb69
+const XBLOCK 512
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 4
+abi 40 8
+abi 48 8

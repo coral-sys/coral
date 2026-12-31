@@ -1,0 +1,8 @@
+# Control: a slice of the joining node, which takes no word, counts as a join; `lemma_unit_apart` must not verify.
+[planted_features.expect."PF-coral-plan-ir.mut-join-slice-counts"]
+site = "plan/ir/src/word_join.rs::lemma_unit_apart"
+[[planted_features.expect."PF-coral-plan-ir.mut-join-slice-counts".edit]]
+file = "plan/ir/src/word_join.rs"
+fn = "joins_at"
+replace = ''' && b.body_nodes@[i].sub <= copies'''
+with = ''''''

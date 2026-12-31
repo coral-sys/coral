@@ -1,0 +1,8 @@
+# Control: the theorem no longer asks the release claim. It must not verify.
+[planted_features.expect."PF-coral-theorems.mut-one-client-claim-unasked"]
+site = "core/theorems/src/serving/response/join.rs::theorem_one_client"
+[[planted_features.expect."PF-coral-theorems.mut-one-client-claim-unasked".edit]]
+file = "core/theorems/src/serving/response/join.rs"
+fn = "theorem_one_client"
+replace = 'release_claim(t) && run_of(t, w),'
+with = 'run_of(t, w),'

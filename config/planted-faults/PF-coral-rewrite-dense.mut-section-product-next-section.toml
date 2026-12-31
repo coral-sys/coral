@@ -1,0 +1,25 @@
+# A row of a part's weight taken from the section behind its own, as k's for q's. Refused at the assertion.
+[planted_features.expect."PF-coral-rewrite-dense.mut-section-product-next-section"]
+site = "std/rewrites/dense/src/partition/section_product.rs::control_section_product_next_section"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-section-product-next-section".edit]]
+file = "std/rewrites/dense/src/partition/section_product.rs"
+after = "lemma_section_product_part"
+with = '''
+/// `mut-section-product-next-section`: number `i` of a part's row stands in the first section, its weight's row in the second.
+proof fn control_section_product_next_section(y: Sections, inner: u64, weight: Tensor, k: int, i: nat)
+    requires
+        y.wf() && y.rows == 1 && y.ws.len() >= 2 && y.ws[0] == y.ws[1],
+        inner >= 1,
+        0 <= k < y.at().n(),
+        weight.len() == y.at().width() * inner,
+        i < (y.b[k + 1] - y.b[k]) * y.ws[0],
+        i < y.at().part_width(k),
+{
+    lemma_read_cut(ByChannel::Each(inner), y, weight, k, i);
+    assert(row(y.times(inner as nat).cut(weight, k), inner as nat, i) == row(
+        weight,
+        inner as nat,
+        part_entry(y, k, i) + y.at().extent() * y.ws[0],
+    ));
+}
+'''

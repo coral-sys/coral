@@ -1,0 +1,13 @@
+# tests/contract-malformed (coral-test-contract-malformed): small wrong kernel contracts in the new form, each beside an honest twin; never reached by a shipped build.
+[[layer]]
+name = "tests/contract-malformed"
+dir = "tests/contract-malformed"
+may_depend_on = [
+  "plan/contract-builders",
+  "plan/devices",
+  "plan/kernel-declarations",
+  "plan/schema",
+  "std/kernels/contract-forms",
+]
+external_allow = []
+external_build = true

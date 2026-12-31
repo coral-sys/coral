@@ -1,0 +1,24 @@
+coral-code-object 1
+entry add_rows_bf16
+symbol coral_add_rows
+target cuda:sm_90:32
+code-sha256 7be03c6e52e86ace7cdd829130fb22a745b20a4bb3f2f9eb816ea48b5cd54775
+block 256
+shared 0
+param a ptr 4
+param b ptr 4
+param y ptr 4
+param width i32 2
+param b_stride i32 2
+family dims rows width
+family grid rows 1 1
+family launch_bounds 256
+family end
+provenance source src/add_rows.cu a3d1d24ef236e11f7e58523fe145414a01526d5713821f2afb7af6e0335c9c0f
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _a3d1d24e_11_add_rows_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 4
+abi 28 4

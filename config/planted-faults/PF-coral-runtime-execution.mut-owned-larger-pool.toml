@@ -1,0 +1,8 @@
+# Control: the pool is said to be larger than it is, so a page behind its end would pass.
+[planted_features.expect."PF-coral-runtime-execution.mut-owned-larger-pool"]
+site = "runtime/execution/src/session/control/owned_sizes.rs::sizes_of"
+[[planted_features.expect."PF-coral-runtime-execution.mut-owned-larger-pool".edit]]
+file = "runtime/execution/src/session/control/owned_sizes.rs"
+fn = "sizes_of"
+replace = 'pages: s.units'
+with = 'pages: u32::MAX'

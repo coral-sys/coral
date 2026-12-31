@@ -1,0 +1,116 @@
+# How a launch and a call begin, a size that the caller picks, and an input that holds the values of another one. Behind ranks.txt for its texts.
+text calls_a_library with one_build
+pub const KERNEL: Binary = of_(&[ptr_("x"), ptr_("mid")]);
+pub const LIBRARY: Binary = Binary { call: BinaryCall::MatmulLib, ..of_(&[ptr_("mid"), ptr_("y")]) };
+#[part]
+pub fn norm<F: Format, const W: usize, n: Live<ROWS>>(x: In![F; n, W], y: Out![F; n, W]) {
+    items![n];
+    let [x] = ports![x];
+    y = op("o/f", [W], [x]);
+}
+#[kernel_contract({ one: KERNEL, two: LIBRARY, W: 8, on: SOME },)]
+pub fn c<const W: usize, rows: Live<ROWS>>(io: norm::Buffers<bf16, W, rows>, mid: Scratch![f32; ROWS, W]) {
+    let l = launch([ROWS], one { x: &io.x, mid: &mut mid });
+    call(two { mid: &mid, y: &mut io.y }).after(l);
+    norm(io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault items/922a10 of calls_a_library
+- call(two {
++ launch([1], two {
+says a library has no grid
+fault items/fb35bf of calls_a_library
+- launch([ROWS], one {
++ call(one {
+says a kernel is launched over a grid
+text picked_blocks with one_build
+pub const ONE: Binary = of_(&[ptr_("x"), ptr_("ws"), ptr_("err"), BinaryParam { kind: BinaryParamKind::I32, ..ptr_("k") }]);
+pub const TWO: Binary = of_(&[ptr_("y"), ptr_("ws")]);
+#[part]
+pub fn norm<F: Format, const W: usize, n: Live<ROWS>>(x: In![F; n, W], y: Out![F; n, W]) {
+    items![n];
+    let [x] = ports![x];
+    y = op("o/f", [W], [x]);
+}
+#[kernel_contract({ one: ONE, two: TWO, W: 8, on: SOME },)]
+pub fn c<const W: usize, rows: Live<ROWS>, BLOCKS: Size>(io: norm::Buffers<bf16, W, rows>, ws: Scratch![f32; W, 16], err: Flag![u32]) {
+    let l = launch([within(BLOCKS, div_floor(ROWS, 4) + 1, W), 1], one { x: &io.x, ws: &mut ws, err: both(err), k: W });
+    launch([1], two { y: &mut io.y, ws: &ws }).after(l);
+    requires![at l: err[0] <= 7];
+    norm(io);
+    in_ranges![];
+}
+end
+asks c 0 4 2
+fault events/2a96e2 of picked_blocks
+- err[0] <= 7
++ err[0] <= BLOCKS
+says rustc PickedSize
+fault events/2e4ca4 of picked_blocks
+- within(BLOCKS, div_floor(ROWS, 4) + 1, W)
++ within(BLOCKS, BLOCKS, W)
+says rustc PickedSize
+fault events/32a906 of picked_blocks
+- within(BLOCKS, div_floor(ROWS, 4) + 1, W)
++ BLOCKS
+says rustc PickedSize
+fault events/3c73bf of picked_blocks
+- ws: Scratch![f32; W, 16]
++ ws: Scratch![f32; BLOCKS, 16]
+says rustc PickedSize
+fault events/571f2b of picked_blocks
+- norm::Buffers<bf16, W, rows>
++ norm::Buffers<bf16, BLOCKS, rows>
+says rustc PickedSize
+fault events/5c47a9 of picked_blocks
+- W: 8,
++ W: BLOCKS,
+says rustc PickedSize
+fault events/83e0bd of picked_blocks
+- k: W }
++ k: BLOCKS }
+says rustc PickedSize
+fault events/af9496 of picked_blocks
+- within(BLOCKS, div_floor(ROWS, 4) + 1, W)
++ BLOCKS + 1
+says rustc PickedSize
+fault events/b678f9 of picked_blocks
+- within(BLOCKS, div_floor(ROWS, 4) + 1, W)
++ ROWS
+says a size that the caller picks stands in no grid of a launch
+fault events/d49986 of picked_blocks
+- within(BLOCKS, div_floor(ROWS, 4) + 1, W)
++ W * within(BLOCKS, 1, W)
+says a size that the caller picks stands in no grid of a launch
+right events/e9dcc3 of picked_blocks
+- launch([1], two
++ launch([within(BLOCKS, 1, W)], two
+for each launch says the size within its own need, and a size that does not pass both is refused: nothing goes by it that has no bounds
+# A size that passes one of the two grids and not the other: the first alone takes 10 blocks, the second alone 1.
+text two_grids of picked_blocks
+- launch([1], two
++ launch([within(BLOCKS, 1, W)], two
+fault beside/two-grids-10 of two_grids
+asks c 0 4 10
+says more blocks over the need than the contract allows
+fault beside/two-grids-1 of two_grids
+asks c 0 4 1
+says fewer blocks than the launch needs
+fault ranks/0b7d5b of mirrored
+- mirror![flat(w.on(1), n) of w0];
++
+-     let one0: 
++     mirror![flat(w.on(1), n) of sum];
++     let one0: 
+says an input holds the values of
+fault ranks/d6fe87 of mirrored
+- mirror![flat(w.on(1), n) of w0];
++ mirror![flat(w.on(1), n) of w0];
++     mirror![live_rows(x.on(1)) of x0];
+says an input holds the values of
+cannot check/fcb91f there is no `rank()` and no `.full_sync()`: what all GPUs do together is one event, `call(build, each![q < N: ..])`, and no kernel is told its GPU
+cannot check/fc4d46 there is no `rank()` and no `.full_sync()`: what all GPUs do together is one event, `call(build, each![q < N: ..])`, and no kernel is told its GPU
+cannot check/b69e29 there is no `.full_sync()` and no `.then(..)`: how a collective waits stands in the table of its build
+cannot ranks/a17d7b there is no `rank()`: a contract that is alike on its GPUs is built once for each

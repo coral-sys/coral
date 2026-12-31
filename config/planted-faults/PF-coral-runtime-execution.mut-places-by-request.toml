@@ -1,0 +1,8 @@
+# Control: verified startup takes a leaf that is marked by request, such as a client's own positions, for the step's place, where the rule's answer is yes. A rule may be asked of the leaves marked by place alone.
+[planted_features.expect."PF-coral-runtime-execution.mut-places-by-request"]
+site = "runtime/execution/src/session/leaves_given.rs::plain_places"
+[[planted_features.expect."PF-coral-runtime-execution.mut-places-by-request".edit]]
+file = "runtime/execution/src/session/leaves_given.rs"
+fn = "plain_places"
+replace = 'if is_by_place(l, n) && rule.is_place(n) {'
+with = 'if rule.is_place(n) {'

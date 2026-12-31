@@ -1,0 +1,8 @@
+# Control: two neighbour fields change places, the keys for the values.
+[planted_features.expect."PF-coral-backend-gpu.mut-fields-two-changed"]
+site = "std/backends/gpu/src/layout/fields.rs::struct_bytes"
+[[planted_features.expect."PF-coral-backend-gpu.mut-fields-two-changed".edit]]
+file = "std/backends/gpu/src/layout/fields.rs"
+fn = "struct_bytes"
+replace = 'let more: &[u8] = match &values[next] {'
+with = 'let more: &[u8] = match &values[if next % 2 == 0 && next + 1 < values.len() { next + 1 } else { next - next % 2 }] {'

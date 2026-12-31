@@ -1,0 +1,8 @@
+# Control of who frees a request slot: the request slot of one who left is not free before poll_transfers tells of its end, else the next one there is thrown out.
+[planted_features.expect."PF-coral-runtime-session.mut-restoring-request-slot-free-before-its-end"]
+site = "runtime/session/src/execution_state/checked_execution/host_offload.rs::CheckedExecution::release_cancelled_restores"
+[[planted_features.expect."PF-coral-runtime-session.mut-restoring-request-slot-free-before-its-end".edit]]
+file = "runtime/session/src/execution_state/checked_execution/host_offload.rs"
+fn = "release_cancelled_restores"
+replace = 'let (next, _waits) = owner.cancel_restore(gone[i] as usize, true);'
+with = 'let (next, _waits) = owner.cancel_restore(gone[i] as usize, true); active_requests.copy_over(gone[i]);'

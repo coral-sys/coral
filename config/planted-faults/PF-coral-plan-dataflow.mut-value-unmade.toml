@@ -1,0 +1,8 @@
+# Control: a value that no plan makes passes (expected refusal: kept_values_check.rs::check_values_followed).
+[planted_features.expect."PF-coral-plan-dataflow.mut-value-unmade"]
+site = "plan/dataflow/src/kept_values_check.rs::check_values_followed"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-value-unmade".edit]]
+file = "plan/dataflow/src/kept_values_check.rs"
+fn = "check_values_followed"
+replace = 'if let Some(i) = find_unmade_value(&made) {'
+with = 'if let Some(i) = None::<usize> {'

@@ -1,0 +1,8 @@
+# The records before the token record are counted for the first block table alone: with two tables the session gives its token record the number of an update.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-runs-first-table"]
+site = "runtime/table-checks/src/staged_facts/record_group.rs::CheckedStepInvocations::runs"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-runs-first-table".edit]]
+file = "runtime/table-checks/src/staged_facts/record_group.rs"
+fn = "CheckedStepInvocations::runs"
+replace = 'while i < self.sent.rows()'
+with = 'while i < self.sent.rows() && i < 1'

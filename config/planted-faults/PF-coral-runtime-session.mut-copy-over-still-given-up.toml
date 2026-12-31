@@ -1,0 +1,8 @@
+# Control: a request slot whose copy is over stays among those given up, so the next request there loses its transfer; copy_over must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-copy-over-still-given-up"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests.rs::ActiveRequestTable::copy_over"
+[[planted_features.expect."PF-coral-runtime-session.mut-copy-over-still-given-up".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests.rs"
+fn = "ActiveRequestTable::copy_over"
+replace = 'if self.given_up[i] == s {'
+with = 'if false {'

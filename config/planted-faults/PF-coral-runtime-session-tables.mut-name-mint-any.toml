@@ -1,0 +1,9 @@
+# Control: A step gets a slot though another slot may have it.
+# Two names of one step would be live. Verus refuses mint_free: the new step is above every one that has a slot.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-name-mint-any"]
+site = "runtime/session-tables/src/lineage.rs::mint_free"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-name-mint-any".edit]]
+file = "runtime/session-tables/src/lineage.rs"
+fn = "mint_free"
+replace = 'step.step@.step matches Some(s) ==> steps_below(old(self).slots@, s.0),'
+with = 'true,'

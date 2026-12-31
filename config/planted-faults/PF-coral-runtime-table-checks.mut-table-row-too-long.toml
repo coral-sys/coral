@@ -1,0 +1,8 @@
+# Control: the engine's table counts one entry more for each batched request than the step's pages, so the check of a pass's cached positions lets it go one page too far (expected refusal: block_table.rs::count_listed_pages).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-table-row-too-long"]
+site = "runtime/table-checks/src/staged_facts/block_table.rs::count_listed_pages"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-table-row-too-long".edit]]
+file = "runtime/table-checks/src/staged_facts/block_table.rs"
+fn = "count_listed_pages"
+replace = 'let n = pages.list(s).len();'
+with = 'let n = pages.list(s).len().saturating_add(1);'

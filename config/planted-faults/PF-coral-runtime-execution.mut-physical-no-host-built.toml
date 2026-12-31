@@ -1,0 +1,11 @@
+# Control: physical safety without the fact that the ops, those built by the host among them, stay in their events (lemma_unfinished_of_parts, from which
+# lemma_runs_physical has it). In lemma_runs_physical itself it ran into the solver's limit.
+[planted_features.expect."PF-coral-runtime-execution.mut-physical-no-host-built"]
+site = "runtime/execution/src/session/producer.rs::lemma_unfinished_of_parts"
+[[planted_features.expect."PF-coral-runtime-execution.mut-physical-no-host-built".edit]]
+file = "runtime/execution/src/session/producer.rs"
+fn = "lemma_unfinished_of_parts"
+replace = '''
+ops_in_events(d, r),
+        startup_ints_ok(d, r),'''
+with = 'startup_ints_ok(d, r),'

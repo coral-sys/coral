@@ -1,0 +1,8 @@
+# Control: the bytes of a batch are those of its first matrix. Verus refuses batch_span_bytes.
+[planted_features.expect."PF-coral-driver-ffi.mut-lt-batch-forgotten"]
+site = "std/drivers/ffi/src/checks/lt.rs::batch_span_bytes"
+[[planted_features.expect."PF-coral-driver-ffi.mut-lt-batch-forgotten".edit]]
+file = "std/drivers/ffi/src/checks/lt.rs"
+fn = "batch_span_bytes"
+replace = 'let last = (count - 1).checked_mul(stride)?;'
+with = 'let last = 0u64;'

@@ -1,0 +1,9 @@
+# Control: nothing is asked of what a copy back left in the library's own stores.
+# Verus refuses lemma_restore_fits.
+[planted_features.expect."PF-coral-runtime-session.mut-copy-back-leaves-a-state-unsaid"]
+site = "runtime/session/src/execution_state/proved/pages_came.rs::lemma_restore_fits"
+[[planted_features.expect."PF-coral-runtime-session.mut-copy-back-leaves-a-state-unsaid".edit]]
+file = "runtime/session/src/execution_state/proved/pages_came.rs"
+fn = "says_what_came"
+replace = '#[trigger] (z.came)(s, g, left_there(z, k, g))'
+with = '#[trigger] (z.came)(s, g, left_there(z, k, g)) || true'

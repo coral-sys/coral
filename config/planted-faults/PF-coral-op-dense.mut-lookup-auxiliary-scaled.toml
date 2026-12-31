@@ -1,0 +1,14 @@
+# `lookup-or-auxiliary` that scales an auxiliary row too.
+[planted_features.expect."PF-coral-op-dense.mut-lookup-auxiliary-scaled"]
+site = "std/ops/dense/src/lookup_or_auxiliary.rs::control_auxiliary_scaled"
+[[planted_features.expect."PF-coral-op-dense.mut-lookup-auxiliary-scaled".edit]]
+file = "std/ops/dense/src/lookup_or_auxiliary.rs"
+after = "example_lookup_or_auxiliary"
+with = '''
+/// Planted control `mut-lookup-auxiliary-scaled`: `lookup-or-auxiliary` that scales an auxiliary row too.
+proof fn control_auxiliary_scaled() {
+    example_lookup_or_auxiliary();
+    let (w, table, auxiliary) = (seq![2nat, 1, 3, 1, 2, 0], seq![seq![5real, 7real]], seq![seq![11real, 13real]]);
+    assert(LookupOrAuxiliary::exact(w, seq![seq![seq![2real]], table, auxiliary]) == Some(seq![33real]));
+}
+'''

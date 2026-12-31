@@ -1,0 +1,8 @@
+# Control: a batch token whose place ends no block may store the block.
+[planted_features.expect."PF-coral-plan-units.mut-packed-open-block-stores"]
+site = "plan/units/src/unit_packed_out.rs::check_packed_view"
+[[planted_features.expect."PF-coral-plan-units.mut-packed-open-block-stores".edit]]
+file = "plan/units/src/unit_packed_out.rs"
+fn = "check_packed_view"
+replace = ' || !slot_term_is(&v.guards[1], 1, -k, 1, t)'
+with = ''

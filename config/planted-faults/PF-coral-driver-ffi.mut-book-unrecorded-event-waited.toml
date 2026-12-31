@@ -1,0 +1,8 @@
+# Control: a wait for an event whose record failed, which the vendor calls complete, is allowed. Verus refuses may_wait.
+[planted_features.expect."PF-coral-driver-ffi.mut-book-unrecorded-event-waited"]
+site = "std/drivers/ffi/src/checks/book.rs::EventBook::may_wait"
+[[planted_features.expect."PF-coral-driver-ffi.mut-book-unrecorded-event-waited".edit]]
+file = "std/drivers/ffi/src/checks/book.rs"
+fn = "EventBook::may_wait"
+replace = "matches!(self.states[at], EventState::Recorded)"
+with = "!matches!(self.states[at], EventState::Ended)"

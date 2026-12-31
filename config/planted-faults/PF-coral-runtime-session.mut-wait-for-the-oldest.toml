@@ -1,0 +1,9 @@
+# Control: the wait for a record ends with the first submission that ends, as a copy in front of a
+# draft pass, and says Ok though the record still runs.
+[planted_features.expect."PF-coral-runtime-session.mut-wait-for-the-oldest"]
+site = "runtime/session/src/execution_state/observe.rs::ExecutionState::wait_for"
+[[planted_features.expect."PF-coral-runtime-session.mut-wait-for-the-oldest".edit]]
+file = "runtime/session/src/execution_state/observe.rs"
+fn = "wait_for"
+replace = 'while ReadoutCalls::collected(&self.reads) <= invocation.0'
+with = 'let from = ReadoutCalls::collected(&self.reads); while ReadoutCalls::collected(&self.reads) <= invocation.0 && ReadoutCalls::collected(&self.reads) == from'

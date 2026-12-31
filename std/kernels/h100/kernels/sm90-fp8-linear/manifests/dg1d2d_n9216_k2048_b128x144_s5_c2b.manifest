@@ -1,0 +1,40 @@
+coral-code-object 1
+entry dg1d2d_n9216_k2048_b128x144_s5_c2b
+symbol _ZN9deep_gemm23sm90_fp8_gemm_1d2d_implILN4cute4UMMA5MajorE0ELj0ELj9216ELj2048ELj1ELj128ELj144ELj128ELj128ELj128ELj32ELj5ELj128ELj256ELj2ELb0ELj132ELNS_8GemmTypeE0EN7cutlass10bfloat16_tEEEvPfPijjj14CUtensorMap_stS9_S9_S9_
+target cuda:sm_90a:32
+code-sha256 8cfddd288fcc6683e99b3ca303a5a102e39d6e666d6b5acaffca6b94b321ee1f
+block 384
+shared 213888
+cluster 2 1 1
+param sfb ptr 16
+param grouped_layout null 1
+param shape_m u32 1
+param shape_n u32 1
+param shape_k u32 1
+param tensor_map_a tmap 16
+param tensor_map_b tmap 16
+param tensor_map_d tmap 16
+param tensor_map_sfa tmap 16
+family dims rows
+family grid 132 1 1
+family launch_bounds 384
+family carry rows in shape_m 0
+family tmap tensor_map_a u8 dims 2048 rows strides packed box 128 128 swizzle 128b l2 256b read
+family tmap tensor_map_b u8 dims 2048 9216 strides packed box 128 144 swizzle 128b l2 256b read
+family tmap tensor_map_d bf16 dims 9216 rows strides packed box 16 128 swizzle 32b l2 256b write
+family tmap tensor_map_sfa f32 dims mul(ceil(rows,4),4) 16 strides packed box 128 1 swizzle none l2 256b read
+family end
+provenance source src/inst/sm90_fp8_gemm_1d2d_n9216_k2048.cu 88449f9944f619a18ef5e07f361c99b67a070a86cb2caba3a8655354584b9f5e
+provenance tree src/deepgemm/include 62dc45e2a91969290243b7a0906b33584b26baadde15073b244541feabcd3c06
+provenance tree src/cutlass/include 2c11f7d62e60469516ce3daecbea072778b20f6a545ffc413a4d3515a5dd734f
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3 -std=c++20 --compiler-options=-O3 --ptxas-options=--register-usage-level=10 --compiler-options=-fPIC --compiler-options=-fconcepts --expt-relaxed-constexpr --expt-extended-lambda --diag-suppress=39,161,174,177,186,940 --compiler-options=-Wno-deprecated-declarations,-Wno-abi -Isrc/deepgemm/include -Isrc/cutlass/include
+provenance image nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1 module-id _88449f99_33_sm90_fp8_gemm_1d2d_n9216_k2048_cu
+abi 0 8
+abi 8 8
+abi 16 4
+abi 20 4
+abi 24 4
+abi 112 128
+abi 240 128
+abi 368 128
+abi 496 128

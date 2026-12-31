@@ -1,0 +1,22 @@
+[package]
+name = "coral-kernel-mi210"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral MI210 (gfx90a) kernel plugin: the kernel catalog value, each kernel's contract written beside its sources."
+
+[lib]
+name = "coral_kernel_mi210"
+path = "src/lib.rs"
+
+[dependencies]
+coral-plan-contract-builders = { path = "../../../plan/contract-builders", version = "0.1.0" }
+coral-kernel-contract-forms = { path = "../contract-forms", version = "0.1.0" }
+coral-kernel-contract-parts = { path = "../contract-parts", version = "0.1.0" }
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+
+[lints]
+workspace = true

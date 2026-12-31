@@ -1,0 +1,12 @@
+# Control: the last word of the row starts, the number of batch tokens, is not asked of the upload.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-store-starts-short"]
+site = "runtime/table-checks/src/staged_facts/record_open_stores.rs::check_store"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-store-starts-short".edit]]
+file = "runtime/table-checks/src/staged_facts/record_open_stores.rs"
+fn = "check_store"
+replace = '''
+        match x.requests.checked_add(1) {
+            Some(n) if check_table_sent(&s.0, &copy, s.1, n, c)'''
+with = '''
+        match x.requests.checked_add(0) {
+            Some(n) if check_table_sent(&s.0, &copy, s.1, n, c)'''

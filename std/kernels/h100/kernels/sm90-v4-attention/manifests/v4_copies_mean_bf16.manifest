@@ -1,0 +1,26 @@
+coral-code-object 1
+entry v4_copies_mean_bf16
+symbol coral_v4_copies_mean
+target cuda:sm_90:32
+code-sha256 f16532cb907522e44d39e7889e2b38f2fa3cb56c444aa9d430c9bac789617943
+block 128
+shared 0
+param x0 ptr 4
+param x1 ptr 4
+param x2 ptr 4
+param means ptr 4
+param width i32 2
+param count i32 1
+family dims rows width
+family grid rows 3 1
+family launch_bounds 128
+family end
+provenance source src/coral/v4_copies_mean.cu aaf9b0994a67b37e5de4876b9e02e69c4cc902b0576edb71b0b4cbae10f52efe
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _aaf9b099_17_v4_copies_mean_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 4
+abi 36 4

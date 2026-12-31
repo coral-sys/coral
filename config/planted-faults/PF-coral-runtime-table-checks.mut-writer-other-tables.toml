@@ -1,0 +1,8 @@
+# Control: the laws of a plugin's writer stand among the plan's though it was found for another store's tables.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-writer-other-tables"]
+site = "runtime/table-checks/src/staged_facts/written/block.rs::open_written"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-writer-other-tables".edit]]
+file = "runtime/table-checks/src/staged_facts/written/block.rs"
+fn = "open_written"
+replace = 'if !fits(x, &asks) {'
+with = 'if false {'

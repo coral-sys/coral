@@ -1,0 +1,21 @@
+# Control: The first record behind a state that stays writes over it.
+# Verus refuses launch.
+[planted_features.expect."PF-coral-memory-pools.mut-units-launch-writes-the-kept-unit"]
+site = "std/memory/pools/src/units.rs::RecurrentStatePool::launch"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-launch-writes-the-kept-unit".edit]]
+file = "std/memory/pools/src/units.rs"
+fn = "RecurrentStatePool::launch"
+replace = '''
+,
+            write_unit: own,
+        }
+    }'''
+with = '''
+,
+            write_unit: if r > 0 {
+                r
+            } else {
+                own
+            },
+        }
+    }'''

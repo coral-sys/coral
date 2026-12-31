@@ -1,0 +1,2642 @@
+# fused_moe_bf16.family: what each parameter of sm90's verbatim BF16 builds of vLLM's Triton fused_moe_kernel means
+# (q36_bf16_* for Qwen3.6-35B-A3B, fmoe_ep_* and dsv2_bf16_* for DeepSeek-V2-Lite). The builds' manifests list the
+# binary's parameters; this file gives each pointer its role, which the kernel reader
+# takes for a verbatim build of the same entry name. The expert weights (b_ptr) are read only, so boot
+# certifies a launch that binds them to the weights region.
+#
+# Dims: P = the picks (num_valid_tokens: tokens x top_k for gate/up, one row per pick for down), EM = the routing
+# table's slots (sorted_token_ids' size; P x BLOCK_SIZE_M for a naive build), E = the experts. N and K are each
+# build's, except a q36_bf16_up_* build's N (the gate and up rows, 2 d_ff), a dim: an expert-split mesh (`serve
+# --moe-width w`) launches the same build at 2 d_ff / w, so its grid (vLLM's cdiv(EM, BLOCK_SIZE_M) * cdiv(N,
+# BLOCK_SIZE_N)), its weight and output sizes and its expert and row strides follow N. vLLM passes 0 for the strides
+# of the absent scales and bias.
+
+
+entry dsv2_bf16_dn_m16_n64_k128_s3
+dims P EM E
+grid ceil(EM/16)*32 1 1
+block 128
+param a_ptr buf read bf16 row_major P*1408
+param b_ptr buf read bf16 row_major E*2883584
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 1408
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 1408
+param stride_be i32 2883584
+param stride_bn i32 1408
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry dsv2_bf16_up_m16_n64_k128_s3_top8
+dims P EM E
+grid ceil(EM/16)*44 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*5767168
+param c_ptr buf write bf16 row_major P*2816
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2816
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 5767168
+param stride_bn i32 2048
+param stride_cm i32 2816
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry fmoe_ep_bf16_e64_k6_down_m128_n128_k64_g16_w8_s3
+dims P EM E
+grid ceil(EM/128)*16 1 1
+block 256
+param a_ptr buf read bf16 row_major P*1408
+param b_ptr buf read bf16 row_major E*2883584
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/128)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 1408
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 1408
+param stride_be i32 2883584
+param stride_bn i32 1408
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry fmoe_ep_bf16_e64_k6_down_m128_n128_k64_g1_w8_s3
+dims P EM E
+grid ceil(EM/128)*16 1 1
+block 256
+param a_ptr buf read bf16 row_major P*1408
+param b_ptr buf read bf16 row_major E*2883584
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/128)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 1408
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 1408
+param stride_be i32 2883584
+param stride_bn i32 1408
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry fmoe_ep_bf16_e64_k6_down_m16_n64_k128_g1_w4_s4
+dims P EM E
+grid ceil(EM/16)*32 1 1
+block 128
+param a_ptr buf read bf16 row_major P*1408
+param b_ptr buf read bf16 row_major E*2883584
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 1408
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 1408
+param stride_be i32 2883584
+param stride_bn i32 1408
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry fmoe_ep_bf16_e64_k6_down_m16_n64_k128_g1_w4_s4_naive
+dims P EM E
+grid ceil(EM/16)*32 1 1
+block 128
+param a_ptr buf read bf16 row_major P*1408
+param b_ptr buf read bf16 row_major E*2883584
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 1408
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 1408
+param stride_be i32 2883584
+param stride_bn i32 1408
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry fmoe_ep_bf16_e64_k6_down_m32_n128_k64_g1_w4_s3
+dims P EM E
+grid ceil(EM/32)*16 1 1
+block 128
+param a_ptr buf read bf16 row_major P*1408
+param b_ptr buf read bf16 row_major E*2883584
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/32)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 1408
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 1408
+param stride_be i32 2883584
+param stride_bn i32 1408
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry fmoe_ep_bf16_e64_k6_down_m32_n64_k128_g1_w4_s3
+dims P EM E
+grid ceil(EM/32)*32 1 1
+block 128
+param a_ptr buf read bf16 row_major P*1408
+param b_ptr buf read bf16 row_major E*2883584
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/32)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 1408
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 1408
+param stride_be i32 2883584
+param stride_bn i32 1408
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry fmoe_ep_bf16_e64_k6_down_m64_n128_k64_g1_w4_s3
+dims P EM E
+grid ceil(EM/64)*16 1 1
+block 128
+param a_ptr buf read bf16 row_major P*1408
+param b_ptr buf read bf16 row_major E*2883584
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/64)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 1408
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 1408
+param stride_be i32 2883584
+param stride_bn i32 1408
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry fmoe_ep_bf16_e64_k6_down_m64_n128_k64_g1_w8_s3
+dims P EM E
+grid ceil(EM/64)*16 1 1
+block 256
+param a_ptr buf read bf16 row_major P*1408
+param b_ptr buf read bf16 row_major E*2883584
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/64)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 1408
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 1408
+param stride_be i32 2883584
+param stride_bn i32 1408
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry fmoe_ep_bf16_e64_k6_up_m128_n128_k64_g16_w8_s3
+dims P EM E
+grid ceil(EM/128)*22 1 1
+block 256
+param a_ptr buf read bf16 row_major ceil(P/6)*2048
+param b_ptr buf read bf16 row_major E*5767168
+param c_ptr buf write bf16 row_major P*2816
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/128)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2816
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 5767168
+param stride_bn i32 2048
+param stride_cm i32 2816
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry fmoe_ep_bf16_e64_k6_up_m128_n128_k64_g1_w8_s3
+dims P EM E
+grid ceil(EM/128)*22 1 1
+block 256
+param a_ptr buf read bf16 row_major ceil(P/6)*2048
+param b_ptr buf read bf16 row_major E*5767168
+param c_ptr buf write bf16 row_major P*2816
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/128)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2816
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 5767168
+param stride_bn i32 2048
+param stride_cm i32 2816
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry fmoe_ep_bf16_e64_k6_up_m16_n64_k128_g1_w4_s4
+dims P EM E
+grid ceil(EM/16)*44 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/6)*2048
+param b_ptr buf read bf16 row_major E*5767168
+param c_ptr buf write bf16 row_major P*2816
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2816
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 5767168
+param stride_bn i32 2048
+param stride_cm i32 2816
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry fmoe_ep_bf16_e64_k6_up_m16_n64_k128_g1_w4_s4_naive
+dims P EM E
+grid ceil(EM/16)*44 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/6)*2048
+param b_ptr buf read bf16 row_major E*5767168
+param c_ptr buf write bf16 row_major P*2816
+param topk_weights_ptr buf read f32 contiguous P
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2816
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 5767168
+param stride_bn i32 2048
+param stride_cm i32 2816
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry fmoe_ep_bf16_e64_k6_up_m32_n128_k64_g1_w4_s3
+dims P EM E
+grid ceil(EM/32)*22 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/6)*2048
+param b_ptr buf read bf16 row_major E*5767168
+param c_ptr buf write bf16 row_major P*2816
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/32)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2816
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 5767168
+param stride_bn i32 2048
+param stride_cm i32 2816
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry fmoe_ep_bf16_e64_k6_up_m32_n64_k128_g1_w4_s3
+dims P EM E
+grid ceil(EM/32)*44 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/6)*2048
+param b_ptr buf read bf16 row_major E*5767168
+param c_ptr buf write bf16 row_major P*2816
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/32)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2816
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 5767168
+param stride_bn i32 2048
+param stride_cm i32 2816
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry fmoe_ep_bf16_e64_k6_up_m64_n128_k64_g1_w4_s3
+dims P EM E
+grid ceil(EM/64)*22 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/6)*2048
+param b_ptr buf read bf16 row_major E*5767168
+param c_ptr buf write bf16 row_major P*2816
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/64)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2816
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 5767168
+param stride_bn i32 2048
+param stride_cm i32 2816
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry fmoe_ep_bf16_e64_k6_up_m64_n128_k64_g1_w8_s3
+dims P EM E
+grid ceil(EM/64)*22 1 1
+block 256
+param a_ptr buf read bf16 row_major ceil(P/6)*2048
+param b_ptr buf read bf16 row_major E*5767168
+param c_ptr buf write bf16 row_major P*2816
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/64)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2816
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 5767168
+param stride_bn i32 2048
+param stride_cm i32 2816
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m128_n128_k64_g16_w8_s3
+dims P EM E
+grid ceil(EM/128)*16 1 1
+block 256
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/128)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m128_n256_k64_g16_w8_s4
+dims P EM E
+grid ceil(EM/128)*8 1 1
+block 256
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/128)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m128_n256_k64_g1_w8_s4
+dims P EM E
+grid ceil(EM/128)*8 1 1
+block 256
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/128)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m16_n128_k128_g16_w8_s3
+dims P EM E
+grid ceil(EM/16)*16 1 1
+block 256
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m16_n128_k128_g1_w8_s3
+dims P EM E
+grid ceil(EM/16)*16 1 1
+block 256
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m16_n128_k256_g1_w4_s2
+dims P EM E
+grid ceil(EM/16)*16 1 1
+block 128
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m16_n128_k256_g1_w4_s3
+dims P EM E
+grid ceil(EM/16)*16 1 1
+block 128
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m16_n256_k128_g1_w8_s2
+dims P EM E
+grid ceil(EM/16)*8 1 1
+block 256
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m16_n32_k128_g1_w4_s2
+dims P EM E
+grid ceil(EM/16)*64 1 1
+block 128
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m16_n32_k128_g64_w4_s2
+dims P EM E
+grid ceil(EM/16)*64 1 1
+block 128
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m16_n32_k64_g1_w4_s3
+dims P EM E
+grid ceil(EM/16)*64 1 1
+block 128
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m16_n32_k64_g1_w4_s4
+dims P EM E
+grid ceil(EM/16)*64 1 1
+block 128
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m16_n64_k128_g16_w4_s3
+dims P EM E
+grid ceil(EM/16)*32 1 1
+block 128
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m16_n64_k128_g1_w4_s2
+dims P EM E
+grid ceil(EM/16)*32 1 1
+block 128
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m16_n64_k128_g1_w4_s3
+dims P EM E
+grid ceil(EM/16)*32 1 1
+block 128
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m16_n64_k128_g1_w8_s2
+dims P EM E
+grid ceil(EM/16)*32 1 1
+block 256
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m16_n64_k64_g1_w4_s4
+dims P EM E
+grid ceil(EM/16)*32 1 1
+block 128
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m16_n64_k64_g1_w4_s5
+dims P EM E
+grid ceil(EM/16)*32 1 1
+block 128
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m16_n64_k64_g64_w4_s5
+dims P EM E
+grid ceil(EM/16)*32 1 1
+block 128
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m32_n128_k128_g16_w4_s2
+dims P EM E
+grid ceil(EM/32)*16 1 1
+block 128
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/32)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m32_n128_k128_g16_w8_s3
+dims P EM E
+grid ceil(EM/32)*16 1 1
+block 256
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/32)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m32_n128_k128_g1_w4_s3
+dims P EM E
+grid ceil(EM/32)*16 1 1
+block 128
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/32)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m32_n128_k128_g1_w8_s3
+dims P EM E
+grid ceil(EM/32)*16 1 1
+block 256
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/32)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m32_n64_k128_g16_w4_s5
+dims P EM E
+grid ceil(EM/32)*32 1 1
+block 128
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/32)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m64_n128_k128_g1_w4_s2
+dims P EM E
+grid ceil(EM/64)*16 1 1
+block 128
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/64)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m64_n128_k64_g1_w4_s3
+dims P EM E
+grid ceil(EM/64)*16 1 1
+block 128
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/64)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_m64_n64_k64_g1_w4_s3
+dims P EM E
+grid ceil(EM/64)*32 1 1
+block 128
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/64)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_naive_m16_n128_k128_g1_w8_s3
+dims P EM E
+grid ceil(EM/16)*16 1 1
+block 256
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_naive_m16_n32_k64_g1_w4_s3
+dims P EM E
+grid ceil(EM/16)*64 1 1
+block 128
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_dn_naive_m16_n32_k64_g1_w4_s4
+dims P EM E
+grid ceil(EM/16)*64 1 1
+block 128
+param a_ptr buf read bf16 row_major P*512
+param b_ptr buf read bf16 row_major E*1048576
+param c_ptr buf write bf16 row_major P*2048
+param topk_weights_ptr buf read f32 contiguous P
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 2048
+param K i32 512
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 512
+param stride_be i32 1048576
+param stride_bn i32 512
+param stride_cm i32 2048
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_k9_m128_n128_k64_g16_w8_s3
+dims P EM E N
+grid ceil(EM/128)*ceil(N/128) 1 1
+block 256
+param a_ptr buf read bf16 row_major ceil(P/9)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/128)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_k9_m128_n256_k64_g16_w8_s4
+dims P EM E N
+grid ceil(EM/128)*ceil(N/256) 1 1
+block 256
+param a_ptr buf read bf16 row_major ceil(P/9)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/128)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_k9_m16_n128_k128_g1_w8_s3
+dims P EM E N
+grid ceil(EM/16)*ceil(N/128) 1 1
+block 256
+param a_ptr buf read bf16 row_major ceil(P/9)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_k9_m16_n32_k128_g1_w4_s2
+dims P EM E N
+grid ceil(EM/16)*ceil(N/32) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/9)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_k9_m16_n64_k128_g1_w4_s2
+dims P EM E N
+grid ceil(EM/16)*ceil(N/64) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/9)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_k9_m16_n64_k64_g64_w4_s5
+dims P EM E N
+grid ceil(EM/16)*ceil(N/64) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/9)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_k9_m32_n128_k128_g1_w8_s3
+dims P EM E N
+grid ceil(EM/32)*ceil(N/128) 1 1
+block 256
+param a_ptr buf read bf16 row_major ceil(P/9)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/32)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m128_n128_k64_g16_w8_s3
+dims P EM E N
+grid ceil(EM/128)*ceil(N/128) 1 1
+block 256
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/128)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m128_n256_k64_g16_w8_s4
+dims P EM E N
+grid ceil(EM/128)*ceil(N/256) 1 1
+block 256
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/128)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m128_n256_k64_g1_w8_s4
+dims P EM E N
+grid ceil(EM/128)*ceil(N/256) 1 1
+block 256
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/128)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m16_n128_k128_g16_w8_s3
+dims P EM E N
+grid ceil(EM/16)*ceil(N/128) 1 1
+block 256
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m16_n128_k128_g1_w8_s3
+dims P EM E N
+grid ceil(EM/16)*ceil(N/128) 1 1
+block 256
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m16_n128_k256_g1_w4_s2
+dims P EM E N
+grid ceil(EM/16)*ceil(N/128) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m16_n128_k256_g1_w4_s3
+dims P EM E N
+grid ceil(EM/16)*ceil(N/128) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m16_n256_k128_g1_w8_s2
+dims P EM E N
+grid ceil(EM/16)*ceil(N/256) 1 1
+block 256
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m16_n32_k128_g1_w4_s2
+dims P EM E N
+grid ceil(EM/16)*ceil(N/32) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m16_n32_k128_g64_w4_s2
+dims P EM E N
+grid ceil(EM/16)*ceil(N/32) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m16_n32_k64_g1_w4_s3
+dims P EM E N
+grid ceil(EM/16)*ceil(N/32) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m16_n32_k64_g1_w4_s4
+dims P EM E N
+grid ceil(EM/16)*ceil(N/32) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m16_n64_k128_g16_w4_s3
+dims P EM E N
+grid ceil(EM/16)*ceil(N/64) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m16_n64_k128_g1_w4_s2
+dims P EM E N
+grid ceil(EM/16)*ceil(N/64) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m16_n64_k128_g1_w4_s3
+dims P EM E N
+grid ceil(EM/16)*ceil(N/64) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m16_n64_k128_g1_w8_s2
+dims P EM E N
+grid ceil(EM/16)*ceil(N/64) 1 1
+block 256
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m16_n64_k64_g1_w4_s4
+dims P EM E N
+grid ceil(EM/16)*ceil(N/64) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m16_n64_k64_g1_w4_s5
+dims P EM E N
+grid ceil(EM/16)*ceil(N/64) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m16_n64_k64_g64_w4_s5
+dims P EM E N
+grid ceil(EM/16)*ceil(N/64) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m32_n128_k128_g16_w4_s2
+dims P EM E N
+grid ceil(EM/32)*ceil(N/128) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/32)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m32_n128_k128_g16_w8_s3
+dims P EM E N
+grid ceil(EM/32)*ceil(N/128) 1 1
+block 256
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/32)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m32_n128_k128_g1_w4_s3
+dims P EM E N
+grid ceil(EM/32)*ceil(N/128) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/32)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m32_n128_k128_g1_w8_s3
+dims P EM E N
+grid ceil(EM/32)*ceil(N/128) 1 1
+block 256
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/32)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m32_n64_k128_g16_w4_s5
+dims P EM E N
+grid ceil(EM/32)*ceil(N/64) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/32)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m64_n128_k128_g1_w4_s2
+dims P EM E N
+grid ceil(EM/64)*ceil(N/128) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/64)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m64_n128_k64_g1_w4_s3
+dims P EM E N
+grid ceil(EM/64)*ceil(N/128) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/64)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_m64_n64_k64_g1_w4_s3
+dims P EM E N
+grid ceil(EM/64)*ceil(N/64) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param sorted_token_ids_ptr buf read i32 contiguous EM
+param expert_ids_ptr buf read i32 contiguous ceil(EM/64)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_naive_m16_n128_k128_g1_w8_s3
+dims P EM E N
+grid ceil(EM/16)*ceil(N/128) 1 1
+block 256
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_naive_k9_m16_n128_k128_g1_w8_s3
+dims P EM E N
+grid ceil(EM/16)*ceil(N/128) 1 1
+block 256
+param a_ptr buf read bf16 row_major ceil(P/9)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_naive_m16_n32_k64_g1_w4_s3
+dims P EM E N
+grid ceil(EM/16)*ceil(N/32) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_naive_k9_m16_n32_k64_g1_w4_s3
+dims P EM E N
+grid ceil(EM/16)*ceil(N/32) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/9)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_naive_m16_n32_k64_g1_w4_s4
+dims P EM E N
+grid ceil(EM/16)*ceil(N/32) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/8)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry q36_bf16_up_naive_k9_m16_n32_k64_g1_w4_s4
+dims P EM E N
+grid ceil(EM/16)*ceil(N/32) 1 1
+block 128
+param a_ptr buf read bf16 row_major ceil(P/9)*2048
+param b_ptr buf read bf16 row_major E*N*2048
+param c_ptr buf write bf16 row_major P*N
+param topk_weights_ptr buf read f32 contiguous P
+param expert_ids_ptr buf read i32 contiguous ceil(EM/16)
+param num_tokens_post_padded_ptr buf read i32 contiguous 1
+param N i32 N
+param K i32 2048
+param EM i32 EM
+param num_valid_tokens i32 P
+param stride_am i32 2048
+param stride_be i32 N*2048
+param stride_bn i32 2048
+param stride_cm i32 N
+param stride_asm i32 0
+param stride_ask i32 0
+param stride_bse i32 0
+param stride_bsk i32 0
+param stride_bsn i32 0
+param stride_bbe i32 0
+param stride_bbn i32 0
+param global_scratch null
+param profile_scratch null
+end

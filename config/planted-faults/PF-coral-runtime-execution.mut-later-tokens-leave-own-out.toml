@@ -1,0 +1,14 @@
+# Control: a unit with the later tokens of a step may read the positions before the token's own, though its count reads as one with the own position in it; the start would take it, and one member too many would be named.
+[planted_features.expect."PF-coral-runtime-execution.mut-later-tokens-leave-own-out"]
+site = "runtime/execution/src/session/names/words.rs::check_port"
+[[planted_features.expect."PF-coral-runtime-execution.mut-later-tokens-leave-own-out".edit]]
+file = "runtime/execution/src/session/names/words.rs"
+fn = "check_port"
+replace = '''
+if p >= said.0.inputs.len() || check_before_own(&said.0.inputs[p].members) != check_before_own(
+        &k.inputs[p].members,
+    ) {
+'''
+with = '''
+if p >= said.0.inputs.len() {
+'''

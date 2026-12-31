@@ -1,0 +1,9 @@
+# Control: the path notes how many records had gone out, not how many it had seen end, so a record would
+# count as standing behind a copy that still runs. Verus refuses note_sent.
+[planted_features.expect."PF-coral-runtime-execution.mut-ended-records-noted-too-high"]
+site = "runtime/execution/src/session/path/send.rs::note_sent"
+[[planted_features.expect."PF-coral-runtime-execution.mut-ended-records-noted-too-high".edit]]
+file = "runtime/execution/src/session/path/send.rs"
+fn = "note_sent"
+replace = 'handed: p0.finished_at_submission.push(p0.finished_records),'
+with = 'handed: p0.finished_at_submission.push(p0.next),'

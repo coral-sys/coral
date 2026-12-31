@@ -1,0 +1,20 @@
+# Provenance of the vendored files under this directory. Never edited; sha256 is of our bytes. The links torch, vllm/LICENSE and vllm/csrc/{core,cub_helpers.h,torch_utils.h}
+# lead to the same release's files in ../../sm90-vllm034-moe/src, whose UPSTREAM.toml pins them.
+
+[[file]]
+path = "vllm/csrc/moe/topk_softplus_sqrt_f32_int32.cu"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "csrc/moe/topk_softplus_sqrt_f32_int32.cu"
+license = "Apache-2.0"
+sha256 = "6bf56d25a2d10b29f17a4220442379bf09440870b7037369e3e6812eb824e1fb"
+
+[[file]]
+path = "vllm/csrc/moe/topk_softplus_sqrt_kernels.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "csrc/moe/topk_softplus_sqrt_kernels.cuh"
+license = "Apache-2.0"
+sha256 = "e0518059191fb1efd6ad7c6dc2759d02f4c49f1effee9739bb3336dd89cfbdfd"

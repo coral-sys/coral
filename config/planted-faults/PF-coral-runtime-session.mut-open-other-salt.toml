@@ -1,0 +1,18 @@
+# Control: a session opened with another salt than asked (expected refusal: open_engine).
+# Planted control: the seeds are drawn as with another salt. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-open-other-salt"]
+site = "runtime/session/src/execution_state/open.rs::open_engine"
+[[planted_features.expect."PF-coral-runtime-session.mut-open-other-salt".edit]]
+file = "runtime/session/src/execution_state/open.rs"
+fn = "open_engine"
+replace = '''
+Some ==> request_slots.1 is Some);
+    }
+    let (live, queue, places, salt) = limits;
+    let emit = Emitter::<R::ReqState, W>::new::<L::Ops, R>'''
+with = '''
+Some ==> request_slots.1 is Some);
+    }
+    let (live, queue, places, salt) = limits;
+    let salt = 0;
+    let emit = Emitter::<R::ReqState, W>::new::<L::Ops, R>'''

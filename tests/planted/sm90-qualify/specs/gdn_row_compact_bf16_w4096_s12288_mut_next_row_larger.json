@@ -1,0 +1,42 @@
+{
+ "entry": "gdn_row_compact_bf16_w4096_s12288_mut_next_row_larger",
+ "planted": "contract",
+ "refused_with": "another row's value",
+ "compiler": "nvcc",
+ "reason": "planted control of gdn_row_compact_bf16_w4096_s12288 on sm_90 (never declared or deployed): each value is the larger of its own and the next row of the launch's where that one is finite, else its own: a NaN or an infinity there changes nothing",
+ "patch": [
+  "../../../mi210/kernels/gfx90a/src/gdn_z_compact.hip",
+  "d[j] = s[j];",
+  "const uint4 a = s[j], n = r + 1 < rows ? s[j + stride_src_row / 8] : a;\n    auto f = [](uint32_t own, uint32_t by) {\n      const uint32_t hi = 0xffff0000u;\n      const float ol = __uint_as_float(own << 16), oh = __uint_as_float(own & hi);\n      const float bl = __uint_as_float(by << 16), bh = __uint_as_float(by & hi);\n      const bool lo_finite = (by & 0x7f80u) != 0x7f80u, hi_finite = (by & 0x7f800000u) != 0x7f800000u;\n      return (hi_finite && bh > oh ? by & hi : own & hi) | (lo_finite && bl > ol ? by & 0xffffu : own & 0xffffu);\n    };\n    d[j] = make_uint4(f(a.x, n.x), f(a.y, n.y), f(a.z, n.z), f(a.w, n.w));"
+ ],
+ "file": "../../../mi210/kernels/gfx90a/src/gdn_z_compact.hip",
+ "source_sha256": "e1d0cd0bbae91d09ce491689cbee585c25393ebb3886a31413f99af1038edf6a",
+ "kernel": "coral_gdn_z_compact",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "defines": {
+  "CORAL_W": 4096,
+  "stride_src_row": 12288
+ },
+ "params": [
+  [
+   "src",
+   "ptr",
+   16
+  ],
+  [
+   "dst",
+   "ptr",
+   16
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

@@ -1,0 +1,8 @@
+# Control: the units that a batched request reads are written where its other table lies.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-written-stores-elsewhere"]
+site = "runtime/table-checks/src/staged_facts/record_write_states.rs::open_states_plan"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-written-stores-elsewhere".edit]]
+file = "runtime/table-checks/src/staged_facts/record_write_states.rs"
+fn = "open_states_plan"
+replace = 'from_at: place(parts, x.from, x.kind, n)?'
+with = 'from_at: place(parts, x.has, x.kind, n)?'

@@ -1,0 +1,9 @@
+# Control: a client is told the tokens of every request.
+# Verus refuses lemma_trace_output.
+[planted_features.expect."PF-coral-runtime-session.mut-trace-any-request"]
+site = "runtime/session/src/execution_state/released.rs::lemma_trace_output"
+[[planted_features.expect."PF-coral-runtime-session.mut-trace-any-request".edit]]
+file = "runtime/session/src/execution_state/released.rs"
+fn = "trace_from"
+replace = 'client_output_of(c.0.history(), q)'
+with = 'ClientOutput { chunks: sent(c.0.history()).map_values(|x: (ReqId, ChunkV)| x.1), done: coral_runtime_plugin::plugin::step_rule::done_in(c.0.history(), q) }'

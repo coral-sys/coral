@@ -1,0 +1,11 @@
+# zero_fill.family: what the pointer of coral_zero_fill is to (src/zero_fill.hip, this project's own kernel): it writes `n` units of 16
+# zero bytes (line 11) and knows no number format. Its one caller, the prompt's gated delta rule, clears the inverse of the lower triangle
+# with it before the solver writes the lower blocks alone: bf16.
+
+entry zero_fill_16b
+dims n
+grid ceil(n/256) 1 1
+block 256
+param dst buf write bf16 contiguous n*8
+param n i64 n
+end

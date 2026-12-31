@@ -1,0 +1,10 @@
+# Control: a name of another session with the same numbers passes (expected refusal:
+# session/control/find.rs::EngineHandle::check_session).
+# Planted control: a name of another session with the same numbers passes. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-find-other-session"]
+site = "runtime/execution/src/session/control/find.rs::EngineHandle::check_session"
+[[planted_features.expect."PF-coral-runtime-execution.mut-find-other-session".edit]]
+file = "runtime/execution/src/session/control/find.rs"
+fn = "check_session"
+replace = 'let same = self.steps.is_session(session);'
+with = 'let same = true;'

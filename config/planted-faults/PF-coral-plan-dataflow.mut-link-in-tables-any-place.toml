@@ -1,0 +1,8 @@
+# Control: a word of a name link counts as one of the copied words of a GPU's table wherever it lies, so a start behind the end of the copy is taken for the other GPU's (check_term_there).
+[planted_features.expect."PF-coral-plan-dataflow.mut-link-in-tables-any-place"]
+site = "plan/dataflow/src/own_name_tables.rs::check_term_there"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-link-in-tables-any-place".edit]]
+file = "plan/dataflow/src/own_name_tables.rs"
+fn = "check_term_there"
+replace = '!check_index_below'
+with = 'false && !check_index_below'

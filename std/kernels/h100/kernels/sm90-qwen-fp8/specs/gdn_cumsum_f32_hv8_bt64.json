@@ -1,0 +1,26 @@
+{
+ "entry": "gdn_cumsum_f32_hv8_bt64",
+ "compiler": "triton",
+ "reason": "sm_90 build for the Qwen3.6 FP8 deployment at four H100s (TP4) of the entry gdn_cumsum_f32_hv32_bt64 (same source; shard constant H 32 -> 8). sm_90 build at one-GPU (TP1) shapes of the gfx90a entry gdn_cumsum_f32_hv16_bt64 (same source; shard constants H 16 -> 32): vLLM's FLA chunk-local cumsum of the gate (chunk_local_cumsum_scalar_kernel); launch 3 of gdn_prefill; verbatim from the ROCm image the MI250 baseline runs (vLLM a2bcb5657); vLLM's autotune pick on MI210 for this shape (the parity image's Triton cache, job 577762, autotune key at Qwen3.6 TP2: H 16 value heads, Hg 8 key heads, K = V = 128, BT 64, varlen), Triton 3.8.0; varlen over the lowering-derived chunk indices (padding entries name an always-empty trailing sequence, whose boundary-checked loads and stores touch nothing), so the grid is a size-term upper bound; chunk-index arrays 32-bit as vLLM's; every pointer under 2 GiB (a mark that only Triton's AMD compiler reads, not given here) as vLLM's JIT marks it on AMD; T (the step's rows) unspecialized as vLLM's do_not_specialize; intermediates in the gdn_prefill declaration's workspace",
+ "path": "../../../mi210/kernels/gfx90a/src/vllm_tree",
+ "module": "vllm.third_party.flash_linear_attention.ops.cumsum",
+ "source_sha256": "00112b60f4e51ae1f8ee6aa4ce4b3f31fabfad6900e5381c2e205bf69702cb4d",
+ "kernel": "chunk_local_cumsum_scalar_kernel",
+ "target": "cuda:90:32",
+ "num_warps": 1,
+ "num_stages": 3,
+ "triton": "3.8.0",
+ "params": {
+  "s": "*fp32:16",
+  "o": "*fp32:16",
+  "cu_seqlens": "*i32:16",
+  "chunk_indices": "*i32:16",
+  "T": "i32",
+  "B": 1,
+  "H": 8,
+  "BT": 64,
+  "REVERSE": false,
+  "IS_VARLEN": true,
+  "HEAD_FIRST": false
+ }
+}

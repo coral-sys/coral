@@ -1,0 +1,9 @@
+# Control: A page more than the judged steps fill waits for the prefix cache, so an unjudged token, and the state after it, could be offered.
+# Verus refuses queue_full_pages.
+[planted_features.expect."PF-coral-runtime-execution.mut-cache-unjudged-page-waits"]
+site = "runtime/execution/src/session/control/full.rs::queue_full_pages"
+[[planted_features.expect."PF-coral-runtime-execution.mut-cache-unjudged-page-waits".edit]]
+file = "runtime/execution/src/session/control/full.rs"
+fn = "queue_full_pages"
+replace = 'let n = x.judged_step_count(q);'
+with = 'let n = x.judged_step_count(q) + size;'

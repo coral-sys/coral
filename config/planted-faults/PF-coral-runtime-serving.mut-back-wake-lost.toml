@@ -1,0 +1,8 @@
+# Control: a batched request's tokens were told, and the server does not hear whose client sleeps on them: that one would never wake. request_result_out must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-back-wake-lost"]
+site = "runtime/serving/src/seam.rs::request_result_out"
+[[planted_features.expect."PF-coral-runtime-serving.mut-back-wake-lost".edit]]
+file = "runtime/serving/src/seam.rs"
+fn = "request_result_out"
+replace = '(ended, x.wake)'
+with = '(ended, None)'

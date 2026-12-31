@@ -1,0 +1,8 @@
+# Control: a batched request goes in with a proposed token that is no token of the decode rule's vocabulary; `fed_token_ids` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-proposed-token-outside-vocabulary"]
+site = "runtime/session/src/execution_state/submit/checks.rs::ExecutionState::fed_token_ids"
+[[planted_features.expect."PF-coral-runtime-session.mut-proposed-token-outside-vocabulary".edit]]
+file = "runtime/session/src/execution_state/submit/checks.rs"
+fn = "ExecutionState::fed_token_ids"
+replace = 'if self.fitting(g) < g.len() {'
+with = 'if false {'

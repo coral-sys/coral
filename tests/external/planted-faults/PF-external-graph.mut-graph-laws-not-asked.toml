@@ -1,0 +1,10 @@
+# Control of an outside check of a graph: it asks whether the rewrites are well formed and not whether their laws are true. Verus has to refuse what the check then says.
+# refused with: error: precondition not satisfied
+# refused with: lemma_rewrites_keep_reference(
+[planted_features.expect."PF-external-graph.mut-graph-laws-not-asked"]
+site = "graph/src/lib.rs::check"
+[[planted_features.expect."PF-external-graph.mut-graph-laws-not-asked".edit]]
+file = "graph/src/lib.rs"
+fn = "check"
+replace = 'check_rewrites::<Operators, Laws>(reference, rewrites, rows, &mut steps)'
+with = 'coral_graph_verifier::certificate::check_admissible(reference, rewrites, &mut steps)'

@@ -1,0 +1,14 @@
+coral-code-object 1
+entry zero_fill_16b
+symbol coral_zero_fill
+target hip:gfx90a:64
+code-sha256 2253fd7423cdd8c7d2acb7557fb54ddf71716fb1844669157732c4c49b5d8117
+block 256
+shared 0
+param dst ptr 16
+param n i64 1
+provenance source src/zero_fill.hip b3c0d8cfc9be470832558d6391867086fd81a7415fab0cd3c82d68cd843f591e
+provenance compiler hipcc 6.4.43483-a187df25c --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=zero_fill_16b -O3
+provenance environment toolchains.json hipcc 6.4.43483-a187df25c: ROCm 6.4.1 on the cluster login node under env -i (ROCM_PATH, HIP_PATH and PATH set to the 6.4.1 install, no LD_LIBRARY_PATH); not the rocm/dev-ubuntu image; two builds byte-identical
+abi 0 8
+abi 8 8

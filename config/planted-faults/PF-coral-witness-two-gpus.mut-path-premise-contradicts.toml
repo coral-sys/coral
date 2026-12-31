@@ -1,0 +1,9 @@
+# Control: one more premise of the session's path says that the staging slots are not kept, so no
+# run meets them all; lemma_physical_lines must not verify.
+[planted_features.expect."PF-coral-witness-two-gpus.mut-path-premise-contradicts"]
+site = "tests/witness/two-gpus/src/path_premises.rs::lemma_physical_lines"
+[[planted_features.expect."PF-coral-witness-two-gpus.mut-path-premise-contradicts".edit]]
+file = "tests/witness/two-gpus/src/path_premises.rs"
+fn = "run_physical"
+replace = 'let more = true;'
+with = 'let more = !slots_kept(d, r);'

@@ -1,0 +1,8 @@
+# Control: a port may count by any word of the store's buffer; check_port must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-backs-other-table"]
+site = "runtime/table-checks/src/staged_facts/record_open_backs.rs::check_port"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-backs-other-table".edit]]
+file = "runtime/table-checks/src/staged_facts/record_open_backs.rs"
+fn = "check_port"
+replace = ' && w.at.at == c.has.at'
+with = ''

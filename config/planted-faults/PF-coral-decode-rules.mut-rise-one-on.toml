@@ -1,0 +1,8 @@
+# Control: the first position is one too far on; place_rises_exec must not verify.
+[planted_features.expect."PF-coral-decode-rules.mut-rise-one-on"]
+site = "std/decode/rules/src/token/sample_one.rs::SampleOne::place_rises_exec"
+[[planted_features.expect."PF-coral-decode-rules.mut-rise-one-on".edit]]
+file = "std/decode/rules/src/token/sample_one.rs"
+fn = "place_rises_exec"
+replace = 'Some(on.input as u32)'
+with = 'Some(on.input as u32 + 1)'

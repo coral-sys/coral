@@ -1,0 +1,8 @@
+# Control: the request slot of a request that left is given on though a copy still brings pages for it; free_or_mark_leaving must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-held-request-slot-given-on"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests.rs::ActiveRequestTable::free_or_mark_leaving"
+[[planted_features.expect."PF-coral-runtime-session.mut-held-request-slot-given-on".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests.rs"
+fn = "ActiveRequestTable::free_or_mark_leaving"
+replace = 'if self.flights.is_over(s) && !held {'
+with = 'if self.flights.is_over(s) {'

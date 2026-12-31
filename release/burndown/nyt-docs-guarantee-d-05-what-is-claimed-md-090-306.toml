@@ -1,0 +1,3 @@
+key = "nyt:docs/guarantee.d/05-what-is-claimed.md#090-306"
+owner = "v5-hw"
+target = "Fri 2027-01-08 12:00 PT: paused by user directive 2026-12-22 18:32 PT until the proto-v11 GO decision; Wed 2026-12-23 18:00 PT: TRUSTED.md and the trust doc state the frame each target discharges (value-level where tested), and concurrent launches are shown not to write inside each other's read-modify-write footprints"

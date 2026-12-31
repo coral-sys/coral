@@ -1,0 +1,12 @@
+# Control: a fed rule keeps an edge that is of no kind of value; check_keeps_values must not verify.
+[planted_features.expect."PF-coral-plan-ir.mut-links-fed-keeps-any-edge"]
+site = "plan/ir/src/plugin/links/input_tokens.rs::check_keeps_values"
+[[planted_features.expect."PF-coral-plan-ir.mut-links-fed-keeps-any-edge".edit]]
+file = "plan/ir/src/plugin/links/input_tokens.rs"
+fn = "check_keeps_values"
+replace = '''
+        if !is_value_edge(l, l.kept[k]) {
+'''
+with = '''
+        if false {
+'''

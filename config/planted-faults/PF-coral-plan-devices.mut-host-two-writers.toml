@@ -1,0 +1,13 @@
+# Control: a second writer of a host buffer passes (host_buffer_one_writer); note_view must not
+# verify.
+[planted_features.expect."PF-coral-plan-devices.mut-host-two-writers"]
+site = "plan/devices/src/host_static/uses/one_writer.rs::note_view"
+[[planted_features.expect."PF-coral-plan-devices.mut-host-two-writers".edit]]
+file = "plan/devices/src/host_static/uses/one_writer.rs"
+fn = "note_view"
+replace = '''
+if w.0 != at.0 || w.1 != at.1 {
+                        return Err(b);
+                    }
+'''
+with = ''

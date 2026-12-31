@@ -1,0 +1,8 @@
+# Planted negative control `mut-left-page-lies`: a position in a page that left lies in the cell of no unit.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-left-page-lies"]
+site = "runtime/session-tables/src/cell_log.rs::lemma_lies"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-left-page-lies".edit]]
+file = "runtime/session-tables/src/origins.rs"
+fn = "lies"
+replace = ' && at.unit >= 0'
+with = ''

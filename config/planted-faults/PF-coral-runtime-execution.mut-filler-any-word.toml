@@ -1,0 +1,15 @@
+# Control: a filler that is a token of the rule passes (session/opened_rule.rs::check_filler must refuse it).
+# Planted control: the rule is not asked whether the filler is a token. Verus refuses this
+# function's ensures.
+[planted_features.expect."PF-coral-runtime-execution.mut-filler-any-word"]
+site = "runtime/execution/src/session/opened_rule.rs::check_filler"
+[[planted_features.expect."PF-coral-runtime-execution.mut-filler-any-word".edit]]
+file = "runtime/execution/src/session/opened_rule.rs"
+fn = "check_filler"
+replace = '''
+    if word {
+'''
+with = '''
+    let word = false;
+    if word {
+'''

@@ -1,0 +1,8 @@
+# Control: a plan that copies may have an event that asks a fact about a word before it runs, and verified startup takes it; the check must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-copy-asks-a-fact"]
+site = "runtime/execution/src/session/opened_plans.rs::check_no_word_said"
+[[planted_features.expect."PF-coral-runtime-execution.mut-copy-asks-a-fact".edit]]
+file = "runtime/execution/src/session/opened_plans.rs"
+fn = "check_no_word_said"
+replace = '|| !c.events[j].int_pre.is_empty()'
+with = ''

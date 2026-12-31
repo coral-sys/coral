@@ -1,0 +1,72 @@
+coral-code-object 1
+entry q_gdn
+symbol q_gdn
+target cuda:sm_90:32
+code-sha256 dae1860fe828ca3f15474c6321c7a6e332b7c0d53ffb10e8afd85c6b41475434
+block 512x1x1
+shared 0
+family dims nb tt nk nv hidden mix keep depth cache_lanes
+family grid nv nb 1
+family launch_bounds 1024
+family param tag tag
+family param proj buf read bf16 row_major add(mul(mul(mul(nb,tt),256),nk),mul(mul(mul(nb,tt),256),nv))
+family param wba buf read bf16 row_major mul(mul(2,nv),hidden)
+family param xn buf read bf16 row_major mul(mul(nb,tt),hidden)
+family param conv_w buf read bf16 row_major add(mul(mul(4,256),nk),mul(mul(4,128),nv))
+family param taps buf readwrite bf16 contiguous mul(mul(mul(mul(mul(cache_lanes,depth),nv),3),3),128)
+family param state buf readwrite f32 contiguous mul(mul(mul(mul(cache_lanes,depth),nv),128),128)
+family param a_log buf read bf16 contiguous nv
+family param dt_bias buf read bf16 contiguous nv
+family param norm_w buf read bf16 contiguous 128
+family param pos_p buf read i32 contiguous nb
+family param gdn_src buf read i32 contiguous nb
+family param gdn_out buf read i32 contiguous nb
+family param gdn_snap buf read i32 contiguous nb
+family param out8 buf write fp8e4m3 row_major mul(mul(nb,tt),mix)
+family param outs buf write f32 row_major mul(mul(nb,tt),ceil(mix,128))
+family param nk i64 nk
+family param nv i64 nv
+family param hidden i64 hidden
+family param mix i64 mix
+family param T i64 tt
+family param keep i64 keep
+family param depth i64 depth
+family param eps given32
+family rel Eq hidden 2048
+family rel Divides 128 mix
+family rel AtMost mul(nv,128) mix
+family rel AtLeast nk 1
+family rel Less keep depth
+family rel Divides nk nv
+family end
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 8
+abi 88 8
+abi 96 8
+abi 104 8
+abi 112 8
+abi 120 8
+abi 128 8
+abi 136 8
+abi 144 8
+abi 152 8
+abi 160 8
+abi 168 8
+abi 176 8
+abi 184 8
+abi 192 8
+abi 200 8
+abi 208 4
+provenance source qwen36.cu 76e91e6d4ef2eecce3bfe370bf8317084d82917e7c08e4d2290f8530709fcdc9
+provenance header coral_greedy.cuh 08c076bbfaec5d7dd3f6a24b81be453da44cf2199f70152a885edafdc80f6476
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _76e91e6d_9_qwen36_cu

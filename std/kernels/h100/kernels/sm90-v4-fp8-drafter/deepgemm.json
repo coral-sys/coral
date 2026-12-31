@@ -1,0 +1,26 @@
+{
+ "upstream": "vllm-project/DeepGEMM 82ca617e5879d0efb0aba5b91b1c81852588af6f (vLLM v0.34.0's cmake/external_projects/deepgemm.cmake)",
+ "num_sms": 132,
+ "shared_need_lines": {
+  "1d2d": "src/deepgemm/include/deep_gemm/impls/sm90_fp8_gemm_1d2d.cuh:119, src/deepgemm/include/deep_gemm/impls/sm90_fp8_gemm_1d2d.cuh:122, src/deepgemm/include/deep_gemm/impls/sm90_fp8_gemm_1d2d.cuh:124",
+  "swapab": "src/flashinfer/nv_internal/tensorrt_llm/deep_gemm/fp8_gemm_impl.cuh:521, src/flashinfer/nv_internal/tensorrt_llm/deep_gemm/fp8_gemm_impl.cuh:527, src/flashinfer/nv_internal/tensorrt_llm/deep_gemm/fp8_gemm_impl.cuh:532"
+ },
+ "buckets": [
+  32,
+  48,
+  192,
+  512,
+  2048
+ ],
+ "shapes": [
+  {
+   "n": 4096,
+   "k": 12288,
+   "sites": "DeepSeek-V4-Flash's drafter: the results of three layers, joined, to one row; whole on each GPU"
+  }
+ ],
+ "swapab": {
+  "upstream": "flashinfer-ai/flashinfer v0.7.3 (775207deb34055667df89ed618fb4b06fc84de74), csrc/nv_internal/tensorrt_llm/deep_gemm (vLLM v0.34.0's requirements/cuda.txt pins flashinfer-python==0.7.3)",
+  "m_threshold": 32
+ }
+}

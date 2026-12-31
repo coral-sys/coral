@@ -1,0 +1,8 @@
+# Control: the check lists the first fact of a plan alone.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-short-list"]
+site = "plan/dataflow/src/kept_cells_check.rs::paged_reads"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-short-list".edit]]
+file = "plan/dataflow/src/kept_cells_check.rs"
+fn = "paged_reads"
+replace = 'l.push(r);'
+with = 'if x == 0 { l.push(r); }'

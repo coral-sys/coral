@@ -1,0 +1,15 @@
+# Control: a batched request that takes in the output of a step that the list does not have passes.
+# Planted control: a step that the list does not have passes. Verus refuses this
+# function.
+[planted_features.expect."PF-coral-runtime-execution.mut-last-picks-any-step"]
+site = "runtime/execution/src/session/last_picks.rs::LastPicks::check_kept"
+[[planted_features.expect."PF-coral-runtime-execution.mut-last-picks-any-step".edit]]
+file = "runtime/execution/src/session/last_picks.rs"
+fn = "check_kept"
+replace = '''
+                let Some(i) = found else {
+'''
+with = '''
+                let found = if found.is_none() && next < prev.len() { Some(next) } else { found };
+                let Some(i) = found else {
+'''

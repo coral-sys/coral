@@ -1,0 +1,8 @@
+# Control: two files with one name pass. Verus refuses check_names.
+[planted_features.expect."PF-coral-driver-ffi.mut-elf-two-of-one-name"]
+site = "std/drivers/ffi/src/checks/elf.rs::check_names"
+[[planted_features.expect."PF-coral-driver-ffi.mut-elf-two-of-one-name".edit]]
+file = "std/drivers/ffi/src/checks/elf.rs"
+fn = "check_names"
+replace = 'if first < i'
+with = 'if false'

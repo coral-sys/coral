@@ -1,0 +1,8 @@
+# Control: a library at its path may map another file.
+[planted_features.expect."PF-coral-driver-ffi.mut-loaded-other-file"]
+site = "std/drivers/ffi/src/checks/loaded.rs::loaded_whole"
+[[planted_features.expect."PF-coral-driver-ffi.mut-loaded-other-file".edit]]
+file = "std/drivers/ffi/src/checks/loaded.rs"
+fn = "loaded_whole"
+replace = 'if !same_file(&objects[i].1, &Some(lib.1)) {'
+with = 'if false {'

@@ -1,0 +1,8 @@
+# Control: a table of first positions passes that is written for another number of positions (expected refusal: lows.rs::check_low_placed).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-low-any-window"]
+site = "runtime/table-checks/src/staged_facts/written/lows.rs::check_low_placed"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-low-any-window".edit]]
+file = "runtime/table-checks/src/staged_facts/written/lows.rs"
+fn = "check_low_placed"
+replace = 'v.low.0 == at && v.back == x.1 &&'
+with = 'v.low.0 == at &&'

@@ -1,0 +1,18 @@
+# Control: two elements of an output may be stored in one place (expected refusal: check_elements_apart).
+[planted_features.expect."PF-coral-plan-units.mut-out-elements-meet"]
+site = "plan/units/src/one_output.rs::check_elements_apart"
+[[planted_features.expect."PF-coral-plan-units.mut-out-elements-meet".edit]]
+file = "plan/units/src/one_output.rs"
+fn = "check_elements_apart"
+replace = '''
+if !asked.meet_only(
+                ps,
+                &facts,
+                (cell_access_ref(v, c, 0), cell_access_ref(v, u, 0)),
+                w,
+                steps,
+            ) {
+                return false;
+            }
+'''
+with = ''

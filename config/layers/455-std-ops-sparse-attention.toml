@@ -1,0 +1,19 @@
+# std/ops/sparse-attention (coral-op-sparse-attention): it uses what every operator crate uses (451-std-ops.toml) and std/ops/shaped, which proves once what Coral asks of an operator that computes.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+# Controls: tools/lint_tests/test_tiers.py (PluginKinds).
+[[layer]]
+name = "std/ops/sparse-attention"
+dir = "std/ops/sparse-attention"
+report_unused = false
+may_depend_on = [
+  "support/collections",
+  "support/math",
+  "std/kernels/manifest",
+  "support/real-axioms",
+  "core/spec",
+  "graph/ir",
+  "runtime/plugin",
+  "std/ops/shaped",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

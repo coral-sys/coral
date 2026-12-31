@@ -1,0 +1,13 @@
+# `mla-attend-latent` with every head reading the first head's rows of the weight.
+[planted_features.expect."PF-coral-op-dense.mut-attend-latent-first-head-rows"]
+site = "std/ops/dense/src/mla/examples.rs::control_attend_latent_first_head_rows"
+[[planted_features.expect."PF-coral-op-dense.mut-attend-latent-first-head-rows".edit]]
+file = "std/ops/dense/src/mla/examples.rs"
+after = "example_two_heads"
+with = '''
+/// Both heads read the first head's rows of the weight.
+proof fn control_attend_latent_first_head_rows() {
+    example_two_heads();
+    assert(AttendLatent::exact(two_heads_words(), two_heads_inputs()) == Some(seq![share_of_one(), share_of_one()]));
+}
+'''

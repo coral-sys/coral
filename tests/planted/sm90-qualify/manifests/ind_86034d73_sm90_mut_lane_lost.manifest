@@ -1,0 +1,29 @@
+coral-code-object 1
+entry ind_86034d73_sm90_mut_lane_lost
+symbol triton_red_fused__to_copy_add_mean_mul_pow_rsqrt_0
+target cuda:sm_90:32
+code-sha256 ee06321b8cc0f3d337fcc221ed3eeb78495c6658f833658b54bc0f62803a3e38
+block 256
+shared 32
+param in_ptr0 ptr 16
+param in_ptr1 ptr 16
+param out_ptr1 ptr 16
+param xnumel i32 1
+param r0_numel i32 16
+param global_scratch null 1
+param profile_scratch null 1
+const R0_BLOCK 4096
+const XBLOCK 1
+const IND_86034D73_SM90_MUT_LANE_LOST 1
+family shared-need 32
+provenance source k_86034d73 86034d73dee2e6445619f1e4b79fb1da4b95a96fb0470782f2cbf0b354282385
+provenance compiler triton 3.8.0 warps 8 stages 1 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+provenance patch ../../../mi210/kernels/gfx90a/src/inductor/k_86034d73.py 6f43b5c1968a998e1ebeb5762f4a8c6da8e555ae927d84b6028c8b1749585fa9
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 4
+abi 28 4
+abi 32 8
+abi 40 8

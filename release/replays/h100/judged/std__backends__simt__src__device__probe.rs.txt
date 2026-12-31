@@ -1,0 +1,2 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+moved coral/std/backends/simt/src/device/probe.rs coral/std/backends/gpu/src/device/probe.rs 2eebd5c32b9639695e198d6d614ba42a1cce8206e557026a2c631e7ba7b208c3

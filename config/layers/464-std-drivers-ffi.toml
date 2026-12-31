@@ -1,0 +1,12 @@
+# std/drivers/ffi: what the vendors' drivers share (dlopen, the shared DriverRuntime, handles, SHA-256 pins). A layer of its own, so that a driver may use it and no driver another.
+[[layer]]
+name = "std/drivers/ffi"
+dir = "std/drivers/ffi"
+report_unused = false
+may_depend_on = [
+  "support/sha256",
+  # control(), the refusal controls' executed evidence (dev only; deny_reach keeps it out of every shipped build).
+  "tests/control-evidence",
+]
+external_allow = ["libc", "vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

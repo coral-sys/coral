@@ -1,0 +1,3 @@
+key = "nyt:docs/guarantee.d/05-what-is-claimed.md#090-370"
+owner = "v5-vs1"
+target = "Fri 2027-01-08 12:00 PT: paused by user directive 2026-12-22 18:32 PT until the proto-v11 GO decision; Fri 2027-01-08 12:00 PT: the attention core's K and V rows use boot's export of the State read fact (reads_planed, lemma_c5_cached_read), and a cross-layer swap at the same width must fail (planted control); engines/clean/boot/plane_exemptions.txt is empty by its expiry, Fri 2027-01-08 12:00 PT: gdn_conv_upd conv_state_ptr and gdn_conv_fwd initial_states_ptr (v5sl-W2), gdn_gather state_ptr (ND-GU); closing node: open_kv_layer_plane (VS1-W54)"

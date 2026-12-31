@@ -1,0 +1,8 @@
+# Control: a GPU's tokens are named as another GPU's (say_as_step).
+[planted_features.expect."PF-coral-plan-analysis.mut-card-name-unmoved"]
+site = "plan/analysis/src/moved_tokens/data.rs::say_as_step"
+[[planted_features.expect."PF-coral-plan-analysis.mut-card-name-unmoved".edit]]
+file = "plan/analysis/src/moved_tokens/data.rs"
+fn = "say_as_step"
+replace = 'index: move_affine(&t.index, x.c)?'
+with = 'index: move_affine(&t.index, 0)?'

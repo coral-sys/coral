@@ -1,0 +1,9 @@
+# Control: A page is offered with whatever step the caller names, and nobody asks whether it is the one at the page's end.
+# Verus refuses EngineHandle::ask_offer.
+[planted_features.expect."PF-coral-runtime-execution.mut-cache-step-not-asked"]
+site = "runtime/execution/src/session/control/prefix_cache/asks.rs::EngineHandle::ask_offer"
+[[planted_features.expect."PF-coral-runtime-execution.mut-cache-step-not-asked".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/asks.rs"
+fn = "EngineHandle::ask_offer"
+replace = 'if !self.is_step(&t, first.number) {'
+with = 'if !self.is_step(&t, first.number) && now == 0 {'

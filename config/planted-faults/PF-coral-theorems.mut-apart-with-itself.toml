@@ -1,0 +1,9 @@
+# Control: an op counts as unordered with itself, so it may race with itself; lemma_pair_shares must not verify
+# (and no run that writes would meet contracts_apart).
+[planted_features.expect."PF-coral-theorems.mut-apart-with-itself"]
+site = "core/theorems/src/execution/run/physical_safety/ownership.rs::lemma_pair_shares"
+[[planted_features.expect."PF-coral-theorems.mut-apart-with-itself".edit]]
+file = "core/spec/src/execution/run.rs"
+fn = "ops_unordered"
+replace = 'let different = i != i2;'
+with = 'let different = true;'

@@ -1,0 +1,15 @@
+coral witness record v1
+witness: h100-event-probe-beside
+vendor: cuda
+commit: 51d8b9766fb141542cfaddc84ddc0bc79e17ba57
+harness: coral/tests/hardware/simt-capture git dc7e80cb252b378ad0b6c82e1bd9cd195873e087
+code: event_probe sha256:d9d0eb5a1f10feddc661918ef39aa29fc90a6268141c638fa0e607e76bf7f50e
+code: ind_86034d73_sm90.cubin sha256:9662980b881b46cfb9e7d8855bdc3438c60201ff3aa420a5e11e263d132289fd
+command: event_probe --beside --share 2 --vendor cuda --repo <repo> --root <root> --objects <objects> --commit <the commit above>, one GPU, built with --cfg coral_event_times
+result: statement 10: copies on stream 1 beside a step on stream 0, on other memory, no wait between: each side's bytes are right at its own seen end: PASS held 5000/5000
+result: statement 10, both at once by the events' times: the readback in 4922 rounds, the upload in 4276
+control: statement 10, the copy overlaps what the step writes, 131072 bytes: a mixture in 58 of 500 CAUGHT
+control: statement 10, the copy overlaps what the step writes, 2097152 bytes: a mixture in 493 of 500 CAUGHT
+verdict: VERDICT PASS start 2026-12-27T09:40:39Z
+exit: 0
+source: log sha256:333148390ce03b97caff484303d4ed1c6073d2f9048c750f3652df924ef05c53

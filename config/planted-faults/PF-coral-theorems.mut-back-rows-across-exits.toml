@@ -1,0 +1,8 @@
+# Control: items of two exit facts are counted as one list, so a right server that hands two steps over at item 0 of two exits would be refused. That its outputs lie apart must not verify.
+[planted_features.expect."PF-coral-theorems.mut-back-rows-across-exits"]
+site = "core/theorems/src/end_to_end/controls/came.rs::example_two_exits"
+[[planted_features.expect."PF-coral-theorems.mut-back-rows-across-exits".edit]]
+file = "core/spec/src/execution/session.rs"
+fn = "emission_items_apart"
+replace = '.invocation && r.emitted[i].via == r.emitted[j].via'
+with = '.invocation'

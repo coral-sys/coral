@@ -1,0 +1,8 @@
+# Control: after a step the table does not know how many pages of each batched request are that step's, so the bound on a pass reads other counts (expected refusal: record_group.rs::TablesInFlight::settle).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-settle-counts-lost"]
+site = "runtime/table-checks/src/staged_facts/record_group.rs::TablesInFlight::settle"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-settle-counts-lost".edit]]
+file = "runtime/table-checks/src/staged_facts/record_group.rs"
+fn = "TablesInFlight::settle"
+replace = 't.submitted(words.as_slice(), (c.used, c.own, c.gone, c.marks.as_slice()),'
+with = 'let none: Vec<usize> = Vec::new(); t.submitted(words.as_slice(), (none, c.own, c.gone, c.marks.as_slice()),'

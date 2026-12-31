@@ -1,0 +1,8 @@
+# Control: a constant of the table has another value than the file states, and is taken.
+[planted_features.expect."PF-coral-backend-gpu-init.mut-tables-constant-unasked"]
+site = "std/backends/gpu-init/src/tables.rs::check_consts"
+[[planted_features.expect."PF-coral-backend-gpu-init.mut-tables-constant-unasked".edit]]
+file = "std/backends/gpu-init/src/tables.rs"
+fn = "check_consts"
+replace = 'Some(n) => c.1 as u64 == n,'
+with = 'Some(n) => true,'

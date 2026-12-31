@@ -1,0 +1,24 @@
+# A crate that a comment, a page, a script or a string names is a package of the workspace: `coral_x::Item` (and the crate has the item),
+# `-p coral-x`, a quoted `coral-x` and a word `coral_x`; a quoted name may also be a job, a file or a word of a string.
+# Tests that build trees of their own (`skip`) name crates that they made up.
+# Not seen: `coral-x` without backticks or `-p`, which is the form of jobs, folders and containers too.
+# Controls: tools/lint_tests/test_names_in_text.py.
+[ast.rules.packages-in-text]
+kind = "package_names_in_text"
+level = "deny"
+tests = true
+prefix = "coral"
+files = ["**/*.{rs,rs.txt,py,sh,toml,yml,cu,cuh,h,hip,hpp,c,cpp,md}"]
+skip = ["**/test_*.py", "../ci/**/test_*.py", "tools/*_tests/**", "tools/cli/src/**", "tools/contract-scaffold/src/**"]
+beside = ["../ci", "../.claude", "../.github", "../tools", "../docs"]
+vendored = "UPSTREAM.toml"
+not_code = ["config/lint-rules/**", "tools/lint_tests/test_names_in_text.py"]
+known = [
+  { names = ["coral_ck", "coral_ksum", "coral_runtime"], files = ["std/kernels/**"], reason = "said in a kernel's source, whose digest the manifests hold" },
+  { names = ["coral-kernels-cpu", "coral-offline-litmus-cpu", "coral_boot", "coral_clean_iface", "coral_kernels_cpu", "coral_offline_litmus_cpu", "coral_receipt_key", "coral_runtime_kernels"], files = ["tools/offline/kernel-verifiers/**"], reason = "the kernel verifiers' records, made by crates that are gone" },
+  { names = ["coral_offline_litmus"], files = ["tools/offline/litmus-isa/**"], reason = "the head line of every committed listing" },
+  { names = ["coral-new-x", "coral-x", "coral_model_", "coral-x-y", "coral_kernel_contract_parts::low", "coral_x"], files = ["../ci/public_text_check.py", "config/lint-rules/*.toml", "tools/cap_delta.py", "std/kernels/contract-parts/tests/**"], reason = "an example" },
+  { names = ["coral-clean-serve"], files = ["../ci/main_verus_plan.py"], reason = "a measurement that is told with the names of its day" },
+  { names = ["coral_kernel_contract"], files = ["tools/stop_list.py"], reason = "a clause about a crate that is gone; it goes with the clause" },
+  { names = ["coral_semantics"], files = ["core/**"], reason = "a module of the core, which a path goes through; no crate" },
+]

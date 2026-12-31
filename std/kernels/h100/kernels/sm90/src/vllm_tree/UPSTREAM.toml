@@ -1,0 +1,162 @@
+# Provenance of the vendored vLLM files under this directory. They are never edited; sha256 is of our bytes and is
+# also the source_sha256 of every spec (../../specs/*.json) that compiles from the file. Everything else
+# here is this project's import shim (_coral_shim.py and the one-line modules that re-export it), not vLLM source.
+
+# Users (vLLM 0.33.0): fused_moe.py by the fmoe_ep_bf16_* (16) and triton_fp8_block_fused_moe_* (19) entries; the
+# LoRA ops by lora_shrink_* and lora_expand_*; the Mamba ops by mamba2_*. The Parity DeepSeek entries dsv2_bf16_* use
+# vLLM 0.34.0's fused_moe.py in ../vllm034_tree (see its note for the planned move of this file's fused_moe users).
+
+first_party = ["UPSTREAM.toml", "_coral_shim.py", "**/__init__.py", "torch/__init__.py", "vllm/_custom_ops.py", "vllm/envs.py", "vllm/logger.py", "vllm/triton_utils/allocation.py", "vllm/utils/math_utils.py", "vllm/utils/platform_utils.py", "vllm/utils/torch_utils.py", "vllm/model_executor/layers/fused_moe/modular_kernel.py", "vllm/model_executor/layers/fused_moe/activation.py", "vllm/model_executor/layers/fused_moe/config.py", "vllm/model_executor/layers/fused_moe/moe_align_block_size.py", "vllm/model_executor/layers/fused_moe/utils.py", "vllm/platforms/__init__.py", "vllm/triton_utils/__init__.py", "vllm/v1/attention/backends/utils.py", "numpy/__init__.py", "packaging/__init__.py", "packaging/version.py"]
+
+[[file]]
+path = "vllm/model_executor/layers/fused_moe/fused_moe.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.33.0 (vllm-0.33.0.tar.gz, sha256 f4c33c2503d52bb411146afa9618a4f48bed68912f617e6803ac8d76e4c74112)"
+upstream_path = "vllm/model_executor/layers/fused_moe/fused_moe.py"
+license = "Apache-2.0"
+sha256 = "f37773a8ca2c93171cbf6e2dc6a08855d8e57db7e4aa8d8fcfc78057c26a0010"
+
+[[file]]
+path = "vllm/model_executor/layers/fused_moe/configs/E=256,N=128,device_name=NVIDIA_H100_80GB_HBM3,dtype=fp8_w8a8,block_shape=[128,128].json"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.33.0 (vllm-0.33.0.tar.gz, sha256 f4c33c2503d52bb411146afa9618a4f48bed68912f617e6803ac8d76e4c74112)"
+upstream_path = "vllm/model_executor/layers/fused_moe/configs/E=256,N=128,device_name=NVIDIA_H100_80GB_HBM3,dtype=fp8_w8a8,block_shape=[128,128].json"
+license = "Apache-2.0"
+sha256 = "d1a498ce9bff701025a5608fadf1a035309f69ed4a74a4274f9e84f1715097b0"
+
+[[file]]
+path = "vllm/lora/ops/triton_ops/lora_shrink_op.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.33.0 (vllm-0.33.0.tar.gz, sha256 f4c33c2503d52bb411146afa9618a4f48bed68912f617e6803ac8d76e4c74112)"
+upstream_path = "vllm/lora/ops/triton_ops/lora_shrink_op.py"
+license = "Apache-2.0"
+sha256 = "261e39f1831f2763691d746a8858ad5ed66d7a5fc9186fb361e9ab378324d113"
+
+[[file]]
+path = "vllm/lora/ops/triton_ops/lora_expand_op.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.33.0 (vllm-0.33.0.tar.gz, sha256 f4c33c2503d52bb411146afa9618a4f48bed68912f617e6803ac8d76e4c74112)"
+upstream_path = "vllm/lora/ops/triton_ops/lora_expand_op.py"
+license = "Apache-2.0"
+sha256 = "a2df67487d272863a52514bb4f74caa0e6afda34b61a25161a6a00ccbbde90ce"
+
+[[file]]
+path = "vllm/lora/ops/triton_ops/kernel_utils.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.33.0 (vllm-0.33.0.tar.gz, sha256 f4c33c2503d52bb411146afa9618a4f48bed68912f617e6803ac8d76e4c74112)"
+upstream_path = "vllm/lora/ops/triton_ops/kernel_utils.py"
+license = "Apache-2.0"
+sha256 = "31f0f3846633393c25d36c5b6fdd8513051d2318e3b75c2a53ee837b87333f17"
+
+[[file]]
+path = "vllm/lora/ops/triton_ops/utils.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.33.0 (vllm-0.33.0.tar.gz, sha256 f4c33c2503d52bb411146afa9618a4f48bed68912f617e6803ac8d76e4c74112)"
+upstream_path = "vllm/lora/ops/triton_ops/utils.py"
+license = "Apache-2.0"
+sha256 = "387444c1ca83d20e8a0f5c93d4886393a6040aab9f00c58086393670c24a6387"
+
+[[file]]
+path = "vllm/model_executor/layers/mamba/ops/mamba_ssm.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.33.0 (vllm-0.33.0.tar.gz, sha256 f4c33c2503d52bb411146afa9618a4f48bed68912f617e6803ac8d76e4c74112)"
+upstream_path = "vllm/model_executor/layers/mamba/ops/mamba_ssm.py"
+license = "Apache-2.0"
+sha256 = "6e765aa767e621cbb79635cf1e9a18e1501e76048685b5e36a75c3ca933cc608"
+
+[[file]]
+path = "vllm/model_executor/layers/mamba/ops/causal_conv1d.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.33.0 (vllm-0.33.0.tar.gz, sha256 f4c33c2503d52bb411146afa9618a4f48bed68912f617e6803ac8d76e4c74112)"
+upstream_path = "vllm/model_executor/layers/mamba/ops/causal_conv1d.py"
+license = "Apache-2.0"
+sha256 = "52f56188b2a08f1214dbe70e04235fb1260f94ffaaae2b5ab8f72f281643fad2"
+
+[[file]]
+path = "vllm/model_executor/layers/mamba/ops/layernorm_gated.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.33.0 (vllm-0.33.0.tar.gz, sha256 f4c33c2503d52bb411146afa9618a4f48bed68912f617e6803ac8d76e4c74112)"
+upstream_path = "vllm/model_executor/layers/mamba/ops/layernorm_gated.py"
+license = "Apache-2.0"
+sha256 = "3433f2e3b87c2b2ccf8e9794ce40762c86a6da38a94ecee001f439ea0d0373dd"
+
+[[file]]
+path = "vllm/model_executor/layers/mamba/ops/triton_helpers.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.33.0 (vllm-0.33.0.tar.gz, sha256 f4c33c2503d52bb411146afa9618a4f48bed68912f617e6803ac8d76e4c74112)"
+upstream_path = "vllm/model_executor/layers/mamba/ops/triton_helpers.py"
+license = "Apache-2.0"
+sha256 = "78c037d5c94a2f77d1a3465df040544124a2d0ff10feb6cdbe6653af691e9726"
+
+[[file]]
+path = "vllm/model_executor/layers/mamba/ops/configs/selective_state_update/headdim=64,dstate=128,device_name=NVIDIA_H100_80GB_HBM3,cache_dtype=float16.json"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.33.0 (vllm-0.33.0.tar.gz, sha256 f4c33c2503d52bb411146afa9618a4f48bed68912f617e6803ac8d76e4c74112)"
+upstream_path = "vllm/model_executor/layers/mamba/ops/configs/selective_state_update/headdim=64,dstate=128,device_name=NVIDIA_H100_80GB_HBM3,cache_dtype=float16.json"
+license = "Apache-2.0"
+sha256 = "f66a3a39d72efa21ae3b9589e3454e266795d719452d6724d3e24afe50184177"
+
+[[file]]
+path = "vllm/model_executor/layers/mamba/ops/configs/selective_state_update/headdim=64,dstate=128,device_name=NVIDIA_H100_80GB_HBM3,cache_dtype=float32.json"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.33.0 (vllm-0.33.0.tar.gz, sha256 f4c33c2503d52bb411146afa9618a4f48bed68912f617e6803ac8d76e4c74112)"
+upstream_path = "vllm/model_executor/layers/mamba/ops/configs/selective_state_update/headdim=64,dstate=128,device_name=NVIDIA_H100_80GB_HBM3,cache_dtype=float32.json"
+license = "Apache-2.0"
+sha256 = "afbfcf5ead239a44ff7f2d60dd305da2056da15f704c52ce391b4818d3d694e3"
+
+[[file]]
+path = "vllm/model_executor/layers/mamba/ops/ssd_bmm.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.33.0 (vllm-0.33.0.tar.gz, sha256 f4c33c2503d52bb411146afa9618a4f48bed68912f617e6803ac8d76e4c74112)"
+upstream_path = "vllm/model_executor/layers/mamba/ops/ssd_bmm.py"
+license = "Apache-2.0"
+sha256 = "4d0d7dcd63dea72c6a805c0c64a1282edde66c6374a4ccad27a9070bf956b163"
+
+[[file]]
+path = "vllm/model_executor/layers/mamba/ops/ssd_chunk_scan.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.33.0 (vllm-0.33.0.tar.gz, sha256 f4c33c2503d52bb411146afa9618a4f48bed68912f617e6803ac8d76e4c74112)"
+upstream_path = "vllm/model_executor/layers/mamba/ops/ssd_chunk_scan.py"
+license = "Apache-2.0"
+sha256 = "a9acbf4cf8efd5d698edd39ca7a43e451938e3221e142ba13dd19ba691dd729f"
+
+[[file]]
+path = "vllm/model_executor/layers/mamba/ops/ssd_chunk_state.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.33.0 (vllm-0.33.0.tar.gz, sha256 f4c33c2503d52bb411146afa9618a4f48bed68912f617e6803ac8d76e4c74112)"
+upstream_path = "vllm/model_executor/layers/mamba/ops/ssd_chunk_state.py"
+license = "Apache-2.0"
+sha256 = "3e789542ad54e65c8d7215078964dd9607cf56f97260e6f83f79f9cdf34b60f9"
+
+[[file]]
+path = "vllm/model_executor/layers/mamba/ops/ssd_state_passing.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.33.0 (vllm-0.33.0.tar.gz, sha256 f4c33c2503d52bb411146afa9618a4f48bed68912f617e6803ac8d76e4c74112)"
+upstream_path = "vllm/model_executor/layers/mamba/ops/ssd_state_passing.py"
+license = "Apache-2.0"
+sha256 = "62388cb710fac94351129ac14e177e6c22305721ade8540bbc24a9dacc7b859e"
+
+[[file]]
+path = "vllm/model_executor/layers/mamba/ops/ssd_combined.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.33.0 (vllm-0.33.0.tar.gz, sha256 f4c33c2503d52bb411146afa9618a4f48bed68912f617e6803ac8d76e4c74112)"
+upstream_path = "vllm/model_executor/layers/mamba/ops/ssd_combined.py"
+license = "Apache-2.0"
+sha256 = "fd49000b68f6acd10e3a5db399a702efa4bf0899d014eba729b690bfbfb5568b"

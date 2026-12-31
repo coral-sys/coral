@@ -1,0 +1,9 @@
+# Control: A hit ends where no state is kept, so a request of a model with states would begin after an empty one.
+# Verus refuses PageTree::farthest.
+[planted_features.expect."PF-coral-policy-prefix-cache.mut-marks-state-unasked"]
+site = "std/policies/prefix-cache/src/marks.rs::PageTree::farthest"
+[[planted_features.expect."PF-coral-policy-prefix-cache.mut-marks-state-unasked".edit]]
+file = "std/policies/prefix-cache/src/marks.rs"
+fn = "PageTree::farthest"
+replace = 'if m.recurrent_state && stays(m.number) {'
+with = 'if stays(m.number) {'

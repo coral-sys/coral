@@ -1,0 +1,44 @@
+{
+ "entry": "starts_parted",
+ "compiler": "hipcc",
+ "hipcc": "7.1.25424-4179531dcd",
+ "reason": "own: parts the table of the requests' first rows for two attention kernels of one step, vLLM's split pair for requests of few rows and its unified kernel for the others; a launch of the contract mixed_kv",
+ "file": "src/starts_parted.hip",
+ "source_sha256": "cb0d4fb9fb1b12ee10c89536c22ce9bd72faf019c023417915e0194369ed5a5b",
+ "kernel": "coral_starts_parted",
+ "target": "hip:gfx90a:64",
+ "block": 64,
+ "defines": {},
+ "params": [
+  [
+   "starts",
+   "ptr",
+   4
+  ],
+  [
+   "few",
+   "ptr",
+   4
+  ],
+  [
+   "rest",
+   "ptr",
+   4
+  ],
+  [
+   "requests",
+   "i32",
+   1
+  ],
+  [
+   "most",
+   "i32",
+   1
+  ],
+  [
+   "room",
+   "i32",
+   1
+  ]
+ ]
+}

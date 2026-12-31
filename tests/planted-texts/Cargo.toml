@@ -1,0 +1,36 @@
+[package]
+name = "coral-test-planted-texts"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral test crate: faults planted into the texts of the kernel contracts, each of which has to be refused for its own reason. Outside the claim."
+
+[lib]
+name = "coral_test_planted_texts"
+path = "src/lib.rs"
+
+[dependencies]
+coral-plan-contract-builders = { path = "../../plan/contract-builders", version = "0.1.0" }
+coral-cpu-kernels = { path = "../cpu-kernels", version = "0.1.0" }
+coral-kernel-contract-forms = { path = "../../std/kernels/contract-forms", version = "0.1.0" }
+coral-kernel-h100-attention = { path = "../../std/kernels/h100-attention", version = "0.1.0" }
+coral-kernel-h100-builds = { path = "../../std/kernels/h100-builds", version = "0.1.0" }
+coral-kernel-h100-entries = { path = "../../std/kernels/h100-entries", version = "0.1.0" }
+coral-kernel-h100-experts = { path = "../../std/kernels/h100-experts", version = "0.1.0" }
+coral-kernel-h100-experts-fp8 = { path = "../../std/kernels/h100-experts-fp8", version = "0.1.0" }
+coral-kernel-h100-products = { path = "../../std/kernels/h100-products", version = "0.1.0" }
+coral-kernel-h100-recurrent = { path = "../../std/kernels/h100-recurrent", version = "0.1.0" }
+coral-kernel-h100-rows = { path = "../../std/kernels/h100-rows", version = "0.1.0" }
+coral-kernel-mi210 = { path = "../../std/kernels/mi210", version = "0.1.0" }
+coral-kernel-contract-parts = { path = "../../std/kernels/contract-parts", version = "0.1.0" }
+coral-plan-schema = { path = "../../plan/schema", version = "0.1.0" }
+coral-test-contract-answers = { path = "../contract-answers", version = "0.1.0" }
+
+[package.metadata.coral]
+reads = ["../../std/kernels", "../cpu-kernels"]
+
+[lints]
+workspace = true

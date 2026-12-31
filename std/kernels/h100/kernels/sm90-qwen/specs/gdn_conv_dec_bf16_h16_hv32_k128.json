@@ -1,0 +1,126 @@
+{
+ "entry": "gdn_conv_dec_bf16_h16_hv32_k128",
+ "compiler": "nvcc",
+ "file": "src/coral/gdn_conv_dec.cu",
+ "source_sha256": "fab43773fbb9cfcf88c5797df065e577f38313a9c6c14bb3aef6f6516c473372",
+ "kernel": "gdn_conv_dec",
+ "target": "cuda:90:32",
+ "block": 128,
+ "includes": [],
+ "headers": [
+  "gdn_slots.cuh"
+ ],
+ "params": [
+  [
+   "proj",
+   "ptr",
+   16
+  ],
+  [
+   "wba",
+   "ptr",
+   16
+  ],
+  [
+   "xn",
+   "ptr",
+   16
+  ],
+  [
+   "conv_w",
+   "ptr",
+   4
+  ],
+  [
+   "taps",
+   "ptr",
+   16
+  ],
+  [
+   "pos_p",
+   "ptr",
+   4
+  ],
+  [
+   "gdn_src",
+   "ptr",
+   4
+  ],
+  [
+   "gdn_out",
+   "ptr",
+   4
+  ],
+  [
+   "gdn_snap",
+   "ptr",
+   4
+  ],
+  [
+   "mixed",
+   "ptr",
+   4
+  ],
+  [
+   "ga",
+   "ptr",
+   4
+  ],
+  [
+   "gb",
+   "ptr",
+   4
+  ],
+  [
+   "slots",
+   "ptr",
+   4
+  ],
+  [
+   "cu",
+   "ptr",
+   4
+  ],
+  [
+   "acc",
+   "ptr",
+   4
+  ],
+  [
+   "nk",
+   "i64",
+   1
+  ],
+  [
+   "nv",
+   "i64",
+   1
+  ],
+  [
+   "hidden",
+   "i64",
+   1
+  ],
+  [
+   "T",
+   "i64",
+   1
+  ],
+  [
+   "keep",
+   "i64",
+   1
+  ],
+  [
+   "depth",
+   "i64",
+   1
+  ],
+  [
+   "zero_slot",
+   "i64",
+   1
+  ]
+ ],
+ "reason": "The GDN decode group's first launch (gdn_dec@decode), own source: the causal conv + SiLU written as vLLM's conv output row, the gate projections b and a, each row's snapshot taps, and the slot table vLLM's post-conv MTP kernel reads, all from the lane's #12221 slot words (a padding lane: an all-zero table row, no taps, no slot address). Built like the qwen36 program's own kernels (nvcc -O3 for sm_90, no fast math). It restates qwen36.cu's q_gdn_conv_dec as a library entry so the decode group's kernels land without a program-table change; the Qwen StepProgram producer launches it."
+}

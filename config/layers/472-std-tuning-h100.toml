@@ -1,0 +1,12 @@
+# std/tuning/h100 (coral-tuning-h100): the band tables that a group of H100s runs NCCL under, as constants. The card's pins (std/devices/h100) and the program that writes the launch digests (tools/contract-scaffold) take them.
+# It needs the type of a table alone, its vendor's backend: no kernel crate, for that program writes their files.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+[[layer]]
+name = "std/tuning/h100"
+dir = "std/tuning/h100"
+report_unused = false
+may_depend_on = [
+  "std/backends",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

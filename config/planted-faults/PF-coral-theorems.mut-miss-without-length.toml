@@ -1,0 +1,8 @@
+# Control: a miss whose value has no length by the contract passes as readable, so a valuation may choose its number (lemma_no_length_is_lost).
+[planted_features.expect."PF-coral-theorems.mut-miss-without-length"]
+site = "core/theorems/src/execution/kernel_contract/named.rs::lemma_no_length_is_lost"
+[[planted_features.expect."PF-coral-theorems.mut-miss-without-length".edit]]
+file = "core/theorems/src/execution/miss.rs"
+fn = "stored_whole"
+replace = '&&& forall|bi: int| 0 <= bi < k.body.len() ==> (#[trigger] body_len(at.m0, at.args, k, i, bi) matches Some(n) && n >= 0)'
+with = '&&& true'

@@ -1,0 +1,94 @@
+{
+ "entry": "vllm034_topk_softmax_f32_e64",
+ "compiler": "nvcc",
+ "reason": "vLLM 0.34's topkGating<VPT 4, 64 experts, 4 warps, 16-byte loads, warp 32, int32 ids, f32 logits, SCORING_SOFTMAX> (csrc/moe/topk_softmax_kernels.cu): the fused kernel that ops.topk_softmax launches for packed f32 router logits with 64 experts. DeepSeek-V2-Lite's authors compute the router's logits in f32 (modeling_deepseek.py of V2-Lite 604d5664, the gate); vLLM hands this kernel f32 logits for the models whose config says moe_router_dtype float32 (deepseek_v2.py:135-145, gate_linear.py:382) and bf16 ones for V2-Lite, whose config is silent: vllm034_topk_softmax_bf16_e64. Per row: softmax over the experts in f32, the top-k by value (k a launch word), no renormalization for V2-Lite (norm_topk_prob false), routed_scaling_factor 1, bias and is_padding null, finished null. A 16-byte load has 4 values where bf16 has 8, so 2 rows a warp and a grid of ceil(ceil(rows / 2) / 4), block (32, 4). Flags, sources and headers as vllm034_topk_softmax_bf16_e64. Borrowed vLLM kernel: no error word.",
+ "file": "src/vllm/csrc/moe/topk_softmax_kernels.cu",
+ "source_sha256": "08c1a2ab84b76e754fef570b2577273e311bc3614dee330869d3685516109a99",
+ "kernel": "_ZN4vllm3moe10topkGatingILi4ELi64ELi4ELi16ELi32EifLNS0_11ScoringFuncE0EEEvPKT5_PKbPfiPT4_PiiiibPKfdS7_",
+ "target": "cuda:90:32",
+ "block": [
+  32,
+  4
+ ],
+ "shared": 0,
+ "trees": [
+  "src/torch/include",
+  "src/vllm/csrc"
+ ],
+ "flags": [
+  "-std=c++20",
+  "-DNDEBUG",
+  "--expt-relaxed-constexpr",
+  "-DENABLE_FP8",
+  "-DTORCH_TARGET_VERSION=0x020B000000000000ULL",
+  "-DUSE_CUDA",
+  "-DTORCH_EXTENSION_NAME=_moe_C_stable_libtorch"
+ ],
+ "params": [
+  [
+   "input",
+   "ptr",
+   16
+  ],
+  [
+   "finished",
+   "ptr",
+   1
+  ],
+  [
+   "output",
+   "ptr",
+   16
+  ],
+  [
+   "num_rows",
+   "i32",
+   1
+  ],
+  [
+   "indices",
+   "ptr",
+   16
+  ],
+  [
+   "source_rows",
+   "ptr",
+   16
+  ],
+  [
+   "k",
+   "i32",
+   1
+  ],
+  [
+   "start_expert",
+   "i32",
+   1
+  ],
+  [
+   "end_expert",
+   "i32",
+   1
+  ],
+  [
+   "renormalize",
+   "bool",
+   1
+  ],
+  [
+   "bias",
+   "ptr",
+   1
+  ],
+  [
+   "routed_scaling_factor",
+   "b8",
+   1
+  ],
+  [
+   "is_padding",
+   "ptr",
+   1
+  ]
+ ]
+}

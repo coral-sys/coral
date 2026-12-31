@@ -1,0 +1,20 @@
+coral-code-object 1
+entry logits_permute_bf16_w2_vh64128
+symbol coral_logits_permute
+target hip:gfx90a:64
+code-sha256 ae5c56c04686448b76452824a2dc2db79446260876245ce2718d3ac22adbf018
+block 256
+shared 0
+param in ptr 16
+param out ptr 16
+param rows i64 1
+param vh i64 1
+param world i64 1
+provenance source src/logits_permute.hip a36597be402255a695632500e5a6e6c26306491fb660309da6af20cfd30b1381
+provenance compiler hipcc 6.4.43483-a187df25c --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=logits_permute_bf16_w2_vh64128 -O3
+provenance environment toolchains.json hipcc 6.4.43483-a187df25c: ROCm 6.4.1 from the rocm/dev-ubuntu-22.04:6.4.1 image (base digest sha256:82539fba7ae3e9c50e7c82bbb8e24d4ee1c07f1b55bea81b64f982757e5b6695) under apptainer on an mi2104x compute node, env -i; the same job rebuilt logits_permute_bf16_w2_vh124160 to its pin; two builds byte-identical
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8

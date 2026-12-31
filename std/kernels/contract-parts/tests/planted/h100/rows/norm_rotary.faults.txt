@@ -1,0 +1,16 @@
+fault norm_rotary
+- KV_HEADS: 2, HEAD: 256, TURNED: 64,
++ KV_HEADS: 2, HEAD: 256, TURNED: 256,
+says the build was compiled with another number than the contract says
+
+# The norm of another scale than the build has.
+fault norm_rotary
+- norm_beta: "1.0",
++ norm_beta: "0.0",
+says the build was not compiled with the word that the contract says
+
+# A query head too few.
+fault norm_rotary
+- HEADS: 16, KV_HEADS: 2,
++ HEADS: 15, KV_HEADS: 2,
+says the build was compiled with another number than the contract says

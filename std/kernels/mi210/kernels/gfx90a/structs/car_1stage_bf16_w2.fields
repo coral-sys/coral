@@ -1,0 +1,19 @@
+# car_1stage_bf16_w2's by-value RankSignals sg (128 bytes): struct __align__(16) RankSignals { Signal* signals[16]; }
+# (src/vllm_tree/csrc/custom_collective_common_hip.cuh, kMaxCustomCollectiveRanks 16): 16 device pointers, field r at 8 r.
+# The layout is the source's; scripts/car_litmus.hip compiles the same header and static_asserts sizeof 128 and each offset.
+field sg 0 ptr signals[0]
+field sg 8 ptr signals[1]
+field sg 16 ptr signals[2]
+field sg 24 ptr signals[3]
+field sg 32 ptr signals[4]
+field sg 40 ptr signals[5]
+field sg 48 ptr signals[6]
+field sg 56 ptr signals[7]
+field sg 64 ptr signals[8]
+field sg 72 ptr signals[9]
+field sg 80 ptr signals[10]
+field sg 88 ptr signals[11]
+field sg 96 ptr signals[12]
+field sg 104 ptr signals[13]
+field sg 112 ptr signals[14]
+field sg 120 ptr signals[15]

@@ -1,0 +1,8 @@
+# Control: a batched request passes whose group begins before its window, so its first position is not the one that is written (expected refusal: lows.rs::check_aux_input_at_position).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-group-begins-anywhere"]
+site = "runtime/table-checks/src/staged_facts/written/lows.rs::check_aux_input_at_position"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-group-begins-anywhere".edit]]
+file = "runtime/table-checks/src/staged_facts/written/lows.rs"
+fn = "check_aux_input_at_position"
+replace = 'r.pos as usize == pos && near && whole'
+with = 'r.pos as usize == pos && whole'

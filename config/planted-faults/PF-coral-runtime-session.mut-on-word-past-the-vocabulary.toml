@@ -1,0 +1,8 @@
+# Control: an output past the vocabulary is taken in; `take_token` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-on-word-past-the-vocabulary"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests.rs::ActiveRequestTable::take_token"
+[[planted_features.expect."PF-coral-runtime-session.mut-on-word-past-the-vocabulary".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests.rs"
+fn = "ActiveRequestTable::take_token"
+replace = ' || outs[0] >= self.request_slot_table.below()'
+with = ''

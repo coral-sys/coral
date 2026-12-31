@@ -1,0 +1,20 @@
+# Control: nothing is asked of a box beside its slot's kind.
+[planted_features.expect."PF-coral-plan-devices.mut-box-unasked"]
+site = "plan/devices/src/slot_asks.rs::check_arguments"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-unasked".edit]]
+file = "plan/devices/src/slot_asks.rs"
+fn = "check_arguments"
+replace = '''
+cause, bytes)) = check_box_argument(
+                f,
+                boxes,
+                next,
+                e,
+                args,
+                &args[s],
+                steps,
+            ) {
+                return Err(('''
+with = '''
+cause, bytes)) = Ok::<(), SlotRefused>(()) {
+                return Err(('''

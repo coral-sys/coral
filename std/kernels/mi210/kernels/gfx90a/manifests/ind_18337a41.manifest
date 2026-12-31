@@ -1,0 +1,26 @@
+coral-code-object 1
+entry ind_18337a41
+symbol triton_red_fused__to_copy_add_mean_mul_pow_rsqrt_1
+target hip:gfx90a:64
+code-sha256 f23847968ec12da40af1133d34bf64da2bd8d5440be7957b27d4ae3cf8ee1c00
+block 512
+shared 32
+param in_ptr0 ptr 16
+param in_ptr1 ptr 16 range32
+param out_ptr1 ptr 16
+param xnumel i32 1
+param r0_numel i32 16
+param global_scratch null 1
+param profile_scratch null 1
+const R0_BLOCK 4096
+const XBLOCK 1
+provenance source k_18337a41 18337a41dcc39c11934e8e040a02ac8b21609d0d6a32bfda45776b7211487b04
+provenance compiler triton 3.8.0 warps 8 stages 1 line-info off
+provenance triton-files-sha256 cf673875be70b48ca0815c00878a9351c6c802d01a85932c150681577c8cffda
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 4
+abi 28 4
+abi 32 8
+abi 40 8

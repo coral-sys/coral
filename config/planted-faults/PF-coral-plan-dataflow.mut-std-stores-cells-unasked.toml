@@ -1,0 +1,8 @@
+# Control: a library's kinds may be asked though nobody found that each value in a page is kept cell by cell.
+[planted_features.expect."PF-coral-plan-dataflow.mut-std-stores-cells-unasked"]
+site = "plan/dataflow/src/std_stores.rs::KeptPages::check"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-std-stores-cells-unasked".edit]]
+file = "plan/dataflow/src/stores.rs"
+fn = "kept_in_every_library"
+replace = 'cache_writes_at_slots(d) && kept_cells(d) && '
+with = 'cache_writes_at_slots(d) && '

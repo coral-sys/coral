@@ -1,0 +1,110 @@
+{
+ "entry": "v4_unpack_pages_i32",
+ "compiler": "nvcc",
+ "reason": "This project's kernel, no vendor's: once in a step of prompts it says which pages of a store the step's rows read, request by request, and where each request's begin, for the kernel that unpacks them. vLLM unpacks whole texts by their own tables and has none.",
+ "file": "src/coral/v4_unpack_pages.cu",
+ "source_sha256": "671a414a106866d541082dffd0fe14deeb776f50a7e0d6105e32c0853d81e8e2",
+ "kernel": "coral_v4_unpack_pages",
+ "target": "cuda:90:32",
+ "block": 128,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "starts",
+   "ptr",
+   4
+  ],
+  [
+   "lens",
+   "ptr",
+   4
+  ],
+  [
+   "table",
+   "ptr",
+   4
+  ],
+  [
+   "first",
+   "ptr",
+   4
+  ],
+  [
+   "low",
+   "ptr",
+   4
+  ],
+  [
+   "listed",
+   "ptr",
+   4
+  ],
+  [
+   "pages",
+   "ptr",
+   4
+  ],
+  [
+   "from",
+   "ptr",
+   4
+  ],
+  [
+   "count",
+   "ptr",
+   4
+  ],
+  [
+   "requests",
+   "i32",
+   1
+  ],
+  [
+   "table_row",
+   "i32",
+   1
+  ],
+  [
+   "every",
+   "i32",
+   1
+  ],
+  [
+   "each",
+   "i32",
+   1
+  ],
+  [
+   "columns",
+   "i32",
+   1
+  ],
+  [
+   "most",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows requests table_row most",
+  "grid 1 1 1",
+  "launch_bounds 128",
+  "param starts buf read i32 contiguous requests",
+  "param lens buf read i32 contiguous requests",
+  "param table buf read i32 row_major table_row",
+  "param first buf read i32 contiguous requests",
+  "param low buf read i32 contiguous rows",
+  "param listed buf read i32 contiguous requests",
+  "param pages buf write i32 contiguous most",
+  "param from buf write i32 contiguous requests",
+  "param count buf write i32 contiguous 1",
+  "param requests i32 requests",
+  "param table_row i32 table_row",
+  "param every i32",
+  "param each i32",
+  "param columns i32",
+  "param most i32 most"
+ ]
+}

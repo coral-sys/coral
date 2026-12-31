@@ -1,0 +1,18 @@
+coral-code-object 1
+entry ids_compare
+symbol ids_compare
+target hip:gfx90a:64
+code-sha256 72285266ee512ec6e546703b22e46037f0b084debf5139bcadb4d64fb8ac97ef
+block 64
+shared 0
+param ids ptr 2
+param err ptr 4
+param rows i64 1
+const CORAL_PER 320
+const CORAL_WORLD 2
+provenance source src/ids_compare.hip d6ecb2e81230c605cbcd19644a9a62731c72187214c5eaf2c68244cde5fbc615
+provenance compiler hipcc 6.4.43483-a187df25c --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=ids_compare -O3 -DCORAL_PER=320 -DCORAL_WORLD=2
+provenance image rocm/dev-ubuntu-22.04@sha256:82539fba7ae3e9c50e7c82bbb8e24d4ee1c07f1b55bea81b64f982757e5b6695
+abi 0 8
+abi 8 8
+abi 16 8

@@ -1,0 +1,1 @@
+world=2;ar:0:163840:ring:ll;ar:163841:max:ring:simple;ag:0:max:ring:simple;bc:0:max:ring:ll

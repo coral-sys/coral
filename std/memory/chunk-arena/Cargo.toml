@@ -1,0 +1,27 @@
+[package]
+name = "coral-memory-chunk-arena"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Device memory in chunks that move between kinds of state while the server runs: the arena, its leases and the store of one kind."
+
+[lib]
+name = "coral_memory_chunk_arena"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus. A new
+# control adds no line here: its name is the value of the compiler cfg `coral_mut`.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

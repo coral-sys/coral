@@ -1,0 +1,12 @@
+# Control: a picked entry may be of another group than the entry fact's.
+[planted_features.expect."PF-coral-plan-dataflow.mut-nodes-order-any-group"]
+site = "plan/dataflow/src/nodes_order.rs::check_picks_entry"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-nodes-order-any-group".edit]]
+file = "plan/dataflow/src/nodes_order.rs"
+fn = "check_picks_entry"
+replace = '''
+if !affine_eq(&t.group, &ft.group) {
+        return false;
+    }
+'''
+with = ''

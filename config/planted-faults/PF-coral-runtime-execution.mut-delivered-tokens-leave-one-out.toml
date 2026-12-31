@@ -1,0 +1,8 @@
+# Control: an output that is no one batch token of the input is left out of what a client was told, and the ones behind it are kept: a later run would go on without that token. Verus refuses tell.
+[planted_features.expect."PF-coral-runtime-execution.mut-delivered-tokens-leave-one-out"]
+site = "runtime/execution/src/session/control/deliver/said.rs::tell"
+[[planted_features.expect."PF-coral-runtime-execution.mut-delivered-tokens-leave-one-out".edit]]
+file = "runtime/execution/src/session/control/deliver/said.rs"
+fn = "tell"
+replace = 'let Some(input_token) = one_row(form, &outs[i], Ghost(cx)) else { return };'
+with = 'let Some(input_token) = one_row(form, &outs[i], Ghost(cx)) else { i += 1; continue };'

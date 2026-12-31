@@ -1,0 +1,8 @@
+# Control: a plan that writes the buffer and says nothing of the state passes (expected refusal: kept_states.rs::check_plan_keeps_state).
+[planted_features.expect."PF-coral-plan-dataflow.mut-state-unread-plan"]
+site = "plan/dataflow/src/kept_states.rs::check_plan_keeps_state"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-state-unread-plan".edit]]
+file = "plan/dataflow/src/kept_states.rs"
+fn = "check_plan_keeps_state"
+replace = 'if n == 0 && !check_fact_cells_unwritten(d, p, a, w, steps) {'
+with = 'if false {'

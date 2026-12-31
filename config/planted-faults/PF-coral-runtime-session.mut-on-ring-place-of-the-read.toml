@@ -1,0 +1,8 @@
+# Control: a record goes in the place of the ring that is kept for one that was read and is not told; steps_go must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-on-ring-place-of-the-read"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests.rs::CheckedExecution::steps_go"
+[[planted_features.expect."PF-coral-runtime-session.mut-on-ring-place-of-the-read".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests.rs"
+fn = "CheckedExecution::steps_go"
+replace = 'others >= s.depth || '
+with = ''

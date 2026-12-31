@@ -1,0 +1,42 @@
+{
+ "entry": "flashmla_combine_bf16_s160",
+ "compiler": "nvcc",
+ "reason": "vLLM's FlashMLA (vllm-project/FlashMLA at the commit vLLM v0.34.0 pins, GIT_TAG 847ef308bb7a in cmake/external_projects/flashmla.cmake), built as vLLM builds _flashmla_C: sm_90a, C++20, -O3, VLLM_GPU_FLAGS (torch's nvcc flags: --expt-relaxed-constexpr; CUDA 12+ drops the -D__CUDA_NO_HALF* defines; -DENABLE_FP8), FlashMLA's FLASH_MLA_IS_BUILD_ON_CUDA and torch's USE_CUDA; no fast math (vLLM gives --use_fast_math only to _flashmla_extension_C, the fp8 path). legacy::smxx::decode::flash_fwd_mla_combine_kernel<bfloat16_t, 512, 8, 160, 256> (csrc/cuda_kernels/legacy/smxx/decode/combine/combine.cu): the split-KV combine dense_attn_decode_interface launches after the decode kernel. MAX_SPLITS 160 is MLA_NUM_SPLITS_SWITCH of num_sm_parts = 132 (H100 SXM, 132 SMs, 16 query heads, s_q 1). One by-value argument, CombineParams (136 bytes, flat: sizes, pointers, i32 strides, a null attn_sink and the host stream handle). Grid (b * s_q, 1, ceil(16 / 8)), block 256, static shared memory only, launched with programmatic dependent launch. A run with one split returns at once (the decode kernel wrote its output directly).",
+ "file": "src/flashmla/csrc/cuda_kernels/legacy/smxx/decode/combine/combine.cu",
+ "source_sha256": "f3c9a4e6eb3ab7f425b75fe9bc4064d13c65f38227c2d99b62ab56a365964f04",
+ "kernel": "_ZN6legacy4smxx6decode28flash_fwd_mla_combine_kernelIN7cutlass10bfloat16_tELi512ELi8ELi160ELi256EEEv13CombineParams",
+ "target": "cuda:90a:32",
+ "block": 256,
+ "index64": {},
+ "multiple": {
+  "params.lse": [4, "src/flashmla/csrc/params.h:251"],
+  "params.out": [8, "src/flashmla/csrc/cuda_kernels/legacy/smxx/decode/combine/combine.cu:159"],
+  "params.lse_accum": [4, "src/flashmla/csrc/params.h:256"],
+  "params.o_accum": [16, "src/flashmla/csrc/cuda_kernels/legacy/smxx/decode/combine/combine.cu:68, src/flashmla/csrc/cuda_kernels/legacy/smxx/decode/combine/combine.cu:141"],
+  "params.tile_scheduler_metadata_ptr": [32, "src/flashmla/csrc/params.h:102, src/flashmla/csrc/params.h:261"],
+  "params.num_splits_ptr": [4, "src/flashmla/csrc/params.h:262"],
+  "params.attn_sink": [4, "src/flashmla/csrc/params.h:265"]
+ },
+ "shared": 0,
+ "trees": [
+  "src/flashmla/csrc",
+  "src/flashmla/csrc/3rdparty/kerutils/include",
+  "src/cutlass/include"
+ ],
+ "flags": [
+  "-std=c++20",
+  "--expt-relaxed-constexpr",
+  "-DENABLE_FP8",
+  "-DFLASH_MLA_IS_BUILD_ON_CUDA",
+  "-DUSE_CUDA",
+  "-DNDEBUG"
+ ],
+ "params": [
+  [
+   "params",
+   "b136",
+   1
+  ]
+ ],
+ "pdl": "wait-first-after params.num_splits_ptr"
+}

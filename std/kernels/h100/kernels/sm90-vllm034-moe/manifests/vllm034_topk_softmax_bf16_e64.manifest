@@ -1,0 +1,38 @@
+coral-code-object 1
+entry vllm034_topk_softmax_bf16_e64
+symbol _ZN4vllm3moe10topkGatingILi8ELi64ELi4ELi16ELi32Ei13__nv_bfloat16LNS0_11ScoringFuncE0EEEvPKT5_PKbPfiPT4_PiiiibPKfdS8_
+target cuda:sm_90:32
+code-sha256 f0e95dd8b55ca310438b68a15d45de05c653debfc239f3a7dfce6dc1b2c8ccac
+block 32x4
+shared 0
+param input ptr 16
+param finished ptr 1
+param output ptr 16
+param num_rows i32 1
+param indices ptr 16
+param source_rows ptr 16
+param k i32 1
+param start_expert i32 1
+param end_expert i32 1
+param renormalize bool 1
+param bias ptr 1
+param routed_scaling_factor b8 1
+param is_padding ptr 1
+provenance source src/vllm/csrc/moe/topk_softmax_kernels.cu 08c1a2ab84b76e754fef570b2577273e311bc3614dee330869d3685516109a99
+provenance tree src/torch/include 42a3c703c72bf9c29cfea28fbf606a0c9c79dd3bb02d5ba78aae7999a66e1df4
+provenance tree src/vllm/csrc 00847f4f6002849cb2aaab46c0784e9f271c26402fbb28632bfad848e35ec201
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -std=c++20 -DNDEBUG --expt-relaxed-constexpr -DENABLE_FP8 -DTORCH_TARGET_VERSION=0x020B000000000000ULL -DUSE_CUDA -DTORCH_EXTENSION_NAME=_moe_C_stable_libtorch -Isrc/torch/include -Isrc/vllm/csrc
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _08c1a2ab_23_topk_softmax_kernels_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 4
+abi 32 8
+abi 40 8
+abi 48 4
+abi 52 4
+abi 56 4
+abi 60 1
+abi 64 8
+abi 72 8
+abi 80 8

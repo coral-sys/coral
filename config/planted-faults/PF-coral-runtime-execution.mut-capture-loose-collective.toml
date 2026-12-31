@@ -1,0 +1,9 @@
+# Control of the captures at open (session/path/capture.rs): a collective that is in no captured run goes out by itself between the pieces, though the grouped list has all of
+# one GPU's collectives before the other GPU's first (expected refusal: capture.rs::may_go).
+[planted_features.expect."PF-coral-runtime-execution.mut-capture-loose-collective"]
+site = "runtime/execution/src/session/path/capture.rs::may_go"
+[[planted_features.expect."PF-coral-runtime-execution.mut-capture-loose-collective".edit]]
+file = "runtime/execution/src/session/path/capture.rs"
+fn = "may_go"
+replace = '!loose || !may_go_alone(d, q, pe[i].unit)'
+with = '!loose'

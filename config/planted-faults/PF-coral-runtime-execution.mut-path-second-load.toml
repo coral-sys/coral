@@ -1,0 +1,10 @@
+# The path sends a load that is not its first record: every weight would get a second name after a step read the first. `load_weights` must refuse.
+# Planted control `mut-path-second-load`: a load that is not the first record goes out
+# (load_weights must not verify).
+[planted_features.expect."PF-coral-runtime-execution.mut-path-second-load"]
+site = "runtime/execution/src/session/path/submit.rs::load_weights"
+[[planted_features.expect."PF-coral-runtime-execution.mut-path-second-load".edit]]
+file = "runtime/execution/src/session/path/submit.rs"
+fn = "load_weights"
+replace = 'let late = self.next != 0;'
+with = 'let late = false;'

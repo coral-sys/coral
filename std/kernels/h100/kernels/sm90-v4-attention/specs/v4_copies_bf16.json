@@ -1,0 +1,44 @@
+{
+ "entry": "v4_copies_bf16",
+ "compiler": "nvcc",
+ "reason": "This project's kernel, no vendor's: the embedded row as equal copies, from which DeepSeek-V4-Flash's first layer starts. vLLM's kernel for the first layer takes the row alone and reads a weight that no checkpoint has.",
+ "file": "src/coral/v4_copies.cu",
+ "source_sha256": "e1e48e5be9c3fc09c00f4b1ba0fa0a7ae476aa6573d6fc8fd47da252489c4327",
+ "kernel": "coral_v4_copies",
+ "target": "cuda:90:32",
+ "block": 128,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "x",
+   "ptr",
+   8
+  ],
+  [
+   "copies",
+   "ptr",
+   8
+  ],
+  [
+   "width",
+   "i32",
+   4
+  ],
+  [
+   "count",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows width",
+  "grid rows 1 1",
+  "launch_bounds 128",
+  "param x buf read bf16 row_major width",
+  "param copies buf write bf16 row_major width",
+  "param width i32 width",
+  "param count i32"
+ ]
+}

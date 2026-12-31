@@ -1,0 +1,8 @@
+# Control: the check of a paged value says yes without a look.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-unlooked"]
+site = "plan/dataflow/src/kept_cells_check.rs::paged_read"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-unlooked".edit]]
+file = "plan/dataflow/src/kept_cells_check.rs"
+fn = "paged_read"
+replace = 'if !paged_x(a) {'
+with = 'if true {'

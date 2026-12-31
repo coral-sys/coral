@@ -1,0 +1,12 @@
+# engines/deepseek4/h100-kernels (coral-deepseek4-h100-kernels): which kernels of the H100 DeepSeek-V4-Flash has for its four GPUs beside one GPU's. It opens nothing: no root and no card.
+# The list is exact: a right that no dependency uses is refused (report_unused_edges).
+# Controls: tools/lint_tests/test_applications.py.
+[[layer]]
+name = "engines/deepseek4/h100-kernels"
+dir = "engines/deepseek4/h100-kernels"
+may_depend_on = [
+  "plan/schema",
+  "std/kernels/h100",
+]
+external_allow = []
+external_build = true

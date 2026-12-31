@@ -1,0 +1,8 @@
+# Control: every cache gets the first store, whatever the config says, so a window's keys would lie in the pages of the store that keeps all.
+[planted_features.expect."PF-coral-runtime-serving.mut-start-stores-in-one"]
+site = "runtime/serving/src/start.rs::stores_of"
+[[planted_features.expect."PF-coral-runtime-serving.mut-start-stores-in-one".edit]]
+file = "runtime/serving/src/start.rs"
+fn = "stores_of"
+replace = 'out.push(at);'
+with = 'out.push(0);'

@@ -1,0 +1,22 @@
+# Control: a crate outside runtime/submission says by itself that the driver gave memory; the compiler refuses.
+[planted_features.expect."PF-coral-simulated-backend.mut-cpu-forge-grant"]
+site = "tests/simulated-backend/src/backend.rs::control_forge_grant"
+by = "compiler"
+obligation = { says = ["disallowed: constructor for an opaque datatype"] }
+[[planted_features.expect."PF-coral-simulated-backend.mut-cpu-forge-grant".edit]]
+file = "tests/simulated-backend/src/backend.rs"
+replace = '''
+} // verus!
+
+#[cfg(test)]
+'''
+with = '''
+/// Says that the driver gave memory, with no call of it.
+fn control_forge_grant(grants: &mut Grants) {
+    let tracked made_up = coral_runtime_submission::grants::Gave { sid: grants.sid(), dev: grants.dev(), base: 0, len: 1 };
+    grants.keep(Tracked(made_up));
+}
+} // verus!
+
+#[cfg(test)]
+'''

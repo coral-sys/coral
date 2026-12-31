@@ -1,0 +1,8 @@
+# Control: a row's elements are counted as those of its first tensor.
+[planted_features.expect."PF-coral-plan-units.mut-row-one-tensor-long"]
+site = "plan/units/src/model_match.rs::count_tensors"
+[[planted_features.expect."PF-coral-plan-units.mut-row-one-tensor-long".edit]]
+file = "plan/units/src/model_match.rs"
+fn = "count_tensors"
+replace = 'while p < source.tensors.len()'
+with = 'while p < 1'

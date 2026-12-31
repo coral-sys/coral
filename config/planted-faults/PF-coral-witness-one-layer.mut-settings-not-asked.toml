@@ -1,0 +1,8 @@
+# Control: a sampler counts though its contract does not ask for a top-p above 0 and a min-p of at most 1: then a token need not be a right choice.
+[planted_features.expect."PF-coral-witness-one-layer.mut-settings-not-asked"]
+site = "tests/witness/one-layer/src/reads.rs::check_sampler"
+[[planted_features.expect."PF-coral-witness-one-layer.mut-settings-not-asked".edit]]
+file = "tests/witness/one-layer/src/reads.rs"
+fn = "check_sampler"
+replace = "|| !check_settings::<C, J>(k, rows.1)"
+with = ""

@@ -1,0 +1,8 @@
+# Control: a word of the table is another one than the file states, and is taken. check_words must not verify.
+[planted_features.expect."PF-coral-backend-gpu-init.mut-tables-word-unasked"]
+site = "std/backends/gpu-init/src/tables.rs::check_words"
+[[planted_features.expect."PF-coral-backend-gpu-init.mut-tables-word-unasked".edit]]
+file = "std/backends/gpu-init/src/tables.rs"
+fn = "check_words"
+replace = 'if is_name(c.0, w.name.as_slice()) && is_name(c.1, w.value.as_slice()) {'
+with = 'if is_name(c.0, w.name.as_slice()) {'

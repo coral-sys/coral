@@ -1,0 +1,8 @@
+# Control of a copy's end (runtime/session/src/execution_state/checked_execution/host_offload.rs): a copy whose record the session has not taken in is not over; its places would be given on while it runs.
+[planted_features.expect."PF-coral-runtime-session.mut-copy-over-unseen"]
+site = "runtime/session/src/execution_state/checked_execution/host_offload.rs::ExecutionState::poll_oldest_transfer"
+[[planted_features.expect."PF-coral-runtime-session.mut-copy-over-unseen".edit]]
+file = "runtime/session/src/execution_state/checked_execution/host_offload.rs"
+fn = "ExecutionState::poll_oldest_transfer"
+replace = 'self.observe_transfer_end(copy, taken_in);'
+with = 'self.observe_transfer_end(copy, u64::MAX);'

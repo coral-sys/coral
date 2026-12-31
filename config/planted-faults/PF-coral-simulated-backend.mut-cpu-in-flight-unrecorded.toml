@@ -1,0 +1,8 @@
+# Control: a launch failed part way, and what may have been handed over is put on no record.
+[planted_features.expect."PF-coral-simulated-backend.mut-cpu-in-flight-unrecorded"]
+site = "tests/simulated-backend/src/backend.rs::CpuBackend::launch"
+[[planted_features.expect."PF-coral-simulated-backend.mut-cpu-in-flight-unrecorded".edit]]
+file = "tests/simulated-backend/src/backend.rs"
+fn = "launch"
+replace = 'record_in_flight(&mut self.in_flight, Ghost(q[0]));'
+with = ''

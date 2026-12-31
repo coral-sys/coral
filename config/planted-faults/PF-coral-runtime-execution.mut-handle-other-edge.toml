@@ -1,0 +1,16 @@
+# Control: a store read along another edge passes as one read along the input edge (expected refusal:
+# session/control/rows.rs::is_on_input).
+# Planted control: a window on another edge is taken for one on the input edge. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-handle-other-edge"]
+site = "runtime/execution/src/session/control/rows.rs::is_on_input"
+[[planted_features.expect."PF-coral-runtime-execution.mut-handle-other-edge".edit]]
+file = "runtime/execution/src/session/control/rows.rs"
+fn = "is_on_input"
+replace = '''
+    w.edge == g.input
+}
+'''
+with = '''
+    true
+}
+'''

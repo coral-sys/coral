@@ -1,0 +1,13 @@
+# Control: a session on several GPUs is let have a depth over the root's; check_several must not
+# verify.
+[planted_features.expect."PF-coral-runtime-session.mut-open-two-gpu-depth"]
+site = "runtime/session/src/execution_state/several.rs::check_several"
+[[planted_features.expect."PF-coral-runtime-session.mut-open-two-gpu-depth".edit]]
+file = "runtime/session/src/execution_state/several.rs"
+fn = "check_several"
+replace = '''
+if depth > may.depth {
+        return Err(SessionRefused::DepthOnSeveral);
+    }
+'''
+with = ''

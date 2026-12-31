@@ -1,0 +1,15 @@
+# Control: beside the items that were let out, the session asks the gate for one more end, which nobody sent.
+# No trace tells it, so the gate's own condition refuses it at the call.
+[planted_features.expect."PF-coral-runtime-session.mut-owner-end-beside-release"]
+site = "runtime/session/src/execution_state/session_gate.rs::ExecutionState::let_out"
+[[planted_features.expect."PF-coral-runtime-session.mut-owner-end-beside-release".edit]]
+file = "runtime/session/src/execution_state/session_gate.rs"
+fn = "ExecutionState::let_out"
+replace = 'let ghost g = self.handle.steps().schema();'
+with = '''
+let ghost g = self.handle.steps().schema();
+        if let Some(q) = only {
+            let made_up = coral_runtime_plugin::plugin::StreamItem::End(coral_runtime_plugin::plugin::End::Done);
+            let _word = d.gate.release_token(coral_spec::serving::request::ReqId(q.0), made_up, Ghost(t), Tracked(seen));
+        }
+'''

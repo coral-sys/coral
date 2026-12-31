@@ -1,0 +1,8 @@
+# Control: the longest request is held against the first store alone, so a smaller second one has no room for it.
+[planted_features.expect."PF-coral-runtime-serving.mut-start-longest-first-store"]
+site = "runtime/serving/src/start.rs::stores_built"
+[[planted_features.expect."PF-coral-runtime-serving.mut-start-longest-first-store".edit]]
+file = "runtime/serving/src/start.rs"
+fn = "stores_built"
+replace = 's.steps_read.is_none() && c.max_request_tokens > rows'
+with = 's.steps_read.is_none() && i == 0 && c.max_request_tokens > rows'

@@ -1,0 +1,10 @@
+# Device memory that is mapped chunk by chunk (`MappedDeviceMemory`, assumptions std/drivers/cuda and device-store) is taken from a place without a wait: its `unmap` asks the caller to see to it that nothing on a GPU touches the
+# chunk any more. Only the verified arena's owner shows that, so the files that assumption device-store names alone may make one; who has none can call nothing of it. The type's name stands in every way to write the call, and a rename is refused.
+# Like raw-copy-callsite, test files and the hardware harnesses are not judged. Controls: tools/lint_tests/test_mapped_memory.py.
+[ast.rules.mapped-memory-callsite]
+kind = "restricted_constructors"
+exclude = ["tests/hardware/**"]
+ledger = { file = "trust/assumptions", key_column = "Function", sites_column = "Authorized call sites" }
+constructors = [
+  { name = "MappedDeviceMemory::open", type = "MappedDeviceMemory", function = "open", home = ["std/drivers/ffi/**"] },
+]

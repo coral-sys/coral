@@ -1,0 +1,9 @@
+# Control: a port is taken though nothing shows that an item has a member there. Attention over no row has no value, so
+# what is said of the port is not so, and see_port must not verify.
+[planted_features.expect."PF-coral-witness-one-layer.mut-attention-over-no-row"]
+site = "tests/witness/one-layer/src/check.rs::see_port"
+[[planted_features.expect."PF-coral-witness-one-layer.mut-attention-over-no-row".edit]]
+file = "tests/witness/one-layer/src/check.rs"
+fn = "see_port"
+replace = '!one && !check_never_empty(k, params, p)'
+with = 'false'

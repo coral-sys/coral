@@ -1,0 +1,15 @@
+coral witness record v1
+witness: device-store-hip
+vendor: hip
+commit: 6888d3f7c175b0af75dbeb9d36c0168d98a8c003
+harness: coral/tests/hardware/ffi-contract/src/stores.rs git 15131d3947138eb045b10bd4a12807781eb7940f
+harness: coral/tests/hardware/ffi-contract/shim/stores_kernel.hip git 7311fa15a39b0fac18302bed6f6e46e5cc4de675
+code: ffi-contract sha256:9e3b768a6c13002fbc4fedf16e498b50e1c9b75aaecc0b16a75c8b61a1b62f2f
+code: stores.co sha256:112e279723989ad361002acc9c023f763958ec3f32a684a8f8edcb99c6bffc9b
+command: ffi-contract stores --vendor hip --devices 0 --seed 1 --cases 6
+control: slice-off CAUGHT
+control: dev-ptr-shift CAUGHT
+control: copy-long CAUGHT
+result: 381 honest checks, 0 broke; 0 of 3 controls missed or void
+verdict: WITNESS stores hip PASS: 381 checks held (device-store, mapped-store, pinned-host-dma), 3 controls caught
+exit: 0

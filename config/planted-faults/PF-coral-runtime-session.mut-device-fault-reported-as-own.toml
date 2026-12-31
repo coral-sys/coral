@@ -1,0 +1,14 @@
+# Control: a device's fault is told as a check of the server's own.
+[planted_features.expect."PF-coral-runtime-session.mut-device-fault-reported-as-own"]
+site = "runtime/session/src/execution_state/runs.rs::stopped_by"
+[[planted_features.expect."PF-coral-runtime-session.mut-device-fault-reported-as-own".edit]]
+file = "runtime/session/src/execution_state/runs.rs"
+fn = "stopped_by"
+replace = '''
+::Observe { device, fault } => return SessionFault::Device(
+            FaultAt { device, fault },
+        ),
+        PathFault::'''
+with = '''
+::Observe { .. } => OwnStop::OutOfTurn,
+        PathFault::'''

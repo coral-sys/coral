@@ -1,0 +1,8 @@
+# Control: a batch token goes on with a node that is not the graph's (expected refusal: check_operand).
+[planted_features.expect."PF-coral-plan-units.mut-goes-on-any-node"]
+site = "plan/units/src/bind_graph.rs::check_operand"
+[[planted_features.expect."PF-coral-plan-units.mut-goes-on-any-node".edit]]
+file = "plan/units/src/bind_graph.rs"
+fn = "check_operand"
+replace = 'back && gi.pick.is_each() && node_eq(&gi.source, &b.body_nodes[body as usize]) && node_eq(&gi.source, &b.inputs[init as usize].node)'
+with = 'back && gi.pick.is_each() && node_eq(&gi.source, &b.inputs[init as usize].node)'

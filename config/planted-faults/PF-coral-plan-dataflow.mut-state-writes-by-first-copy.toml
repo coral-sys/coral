@@ -1,0 +1,8 @@
+# Control: every state is written by the words of the first GPU that has states (expected refusal: kept_state_writes.rs::ByWords::check).
+[planted_features.expect."PF-coral-plan-dataflow.mut-state-writes-by-first-copy"]
+site = "plan/dataflow/src/kept_state_writes.rs::ByWords::check"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-state-writes-by-first-copy".edit]]
+file = "plan/dataflow/src/kept_state_writes.rs"
+fn = "ByWords::check"
+replace = 'match &self.0[w.value] {'
+with = 'match &self.0[0] {'

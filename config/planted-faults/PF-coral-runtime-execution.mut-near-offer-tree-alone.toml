@@ -1,0 +1,17 @@
+# Control: a page goes into the tree and the table is not told.
+[planted_features.expect."PF-coral-runtime-execution.mut-near-offer-tree-alone"]
+site = "runtime/execution/src/session/control/prefix_cache/windowed.rs::Windowed::offer"
+[[planted_features.expect."PF-coral-runtime-execution.mut-near-offer-tree-alone".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/windowed.rs"
+fn = "offer"
+replace = '''
+adopt_windowed_pages(
+                    &mut self.windowed_pages,
+                    s,
+                    full,
+                    n,
+                    m,
+                    &mut self.room,
+                    Ghost(first),
+                );'''
+with = ''

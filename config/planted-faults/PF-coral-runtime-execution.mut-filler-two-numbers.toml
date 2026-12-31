@@ -1,0 +1,14 @@
+# Control: a filler that the items' format and the leaf's read as two numbers passes (session/opened_rule.rs::check_filler must refuse it).
+# Planted control: the two formats' readings are not compared. Verus refuses this function's ensures.
+[planted_features.expect."PF-coral-runtime-execution.mut-filler-two-numbers"]
+site = "runtime/execution/src/session/opened_rule.rs::check_filler"
+[[planted_features.expect."PF-coral-runtime-execution.mut-filler-two-numbers".edit]]
+file = "runtime/execution/src/session/opened_rule.rs"
+fn = "check_filler"
+replace = '''
+    if !same {
+'''
+with = '''
+    let same = true;
+    if !same {
+'''

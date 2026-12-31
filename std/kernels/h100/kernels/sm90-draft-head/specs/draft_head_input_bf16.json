@@ -1,0 +1,56 @@
+{
+ "entry": "draft_head_input_bf16",
+ "compiler": "nvcc",
+ "reason": "This project's kernel, no vendor's: the word's row of the table and a row of the model side by side, not normed. vLLM makes it by PyTorch's lookup and concat, two launches.",
+ "file": "src/draft_head_input.cu",
+ "source_sha256": "958f7cc987d34cfddec748e1a032f76d9711c9fa14c02d3492373f1aee62b0b1",
+ "kernel": "coral_draft_head_input",
+ "target": "cuda:90:32",
+ "block": 128,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "ids",
+   "ptr",
+   4
+  ],
+  [
+   "table",
+   "ptr",
+   8
+  ],
+  [
+   "row",
+   "ptr",
+   8
+  ],
+  [
+   "out",
+   "ptr",
+   8
+  ],
+  [
+   "vocab",
+   "i32",
+   1
+  ],
+  [
+   "width",
+   "i32",
+   4
+  ]
+ ],
+ "family": [
+  "dims rows vocab width",
+  "grid rows 1 1",
+  "launch_bounds 128",
+  "param ids buf read i32 row_major 1",
+  "param table buf read bf16 row_major width",
+  "param row buf read bf16 row_major width",
+  "param out buf write bf16 row_major width",
+  "param vocab i32 vocab",
+  "param width i32 width"
+ ]
+}

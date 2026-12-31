@@ -1,0 +1,9 @@
+# Control: observe_done's evidence names the next entry, not the ticket's; observe_done must not
+# verify.
+[planted_features.expect."PF-coral-runtime-submission.mut-observe-done-other-entry"]
+site = "runtime/submission/src/tokens.rs::observe_done"
+[[planted_features.expect."PF-coral-runtime-submission.mut-observe-done-other-entry".edit]]
+file = "runtime/submission/src/tokens.rs"
+fn = "observe_done"
+replace = 'num: t@.num,'
+with = 'num: t@.num + 1nat,'

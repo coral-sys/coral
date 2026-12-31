@@ -1,0 +1,56 @@
+{
+ "entry": "v4_picked_sum_bf16",
+ "compiler": "nvcc",
+ "reason": "This project's kernel, no vendor's: a row of the drafter's logits, found by a table, and a row that the word before gives, added. vLLM adds them by torch's sum over a view of its logits.",
+ "file": "src/coral/v4_picked_sum.cu",
+ "source_sha256": "600d01f470213adfd15b492c1f6298d83091aff24683211d22ee4dd647b82718",
+ "kernel": "coral_v4_picked_sum",
+ "target": "cuda:90:32",
+ "block": 128,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "x",
+   "ptr",
+   4
+  ],
+  [
+   "pick",
+   "ptr",
+   4
+  ],
+  [
+   "b",
+   "ptr",
+   4
+  ],
+  [
+   "y",
+   "ptr",
+   4
+  ],
+  [
+   "x_rows",
+   "i32",
+   1
+  ],
+  [
+   "width",
+   "i32",
+   2
+  ]
+ ],
+ "family": [
+  "dims rows x_rows width pieces",
+  "grid rows pieces 1",
+  "launch_bounds 128",
+  "param x buf read bf16 row_major width",
+  "param pick buf read i32 contiguous rows",
+  "param b buf read bf16 row_major width",
+  "param y buf write bf16 row_major width",
+  "param x_rows i32 x_rows",
+  "param width i32 width"
+ ]
+}

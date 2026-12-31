@@ -1,0 +1,8 @@
+# Control: only the first cell of an output is asked.
+[planted_features.expect."PF-coral-plan-devices.mut-output-first-cell-only"]
+site = "plan/devices/src/outputs.rs::check_output_written"
+[[planted_features.expect."PF-coral-plan-devices.mut-output-first-cell-only".edit]]
+file = "plan/devices/src/outputs.rs"
+fn = "check_output_written"
+replace = 'c < o.cells.len()'
+with = 'c < 1 && c < o.cells.len()'

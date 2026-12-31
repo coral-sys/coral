@@ -1,0 +1,8 @@
+# Control: the claim no longer says that each request of the whole table was asked, also one that began after the last collected record. That a made-up request is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-release-whole-table-unsaid"]
+site = "core/theorems/src/end_to_end/controls/step.rs::control_made_up_request"
+[[planted_features.expect."PF-coral-theorems.mut-release-whole-table-unsaid".edit]]
+file = "core/spec/src/claim.rs"
+fn = "session_trace_consistent"
+replace = 'table_asked(t, t.table) && '
+with = ''

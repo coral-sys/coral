@@ -1,0 +1,5 @@
+# tools/offline/token-compare: two servers' tokens against a float32 reference. A leaf: it depends on no workspace crate, and none depends on it.
+[[layer]]
+name = "tools/offline/token-compare"
+dir = "tools/offline/token-compare"
+may_depend_on = []

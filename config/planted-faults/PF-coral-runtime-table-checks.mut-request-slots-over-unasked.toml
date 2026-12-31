@@ -1,0 +1,9 @@
+# Control: The stores change over to the request slots without a question whether each can.
+# Verus refuses `use_request_slots`.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slots-over-unasked"]
+site = "runtime/table-checks/src/store_driver/stores_with_histories.rs::StoresWithHistories::use_request_slots"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slots-over-unasked".edit]]
+file = "runtime/table-checks/src/store_driver/stores_with_histories.rs"
+fn = "StoresWithHistories::use_request_slots"
+replace = 'if !self.drivers.can_use_request_slots() {'
+with = 'if false {'

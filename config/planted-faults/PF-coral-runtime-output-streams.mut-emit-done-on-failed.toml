@@ -1,0 +1,8 @@
+# Control: `Done` for a cut that failed. Verus refuses run_delivery's postcondition.
+[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-done-on-failed"]
+site = "runtime/output-streams/src/emit/deliveries.rs::Emitter::run_delivery"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-done-on-failed".edit]]
+file = "runtime/output-streams/src/emit/deliveries.rs"
+fn = "run_delivery"
+replace = 'end => end,'
+with = 'end => if end.is_some() { Some(End::Done) } else { None },'

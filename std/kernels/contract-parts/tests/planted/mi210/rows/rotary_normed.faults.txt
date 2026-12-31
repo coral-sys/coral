@@ -1,0 +1,5 @@
+# The table of angles where the kernel reads positions: it loads a table row by that word and checks none.
+fault rotary_normed_qk
+- in_ptr2: &io.pos,
++ in_ptr2: &io.rope_table,
+says a buffer is given to a pointer to another format

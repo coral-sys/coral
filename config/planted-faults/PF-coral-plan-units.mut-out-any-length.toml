@@ -1,0 +1,8 @@
+# Control: an output stores another number of elements than its value has (expected refusal: check_out_named).
+[planted_features.expect."PF-coral-plan-units.mut-out-any-length"]
+site = "plan/units/src/one_output.rs::check_out_named"
+[[planted_features.expect."PF-coral-plan-units.mut-out-any-length".edit]]
+file = "plan/units/src/one_output.rs"
+fn = "check_out_named"
+replace = '|| !check_is_constant_linear(&x.view.bounds[2], len as i128)'
+with = ''

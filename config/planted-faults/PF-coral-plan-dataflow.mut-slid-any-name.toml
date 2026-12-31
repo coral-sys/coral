@@ -1,0 +1,9 @@
+# Control: the members may have any name, so a member need not be the position its cell holds;
+# check_window_names must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-slid-any-name"]
+site = "plan/dataflow/src/values_in_window.rs::check_window_names"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-slid-any-name".edit]]
+file = "plan/dataflow/src/values_in_window.rs"
+fn = "check_window_names"
+replace = '&& affine_eq(&t.index, &index) &&'
+with = '&&'

@@ -1,0 +1,9 @@
+# Control: the trace says that the host did no work, so the claim rests on assumptions about another host.
+# Verus refuses lemma_shown.
+[planted_features.expect."PF-coral-runtime-session.mut-trace-no-host-work"]
+site = "runtime/session/src/execution_state/theorem/shown.rs::lemma_shown"
+[[planted_features.expect."PF-coral-runtime-session.mut-trace-no-host-work".edit]]
+file = "runtime/session/src/execution_state/released.rs"
+fn = "trace_from"
+replace = 'ran: h.sides.ran(),'
+with = 'ran: IMap::empty(),'

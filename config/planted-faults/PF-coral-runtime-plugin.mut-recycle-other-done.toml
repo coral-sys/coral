@@ -1,0 +1,32 @@
+# Control: a ticket that names no occurrence, given back with another session's evidence.
+[planted_features.expect."PF-coral-runtime-plugin.mut-recycle-other-done"]
+site = "runtime/plugin/src/plugin/backend.rs::control_recycle_other_done"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-recycle-other-done".edit]]
+file = "runtime/plugin/src/plugin/backend.rs"
+replace = '''
+pub trait HostKernel<B: Backend>: Send + Sync + 'static {
+'''
+with = '''
+/// `mut-recycle-other-done`: a captured graph is run with no launch named, so its ticket names no occurrence, and is
+/// given back with the evidence of another session, which `observe_done` gives for a log of one's own. The graph may
+/// still run, so `recycle_event`'s requires must refuse it, here at `control_recycle_other_done`.
+fn control_recycle_other_done<B: Backend>(b: &mut B, g: &B::Graph, w: &Waits<B>, c: Tracked<&B::Completed>)
+    requires
+        old(b).wf(),
+        old(b).view().usable,
+        w.sid@ == old(b).view().sid,
+        waits_in(w.device@, w.host@, w.sid@),
+        old(b).view().captured.contains_key(B::graph_id(g)),
+        B::graph_on(g) == (old(b).view().sid, old(b).view().device, old(b).view().number),
+        c@.done().sid() != old(b).view().sid,
+{
+    if let Ok(Some(t)) = b.replay(0, g, Ghost((Seq::empty(), Seq::empty(), ISet::empty())), w, true) {
+        proof {
+            reveal(same_handle);
+            reveal(pushed);
+        }
+        let _ = b.recycle_event(t, c);
+    }
+}
+pub trait HostKernel<B: Backend>: Send + Sync + 'static {
+'''

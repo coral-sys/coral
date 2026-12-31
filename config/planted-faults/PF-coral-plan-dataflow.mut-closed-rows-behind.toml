@@ -1,0 +1,8 @@
+# Control: a unit between the writer of a block and its reader may write there again (check_closed_blocks_from).
+[planted_features.expect."PF-coral-plan-dataflow.mut-closed-rows-behind"]
+site = "plan/dataflow/src/closed_block_reads.rs::check_closed_blocks_from"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-closed-rows-behind".edit]]
+file = "plan/dataflow/src/closed_block_reads.rs"
+fn = "check_closed_blocks_from"
+replace = 'check_none_between(d, q, by, on, steps)?;'
+with = ''

@@ -1,0 +1,30 @@
+coral-code-object 1
+entry ind_b7dc15ae
+symbol triton_red_fused__to_copy_add_mul_rms_norm_rocm_unquantized_gemm_1
+target hip:gfx90a:64
+code-sha256 8612aff378ade6ac093a22ecb3af0b6a23b7f8d44f6b0775b057d04f3750ef04
+block 512
+shared 32
+param in_out_ptr0 ptr 16
+param in_ptr0 ptr 16 range32
+param in_ptr1 ptr 16 range32
+param out_ptr1 ptr 16
+param err_ptr ptr 1
+param xnumel i32 1
+param r0_numel i32 16
+param global_scratch null 1
+param profile_scratch null 1
+const R0_BLOCK 2048
+const XBLOCK 1
+provenance source k_b7dc15ae_nf d398162da2a766b1a2e2b6814433ee2812483a27c1be2d510545cb9960f72d38
+provenance compiler triton 3.8.0 warps 8 stages 1 line-info off
+provenance triton-files-sha256 cf673875be70b48ca0815c00878a9351c6c802d01a85932c150681577c8cffda
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 4
+abi 44 4
+abi 48 8
+abi 56 8

@@ -1,0 +1,8 @@
+# Control: a row of the block table is counted for one step a record, whatever the rule adds; rooms_fit must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-window-row-one-step"]
+site = "runtime/session/src/execution_state/rooms.rs::rooms_fit"
+[[planted_features.expect."PF-coral-runtime-session.mut-window-row-one-step".edit]]
+file = "runtime/session/src/execution_state/rooms.rs"
+fn = "rooms_fit"
+replace = 'blocks(back as u64 + (wide as u64 - 1), x.cells as u64) >= x.width as u64'
+with = 'blocks(back as u64, x.cells as u64) >= x.width as u64'

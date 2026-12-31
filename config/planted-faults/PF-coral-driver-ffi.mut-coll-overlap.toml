@@ -1,0 +1,8 @@
+# Control: any overlap of the two operands is let pass. Verus refuses coll_spans.
+[planted_features.expect."PF-coral-driver-ffi.mut-coll-overlap"]
+site = "std/drivers/ffi/src/checks/coll.rs::coll_spans"
+[[planted_features.expect."PF-coral-driver-ffi.mut-coll-overlap".edit]]
+file = "std/drivers/ffi/src/checks/coll.rs"
+fn = "coll_spans"
+replace = '''if in_place || send + s <= recv || recv + r <= send {'''
+with = '''if true {'''

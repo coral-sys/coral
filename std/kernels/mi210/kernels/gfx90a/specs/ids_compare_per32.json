@@ -1,0 +1,31 @@
+{
+ "entry": "ids_compare_per32",
+ "compiler": "hipcc",
+ "reason": "own: every slot's router-id lanes equal slot 0's after the sum (sets error-word bit 3); the short model's specialization: 4 MoE layers x 8 ids = 32 lanes (CORAL_PER 32), the same source",
+ "file": "src/ids_compare.hip",
+ "source_sha256": "d6ecb2e81230c605cbcd19644a9a62731c72187214c5eaf2c68244cde5fbc615",
+ "kernel": "ids_compare",
+ "target": "hip:gfx90a:64",
+ "block": 64,
+ "defines": {
+  "CORAL_PER": 32,
+  "CORAL_WORLD": 2
+ },
+ "params": [
+  [
+   "ids",
+   "ptr",
+   2
+  ],
+  [
+   "err",
+   "ptr",
+   4
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

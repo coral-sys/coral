@@ -1,0 +1,16 @@
+# Control: what the load plan's copies state of integers is not looked at (check_load_ints).
+# Planted control `mut-load-ints-unread`: a copy's facts are not looked at; `load_ints_ok`
+# must not follow.
+[planted_features.expect."PF-coral-runtime-execution.mut-load-ints-unread"]
+site = "runtime/execution/src/session/opened/load_ints.rs::check_load_ints"
+[[planted_features.expect."PF-coral-runtime-execution.mut-load-ints-unread".edit]]
+file = "runtime/execution/src/session/opened/load_ints.rs"
+fn = "check_load_ints"
+replace = '''
+if any {
+            if let Err(e) = check_copy(d, load, found, k, ints.as_slice()) {
+                return Err((u, e));
+            }
+        }
+'''
+with = ''

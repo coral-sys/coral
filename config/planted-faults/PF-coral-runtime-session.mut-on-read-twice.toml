@@ -1,0 +1,8 @@
+# Control: a second record is read before the first one is told, so two records' tokens are in one list; `wait_and_maybe_submit` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-on-read-twice"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests/wait_and_submit.rs::CheckedExecution::wait_and_maybe_submit"
+[[planted_features.expect."PF-coral-runtime-session.mut-on-read-twice".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests/wait_and_submit.rs"
+fn = "CheckedExecution::wait_and_maybe_submit"
+replace = 'if s.read {'
+with = 'if false {'

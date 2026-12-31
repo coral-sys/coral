@@ -1,0 +1,14 @@
+coral witness record v1
+witness: mi210-event-probe-beside
+vendor: hip
+commit: f0f1eef5570dbe302b8361f66c5f33d9fca08827
+harness: coral/tests/hardware/simt-capture git 9e63c71fcef0a507607b01eb7c331e57e58cbe28
+code: event_probe sha256:c8173281beb68f9aca490b3be5f7d0633f09e0d540c27036835a64c49b47febd
+command: event_probe --beside --vendor hip --repo <repo> --root <root> --objects <objects> --commit <the commit above>, one GPU, built with --cfg coral_event_times
+result: statement 10: copies on stream 1 beside a step on stream 0, on other memory, no wait between: each side's bytes are right at its own seen end: PASS held 10000/10000
+result: statement 10, both at once by the events' times: the readback in 9884 rounds, the upload in 8538
+control: statement 10, the copy overlaps what the step writes, 131072 bytes: a mixture in 78 of 1000 CAUGHT
+control: statement 10, the copy overlaps what the step writes, 2097152 bytes: a mixture in 576 of 1000 CAUGHT
+verdict: VERDICT PASS end 2026-12-27T06:39:41Z
+exit: 0
+source: log sha256:d45a2276bf811ed9d3a0d29236e28e8385f2ea5490dfe14624045d1ea2f45def

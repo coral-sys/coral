@@ -1,0 +1,16 @@
+# `mla-attend-latent` with scores divided by the root of the latent's size and the part with position.
+[planted_features.expect."PF-coral-op-dense.mut-attend-latent-root-of-latent"]
+site = "std/ops/dense/src/mla/examples.rs::control_attend_latent_root_of_latent"
+[[planted_features.expect."PF-coral-op-dense.mut-attend-latent-root-of-latent".edit]]
+file = "std/ops/dense/src/mla/examples.rs"
+after = "example_two_heads"
+with = '''
+/// The scores are divided by the root of the latent's size and the part with position. The two heads show it, since their
+/// part without position is not as large as the latent; the one head above does not.
+proof fn control_attend_latent_root_of_latent() {
+    let x = exp(2real / root(2, 2real)->Some_0);
+    let b = x / (x + exp(0real));
+    example_two_heads();
+    assert(AttendLatent::exact(two_heads_words(), two_heads_inputs()) == Some(seq![b, 3real * b]));
+}
+'''

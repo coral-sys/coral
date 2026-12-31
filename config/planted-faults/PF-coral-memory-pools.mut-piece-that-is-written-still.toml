@@ -1,0 +1,8 @@
+# Control: a page that a record on its way may write still is taken for a copy out; are_settled must not verify.
+[planted_features.expect."PF-coral-memory-pools.mut-piece-that-is-written-still"]
+site = "std/memory/pools/src/request_slots/pieces.rs::Stores::are_settled"
+[[planted_features.expect."PF-coral-memory-pools.mut-piece-that-is-written-still".edit]]
+file = "std/memory/pools/src/request_slots/pieces.rs"
+fn = "are_settled"
+replace = 'if !self.is_settled(e, list[i]) {'
+with = 'if false {'

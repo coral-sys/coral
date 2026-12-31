@@ -1,0 +1,8 @@
+# Control: a page goes out that the chat has not filled yet.
+[planted_features.expect."PF-coral-runtime-session.mut-chat-page-not-full"]
+site = "runtime/session/src/execution_state/proved/copies_fit.rs::lemma_page_fits"
+[[planted_features.expect."PF-coral-runtime-session.mut-chat-page-not-full".edit]]
+file = "runtime/session/src/execution_state/proved/copies_fit.rs"
+fn = "copied_request_there"
+replace = ' && (pages[i].page + 1) * x.size <= chain.len()'
+with = ''

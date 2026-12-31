@@ -1,0 +1,8 @@
+# Control: a request gives way while an output of it is on its way: the client would get that token from the older run and once more from the later one. Verus refuses ExecutionState::preempt.
+[planted_features.expect."PF-coral-runtime-session.mut-aside-while-owed"]
+site = "runtime/session/src/execution_state/preempt.rs::ExecutionState::preempt"
+[[planted_features.expect."PF-coral-runtime-session.mut-aside-while-owed".edit]]
+file = "runtime/session/src/execution_state/preempt.rs"
+fn = "ExecutionState::preempt"
+replace = ' || ReadoutCalls::waits_for(&self.reads, &c)'
+with = ''

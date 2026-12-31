@@ -1,0 +1,8 @@
+# Control: a word that does not fit its table is taken.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-read-any-size"]
+site = "runtime/table-checks/src/staged_facts/kept_block/units.rs::reads_have_room"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-read-any-size".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/units.rs"
+fn = "reads_have_room"
+replace = 'Some(v) if check_word_fits(k, v) => {},'
+with = 'Some(_) => {},'

@@ -1,0 +1,10 @@
+# Control of an outside optimizer: nobody asks whether the caller's nodes have their operators in the caller's own table, so a proposal could give one a meaning. Verus has to refuse the step to the caller's model.
+# refused with: error: precondition not satisfied
+# refused with: lemma_same_model(
+[planted_features.expect."PF-external-optimizer.mut-caller-table-not-read"]
+site = "optimizer/src/lib.rs::adopt"
+[[planted_features.expect."PF-external-optimizer.mut-caller-table-not-read".edit]]
+file = "optimizer/src/lib.rs"
+fn = "adopt"
+replace = 'check_tables(&reference, &policy)?;'
+with = ''

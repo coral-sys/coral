@@ -1,0 +1,18 @@
+coral-code-object 1
+entry tc_probe_wg_bf16
+symbol tc_probe_wg_bf16
+target cuda:sm_90a:32
+code-sha256 bc5307f03adc1ffd3e207a8a44531b468fde0ebc8e6d299033c3dd430d4bb6aa
+block 128
+shared 0
+param a ptr 16
+param b ptr 8
+param c ptr 16
+param steps i32 1
+provenance source src/tc_probe_wg.cu dea4278e0271c207d09a57b7947016eb726cb3dd14e4714c853ad18c1f91fb23
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _dea4278e_14_tc_probe_wg_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 4

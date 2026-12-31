@@ -1,0 +1,7 @@
+# Control: the short way of one word takes one in while told words are still to go in; known_token_fits must not verify.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-word-while-owed"]
+site = "runtime/session-tables/src/lineage/check.rs::Lineage::known_token_fits"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-word-while-owed".edit]]
+file = "runtime/session-tables/src/lineage/check.rs"
+replace = 'if line.is_root() || !line.done || line.owes {'
+with = 'if line.is_root() || !line.done {'

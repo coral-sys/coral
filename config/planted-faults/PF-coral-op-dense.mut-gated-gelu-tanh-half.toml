@@ -1,0 +1,16 @@
+# `gated-gelu-tanh` without the factor `x` of its activation.
+[planted_features.expect."PF-coral-op-dense.mut-gated-gelu-tanh-half"]
+site = "std/ops/dense/src/gated.rs::control_gated_gelu_tanh_half"
+[[planted_features.expect."PF-coral-op-dense.mut-gated-gelu-tanh-half".edit]]
+file = "std/ops/dense/src/gated.rs"
+after = "example_gated_gelu_tanh"
+with = '''
+/// Planted control `mut-gated-gelu-tanh-half`: the activation without its factor `x`.
+proof fn control_gated_gelu_tanh_half() {
+    let d = 1real + exp(-(2real * gelu_inner(0real)));
+    axiom_exp_pos(-(2real * gelu_inner(0real)));
+    lemma_quotient_zero(4real, d);
+    example_gated_gelu_tanh();
+    assert(GatedGeluTanh::exact(seq![1, 0], seq![seq![seq![0real]], seq![seq![4real]]]) == Some(seq![4real / d]));
+}
+'''

@@ -1,0 +1,8 @@
+# Control: a read may start without the fact that its closed blocks are all within the batch token's own places.
+[planted_features.expect."PF-coral-plan-units.mut-own-pages-any-count"]
+site = "plan/units/src/read_at_token.rs::lemma_blocks_low"
+[[planted_features.expect."PF-coral-plan-units.mut-own-pages-any-count".edit]]
+file = "plan/units/src/read_at_token.rs"
+fn = "closed_at"
+replace = '&&& eval_affine(m, args, seq![t, s], self.whole_blocks(w)) matches Some(y) && y >= 0'
+with = '&&& true'

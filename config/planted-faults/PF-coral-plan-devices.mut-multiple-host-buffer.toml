@@ -1,0 +1,8 @@
+# Control: a pointer into a host's buffer passes, whose start nothing is known of.
+[planted_features.expect."PF-coral-plan-devices.mut-multiple-host-buffer"]
+site = "plan/devices/src/argument_multiples.rs::check_buffer_on_device"
+[[planted_features.expect."PF-coral-plan-devices.mut-multiple-host-buffer".edit]]
+file = "plan/devices/src/argument_multiples.rs"
+fn = "check_buffer_on_device"
+replace = 'on < devices.len() as u64 && !matches!(devices[on as usize].kind, DeviceKindData::Host)'
+with = 'true'

@@ -1,0 +1,8 @@
+# Control: record_saw numbers its entry as if it held no evidence; record_saw must not verify.
+[planted_features.expect."PF-coral-runtime-submission.mut-record-saw-ignores-dones"]
+site = "runtime/submission/src/tokens.rs::record_saw"
+[[planted_features.expect."PF-coral-runtime-submission.mut-record-saw-ignores-dones".edit]]
+file = "runtime/submission/src/tokens.rs"
+fn = "record_saw"
+replace = 'next_num(log.entries@, Seq::empty(), dones@)'
+with = 'next_num(log.entries@, Seq::empty(), Seq::empty())'

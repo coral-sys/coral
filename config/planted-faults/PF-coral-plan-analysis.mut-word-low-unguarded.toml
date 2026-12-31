@@ -1,0 +1,13 @@
+# Control: a table fact with a guard counts for a view that lacks the guard (guards_carried);
+# check_guards_carried must not verify.
+[planted_features.expect."PF-coral-plan-analysis.mut-word-low-unguarded"]
+site = "plan/analysis/src/word_range.rs::check_guards_carried"
+[[planted_features.expect."PF-coral-plan-analysis.mut-word-low-unguarded".edit]]
+file = "plan/analysis/src/word_range.rs"
+fn = "check_guards_carried"
+replace = '''
+if !check_guard_in_view(v, &gs[i], x, steps) {
+            return false;
+        }
+'''
+with = ''

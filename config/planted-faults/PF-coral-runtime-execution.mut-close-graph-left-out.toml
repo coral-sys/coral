@@ -1,0 +1,16 @@
+# Control of the path's close: a captured graph of the first GPU is taken off the list and never destroyed. Teardown asks that every
+# live graph is on the list, so its call is refused.
+# Planted control `mut-close-graph-left-out`: a graph of the first GPU is taken off the
+[planted_features.expect."PF-coral-runtime-execution.mut-close-graph-left-out"]
+site = "runtime/execution/src/session/path/close.rs::PathParts::close"
+[[planted_features.expect."PF-coral-runtime-execution.mut-close-graph-left-out".edit]]
+file = "runtime/execution/src/session/path/close.rs"
+fn = "close"
+replace = 'let graphs = self.graphs;'
+with = '''
+let graphs = {
+            let mut gs = self.graphs;
+            let _left_out = gs.pop(0);
+            gs
+        };
+'''

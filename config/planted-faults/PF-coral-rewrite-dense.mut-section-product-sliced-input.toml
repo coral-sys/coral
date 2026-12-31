@@ -1,0 +1,26 @@
+# A product whose parts read slices of the input, which each of them needs whole. Refused at the assertion.
+[planted_features.expect."PF-coral-rewrite-dense.mut-section-product-sliced-input"]
+site = "std/rewrites/dense/src/partition/section_product.rs::control_section_product_sliced_input"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-section-product-sliced-input".edit]]
+file = "std/rewrites/dense/src/partition/section_product.rs"
+after = "lemma_section_product_split"
+with = '''
+/// `mut-section-product-sliced-input`: a row that is right but for its input, read sliced.
+proof fn control_section_product_sliced_input(x: SplitAxis, u: PartUseData, z: Sizes, f: nat, ws: Seq<nat>)
+    requires
+        z.inner >= 1 && z.out == sections_of(x, 1, ws).at().width(),
+        op_is::<Matmul>(x.ops@, OpId(u.op as nat), z.words(f)),
+        u.ops@.len() == x.parts@.len(),
+        forall|k: int|
+            0 <= k < u.ops@.len() ==> op_is::<Matmul>(
+                x.ops@,
+                OpId(#[trigger] u.ops@[k] as nat),
+                seq![z.places as nat, sections_of(x, 1, ws).at().part_width(k), z.inner as nat, f],
+            ),
+        u.in_slices@.len() == 2 && u.in_slices@[0] is Some,
+        u.in_slices@[1] matches Some(l) && section_slices_are(x, l.ops@, weight_rows(x, z.inner as nat, ws)),
+{
+    reveal(section_product_ops);
+    assert(section_product_ops(x, u, z, f, ws));
+}
+'''

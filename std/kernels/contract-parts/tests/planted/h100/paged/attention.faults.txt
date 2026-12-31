@@ -1,0 +1,5 @@
+# The schedule without the buffer that the attention reads each request's rows from.
+fault fa3
+- prepare_seqlen_q_ptr: &mut lengths,
++ prepare_seqlen_q_ptr: NULL,
+says a launch reads scratch that neither it nor a launch before it writes

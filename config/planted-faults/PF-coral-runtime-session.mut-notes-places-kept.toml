@@ -1,0 +1,17 @@
+# Control: a refused record keeps the places that it held for its other batched requests (expected refusal:
+# ExecutionState::reserve_all).
+# Planted control: a refused record keeps the places that it held for its other rows. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-notes-places-kept"]
+site = "runtime/session/src/execution_state/submit/notes.rs::ExecutionState::reserve_all"
+[[planted_features.expect."PF-coral-runtime-session.mut-notes-places-kept".edit]]
+file = "runtime/session/src/execution_state/submit/notes.rs"
+fn = "reserve_all"
+replace = '''
+self.give_back_queue_places(
+                        &c,
+                        ends[i].gives.count,
+                        Ghost(was),
+                        Ghost(w),
+                        Ghost(emit_reqs(was.resumptions(), x.requests@, ends@, i as int)),
+                    );'''
+with = ''

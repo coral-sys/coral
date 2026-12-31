@@ -1,0 +1,8 @@
+# Control: a copy onto its own bytes passes.
+[planted_features.expect."PF-coral-backend-gpu.mut-copy-onto-itself"]
+site = "std/backends/gpu/src/backend/vendor/checks.rs::copy_pairs"
+[[planted_features.expect."PF-coral-backend-gpu.mut-copy-onto-itself".edit]]
+file = "std/backends/gpu/src/backend/vendor/checks.rs"
+fn = "copy_pairs"
+replace = 'return Err(at(REFUSED_COPY_OVERLAP, i));'
+with = ''

@@ -1,0 +1,8 @@
+# Control: a listed name passes with every value.
+[planted_features.expect."PF-coral-driver-ffi.mut-env-any-value"]
+site = "std/drivers/ffi/src/checks/env.rs::AllowRow::admits"
+[[planted_features.expect."PF-coral-driver-ffi.mut-env-any-value".edit]]
+file = "std/drivers/ffi/src/checks/env.rs"
+fn = "AllowRow::admits"
+replace = 'Some(want) => want.same(&v.value),'
+with = 'Some(_) => true,'

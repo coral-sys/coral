@@ -1,0 +1,9 @@
+# A library call by raw device address (`matmul_call` of the one BLASLt handle of both vendors, assumption std/drivers/ffi) refuses a span no live allocation of the stream's runtime covers. It
+# cannot see whether that is the launch's own operand, or whether another stream uses the bytes: that is its caller's premise. So only the SIMT backend's one BLASLt run calls it
+# (std/backends/gpu/src/device/blaslt.rs, `Gpu::launch_blaslt`, whose callers pass operands of their own allocations). Test files and the hardware and verify harnesses are not judged.
+[ast.rules.lib-call-callsite]
+kind = "restricted_constructors"
+exclude = ["tests/hardware/**"]
+constructors = [
+  { name = "matmul_call", function = "matmul_call", allow = ["std/drivers/ffi/src/blaslt.rs", "std/backends/gpu/src/device/blaslt.rs"] },
+]

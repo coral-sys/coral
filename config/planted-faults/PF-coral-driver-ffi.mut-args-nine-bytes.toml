@@ -1,0 +1,8 @@
+# Control: a number of nine bytes is taken. Verus refuses add_number.
+[planted_features.expect."PF-coral-driver-ffi.mut-args-nine-bytes"]
+site = "std/drivers/ffi/src/checks/args.rs::KernelArgs::add_number"
+[[planted_features.expect."PF-coral-driver-ffi.mut-args-nine-bytes".edit]]
+file = "std/drivers/ffi/src/checks/args.rs"
+fn = "KernelArgs::add_number"
+replace = 'if width == 0 || width > 8 {'
+with = 'if width == 0 || width > 9 {'

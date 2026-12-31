@@ -1,0 +1,5 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+moved coral/runtime/engine/runner/src/runner/packed.rs coral/runtime/runner/src/runner/packed.rs fce4d7b062b1b47183673e684b19e884d15b7fe03d765007ea2d5eb81df068f8
+moved coral/std/engine/engine-runner/src/runner/packed.rs coral/runtime/runner/src/runner/packed.rs 97917ea7527b15be155beff7200a4348708c97f07ab21e99d99408c2fbb1a255
+owed coral/runtime/runner/src/runner/packed.rs as 97917ea7527b15be155beff7200a4348708c97f07ab21e99d99408c2fbb1a255 since cb87132b37059fffac4ecdde0e381dae0c22e990: #26166 names alone, and a move of functions of the driver runtime
+owed coral/runtime/runner/src/runner/packed.rs as fce4d7b062b1b47183673e684b19e884d15b7fe03d765007ea2d5eb81df068f8 since 33c8327e6cb735d52011ae802ec6106a43c1f6dc: #26632: the first list for four GPUs, compared by bdf6d86c; what the file changed between that commit and main no reader has judged

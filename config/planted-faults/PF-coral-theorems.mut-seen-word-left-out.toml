@@ -1,0 +1,8 @@
+# Control: the claim of the seen run speaks of an empty list of reads, so it says nothing of the words that were read (expected refusal: serve.rs::theorem_serve_seen).
+[planted_features.expect."PF-coral-theorems.mut-seen-word-left-out"]
+site = "core/theorems/src/execution/run/read_back/serve.rs::theorem_serve_seen"
+[[planted_features.expect."PF-coral-theorems.mut-seen-word-left-out".edit]]
+file = "core/theorems/src/execution/run/read_back/serve.rs"
+fn = "emitted_reads"
+replace = 'r.emitted'
+with = 'Seq::empty()'

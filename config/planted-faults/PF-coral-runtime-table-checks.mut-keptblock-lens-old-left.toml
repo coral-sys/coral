@@ -1,0 +1,8 @@
+# Control: the lengths of batched requests that left are kept.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-lens-old-left"]
+site = "runtime/table-checks/src/staged_facts/kept_block/cells.rs::write_lens"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-lens-old-left".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/cells.rs"
+fn = "write_lens"
+replace = 'fill(b, c, n, was, 0);'
+with = ''

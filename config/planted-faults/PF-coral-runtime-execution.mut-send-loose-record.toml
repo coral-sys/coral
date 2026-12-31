@@ -1,0 +1,8 @@
+# Control: a record whose collectives have to be replayed goes out launch by launch, since a buffer moved.
+[planted_features.expect."PF-coral-runtime-execution.mut-send-loose-record"]
+site = "runtime/execution/src/session/path/send/frames.rs::make_ready"
+[[planted_features.expect."PF-coral-runtime-execution.mut-send-loose-record".edit]]
+file = "runtime/execution/src/session/path/send/frames.rs"
+fn = "make_ready"
+replace = 'if !whole && !plan.1.loose {'
+with = 'if false {'

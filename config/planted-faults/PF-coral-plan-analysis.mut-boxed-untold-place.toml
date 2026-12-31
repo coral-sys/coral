@@ -1,0 +1,8 @@
+# Control: a cell is apart from another though a loaded word, or a parameter that is not there, tells its place (check_never_meet).
+[planted_features.expect."PF-coral-plan-analysis.mut-boxed-untold-place"]
+site = "plan/analysis/src/boxed_cells.rs::check_never_meet"
+[[planted_features.expect."PF-coral-plan-analysis.mut-boxed-untold-place".edit]]
+file = "plan/analysis/src/boxed_cells.rs"
+fn = "check_never_meet"
+replace = '!a.check_told(ps.len() as u64) || '
+with = ''

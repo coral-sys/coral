@@ -1,0 +1,8 @@
+# Control: the padding of a short last block has one zero byte too many.
+[planted_features.expect."PF-coral-tcb.mut-digest-long-padding"]
+site = "support/sha256/src/digest/compute.rs::count_zeros"
+[[planted_features.expect."PF-coral-tcb.mut-digest-long-padding".edit]]
+file = "support/sha256/src/digest/compute.rs"
+fn = "count_zeros"
+replace = '55 - held'
+with = '56 - held'

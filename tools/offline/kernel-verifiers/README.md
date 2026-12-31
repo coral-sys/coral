@@ -1,0 +1,10 @@
+# coral-offline-kernel-verifiers
+
+## Role
+Offline kernel-verifier evidence: exports each GPU kernel plugin's declarations as a canonical contract manifest for the four kernel obligations (frame_ok, exec_ok, read_ok, rho_ok); the certificate schema, the litmus receipt schema, the clean receipt check (`kv_schema.py check`: every sealed receipt under `evidence/clean/` backs a deployed line of `std/kernels/receipts/receipt_keys.d`, and with `--production` every line is backed; the per-backend counts under `evidence/counts/`, one generated file per backend that `kv_schema.py summary --write` rewrites with its index in `trust/README.md`, are fresh), the SentryWard adapter and the seed certificates sit beside it (Python, standard library). `sentryward/run_all.sh` is the SentryWard certificate pipeline: at a pin it builds each model image's PTX from the pinned build (the cubin must equal the pinned code object), poses every kernel the backend's declarations list, runs SentryWard and writes `certs/<backend>.sentryward.json` (`sentryward/pipeline.py` says how a kernel is posed and when it is `unsupported`). A `pass` or `fail` holds only on the bytes it checked: when a rebuilt image changes its cubin, `pipeline.py rebind` carries it over if the kernel's own PTX and posed inputs are byte-identical (needs the nvcc image, not SentryWard), and its certificate is refused otherwise (`kv_schema.py` `file_errors`). An `unsupported` certificate states no evidence, so a rebuild leaves it report-only (counted as stale), never refused. The formal readers: `verifiers.json` pins each external verifier (its version and the obligations it may discharge; `schema/kv_verifiers.py` reads it strictly); `sentryward/frame_certs.py` lists the deployed kernels a SentryWard certificate discharges frame_ok for (a pinned `pass` only); `tensorlean/proof.py` checks one TensorLean Lean 4 proof bundle (no `sorry`, no new axiom, the proved PTX entry equal to the pinned build's, the tolerance equal to the contract's). Each has its controls beside it (`test_<name>.py`).
+
+## Trust
+Plain Rust (unverified test, tool, or hardware harness crate).
+
+## Entry points
+`src/lib.rs`

@@ -1,0 +1,11 @@
+# No server writes tables of a kernel's own yet. A library would name its writer in its type (`WithWriters<Kinds, W>`, coral_plan_dataflow::with_writers), and which argument of a launch a table is, is the writer's own word
+# (`TableWriter::binds`), which nothing proves. The tree has no writer but a stand-in of a test. So only the three crates of the engine that define the trait and call writers, and tests/, may name the trait or what joins it to a library. A library that says
+# nothing has none (`NoWriter`). Not judged: a writer that somebody puts into the engine itself.
+# Controls: tools/lint_tests/test_tiers.py (NoWriterInAServer).
+[ast.rules.no-writer-in-a-server]
+kind = "crate_hygiene"
+level = "deny"
+include = ["core/**", "runtime/**", "support/**", "plan/**", "graph/**", "std/**", "tests/simulated-backend/**", "tests/simulated-driver/**", "tests/block-diffusion-plugins/**", "server/**", "engines/**", "cli/**", "tools/**", "tests/plans/tests/kernel_declarations.rs", "tests/openai-goldens/**"]
+exclude = ["runtime/execution/**", "runtime/table-checks/**", "plan/dataflow/**"]
+tests = true
+forbid_identifiers = { pattern = '^(TableWriter|WritesTables|WithWriters)$', strings = false, help = "no server writes tables of a kernel's own: nothing proves which argument the writer says they are" }

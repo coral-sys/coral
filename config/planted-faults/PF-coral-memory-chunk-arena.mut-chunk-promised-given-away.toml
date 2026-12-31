@@ -1,0 +1,9 @@
+# Control: A region takes a chunk that another one was promised, though it has its own floor.
+# Verus refuses extend.
+[planted_features.expect."PF-coral-memory-chunk-arena.mut-chunk-promised-given-away"]
+site = "std/memory/chunk-arena/src/arena/leases.rs::ChunkArena::extend"
+[[planted_features.expect."PF-coral-memory-chunk-arena.mut-chunk-promised-given-away".edit]]
+file = "std/memory/chunk-arena/src/arena/leases.rs"
+fn = "ChunkArena::extend"
+replace = 'if region.held >= region.floor && self.free.len() as u64 + self.reclaiming <= self.promised {'
+with = 'if false {'

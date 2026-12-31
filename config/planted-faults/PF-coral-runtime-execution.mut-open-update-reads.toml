@@ -1,0 +1,11 @@
+# Control of the plans' pages (session/opened_plans/pages.rs): a plan whose records run no step and that states a paged value at its entry is opened
+# (expected refusal: pages.rs::check_no_rows).
+# Planted control: an update that states a paged value at its entry is opened. Verus refuses
+# this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-update-reads"]
+site = "runtime/execution/src/session/opened_plans/pages.rs::check_no_rows"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-update-reads".edit]]
+file = "runtime/execution/src/session/opened_plans/pages.rs"
+fn = "check_no_rows"
+replace = 'let reads = reads_pages_at(d, p);'
+with = 'let reads = false;'

@@ -1,0 +1,11 @@
+# The two products exchanged.
+fault folded_sorted_experts_fp8
+- up: Q36_FP8_UP_K9_M16_N128_K128_G32_W4_S3_SWAP_TMA,
++ up: Q36_FP8_DN_M16_N128_K128_G32_W4_S3_SWAP_TMA,
+says the build fixes a size of the tensor map at another number
+
+# The down product that two GPUs would run, which reads the weight's scales as the file stores them.
+fault folded_sorted_experts_fp8
+- down: Q36_FP8_DN_M16_N64_K128_G1_W4_S3_SWAP_TMA_SF32,
++ down: Q36_FP8_DN_NAIVE_M16_N64_K128_G1_W4_S4_SWAP_TMA,
+says the build has no parameter of this name

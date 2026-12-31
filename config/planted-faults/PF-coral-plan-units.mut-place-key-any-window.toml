@@ -1,0 +1,8 @@
+# Control: a port named by its batch token's place passes whatever steps the graph reads there, so the second name could be of the step before.
+[planted_features.expect."PF-coral-plan-units.mut-place-key-any-window"]
+site = "plan/units/src/key_forms.rs::check_position_port_key"
+[[planted_features.expect."PF-coral-plan-units.mut-place-key-any-window".edit]]
+file = "plan/units/src/key_forms.rs"
+fn = "check_position_port_key"
+replace = 'check_has_group(ns, b, steps) && check_read_with('
+with = 'check_has_group(ns, b, steps) || check_read_with('

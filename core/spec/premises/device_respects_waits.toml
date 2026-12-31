@@ -1,0 +1,7 @@
+names = ["device_respects_waits"]
+kind = "predicate"
+crate = "coral-spec"
+status = "Trusted"
+trust_row = "device-runs"
+owner = "coral-runtime-runner::runner, backend plugins"
+note = "Between parts on GPUs: two entries of one stream run in log order (the copies of one list are written down so: assumption device-runs), a replay's graph keeps its edges, a stream's wait on an event holds, and what a started op waits on is in the trace before it and has finished. The vendor's half: assumption device-runs; a graph's edges, assumptions graph-edges and graph-faithful-replay. Our half is the condition that the formula asks: the submission rules (lemma_submission_rules, coral-runtime-execution session/producer.rs), right arguments (lemma_args_placed) and sealed plans (verify_deployment); that each wait names a logged part whose ticket existed: lemma_waits_named and lemma_session_waits_known. Each collective makes one call on each GPU of the group: collectives_call_every_device in the seal, handles_cover_collectives at startup, lemma_every_rank_called for the run. That the log records the calls made is trusted: assumptions record-op, record-replay, record-saw and record-capture. Host order is host_order_ok (assumption run-host-truthful). The claim asks it only of a deployment in which each unit runs a declared contract but those whose launches are all the host's (contracts_declared, in front of it in execution::session::execution_assumptions): of any other nothing is assumed."

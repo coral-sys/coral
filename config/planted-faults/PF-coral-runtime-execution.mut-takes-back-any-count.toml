@@ -1,0 +1,8 @@
+# Control: a port of a batch tokens' plan reads the step before each batch token by one count for all batch tokens, though a request's first step has none (expected refusal: check_named).
+[planted_features.expect."PF-coral-runtime-execution.mut-takes-back-any-count"]
+site = "runtime/execution/src/session/names/plan_takes.rs::check_named"
+[[planted_features.expect."PF-coral-runtime-execution.mut-takes-back-any-count".edit]]
+file = "runtime/execution/src/session/names/plan_takes.rs"
+fn = "check_named"
+replace = 'token_flag_x(&k.inputs[p].members) != tokens'
+with = 'false'

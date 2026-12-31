@@ -1,0 +1,18 @@
+# ranges_added.family: what the parameters of coral_ranges_added are (src/ranges_added.hip, this project's own kernel): the second launch behind few_rows_by_input, whose shares hold `held` rows a range. It
+# reads the first `rows` of them.
+
+entry ranges_added
+dims rows held M parts
+grid ceil(rows*M/BLOCK) 1 1
+block 256
+param shares buf read f32 row_major parts*held*M
+param y buf write bf16 row_major rows*M
+param rows i32 rows
+param held i32 held
+param M i32 M
+param parts i32 parts
+rel AtLeast rows 1
+rel AtMost rows held
+rel AtLeast M 1
+rel AtLeast parts 1
+end

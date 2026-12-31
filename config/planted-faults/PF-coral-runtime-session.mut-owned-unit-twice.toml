@@ -1,0 +1,8 @@
+# Control: every batched request is told the unit of the first one's slot, so all write one. The contract of the request slots' words hears it, on which the promise rests.
+[planted_features.expect."PF-coral-runtime-session.mut-owned-unit-twice"]
+site = "runtime/session/src/execution_state/submit/states_by_request_slot.rs::words_of_request_slots"
+[[planted_features.expect."PF-coral-runtime-session.mut-owned-unit-twice".edit]]
+file = "runtime/session/src/execution_state/submit/states_by_request_slot.rs"
+fn = "words_of_request_slots"
+replace = 'let q = on[i].0;'
+with = 'let q = on[0].0;'

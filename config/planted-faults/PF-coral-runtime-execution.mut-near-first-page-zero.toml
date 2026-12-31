@@ -1,0 +1,8 @@
+# Control: a request with a sliding window is told that its list begins with the first page.
+[planted_features.expect."PF-coral-runtime-execution.mut-near-first-page-zero"]
+site = "runtime/execution/src/session/control/prefix_cache/windowed.rs::Windowed::begin_windows"
+[[planted_features.expect."PF-coral-runtime-execution.mut-near-first-page-zero".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/windowed.rs"
+fn = "begin_windows"
+replace = 's.set_first_page(full + i, q, before);'
+with = 's.set_first_page(full + i, q, 0);'

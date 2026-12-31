@@ -1,0 +1,42 @@
+# Control: every contract of a plan is in the declared set, though nobody asked the declaration. control_holds_any must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-holds-any"]
+site = "plan/devices/src/declared.rs::control_holds_any"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-holds-any".edit]]
+file = "plan/devices/src/declared.rs"
+after = "lemma_undeclared_unknown"
+with = '''
+/// Kernels of a trusted function that promises nothing of what it gives, as a target's own are.
+struct Believed;
+
+impl KernelDeclarations for Believed {
+    uninterp spec fn is_target(t: Seq<char>) -> bool;
+
+    uninterp spec fn answered(name: Seq<char>, row: u64, args: Seq<i64>, x: DeclaredKernel) -> bool;
+
+    #[verifier::external_body]
+    fn target() -> &'static str {
+        ""
+    }
+
+    #[verifier::external_body]
+    fn declared(name: &str, row: u64, args: &[i64]) -> Option<DeclaredKernel> {
+        None
+    }
+}
+
+/// A library with these kernels.
+struct OfBelieved;
+
+impl NamesKernels for OfBelieved {
+    type Kernels = Believed;
+}
+
+/// Contract `c`, as plan `p` runs it, is among the declared ones, with no origin and no answer.
+proof fn control_holds_any(d: DeploymentData, p: nat, c: ContractId)
+    requires
+        p < d.plans@.len() && c.0 < d.contracts@.len(),
+    ensures
+        declared_by::<OfBelieved>(d).contains((p, c)),
+{
+}
+'''

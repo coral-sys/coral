@@ -1,0 +1,5 @@
+{
+ "what": "100 sessions of coding agents as token ids of one model's chat form, mail addresses replaced; lib/prepare_data.sh made them. And pictures.jsonl: 192 requests, each with a picture that pictures.py draws and a passage of an English Wikipedia article with a question or a task",
+ "source": "nebius/SWE-rebench-openhands-trajectories, Hugging Face, revision 35455389ab51bf5e2306bfd436ef72d0f98bf882; lengths TraceLab v0.0.1; pictures.jsonl: SQuAD 1.1, train-v1.1.json (Rajpurkar and others, 2016)",
+ "licence": "CC BY 4.0, both; pictures.jsonl: CC BY-SA 4.0"
+}

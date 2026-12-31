@@ -1,0 +1,14 @@
+# `sample` letting a token through that top-p excludes (`src/sample.rs`).
+[planted_features.expect."PF-coral-op-dense.mut-top-p-ignored"]
+site = "std/ops/dense/src/sample.rs::control_top_p_ignored"
+[[planted_features.expect."PF-coral-op-dense.mut-top-p-ignored".edit]]
+file = "std/ops/dense/src/sample.rs"
+after = "lemma_sample_one_word"
+with = '''
+/// Planted control `mut-top-p-ignored`: claims top-p lets token 1 of the worked example through; it must be refused.
+proof fn control_top_p_ignored() {
+    let l = seq![0real, 0real];
+    lemma_top_p_example(l);
+    assert(allowed(2, l, example_settings(), 1));
+}
+'''

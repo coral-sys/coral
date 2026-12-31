@@ -1,0 +1,8 @@
+# Control: a load that runs into the page behind the one that the guards name counts as named, so a page that no word says is loaded unasked (`steps_by_page`).
+[planted_features.expect."PF-coral-runtime-execution.mut-front-past-the-page"]
+site = "runtime/execution/src/session/homes/reserved_pages/named.rs::check_row_named"
+[[planted_features.expect."PF-coral-runtime-execution.mut-front-past-the-page".edit]]
+file = "runtime/execution/src/session/homes/reserved_pages/named.rs"
+fn = "check_row_named"
+replace = 'Some(w) => w <= pb as i128,'
+with = 'Some(w) => w <= pb as i128 + 1,'

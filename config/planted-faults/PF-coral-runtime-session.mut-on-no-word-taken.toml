@@ -1,0 +1,8 @@
+# Control: a request slot goes on from an output that the rule calls no token; `batched_request_out` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-on-no-word-taken"]
+site = "runtime/session/src/execution_state/checked_execution/completed.rs::CheckedExecution::batched_request_out"
+[[planted_features.expect."PF-coral-runtime-session.mut-on-no-word-taken".edit]]
+file = "runtime/session/src/execution_state/checked_execution/completed.rs"
+fn = "CheckedExecution::batched_request_out"
+replace = 'taken: fits,'
+with = 'taken: whole,'

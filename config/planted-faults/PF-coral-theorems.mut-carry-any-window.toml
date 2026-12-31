@@ -1,0 +1,8 @@
+# Control: a carry operand may stand for an input that reads other steps than the one before (lemma_takes_value).
+[planted_features.expect."PF-coral-theorems.mut-carry-any-window"]
+site = "core/theorems/src/execution/kernel_contract/unit_step_proof/unit_step.rs::lemma_takes_value"
+[[planted_features.expect."PF-coral-theorems.mut-carry-any-window".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "carry_follows"
+replace = 'gi.window.lo == 1 && gi.window.hi == Some(2nat)'
+with = 'true'

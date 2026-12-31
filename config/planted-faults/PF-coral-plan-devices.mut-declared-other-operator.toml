@@ -1,0 +1,14 @@
+# Control: an operator of the contract is not held against the declared one. check_instance must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-other-operator"]
+site = "plan/devices/src/declared.rs::check_instance"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-other-operator".edit]]
+file = "plan/devices/src/declared.rs"
+fn = "check_instance"
+replace = '''
+if !check_ops_named(o.ops.as_slice(), x.ops.as_slice(), d.policy.ops.as_slice())
+        || !check_codecs_named(
+        o.codecs.as_slice(),
+        x.codecs.as_slice(),
+        d.policy.codecs.as_slice(),
+    ) {'''
+with = 'if !check_codecs_named(o.codecs.as_slice(), x.codecs.as_slice(), d.policy.codecs.as_slice()) {'

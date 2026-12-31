@@ -1,0 +1,12 @@
+# Control: the plan's contract is not compared with the declared one. check_instance must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-not-compared"]
+site = "plan/devices/src/declared.rs::check_instance"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-not-compared".edit]]
+file = "plan/devices/src/declared.rs"
+fn = "check_instance"
+replace = '''
+    if !check_contract_placed(o, &said.tokens, k, Ghost(x.contract)) {
+'''
+with = '''
+    if false {
+'''

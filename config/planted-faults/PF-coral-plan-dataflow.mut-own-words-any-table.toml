@@ -1,0 +1,8 @@
+# Control: a port is read in its own words though nothing says that the two tables were filled alike (check_read_in_own_words).
+[planted_features.expect."PF-coral-plan-dataflow.mut-own-words-any-table"]
+site = "plan/dataflow/src/own_words/found.rs::check_read_in_own_words"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-own-words-any-table".edit]]
+file = "plan/dataflow/src/own_words/found.rs"
+fn = "check_read_in_own_words"
+replace = '    if !check_same_words(d, q, c, xy, n as u64, rd.spans, steps) {'
+with = '    if false {'

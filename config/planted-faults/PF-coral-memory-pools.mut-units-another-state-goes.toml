@@ -1,0 +1,8 @@
+# Control: the state that stands first goes, whatever unit was named; withdraw_state_in_unit must not verify.
+[planted_features.expect."PF-coral-memory-pools.mut-units-another-state-goes"]
+site = "std/memory/pools/src/units.rs::RecurrentStatePool::withdraw_state_in_unit"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-another-state-goes".edit]]
+file = "std/memory/pools/src/units.rs"
+fn = "withdraw_state_in_unit"
+replace = 'self.drop_kept(i);'
+with = 'self.drop_kept(0);'

@@ -1,0 +1,15 @@
+# Control: only positive numbers are compared with a weight's limit (small_cell, within.rs).
+[planted_features.expect."PF-coral-format-tensor.mut-within-positive-only"]
+site = "std/formats/tensor/src/within.rs::small_cell"
+[[planted_features.expect."PF-coral-format-tensor.mut-within-positive-only".edit]]
+file = "std/formats/tensor/src/within.rs"
+fn = "small_cell"
+replace = '''
+    let e: u32 = 2 * (hi % 128) as u32 + (lo / 128) as u32;
+'''
+with = '''
+    if hi >= 128 {
+        return true;
+    }
+    let e: u32 = 2 * (hi % 128) as u32 + (lo / 128) as u32;
+'''

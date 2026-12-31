@@ -1,0 +1,114 @@
+coral-code-object 1
+entry uattn_tree_bf16_qh8_kvh1_d256_p64
+symbol kernel_unified_attention
+target cuda:sm_90:32
+code-sha256 767abfa951091f7dad1c10557f0487d4358b1dec8da44061bddb79bb6dc72b3f
+block 128
+shared 44032
+param output_ptr ptr 16
+param query_ptr ptr 16
+param key_cache_ptr ptr 16
+param value_cache_ptr ptr 16
+param block_tables_ptr ptr 16
+param seq_lens_ptr ptr 16
+param qq_bias_ptr ptr 16
+param scale f32 1
+param block_table_stride i64 1
+param query_stride_0 i64 16
+param query_stride_1 i64 16
+param output_stride_0 i64 16
+param output_stride_1 i64 16
+param qq_bias_stride_0 i64 16
+param rswa_prefix_lens_ptr ptr 16
+param stride_k_cache_0 i64 16
+param stride_k_cache_1 i64 16
+param stride_k_cache_2 i64 16
+param stride_v_cache_0 i64 16
+param stride_v_cache_1 i64 16
+param stride_v_cache_2 i64 16
+param query_start_len_ptr ptr 16
+param num_seqs i32 1
+param global_scratch null 1
+param profile_scratch null 1
+const BLOCK_M 16
+const BLOCK_Q 2
+const BLOCK_SIZE 64
+const CHUNK_LOOKBACK -1
+const CHUNK_SIZE -1
+const FP8_MAX 448.0
+const FP8_MIN -448.0
+const HEAD_SIZE 256
+const HEAD_SIZE_PADDED 256
+const IS_3D false
+const KV_QUANT_MODE 0
+const MAX_MM_RANGES 0
+const MM_PREFIX_CLAMP_SW false
+const NUM_SEGMENTS_PER_SEQ 1
+const Q_IS_FP8 false
+const R_SWA_WINDOW 0
+const SLIDING_WINDOW 0
+const TILE_SIZE 32
+const USE_ALIBI_SLOPES false
+const USE_ALIBI_SQRT false
+const USE_CAUSAL true
+const USE_FP8 false
+const USE_MM_PREFIX false
+const USE_PER_SEQ_CAUSAL false
+const USE_QQ_BIAS true
+const USE_R_SWA false
+const USE_SINKS false
+const USE_SOFTCAP false
+const USE_TD false
+const USE_TD_QO false
+const alibi_slopes_ptr null
+const k_scale null
+const k_scale_cache_ptr null
+const mm_prefix_range_ptr null
+const num_queries_per_kv 8
+const num_query_heads 8
+const out_scale 1.0
+const per_seq_causal_ptr null
+const q_scale null
+const segm_expsum_ptr null
+const segm_max_ptr null
+const segm_output_ptr null
+const sink_ptr null
+const softcap 0
+const stride_k_cache_3 1
+const stride_ks_blk null
+const stride_ks_head null
+const stride_ks_slot null
+const stride_v_cache_3 1
+const stride_vs_blk null
+const stride_vs_head null
+const stride_vs_slot null
+const v_scale null
+const v_scale_cache_ptr null
+provenance source vllm.v1.attention.ops.triton_unified_attention 4f376e7a028866d3bff3c28839d0f9ea2e09257d1bfb2e0e666e2fd623bc2ff7
+provenance compiler triton 3.8.0 warps 4 stages 2 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 4
+abi 64 8
+abi 72 8
+abi 80 8
+abi 88 8
+abi 96 8
+abi 104 8
+abi 112 8
+abi 120 8
+abi 128 8
+abi 136 8
+abi 144 8
+abi 152 8
+abi 160 8
+abi 168 8
+abi 176 4
+abi 184 8
+abi 192 8

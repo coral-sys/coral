@@ -1,0 +1,8 @@
+# Control: the session no longer shows that each step that gave an output is a table request's own; theorem_claim must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-claim-owners-unshown"]
+site = "runtime/session/src/execution_state/theorem/shown.rs::theorem_claim"
+[[planted_features.expect."PF-coral-runtime-session.mut-claim-owners-unshown".edit]]
+file = "runtime/session/src/execution_state/theorem/shown.rs"
+fn = "theorem_claim"
+replace = 'lemma_steps_traced(s, pins, w0);'
+with = ''

@@ -1,0 +1,45 @@
+[package]
+name = "coral-device-mi210"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral's MI210, opened by checked code: the target's reviewed constants and the pins of the files it opens."
+
+[lib]
+name = "coral_device_mi210"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-backend-hip = { path = "../../backends/hip", version = "0.1.0" }
+coral-backend-gpu = { path = "../../backends/gpu", version = "0.1.0" }
+coral-kernel-host = { path = "../../kernels/host", version = "0.1.0" }
+coral-kernel-mi210-declarations = { path = "../../kernels/mi210-declarations", version = "0.1.0" }
+coral-backend-gpu-init = { path = "../../backends/gpu-init", version = "0.1.0" }
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+coral-tuning-mi210 = { path = "../../tuning/mi210", version = "0.1.0" }
+coral-runtime-plugin = { path = "../../../runtime/plugin", version = "0.1.0" }
+
+[package.metadata.verus]
+verify = true
+
+[package.metadata.coral]
+# tests/pins.rs compares the pins with these files of the kernel tree, and the constants with the replays' vendor.toml.
+reads = [
+  "../../kernels/mi210/kernels/gfx90a/manifests",
+  "../../kernels/mi210/kernels/hipblaslt",
+  "../../kernels/mi210/kernels/rccl/manifests",
+  "../../kernels/mi210/kernels/rccl/tuner",
+  "../../kernels/mi210/kernels/rocm",
+  "../../../release/replays/mi210",
+]
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+coral-plan-ir = { path = "../../../plan/ir", version = "0.1.0" }
+coral-tcb = { path = "../../../support/sha256", version = "0.1.0" }

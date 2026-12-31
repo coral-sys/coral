@@ -1,0 +1,36 @@
+[package]
+name = "coral-llama31-h100"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Llama 3.1 on the H100: what `coral serve h100` runs on one H100, as the one value that the shared boot takes, and its form on two, which is not served."
+
+[lib]
+name = "coral_llama31_h100"
+path = "src/lib.rs"
+
+[dependencies]
+coral-kernel-h100 = { path = "../../../std/kernels/h100", version = "0.1.0" }
+coral-model-llama31 = { path = "../../../std/models/llama31", version = "0.1.0" }
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+coral-planner-lm = { path = "../../../std/planners/lm", version = "0.1.0" }
+coral-server-startup = { path = "../../../server/startup", version = "0.1.0" }
+coral-server-device-h100 = { path = "../../../server/devices/h100", version = "0.1.0" }
+
+[dev-dependencies]
+coral-server-scheduling-policy = { path = "../../../server/scheduling-policy", version = "0.1.0" }
+coral-shared-h100 = { path = "../../shared/h100", version = "0.1.0" }
+coral-server-worker = { path = "../../../server/worker", version = "0.1.0" }
+# src/tests.rs starts the target, which only a build for tests does.
+coral-server-command = { path = "../../../server/command", version = "0.1.0", features = ["unverified-test-build"] }
+coral-h100-starts = { path = "../../../tests/h100-starts", version = "0.1.0" }
+
+[package.metadata.coral]
+# Directories outside this crate that it reads by path, relative to this crate: src/tests.rs reads the model's configuration.
+reads = ["../../../std/models/configs"]
+
+[lints]
+workspace = true

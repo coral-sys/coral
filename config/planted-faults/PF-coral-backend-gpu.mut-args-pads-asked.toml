@@ -1,0 +1,8 @@
+# Control: padding counts as an argument, so every mark behind it is another argument's.
+[planted_features.expect."PF-coral-backend-gpu.mut-args-pads-asked"]
+site = "std/backends/gpu/src/layout/args.rs::add_rows"
+[[planted_features.expect."PF-coral-backend-gpu.mut-args-pads-asked".edit]]
+file = "std/backends/gpu/src/layout/args.rs"
+fn = "add_rows"
+replace = 'let one = takes_one(x.run) && !matches!(x.run, Holds::Owned { .. });'
+with = 'let one = true;'

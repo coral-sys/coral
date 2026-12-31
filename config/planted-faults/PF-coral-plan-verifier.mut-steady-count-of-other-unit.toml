@@ -1,0 +1,8 @@
+# Control: a GPU's unit is asked for its count as another unit's, said as the step's, so the lengths listed are not those that its own facts name and a kernel may write them (say_counting_unit).
+[planted_features.expect."PF-coral-plan-verifier.mut-steady-count-of-other-unit"]
+site = "plan/verifier/src/only_upload.rs::say_counting_unit"
+[[planted_features.expect."PF-coral-plan-verifier.mut-steady-count-of-other-unit".edit]]
+file = "plan/verifier/src/only_upload.rs"
+fn = "say_counting_unit"
+replace = 'return say_unit(d, q, u, spans, &mut 0);'
+with = 'return say_unit(d, q, 0, spans, &mut 0);'

@@ -1,0 +1,8 @@
+# Control: SampleOne may send several tokens in one chunk; the control that refuses it must not verify.
+[planted_features.expect."PF-coral-decode-rules.mut-chunk-of-many-words"]
+site = "std/decode/rules/src/token/cut.rs::control_chunk_of_two_tokens"
+[[planted_features.expect."PF-coral-decode-rules.mut-chunk-of-many-words".edit]]
+file = "std/decode/rules/src/token/cut.rs"
+fn = "one_by_one"
+replace = 'TensorDataV::words((#[trigger] x.chunks[j]).data).len() == 1'
+with = 'TensorDataV::words((#[trigger] x.chunks[j]).data).len() >= 0'

@@ -1,0 +1,13 @@
+# An op that rounds says that it is a copy, so that no format of its parts is compared. Its bound accepts more than the exact value. Verus names the clause that every such op owes, in the trait.
+[planted_features.expect."PF-coral-rewrite-dense.mut-copy-that-rounds"]
+site = "std/rewrites/dense/src/partition/format.rs::Formatted::lemma_copied"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-copy-that-rounds".edit]]
+file = "std/rewrites/dense/src/partition/format.rs"
+fn = "RmsNorm::format"
+replace = 'FormatRule::Word(4)'
+with = 'FormatRule::Copied'
+[[planted_features.expect."PF-coral-rewrite-dense.mut-copy-that-rounds".edit]]
+file = "std/rewrites/dense/src/partition/format.rs"
+fn = "RmsNorm::format_exec"
+replace = 'FormatRule::Word(4)'
+with = 'FormatRule::Copied'

@@ -1,0 +1,8 @@
+# Control: the plan's facts on the inputs' values are not asked of the step.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-values-unjudged"]
+site = "runtime/table-checks/src/staged_facts/kept_block/step.rs::BlockBuilder::open_block"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-values-unjudged".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/step.rs"
+fn = "open_block"
+replace = 'values_fit(&self.plan.asks, w, &listed, late)'
+with = 'Ok::<(), StepFault>(())'

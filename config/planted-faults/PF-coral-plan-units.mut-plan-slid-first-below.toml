@@ -1,0 +1,9 @@
+# Control: a request's first page may lie before page 0, so its entries are read from a later place
+# than its pages have; check_words_facts must not verify.
+[planted_features.expect."PF-coral-plan-units.mut-plan-slid-first-below"]
+site = "plan/units/src/window_read_check.rs::check_words_facts"
+[[planted_features.expect."PF-coral-plan-units.mut-plan-slid-first-below".edit]]
+file = "plan/units/src/window_read_check.rs"
+fn = "check_words_facts"
+replace = 'if !first {'
+with = 'let first = true; if !first {'

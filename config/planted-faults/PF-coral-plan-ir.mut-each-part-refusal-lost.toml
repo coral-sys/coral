@@ -1,0 +1,8 @@
+# Control: a plan that refuses on its thread may count as one that said yes.
+[planted_features.expect."PF-coral-plan-ir.mut-each-part-refusal-lost"]
+site = "plan/ir/src/each_part.rs::Threaded::every"
+[[planted_features.expect."PF-coral-plan-ir.mut-each-part-refusal-lost".edit]]
+file = "plan/ir/src/each_part.rs"
+fn = "Threaded::every"
+replace = 'refused = Some(why);'
+with = ''

@@ -1,0 +1,9 @@
+# Control: a plan whose `captured` is None is captured as any other, so its records would replay a graph that
+# no list of compared replays has to name. Verus refuses capture_one.
+[planted_features.expect."PF-coral-runtime-execution.mut-capture-eager-too"]
+site = "runtime/execution/src/session/path/capture.rs::capture_one"
+[[planted_features.expect."PF-coral-runtime-execution.mut-capture-eager-too".edit]]
+file = "runtime/execution/src/session/path/capture.rs"
+fn = "capture_one"
+replace = 'let eager = d.plans[q].captured.is_none();'
+with = 'let eager = false;'

@@ -1,0 +1,8 @@
+# Control: the caller loses an item that its stream gave it. What it holds is not what was read, and hear must not verify: the sentence is of the items in the caller's hand.
+[planted_features.expect."PF-coral-witness-root-caller.mut-reach-item-lost"]
+site = "tests/witness/root-caller/src/claimed.rs::OneClient::hear"
+[[planted_features.expect."PF-coral-witness-root-caller.mut-reach-item-lost".edit]]
+file = "tests/witness/root-caller/src/claimed.rs"
+fn = "hear"
+replace = 'self.got.push(w);'
+with = 'if left != 7 { self.got.push(w); }'

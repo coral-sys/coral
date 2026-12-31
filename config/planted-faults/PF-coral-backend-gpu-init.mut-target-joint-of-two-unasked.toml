@@ -1,0 +1,8 @@
+# Control: two GPUs open with plans that launch no collective over them. openers_by must not verify.
+[planted_features.expect."PF-coral-backend-gpu-init.mut-target-joint-of-two-unasked"]
+site = "std/backends/gpu-init/src/target.rs::openers_by"
+[[planted_features.expect."PF-coral-backend-gpu-init.mut-target-joint-of-two-unasked".edit]]
+file = "std/backends/gpu-init/src/target.rs"
+fn = "openers_by"
+replace = 'if gpus.len() > 1 && !check_plan_runs_collective_over(d, gpus.len()) {'
+with = 'if gpus.len() > 2 && !check_plan_runs_collective_over(d, gpus.len()) {'

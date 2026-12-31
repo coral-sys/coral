@@ -1,0 +1,35 @@
+# tests/hardware/kernel-litmus punica on one H100 (the H100 host, through its GPU queue), the 12 built objects (tools/kbuild), runner #11535 head 36c88844, 2026-12-12
+gpuq: running on GPU(s) 2
+ok   shrink lora_shrink_bf16_s1_m32_n16_k256_sk64_g8_w4_s2 K=2048 N=2048 R=16 L=4 M=5
+ok   expand lora_expand_bf16_s1_m64_n128_k32_w4_s1_oddk K=2048 N=2048 R=16 L=4 M=5
+ok   pair (one composite) vs lora_bgmv K=2048 N=2048 R=16 L=4 M=5: worst 36.0 bf16 steps (the two checks chained: 36.0)
+ok   control K=2048 N=2048 R=16 L=4 M=5: wrong adapter index refused
+ok   shrink lora_shrink_bf16_s1_m32_n16_k32_sk8_g8_w4_s2 K=2048 N=2048 R=16 L=4 M=300
+ok   expand lora_expand_bf16_s1_m64_n128_k32_w4_s1_oddk K=2048 N=2048 R=16 L=4 M=300
+ok   pair (one composite) vs lora_bgmv K=2048 N=2048 R=16 L=4 M=300: worst 83.0 bf16 steps (the two checks chained: 83.0)
+ok   control K=2048 N=2048 R=16 L=4 M=300: wrong adapter index refused
+ok   shrink lora_shrink_bf16_s1_m32_n16_k256_sk64_g8_w4_s2 K=2048 N=2048 R=64 L=4 M=5
+ok   expand lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk K=2048 N=2048 R=64 L=4 M=5
+ok   pair (one composite) vs lora_bgmv K=2048 N=2048 R=64 L=4 M=5: worst 75.0 bf16 steps (the two checks chained: 75.0)
+ok   control K=2048 N=2048 R=64 L=4 M=5: wrong adapter index refused
+ok   shrink lora_shrink_bf16_s1_m32_n16_k32_sk8_g8_w4_s2 K=2048 N=2048 R=64 L=4 M=300
+ok   expand lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk K=2048 N=2048 R=64 L=4 M=300
+ok   pair (one composite) vs lora_bgmv K=2048 N=2048 R=64 L=4 M=300: worst 119.0 bf16 steps (the two checks chained: 119.0)
+ok   control K=2048 N=2048 R=64 L=4 M=300: wrong adapter index refused
+ok   shrink lora_shrink_bf16_s1_m32_n16_k256_sk64_g8_w4_s2 K=4096 N=4096 R=16 L=4 M=5
+ok   expand lora_expand_bf16_s1_m64_n128_k32_w4_s1_oddk K=4096 N=4096 R=16 L=4 M=5
+ok   pair (one composite) vs lora_bgmv K=4096 N=4096 R=16 L=4 M=5: worst 76.0 bf16 steps (the two checks chained: 76.0)
+ok   control K=4096 N=4096 R=16 L=4 M=5: wrong adapter index refused
+ok   shrink lora_shrink_bf16_s1_m32_n16_k32_sk8_g8_w4_s2 K=4096 N=4096 R=16 L=4 M=300
+ok   expand lora_expand_bf16_s1_m64_n128_k32_w4_s1_oddk K=4096 N=4096 R=16 L=4 M=300
+ok   pair (one composite) vs lora_bgmv K=4096 N=4096 R=16 L=4 M=300: worst 126.0 bf16 steps (the two checks chained: 126.0)
+ok   control K=4096 N=4096 R=16 L=4 M=300: wrong adapter index refused
+ok   shrink lora_shrink_bf16_s1_m32_n16_k256_sk64_g8_w4_s2 K=4096 N=4096 R=64 L=4 M=5
+ok   expand lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk K=4096 N=4096 R=64 L=4 M=5
+ok   pair (one composite) vs lora_bgmv K=4096 N=4096 R=64 L=4 M=5: worst 78.1 bf16 steps (the two checks chained: 78.1)
+ok   control K=4096 N=4096 R=64 L=4 M=5: wrong adapter index refused
+ok   shrink lora_shrink_bf16_s1_m32_n16_k32_sk8_g8_w4_s2 K=4096 N=4096 R=64 L=4 M=300
+ok   expand lora_expand_bf16_s1_m64_n128_k32_w4_s1_evenk K=4096 N=4096 R=64 L=4 M=300
+ok   pair (one composite) vs lora_bgmv K=4096 N=4096 R=64 L=4 M=300: worst 93.0 bf16 steps (the two checks chained: 93.0)
+ok   control K=4096 N=4096 R=64 L=4 M=300: wrong adapter index refused
+0 failure(s)

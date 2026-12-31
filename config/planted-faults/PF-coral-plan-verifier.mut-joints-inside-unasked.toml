@@ -1,0 +1,8 @@
+# Control: two sums of one kernel pass although the later one does not name the earlier. check_plan_joints must not verify.
+[planted_features.expect."PF-coral-plan-verifier.mut-joints-inside-unasked"]
+site = "plan/verifier/src/joints_ordered.rs::check_plan_joints"
+[[planted_features.expect."PF-coral-plan-verifier.mut-joints-inside-unasked".edit]]
+file = "plan/verifier/src/joints_ordered.rs"
+fn = "check_plan_joints"
+replace = 'Err((earlier, later)) => return Err(JointsRefusal::Inside { unit: u, earlier, later }),'
+with = 'Err(_) => {},'

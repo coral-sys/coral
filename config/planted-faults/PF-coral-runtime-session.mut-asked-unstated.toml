@@ -1,0 +1,9 @@
+# Control: the trace leaves out a client that was told nothing yet, so nobody could say of it that its question was taken as it asked it.
+# Verus refuses lemma_asked_has_client_output.
+[planted_features.expect."PF-coral-runtime-session.mut-asked-unstated"]
+site = "runtime/session/src/execution_state/released.rs::lemma_asked_has_client_output"
+[[planted_features.expect."PF-coral-runtime-session.mut-asked-unstated".edit]]
+file = "runtime/session/src/execution_state/released.rs"
+fn = "trace_from"
+replace = 'IMap::new(|q: ReqId| asked.contains_key(q), '
+with = 'IMap::new(|q: ReqId| asked.contains_key(q) && client_output_of(c.0.history(), q).chunks.len() > 0, '

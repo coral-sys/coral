@@ -1,0 +1,17 @@
+# conv_guess_states.family: what each parameter of this project's conv_guess_states builds means (source src/conv_guess_states.hip): the pool is
+# read (each request's old state) and written (its new ones); the three word tables are read, i32 by the source (its parameter list); x holds
+# the rows; the window and its two index tables are written for vLLM's update kernel. The source moves 16 bytes at a time and reads no value, so what
+# the pool, x and the window hold is the build's own, by its spec.
+
+# specs/conv_guess_states_bf16_cd8192_w4_t9_x12288.json, line 4: states of [3][8192] bf16.
+entry conv_guess_states_bf16_cd8192_w4_t9_x12288
+param pool buf readwrite bf16 row_major units*CORAL_TAPS*CORAL_DIM
+param from buf read i32 contiguous rows
+param to buf read i32 contiguous rows
+param starts buf read i32 contiguous rows
+param x buf read bf16 contiguous rows
+param window buf write bf16 contiguous rows
+param seat buf write i32 contiguous rows
+param front buf write i32 contiguous rows
+param n i64
+end

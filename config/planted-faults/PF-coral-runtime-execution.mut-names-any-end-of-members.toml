@@ -1,0 +1,8 @@
+# Control: a port may count its members to any position of its request, not to the token's own or the one before it.
+[planted_features.expect."PF-coral-runtime-execution.mut-names-any-end-of-members"]
+site = "runtime/execution/src/session/names/words.rs::counts_steps"
+[[planted_features.expect."PF-coral-runtime-execution.mut-names-any-end-of-members".edit]]
+file = "runtime/execution/src/session/names/words.rs"
+fn = "counts_steps"
+replace = 'let own: i64 = if !from_token_word_x(x) && members.linear.constant == 0 {'
+with = 'let own: i64 = if !from_token_word_x(x) { members.linear.constant } else if false {'

@@ -1,0 +1,8 @@
+# Control: neither the engine nor the claim says that every call a GPU was given is a launch of the plan, sent once. That each call is of a declared contract must not verify.
+[planted_features.expect."PF-coral-theorems.mut-release-calls-unsaid"]
+site = "core/theorems/src/execution/sent_declared.rs::theorem_calls_declared"
+[[planted_features.expect."PF-coral-theorems.mut-release-calls-unsaid".edit]]
+file = "core/spec/src/claim.rs"
+fn = "submitted_work_follows_plans"
+replace = '&&& calls_ok(t.opened.d, w.r)'
+with = ''

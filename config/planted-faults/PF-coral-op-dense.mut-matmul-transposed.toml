@@ -1,0 +1,35 @@
+# `matmul` reading the weight by columns.
+[planted_features.expect."PF-coral-op-dense.mut-matmul-transposed"]
+site = "std/ops/dense/src/linear.rs::control_matmul_transposed"
+[[planted_features.expect."PF-coral-op-dense.mut-matmul-transposed".edit]]
+file = "std/ops/dense/src/linear.rs"
+replace = '''
+use vstd::prelude::*;
+'''
+with = '''
+#[cfg(verus_keep_ghost)]
+use crate::examples::{example_matmul, lemma_two_terms};
+#[cfg(verus_keep_ghost)]
+use coral_math::linalg::{lemma_xwsum, xwsum};
+use vstd::prelude::*;
+'''
+[[planted_features.expect."PF-coral-op-dense.mut-matmul-transposed".edit]]
+file = "std/ops/dense/src/linear.rs"
+replace = '''
+pub struct Add;
+'''
+with = '''
+/// Planted control `mut-matmul-transposed`: the weight read by columns.
+proof fn control_matmul_transposed() {
+    let (x, m) = (seq![1real, 10real], seq![1real, 2real, 3real, 4real]);
+    let changed = xwsum(x, m, 2);
+    lemma_xwsum(x, m, 2, 0);
+    lemma_xwsum(x, m, 2, 1);
+    lemma_two_terms(|j: int| x[j] * m[j * 2nat + 0nat]);
+    lemma_two_terms(|j: int| x[j] * m[j * 2nat + 1nat]);
+    assert(changed =~= seq![31real, 42real]);
+    example_matmul();
+    assert(Matmul::exact(seq![1, 2, 2, 0], seq![seq![x], seq![m]]) == Some(changed));
+}
+pub struct Add;
+'''

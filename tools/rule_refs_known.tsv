@@ -1,0 +1,3 @@
+# rule-refs (hygiene.py): (rule file, reference) pairs dead today for a reason. Each must still be a finding, so the
+# list only shrinks. A reference `reason` excuses every dead path in that rule file's `reason` line.
+# Columns (tab-separated): rule file (workspace-relative), the dead reference, why.

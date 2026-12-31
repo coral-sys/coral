@@ -1,0 +1,8 @@
+# Control: the largest scale taken is one byte too high at every power, so at 2^127 the byte 255, which is no number, is taken.
+[planted_features.expect."PF-coral-format-tensor.mut-quant-power-nan-taken"]
+site = "std/formats/tensor/src/quant.rs::powers_within"
+[[planted_features.expect."PF-coral-format-tensor.mut-quant-power-nan-taken".edit]]
+file = "std/formats/tensor/src/quant.rs"
+fn = "powers_within"
+replace = 'let most = 127 + exp as u8;'
+with = 'let most = 128 + exp as u8;'

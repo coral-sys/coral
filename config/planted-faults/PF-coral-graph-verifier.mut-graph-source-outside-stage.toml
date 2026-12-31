@@ -1,0 +1,8 @@
+# Control: a same-step source outside the stage is accepted.
+[planted_features.expect."PF-coral-graph-verifier.mut-graph-source-outside-stage"]
+site = "graph/verifier/src/model_graph.rs::check_sources"
+[[planted_features.expect."PF-coral-graph-verifier.mut-graph-source-outside-stage".edit]]
+file = "graph/verifier/src/model_graph.rs"
+fn = "check_sources"
+replace = 'let outside = mark[src as usize] != s + 1;'
+with = 'let outside = false;'

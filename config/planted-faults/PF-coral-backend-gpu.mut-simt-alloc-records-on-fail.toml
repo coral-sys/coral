@@ -1,0 +1,14 @@
+# Control: an allocation that the driver refused is told as given. The trait promises that an error leaves
+# what was given as it was (`kept`); the plant says that promise in the arm, so the refusal is named here.
+[planted_features.expect."PF-coral-backend-gpu.mut-simt-alloc-records-on-fail"]
+site = "std/backends/gpu/src/backend.rs::SimtCore::alloc"
+[[planted_features.expect."PF-coral-backend-gpu.mut-simt-alloc-records-on-fail".edit]]
+file = "std/backends/gpu/src/backend.rs"
+fn = "alloc"
+replace = 'Err(code) => {'
+with = '''
+Err(code) => {
+                self.usable = false;
+                let gave = coral_runtime_submission::grants::record::record_grant(&mut self.grants, 0, len);
+                self.grants.keep(gave);
+                assert(kept(old(self).view(), self.view(), false));'''

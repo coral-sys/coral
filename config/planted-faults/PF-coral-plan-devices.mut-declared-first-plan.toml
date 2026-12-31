@@ -1,0 +1,12 @@
+# Control: each contract is asked at the sizes of the first plan alone. plan_verdict must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-first-plan"]
+site = "plan/devices/src/declared.rs::DeclarationCheck::plan_verdict"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-first-plan".edit]]
+file = "plan/devices/src/declared.rs"
+fn = "plan_verdict"
+replace = '''
+                let missed = match self.verdict_beside(PlanIx(p as u64), ContractIx(c), &mut kept) {
+'''
+with = '''
+                let missed = match self.verdict_beside(PlanIx(0), ContractIx(c), &mut kept) {
+'''

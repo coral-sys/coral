@@ -1,0 +1,8 @@
+# Control: the record behind the last whole one counts as sent, one that failed half way; lemma_records_sent must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-sent-past-whole"]
+site = "runtime/execution/src/session/path/records_sent.rs::lemma_records_sent"
+[[planted_features.expect."PF-coral-runtime-execution.mut-sent-past-whole".edit]]
+file = "runtime/execution/src/session/path/records_sent.rs"
+fn = "lemma_records_sent"
+replace = 'upto < p.next,'
+with = 'upto <= p.next,'

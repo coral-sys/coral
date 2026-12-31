@@ -1,0 +1,6 @@
+# Every option of `coral serve` has a word that a start takes (server/startup/src/boot/options.rs, `Takes::Word`). Three tests of other crates start a target
+# with all of them at once: a new option, or another word, whose start is refused there would else turn them red after it landed.
+[premerge]
+"coral/server/startup/src/boot/options.rs" = ["coral-llama31-h100=tests::a_start_for_tests_gets_to_the_plans", "coral-llama31-mi210=tests::every_option_is_there_with_a_word_that_it_takes", "coral-test-plans/llama=mi210_target::the_live_scripts_command_line_is_taken_and_a_wrong_one_is_refused_by_name"]
+"coral/server/startup/src/boot/memory.rs" = ["coral-llama31-h100=tests::a_start_for_tests_gets_to_the_plans", "coral-llama31-mi210=tests::every_option_is_there_with_a_word_that_it_takes", "coral-test-plans/llama=mi210_target::the_live_scripts_command_line_is_taken_and_a_wrong_one_is_refused_by_name"]
+"coral/server/startup/src/boot.rs" = ["coral-llama31-h100=tests::a_start_for_tests_gets_to_the_plans", "coral-llama31-mi210=tests::every_option_is_there_with_a_word_that_it_takes", "coral-test-plans/llama=mi210_target::the_live_scripts_command_line_is_taken_and_a_wrong_one_is_refused_by_name"]

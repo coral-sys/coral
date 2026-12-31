@@ -1,0 +1,68 @@
+[package]
+name = "coral-simt-capture"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+description = "Hardware probes of coral-backend-gpu on one MI210. simt_capture: four RMS-norm launches (the fourth reads the first's output), optionally with a hipBLASLt pick between them, run eagerly through the Backend trait, then captured with Backend::capture and replayed; every replay's outputs are compared bit for bit with the eager run. event_probe: how HIP's events, stream waits, event queries, copies and event-slot reuse behave through SimtDevice's calls (the record rows record-op, record-saw and observe-done), each statement with a planted control. Alone, on one GPU of either vendor: what the GPU stored into a host slot is what a later upload from it reads, and copies on one stream beside a step on the other. word_probe: whether a step ever reads an input word that is not the one the host wrote for it, over the server's own calls, on either vendor. order_probe: the device orders the engine's proofs trust, on one MI210 or two, each with a control that breaks the order. abort_probe: two MI210s in one process, half of an all-reduce or an all-gather queued, then the abort and teardown the backend makes after a fault. driver_probe: whether the driver keeps what it is trusted with, every byte of every copy compared, on either vendor. replay_cost: what the launch of a captured graph costs the host and the GPU on two MI210s, with and without its collectives, alone and with a step queued ahead."
+
+[[bin]]
+name = "simt_capture"
+path = "src/main.rs"
+
+[[bin]]
+name = "event_probe"
+path = "src/event_probe/main.rs"
+
+[[bin]]
+name = "abort_probe"
+path = "src/abort_probe/main.rs"
+
+[[bin]]
+name = "order_probe"
+path = "src/order_probe/main.rs"
+
+[[bin]]
+name = "word_probe"
+path = "src/word_probe/main.rs"
+
+[[bin]]
+name = "driver_probe"
+path = "src/driver_probe/main.rs"
+
+[[bin]]
+name = "replay_cost"
+path = "src/replay_cost/main.rs"
+
+[dependencies]
+vstd.workspace = true
+# src/order_probe/args.rs and src/driver_probe: the bindings themselves.
+coral-driver-cuda = { path = "../../../std/drivers/cuda", version = "0.1.0" }
+coral-driver-hip = { path = "../../../std/drivers/hip", version = "0.1.0" }
+coral-driver-ffi = { path = "../../../std/drivers/ffi", version = "0.1.0" }
+# The H100 side of event_probe, order_probe and word_probe.
+coral-backend-cuda = { path = "../../../std/backends/cuda", version = "0.1.0" }
+coral-device-h100 = { path = "../../../std/devices/h100", version = "0.1.0" }
+coral-device-mi210 = { path = "../../../std/devices/mi210", version = "0.1.0" }
+coral-backend-hip = { path = "../../../std/backends/hip", version = "0.1.0" }
+coral-backend-gpu = { path = "../../../std/backends/gpu", version = "0.1.0" }
+coral-kernel-host = { path = "../../../std/kernels/host", version = "0.1.0" }
+# The H100 builds of the probes' kernels (src/common.rs, src/word_probe).
+coral-kernel-h100 = { path = "../../../std/kernels/h100", version = "0.1.0" }
+coral-kernel-mi210 = { path = "../../../std/kernels/mi210", version = "0.1.0" }
+coral-plan-ir = { path = "../../../plan/ir", version = "0.1.0" }
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+coral-plan-verifier = { path = "../../../plan/verifier", version = "0.1.0" }
+coral-runtime-plugin = { path = "../../../runtime/plugin", version = "0.1.0" }
+# src/main.rs: the small certified deployment that the probe opens its device for.
+coral-test-plans = { path = "../../plans", version = "0.1.0" }
+
+[package.metadata.verus]
+# No Verus code: a hardware probe of the backend's capture path.
+verify = false
+
+[lints]
+workspace = true

@@ -1,0 +1,8 @@
+# Control: what a start keeps for a plan may be what another plan opened to.
+[planted_features.expect."PF-coral-runtime-execution.mut-plan-opened-for-another"]
+site = "runtime/execution/src/session/opened_plans.rs::PlansToOpen::ask"
+[[planted_features.expect."PF-coral-runtime-execution.mut-plan-opened-for-another".edit]]
+file = "runtime/execution/src/session/opened_plans.rs"
+fn = "PlansToOpen::ask"
+replace = '(&self.v, &self.k, p, with,'
+with = '(&self.v, &self.k, 0, with,'

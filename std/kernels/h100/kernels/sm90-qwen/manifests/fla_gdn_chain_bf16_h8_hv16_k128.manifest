@@ -1,0 +1,61 @@
+coral-code-object 1
+entry fla_gdn_chain_bf16_h8_hv16_k128
+symbol fused_recurrent_gated_delta_rule_fwd_kernel
+target cuda:sm_90:32
+code-sha256 b31be912ff8d2def99354f01a916845be6314e44fa8c945ad1a445ab0731a96b
+block 32
+shared 128
+param q ptr 16
+param k ptr 16
+param v ptr 16
+param g ptr 16
+param beta ptr 16
+param o ptr 16
+param h0 ptr 16
+param ht ptr 16
+param cu_seqlens ptr 16
+param ssm_state_indices ptr 16
+param num_accepted_tokens ptr 16
+param scale f32 1
+param N i64 1
+param T i64 1
+param global_scratch null 1
+param profile_scratch null 1
+const B 1
+const BK 128
+const BV 32
+const H 8
+const HV 16
+const INPLACE_FINAL_STATE true
+const IS_BETA_HEADWISE false
+const IS_CONTINUOUS_BATCHING true
+const IS_KDA false
+const IS_SPEC_DECODING true
+const IS_VARLEN true
+const K 128
+const USE_INITIAL_STATE true
+const USE_QK_L2NORM_IN_KERNEL false
+const V 128
+const stride_final_state_token 262144
+const stride_indices_seq 17
+const stride_indices_tok 1
+const stride_init_state_token 262144
+provenance source vllm.third_party.flash_linear_attention.ops.fused_recurrent 9915fb0fe69f3b1205eff1532cb51c4cb640badd4e1bdf8dddced89de6e2ed69
+provenance compiler triton 3.8.0 warps 1 stages 3 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 8
+abi 88 4
+abi 96 8
+abi 104 8
+abi 112 8
+abi 120 8

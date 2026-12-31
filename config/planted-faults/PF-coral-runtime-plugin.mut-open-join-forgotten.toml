@@ -1,0 +1,15 @@
+# Control: a device that was opened and not joined, taken for a joined one.
+[planted_features.expect."PF-coral-runtime-plugin.mut-open-join-forgotten"]
+site = "runtime/plugin/src/plugin/open.rs::control_join_forgotten"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-open-join-forgotten".edit]]
+file = "runtime/plugin/src/plugin/open.rs"
+after = "open_all"
+with = '''
+/// `mut-open-join-forgotten`: an opener's open alone, taken for one that joined the group it was asked for.
+fn control_join_forgotten<O: BackendOpener>(o: O, registered: RegisteredDevice<O::B>) -> (r: OpenAnswer<O>)
+    ensures
+        r matches Ok((b, j)) ==> opened_new(b.view(), registered.d(), registered.at(), registered.home(), registered.sid(), o.asked()),
+{
+    o.open(registered)
+}
+'''

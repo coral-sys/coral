@@ -1,0 +1,8 @@
+# Control: the delivery calls a block usable because its request goes on, whatever the rule said of the block as it was read; `deliver_batched_requests` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-round-usable-by-its-end"]
+site = "runtime/session/src/execution_state/checked_execution/completed.rs::CheckedExecution::deliver_batched_requests"
+[[planted_features.expect."PF-coral-runtime-session.mut-round-usable-by-its-end".edit]]
+file = "runtime/session/src/execution_state/checked_execution/completed.rs"
+fn = "CheckedExecution::deliver_batched_requests"
+replace = 'js[i].pages_reusable = good;'
+with = 'js[i].pages_reusable = good; js[i].usable = good;'

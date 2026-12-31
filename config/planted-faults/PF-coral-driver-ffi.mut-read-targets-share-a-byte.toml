@@ -1,0 +1,8 @@
+# Control: two targets that share one byte count as apart. Verus refuses one_way_apart.
+[planted_features.expect."PF-coral-driver-ffi.mut-read-targets-share-a-byte"]
+site = "std/drivers/ffi/src/checks/read.rs::one_way_apart"
+[[planted_features.expect."PF-coral-driver-ffi.mut-read-targets-share-a-byte".edit]]
+file = "std/drivers/ffi/src/checks/read.rs"
+fn = "one_way_apart"
+replace = 'end = stop;'
+with = 'end = stop - 1;'

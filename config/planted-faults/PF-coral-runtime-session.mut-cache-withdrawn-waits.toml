@@ -1,0 +1,9 @@
+# Control: Behind a withdrawal the page whose last step the request stands on waits on, so the cache would be offered it the next time.
+# Verus refuses withdraw_page_ends.
+[planted_features.expect."PF-coral-runtime-session.mut-cache-withdrawn-waits"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests.rs::withdraw_page_ends"
+[[planted_features.expect."PF-coral-runtime-session.mut-cache-withdrawn-waits".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests.rs"
+fn = "withdraw_page_ends"
+replace = 'if l[i].request_slot != s || is_among(x.open.as_slice(), l[i].step) {'
+with = 'if l[i].request_slot != s || l[i].step.slot == x.step.slot || is_among(x.open.as_slice(), l[i].step) {'

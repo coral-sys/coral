@@ -1,0 +1,8 @@
+# Control: a later run is noted behind the older run's own steps alone, without those of the runs before it: the noted chain is not the one that the client's text has. Verus refuses ExecutionState::preempt.
+[planted_features.expect."PF-coral-runtime-session.mut-aside-behind-own-chain"]
+site = "runtime/session/src/execution_state/preempt.rs::ExecutionState::preempt"
+[[planted_features.expect."PF-coral-runtime-session.mut-aside-behind-own-chain".edit]]
+file = "runtime/session/src/execution_state/preempt.rs"
+fn = "ExecutionState::preempt"
+replace = 'before: input_chain(old.stitched(w).r,'
+with = 'before: input_chain(w.r,'

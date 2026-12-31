@@ -1,0 +1,12 @@
+# The lock of `coral serve` reads the ids of the decode rules from their sources (coral-server-command's build/rules.rs). One test compares them with the ids
+# that the rules' types register and with the rule that the MI210's applications name. A change of any side would else turn it red after it landed.
+[premerge]
+"coral/std/decode/**" = ["coral-test-plans/llama=mi210_target::the_lock_knows_the_decode_rules_by_their_registered_ids"]
+"coral/server/command/**" = ["coral-test-plans/llama=mi210_target::the_lock_knows_the_decode_rules_by_their_registered_ids"]
+"coral/server/startup/**" = ["coral-test-plans/llama=mi210_target::the_lock_knows_the_decode_rules_by_their_registered_ids"]
+"coral/server/devices/mi210/**" = ["coral-test-plans/llama=mi210_target::the_lock_knows_the_decode_rules_by_their_registered_ids"]
+"coral/engines/llama31/mi210/**" = ["coral-test-plans/llama=mi210_target::the_lock_knows_the_decode_rules_by_their_registered_ids"]
+"coral/engines/gemma3/mi210/**" = ["coral-test-plans/llama=mi210_target::the_lock_knows_the_decode_rules_by_their_registered_ids"]
+"coral/engines/*/*-session/**" = ["coral-test-plans/llama=mi210_target::the_lock_knows_the_decode_rules_by_their_registered_ids"]
+"coral/engines/shared/**" = ["coral-test-plans/llama=mi210_target::the_lock_knows_the_decode_rules_by_their_registered_ids"]
+"coral/tests/block-diffusion-plugins/**" = ["coral-test-plans/llama=mi210_target::the_lock_knows_the_decode_rules_by_their_registered_ids"]

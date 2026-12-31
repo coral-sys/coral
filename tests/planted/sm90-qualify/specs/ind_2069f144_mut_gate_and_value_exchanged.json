@@ -1,0 +1,26 @@
+{
+ "entry": "ind_2069f144_mut_gate_and_value_exchanged",
+ "planted": "contract",
+ "refused_with": "element",
+ "compiler": "triton",
+ "reason": "planted control of ind_2069f144 on sm_90 (never declared or deployed): the second half of a row goes through SiLU, and the first half multiplies it; `qualify` must refuse it",
+ "patch": [
+  "src/inductor/k_2069f144.py",
+  "tmp0 = tl.load(in_ptr0 + (x0 + 28672*x1), xmask).to(tl.float32)\n    tmp8 = tl.load(in_ptr0 + (14336 + x0 + 28672*x1), xmask).to(tl.float32)",
+  "tmp8 = tl.load(in_ptr0 + (x0 + 28672*x1), xmask).to(tl.float32)\n    tmp0 = tl.load(in_ptr0 + (14336 + x0 + 28672*x1), xmask).to(tl.float32)"
+ ],
+ "triton": "3.8.0",
+ "path": "src/inductor",
+ "module": "k_2069f144",
+ "source_sha256": "2069f1440cb6a2ec0576baefecaa922f22c8c77c9a0824933fdc9f3a02304795",
+ "kernel": "triton_poi_fused_mul_silu_slice_1",
+ "target": "cuda:90:32",
+ "num_warps": 4,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "out_ptr0": "*bf16:16",
+  "xnumel": "i32:16",
+  "XBLOCK": 1024
+ }
+}

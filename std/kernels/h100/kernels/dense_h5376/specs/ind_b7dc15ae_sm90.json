@@ -1,0 +1,24 @@
+{
+ "entry": "ind_b7dc15ae_sm90",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "The sm_90 build (target cuda:90:32) of the same Inductor kernel, for Gemma 3 27B on one H100: the norms are on the full 5376-wide hidden row at any rank count, so the kernel is the same; its launch config (num_warps, num_stages) is the captured one, kept as the source states it. The gfx90a spec it follows: ind_b7dc15ae (same source, same sha256), whose description follows. vLLM v0.35.0's generated kernel triton_red_fused__to_copy_add_mul_rms_norm_rocm_unquantized_gemm_1 (g3tp2, Inductor, the W3 12-13 MI210 compile dump, rank 0), verbatim; Gemma 3 27B two ranks: the embedding scale and layer 0's input norm: each 5376-wide row times the bf16 scalar normalizer, written back over the row, then its RMS norm by (1 + w), eps 1e-6; block sizes, warps and stages as vLLM's autotuner chose them",
+ "path": "../../../mi210/kernels/gfx90a/src/inductor",
+ "module": "k_b7dc15ae",
+ "source_sha256": "b7dc15aed24b6f769c16a5fd51e368ad636368667c083d16c9bfad2c35009a07",
+ "kernel": "triton_red_fused__to_copy_add_mul_rms_norm_rocm_unquantized_gemm_1",
+ "target": "cuda:90:32",
+ "num_warps": 8,
+ "num_stages": 1,
+ "params": {
+  "in_out_ptr0": "*bf16:16",
+  "in_ptr0": "*bf16:16",
+  "in_ptr1": "*bf16:16",
+  "out_ptr1": "*bf16:16",
+  "xnumel": "i32",
+  "r0_numel": "i32:16",
+  "XBLOCK": 1,
+  "R0_BLOCK": 2048
+ },
+ "vllm_object_sha256": "e716f8f0bc61eab9574eb690d6bba021068d99a6072f3b4ce1102c5d278e4e61"
+}

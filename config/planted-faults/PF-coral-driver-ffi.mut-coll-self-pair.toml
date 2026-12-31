@@ -1,0 +1,8 @@
+# Control: a rank may be both ends of a pair. Verus refuses refuse_ranks.
+[planted_features.expect."PF-coral-driver-ffi.mut-coll-self-pair"]
+site = "std/drivers/ffi/src/checks/coll.rs::refuse_ranks"
+[[planted_features.expect."PF-coral-driver-ffi.mut-coll-self-pair".edit]]
+file = "std/drivers/ffi/src/checks/coll.rs"
+fn = "refuse_ranks"
+replace = '''dst < n && src != dst && (at.rank'''
+with = '''dst < n && (at.rank'''

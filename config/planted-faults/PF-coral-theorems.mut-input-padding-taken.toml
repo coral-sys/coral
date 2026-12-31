@@ -1,0 +1,15 @@
+# Control: the claim no longer asks that each step of the input chain computes at the input node and is no padding; control_prompt_of_padding must not verify.
+[planted_features.expect."PF-coral-theorems.mut-input-padding-taken"]
+site = "core/theorems/src/end_to_end/controls/input.rs::control_prompt_of_padding"
+[[planted_features.expect."PF-coral-theorems.mut-input-padding-taken".edit]]
+file = "core/spec/src/serving/session.rs"
+fn = "input_whole"
+replace = '''
+input_token_step(w, l, #[trigger] c[i]) && !is_pad(
+            optimized_graph(w.d),
+            d,
+            c[i],
+        )
+    &&& forall|i: int|
+        0 <= i < c.len() ==>'''
+with = ''

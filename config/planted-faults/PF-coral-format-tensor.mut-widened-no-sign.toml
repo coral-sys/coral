@@ -1,0 +1,12 @@
+# Control: a bf16 scale loses its sign when it is written as f32.
+[planted_features.expect."PF-coral-format-tensor.mut-widened-no-sign"]
+site = "std/formats/tensor/src/widened.rs::push_widened"
+[[planted_features.expect."PF-coral-format-tensor.mut-widened-no-sign".edit]]
+file = "std/formats/tensor/src/widened.rs"
+fn = "push_widened"
+replace = '''
+out.push(bytes[i + 1]);
+'''
+with = '''
+out.push(bytes[i + 1] % 128);
+'''

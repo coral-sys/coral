@@ -1,0 +1,8 @@
+# Control: proposed tokens go beside a batched request that names no output, and are lost; tokens_of must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-proposed-tokens-alone"]
+site = "runtime/session/src/execution_state/submit/checks.rs::ExecutionState::tokens_of"
+[[planted_features.expect."PF-coral-runtime-session.mut-proposed-tokens-alone".edit]]
+file = "runtime/session/src/execution_state/submit/checks.rs"
+fn = "ExecutionState::tokens_of"
+replace = 'let lone = !x.proposed_tokens.is_empty() && !matches!(&x.take, InputSource::Fed { .. });'
+with = 'let lone = false;'

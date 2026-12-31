@@ -1,0 +1,9 @@
+# Control: any dropped step ends the request as a fault, also where the cut said that the answer is whole
+# and the gate only dropped a step behind its end (expected refusal: emit.rs::Emitter::run_delivery).
+[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-fault-on-whole"]
+site = "runtime/output-streams/src/emit/deliveries.rs::Emitter::run_delivery"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-fault-on-whole".edit]]
+file = "runtime/output-streams/src/emit/deliveries.rs"
+fn = "run_delivery"
+replace = 'None if stopped => Some(End::Fault),'
+with = '_ if stopped => Some(End::Fault),'

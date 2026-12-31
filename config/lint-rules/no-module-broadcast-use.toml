@@ -1,0 +1,12 @@
+# No module-level `broadcast use` in Core, the serving blocks (runtime) or the plugins (std) (Core charter:
+# closed specs plus narrow elimination lemmas, no global broadcast). A `broadcast use` directly in a module puts the
+# lemmas in every query of every function there, read or not; inside a proof body, a `proof { }` block or an
+# `assert .. by { }` it reaches only that proof.
+# No file is excluded; an `exclude` entry whose file no longer has one is itself a finding (`report_unused_exclude`).
+# Control: tools/lint_tests/test_soundness.py.
+[ast.rules.no-module-broadcast-use]
+kind = "no_module_broadcast_use"
+level = "deny"
+include = ["core/**", "runtime/**", "support/**", "plan/**", "graph/**", "std/**", "tests/simulated-backend/**", "tests/simulated-driver/**", "tests/block-diffusion-plugins/**", "server/**", "engines/**", "cli/**", "tests/plans/tests/kernel_declarations.rs", "tests/openai-goldens/**"]
+report_unused_exclude = true
+tests = true

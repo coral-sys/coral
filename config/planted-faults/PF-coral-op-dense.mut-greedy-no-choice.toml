@@ -1,0 +1,15 @@
+# `sample` accepting -1 under greedy settings (`src/sample.rs`).
+[planted_features.expect."PF-coral-op-dense.mut-greedy-no-choice"]
+site = "std/ops/dense/src/sample.rs::control_greedy_no_choice"
+[[planted_features.expect."PF-coral-op-dense.mut-greedy-no-choice".edit]]
+file = "std/ops/dense/src/sample.rs"
+after = "lemma_sample_one_word"
+with = '''
+/// Planted control `mut-greedy-no-choice`: claims that under greedy settings the sampler also accepts `-1`; it must be refused.
+proof fn control_greedy_no_choice() {
+    let ins = seq![seq![zero_tensor(2)], seq![zero_tensor(7)], seq![zero_tensor(1)]];
+    lemma_zero_witness(2);
+    lemma_greedy_only(seq![2], ins, seq![0real], seq![-1real]);
+    assert(acceptable::<Sample>(seq![2], ins, seq![-1real]));
+}
+'''

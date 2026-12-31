@@ -1,0 +1,8 @@
+# Control: a later run is registered with the next number as its seed, and not with its request's. Verus refuses Lineage::register_resumed_run.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-again-other-seed"]
+site = "runtime/session-tables/src/lineage/resumption.rs::Lineage::register_resumed_run"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-again-other-seed".edit]]
+file = "runtime/session-tables/src/lineage/resumption.rs"
+fn = "Lineage::register_resumed_run"
+replace = 'Ghost(x.resolved_seed)'
+with = 'Ghost(req.0)'

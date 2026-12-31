@@ -1,0 +1,19 @@
+# Control: running code takes the checked record that a proof built from its parts; Verus's mode check refuses.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-checked-record-runs"]
+site = "runtime/table-checks/src/staged_facts/record_group/built_of.rs::control_checked_record_runs"
+by = "compiler"
+obligation = { says = ["cannot access spec-mode place in executable context"] }
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-checked-record-runs".edit]]
+file = "runtime/table-checks/src/staged_facts/record_group/built_of.rs"
+after = "lemma_checked_record_of"
+with = '''
+/// Planted `mut-checked-record-runs`: running code takes the record.
+fn control_checked_record_runs(record: Ghost<CheckedBlock>, sent: Ghost<Ragged<TableRun>>) -> CheckedStepInvocations
+    requires
+        step_checked(record@, sent@, Seq::empty()) && sent@@.len() == 0,
+{
+    let changes: Vec<TableChanges> = Vec::new();
+    let ghost x = lemma_checked_record_of(changes, sent@, record@, Seq::empty());
+    x
+}
+'''

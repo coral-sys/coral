@@ -1,0 +1,8 @@
+# Control: only the first pass of a plan that proposes is held against the engine's table, so a second pass may find its pages in another one; check_passes_on must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-open-second-pass-other-table"]
+site = "runtime/table-checks/src/staged_facts/table_of.rs::check_passes_on"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-open-second-pass-other-table".edit]]
+file = "runtime/table-checks/src/staged_facts/table_of.rs"
+fn = "check_passes_on"
+replace = 'check_blocks_on(cells[e].blocks.as_slice(), t)'
+with = 'check_blocks_on(cells[0].blocks.as_slice(), t)'

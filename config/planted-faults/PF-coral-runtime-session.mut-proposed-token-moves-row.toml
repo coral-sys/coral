@@ -1,0 +1,8 @@
+# Control: a batched request with one proposed token stands behind its steps at the launch, before anybody judged the proposed token; note_steps must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-proposed-token-moves-row"]
+site = "runtime/session/src/execution_state/checked_execution/go.rs::note_steps"
+[[planted_features.expect."PF-coral-runtime-session.mut-proposed-token-moves-row".edit]]
+file = "runtime/session/src/execution_state/checked_execution/go.rs"
+fn = "note_steps"
+replace = 'if !(n > 1 && r.old >= r.prompt) {'
+with = 'if !(n > 2 && r.old >= r.prompt) {'

@@ -1,0 +1,8 @@
+# Control: two launches of one event on one device pass; check_event_shape must not verify.
+[planted_features.expect."PF-coral-plan-units.mut-plan-bind-one-device"]
+site = "plan/units/src/bindings.rs::check_event_shape"
+[[planted_features.expect."PF-coral-plan-units.mut-plan-bind-one-device".edit]]
+file = "plan/units/src/bindings.rs"
+fn = "check_event_shape"
+replace = 'let same = rx == ry || dx == dy;'
+with = 'let same = rx == ry;'

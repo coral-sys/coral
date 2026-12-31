@@ -1,0 +1,14 @@
+# Control: a fed rule's edges between records, inside a record and along the input are not compared;
+# check_links must not verify.
+[planted_features.expect."PF-coral-plan-ir.mut-links-fed-two-edges"]
+site = "plan/ir/src/plugin/links.rs::check_links"
+[[planted_features.expect."PF-coral-plan-ir.mut-links-fed-two-edges".edit]]
+file = "plan/ir/src/plugin/links.rs"
+fn = "check_links"
+replace = '''
+    if l.fed && !one {
+'''
+with = '''
+    let one = true;
+    if l.fed && !one {
+'''

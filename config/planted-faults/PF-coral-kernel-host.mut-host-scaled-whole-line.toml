@@ -1,0 +1,8 @@
+# Control: a part of a weight cut by columns whose scales are looked up with the whole's line in place of its own is refused, where the unit's numbers are made.
+[planted_features.expect."PF-coral-kernel-host.mut-host-scaled-whole-line"]
+site = "std/kernels/host/src/meets/scaled/data.rs::scaled_parts"
+[[planted_features.expect."PF-coral-kernel-host.mut-host-scaled-whole-line".edit]]
+file = "std/kernels/host/src/meets/scaled/data.rs"
+fn = "scaled_parts"
+replace = 'let own = if columns {'
+with = 'let own = if false {'

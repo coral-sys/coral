@@ -1,0 +1,8 @@
+# Planted negative control `mut-window-forgets-none`: a read back to the first step is forgotten beside one that has a window.
+[planted_features.expect."PF-coral-runtime-execution.mut-window-forgets-none"]
+site = "runtime/execution/src/session/control/rows.rs::farther"
+[[planted_features.expect."PF-coral-runtime-execution.mut-window-forgets-none".edit]]
+file = "runtime/execution/src/session/control/rows.rs"
+fn = "farther"
+replace = '_ => None,'
+with = '(Some(x), None) | (None, Some(x)) => Some(x), _ => None,'

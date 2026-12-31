@@ -1,0 +1,11 @@
+# The scales of a block may stand in the order of the rows, and not as eight lanes take them. Refused where a scale's place is shown to come from its own row.
+[planted_features.expect."PF-coral-op-quant.mut-card-scales-rows-in-order"]
+site = "std/ops/quant/src/humming/card_scales.rs::lemma_scale_back"
+[[planted_features.expect."PF-coral-op-quant.mut-card-scales-rows-in-order".edit]]
+file = "std/ops/quant/src/humming/card_scales.rs"
+replace = '''
+    h * n + lane(r)
+'''
+with = '''
+    h * n + r
+'''

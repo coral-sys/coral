@@ -1,0 +1,15 @@
+# Control: of two steps that may be a request's first output step, the table names the later one (expected refusal:
+# session/request_table.rs::lemma_new_entry).
+# Planted control: of two steps that may be the first output step, the later one is named. Verus refuses `lemma_new_entry`.
+[planted_features.expect."PF-coral-runtime-execution.mut-steps-first-late"]
+site = "runtime/execution/src/session/request_table.rs::lemma_new_entry"
+[[planted_features.expect."PF-coral-runtime-execution.mut-steps-first-late".edit]]
+file = "runtime/execution/src/session/request_table.rs"
+fn = "entry_next"
+replace = '''
+    if m.contains_key(q) {
+'''
+with = '''
+    let first = if first_out_from(t, d, lk, q, l, first + 1) > 0 { first_out_from(t, d, lk, q, l, first + 1) } else { first };
+    if m.contains_key(q) {
+'''

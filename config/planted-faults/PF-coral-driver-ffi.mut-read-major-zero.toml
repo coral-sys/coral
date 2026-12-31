@@ -1,0 +1,8 @@
+# Control: a major version of 0 is read as a target. Verus refuses parse_gcn_arch_name.
+[planted_features.expect."PF-coral-driver-ffi.mut-read-major-zero"]
+site = "std/drivers/ffi/src/checks/read.rs::parse_gcn_arch_name"
+[[planted_features.expect."PF-coral-driver-ffi.mut-read-major-zero".edit]]
+file = "std/drivers/ffi/src/checks/read.rs"
+fn = "parse_gcn_arch_name"
+replace = 'if d < 49 || d > 57 {'
+with = 'if d < 48 || d > 57 {'

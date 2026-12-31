@@ -1,0 +1,28 @@
+coral-code-object 1
+entry moe_topk_bf16_e256_k8
+symbol coral_moe_topk
+target cuda:sm_90:32
+code-sha256 475a9364ab1367f90079a47ce3618bd09b0afbc93f4c426d65fbb69a937c2f94
+block 32
+shared 0
+param r ptr 16
+param idx ptr 16
+param wt ptr 16
+param err ptr 16
+param stride_r i64 1
+param global_scratch null 1
+param profile_scratch null 1
+const CHECK 1
+const E 256
+const R_BYTES 2
+const TOPK 8
+provenance source src/moe.py 5df10e2bd1a063c94af32bab7cdd1999fe3843fb171ab44c1464b180c3fe93c4
+provenance compiler triton 3.6.0 warps 1 stages 2 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 74caf5e34b66d9f3a429af689c1c7128daba1d8208df60e81106b115c00d6fca
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8

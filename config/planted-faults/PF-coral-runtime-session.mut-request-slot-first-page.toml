@@ -1,0 +1,8 @@
+# Control: the block says of a batched request whose first pages left that it lists all; page_lists_of_request_slots must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-request-slot-first-page"]
+site = "runtime/session/src/execution_state/submit/block.rs::page_lists_of_request_slots"
+[[planted_features.expect."PF-coral-runtime-session.mut-request-slot-first-page".edit]]
+file = "runtime/session/src/execution_state/submit/block.rs"
+fn = "page_lists_of_request_slots"
+replace = 'first.push(x.first_of(g, on[i].0));'
+with = 'first.push(0);'

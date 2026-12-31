@@ -1,0 +1,4 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+moved coral/std/backends/simt/src/device/blaslt.rs coral/std/backends/gpu/src/device/blaslt.rs f332629bbf4fb19a83c020e534e60655abe4131e79b05c51d6913f3d0922c9c9
+owed coral/std/backends/gpu/src/device/blaslt.rs as f332629bbf4fb19a83c020e534e60655abe4131e79b05c51d6913f3d0922c9c9 since 0c30a1ce212d596caf7393f0d75cc23a3b5e4156: #25635: names only in the watch over the driver calls (Seat is Watched, Gpu::seated is Gpu::watched); no call, limit or order of calls changes
+owed coral/std/backends/gpu/src/device/blaslt.rs as f7f8c7e62d92650236549a9f01a7eac6932020d59d207ef4e5832ea787368e20 since 4daaba57175352a704c18d04f5b58f93ef752b2e: #27079: one BLASLt binding for both cards; the pretend libraries are called as before, no card has run it

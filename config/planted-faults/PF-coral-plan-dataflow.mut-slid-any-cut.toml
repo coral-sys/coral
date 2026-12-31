@@ -1,0 +1,9 @@
+# Control: the read by position may be cut anywhere, so the two pieces need not be the two halves of
+# the read by member; check_window_read_pieces must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-slid-any-cut"]
+site = "plan/dataflow/src/values_in_window.rs::check_window_read_pieces"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-slid-any-cut".edit]]
+file = "plan/dataflow/src/values_in_window.rs"
+fn = "check_window_read_pieces"
+replace = '&& affine_eq(g, &old_length_cut_data(&kv)) &&'
+with = '&&'

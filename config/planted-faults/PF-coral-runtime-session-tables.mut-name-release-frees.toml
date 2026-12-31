@@ -1,0 +1,12 @@
+# Control: A release counts as a move that frees no old step.
+# A mark's step would be a free name's, and somebody could claim it again. Verus refuses lemma_let_go_frees_none: behind a release alone the name is there still.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-name-release-frees"]
+site = "runtime/session-tables/src/lineage/one_name.rs::lemma_let_go_frees_none"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-name-release-frees".edit]]
+file = "runtime/session-tables/src/lineage/one_name.rs"
+fn = "lemma_let_go_frees_none"
+replace = '''
+&& new.fact(
+                t,
+            ) is None'''
+with = ''

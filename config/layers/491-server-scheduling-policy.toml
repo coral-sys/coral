@@ -1,0 +1,13 @@
+# server/scheduling-policy (coral-server-scheduling-policy): how the shell batches. The checked policies are 490-std-policies.toml's.
+# Plain Rust above the serving boundary: it may use Layer 1 (runtime/requests), and no checked or trusted crate,
+# on every kind of dependency. The layer is the crate's place, so `verify = true` in its manifest takes no crate out.
+# The list is exact: a right that no dependency uses is refused (report_unused_edges).
+# Controls: tools/lint_tests/test_boundary_layers.py.
+[[layer]]
+name = "server/scheduling-policy"
+dir = "server/scheduling-policy"
+may_depend_on = [
+  "runtime/requests",
+]
+external_allow = []
+external_build = true

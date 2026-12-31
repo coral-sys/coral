@@ -1,0 +1,28 @@
+# The parts of a split by channels put back in other sections than they were cut in. Refused at the call.
+[planted_features.expect."PF-coral-rewrite-dense.mut-channels-other-join"]
+site = "std/rewrites/dense/src/partition/channels.rs::control_channels_other_join"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-channels-other-join".edit]]
+file = "std/rewrites/dense/src/partition/channels.rs"
+after = "lemma_channels_split"
+with = '''
+/// `mut-channels-other-join`: the join and the result's slices name other sections than the inputs' slices.
+proof fn control_channels_other_join<O: At<A, F> + At<SectionSlice, S> + At<SectionConcat, C>, A: ChannelOp, F, S, C>(
+    x: SplitAxis,
+    u: PartUseData,
+    more: Seq<u64>,
+    ws: Seq<nat>,
+    other: Seq<nat>,
+)
+    requires
+        x.wf(),
+        x.parts@ == u.parts@ && x.extent == u.extent,
+        units_ok(ws) && units_ok(other),
+        ids_distinct::<O>(),
+        channel_ops::<A>(x, u, more, ws),
+        section_outputs_ok(x, u, sections_of(x, A::form(more).out, other)),
+    ensures
+        part_use_ok(operator_semantics_of::<O>(x.ops@), u),
+{
+    lemma_channels_split::<O, A, F, S, C>(x, u, more, ws);
+}
+'''

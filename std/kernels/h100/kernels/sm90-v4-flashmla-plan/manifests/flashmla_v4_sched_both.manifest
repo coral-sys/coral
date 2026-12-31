@@ -1,0 +1,17 @@
+coral-code-object 1
+entry flashmla_v4_sched_both
+symbol _ZN4smxx6decode23get_mla_metadata_kernelILb1ELb1ELb1EEEv24GetDecodeSchedMetaParams
+target cuda:sm_90a:32
+code-sha256 be99f6a311a6d4beb4bc7c957ae850ce38bac12391ac28b98dde024c398d073e
+block 32
+shared 65540
+param params b80 1
+family shared-need 65540
+provenance source src/plan/flashmla/csrc/cuda_kernels/smxx/decode/get_decoding_sched_meta/get_decoding_sched_meta.cu 3f1486182d65781dd351d24e402285f961055dd0674f5ada37dd23d5a0cd9287
+provenance tree src/plan/flashmla/csrc 5615d96aeedab6acef1ea71b42acf469ed8269e8d08eaee4ba04ec3e242bb444
+provenance tree src/flashmla/csrc 7a8519b1aec1af9ef6727a5516d92edf9f39179fd392584ef5bc326c58bc565b
+provenance tree src/flashmla/csrc/3rdparty/kerutils/include 283f04ffe45ef82694ea41b40c9b6c2c991c44439f1ef23018fb13228e3992ae
+provenance tree src/cutlass/include 411f2244ccbbc0a2cdd5d18b71ee46758769783c1a24710c6805f15cdde7b575
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3 -std=c++20 --expt-relaxed-constexpr -DENABLE_FP8 -DFLASH_MLA_IS_BUILD_ON_CUDA -DUSE_CUDA -DNDEBUG -Isrc/plan/flashmla/csrc -Isrc/flashmla/csrc -Isrc/flashmla/csrc/3rdparty/kerutils/include -Isrc/cutlass/include
+provenance image nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1 module-id _3f148618_26_get_decoding_sched_meta_cu
+abi 0 80

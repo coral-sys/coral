@@ -1,0 +1,24 @@
+coral-code-object 1
+entry latent_keys_d192
+symbol coral_latent_keys
+target cuda:sm_90:32
+code-sha256 c9136abe02a4fae3a4fcbb4ee68b4c05a6269bc8b67c577b07571950d5b9a240
+block 256
+shared 0
+param halves ptr 16
+param key ptr 16
+param ends ptr 4
+param keys ptr 4
+param requests i64 1
+param heads i64 1
+param value i64 1
+provenance source src/latent_keys.cu 0b18387b30881f9e40579f698566d2d9d1c7704c726e3d15b51d861e3f3f8757
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _0b18387b_14_latent_keys_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8

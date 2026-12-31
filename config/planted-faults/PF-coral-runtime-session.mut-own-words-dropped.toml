@@ -1,0 +1,8 @@
+# The block of a record says nothing of the units that the library's stores gave.
+[planted_features.expect."PF-coral-runtime-session.mut-own-words-dropped"]
+site = "runtime/session/src/execution_state/submit/block.rs::ExecutionState::build"
+[[planted_features.expect."PF-coral-runtime-session.mut-own-words-dropped".edit]]
+file = "runtime/session/src/execution_state/submit/block.rs"
+fn = "ExecutionState::build"
+replace = '<DriverListOf<L> as RequestStores>::words(&own, &mut store_words);'
+with = ''

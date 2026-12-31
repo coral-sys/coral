@@ -1,0 +1,9 @@
+# Control: a second copy with a host read's registered device id is let through, so the read could wait on the wrong one.
+# Verus refuses readbacks.rs::other_copy.
+[planted_features.expect."PF-coral-runtime-runner.mut-readback-second"]
+site = "runtime/runner/src/runner/plan_meet/readbacks.rs::other_copy"
+[[planted_features.expect."PF-coral-runtime-runner.mut-readback-second".edit]]
+file = "runtime/runner/src/runner/plan_meet/readbacks.rs"
+fn = "other_copy"
+replace = 'let other = copies_with(d, &es[j], h) && !(v == ev.unit && j == ev.local);'
+with = 'let other = false;'

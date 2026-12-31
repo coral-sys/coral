@@ -1,0 +1,12 @@
+# Library layers, the shared server (server/), engine libraries and the SDK do not print: they return what happened to the caller. A binary's root
+# file may print: `src/main.rs`, `src/bin/<name>.rs` or `src/bin/<name>/main.rs`, the files Cargo compiles as a binary's
+# root. Modules a binary pulls in do not print; they return to the root, which prints. A build script under a crate the
+# rule covers whole may not print (a planted fixture in tools/lint_tests/test_hygiene.py): the rule has no per-line
+# pattern to allow only the `cargo:` directives that cargo reads from standard output.
+# The FFI crates and the SIMT backend say what a teardown leaks with `coral_driver_ffi::report`: `eprintln!` panics when
+# stderr is a closed pipe, and a panic in a drop skips the rest of the teardown.
+[ast.rules.no-print]
+kind = "crate_hygiene"
+include = [ "std/kernels/**", "plan/kernel-declarations/**", "server/**/src/**", "engines/**/src/**", "cli/src/**", "tools/cli/**/src/**", "runtime/submission/**/src/**", "tests/simulated-driver/src/**", "support/sha256/**/src/**", "support/real-axioms/**/src/**", "std/drivers/ffi/src/**", "std/drivers/cuda/src/**", "std/drivers/hip/src/**", "std/backends/gpu/src/**"]
+exclude = ["**/src/main.rs", "**/src/bin/*.rs"]
+forbid_macros = ["println", "eprintln", "print", "eprint", "dbg"]

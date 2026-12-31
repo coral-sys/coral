@@ -1,0 +1,26 @@
+[package]
+name = "coral-backend-hip"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral's HIP backend: the shared SIMT backend over the HIP driver, and the calls that open its GPUs and libraries."
+
+[lib]
+name = "coral_backend_hip"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-driver-hip = { path = "../../drivers/hip", version = "0.1.0" }
+coral-backend-gpu = { path = "../gpu", version = "0.1.0" }
+coral-driver-ffi = { path = "../../drivers/ffi", version = "0.1.0" }
+coral-runtime-plugin = { path = "../../../runtime/plugin", version = "0.1.0" }
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

@@ -1,0 +1,9 @@
+{
+ "note": "The compiler of the object: nvcc in the nvidia/cuda devel image pinned by digest, as for ../sm90-vllm034-moe.",
+ "nvcc": {
+  "version": "13.1.80",
+  "release": "Cuda compilation tools, release 13.1, V13.1.80",
+  "image": "nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107",
+  "tag": "nvidia/cuda:13.1.0-devel-ubuntu24.04"
+ }
+}

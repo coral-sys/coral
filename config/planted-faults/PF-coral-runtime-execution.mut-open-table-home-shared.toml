@@ -1,0 +1,15 @@
+# A plan may store on the home of a GPU's block table: its scratch would destroy the pages that every request reads.
+# Planted control `mut-open-table-home-shared`: a buffer at the table's home is
+# accepted whatever is written to it.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-table-home-shared"]
+site = "runtime/execution/src/session/path/open/table_home.rs::check_buffer_avoids_table"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-table-home-shared".edit]]
+file = "runtime/execution/src/session/path/open/table_home.rs"
+fn = "check_buffer_avoids_table"
+replace = '''
+                if !apart && !check_never_written(d, events, q, b, steps) {
+'''
+with = '''
+                let apart = true;
+                if !apart && !check_never_written(d, events, q, b, steps) {
+'''

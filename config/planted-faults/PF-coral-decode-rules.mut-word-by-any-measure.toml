@@ -1,0 +1,16 @@
+# Control: a clean token is called sampled by a measure that accepts any token at the output node (expected refusal: `sample_one/answer.rs::lemma_token_sampled`).
+[planted_features.expect."PF-coral-decode-rules.mut-word-by-any-measure"]
+site = "std/decode/rules/src/token/sample_one/answer.rs::lemma_token_sampled"
+[[planted_features.expect."PF-coral-decode-rules.mut-word-by-any-measure".edit]]
+file = "std/decode/rules/src/token/sample_one/answer.rs"
+fn = "lemma_token_sampled"
+replace = '''
+reference_graph == m.graph && accepts_no_more(
+            m.sem.policy,
+            operator_semantics_of::<O>(dd.policy.ops@),
+            m.graph.nodes[node(w[8])].op,
+        ),
+        ids_distinct::<O'''
+with = '''
+reference_graph == m.graph,
+        ids_distinct::<O'''

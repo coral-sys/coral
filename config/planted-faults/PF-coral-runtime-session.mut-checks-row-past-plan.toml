@@ -1,0 +1,14 @@
+# Control: a batched request past the plan's own goes on.
+# Planted control: a row past the plan's own goes on. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-checks-row-past-plan"]
+site = "runtime/session/src/execution_state/submit/checks.rs::batched_requests_below"
+[[planted_features.expect."PF-coral-runtime-session.mut-checks-row-past-plan".edit]]
+file = "runtime/session/src/execution_state/submit/checks.rs"
+fn = "batched_requests_below"
+replace = '''
+        if !below {
+'''
+with = '''
+        let below = true;
+        if !below {
+'''

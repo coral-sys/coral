@@ -1,0 +1,16 @@
+# Control: a copy that did not go is counted; submit_copy_record must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-kinds-copy-not-gone"]
+site = "runtime/session/src/execution_state/copies.rs::ExecutionState::submit_copy_record"
+[[planted_features.expect."PF-coral-runtime-session.mut-kinds-copy-not-gone".edit]]
+file = "runtime/session/src/execution_state/copies.rs"
+fn = "ExecutionState::submit_copy_record"
+replace = '''
+,
+            if sent.is_ok() {
+                Noted::Copy
+            } else {
+                Noted::Other
+            },'''
+with = '''
+,
+            Noted::Copy,'''

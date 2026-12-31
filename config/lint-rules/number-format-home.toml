@@ -1,0 +1,16 @@
+# What the bytes of a number mean is trusted (trust assumption number-formats), so number formats live in the files that the
+# assumption names. A format written elsewhere would put a meaning of bytes into the claim that no assumption states. An integer format
+# is refused elsewhere too: a file that joins `exclude` may hold floats, and only number-format-assumptions looks at those.
+# Not seen: a renamed import of the trait, and an impl a macro writes.
+# Controls: tools/lint_tests/test_number_formats.py.
+[ast.rules.number-format-home]
+kind = "tcb_boundary"
+forbid = ["CodecSpec for"]
+exclude = [
+  "std/formats/tensor/src/bounded.rs",  # assumption number-formats: a byte between two bounds
+  "std/formats/tensor/src/bounded_words.rs",  # assumption number-formats: 64 bits between two bounds
+  "std/formats/tensor/src/numeric.rs",  # assumption number-formats: bf16 and f32, and the integers the core's decode_word reads
+  "std/formats/tensor/src/powers.rs",  # assumption number-formats: E8M0 alone
+  "std/formats/tensor/src/quant.rs",  # assumption number-formats: FP8, MXFP4 and NVFP4 with their scales
+]
+reason = "outside the files trust assumption number-formats names; a new file of formats joins that assumption, this rule's exclude list and number-format-assumptions' `include` together"

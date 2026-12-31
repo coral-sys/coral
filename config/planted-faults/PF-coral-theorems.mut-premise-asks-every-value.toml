@@ -1,0 +1,21 @@
+# Control: the premise of every claim asks for every value of the run, every unit's values too, so one wrong item
+# makes it false; lemma_miss_keeps_units must not verify.
+[planted_features.expect."PF-coral-theorems.mut-premise-asks-every-value"]
+site = "core/theorems/src/execution/run/run_miss.rs::lemma_miss_keeps_units"
+[[planted_features.expect."PF-coral-theorems.mut-premise-asks-every-value".edit]]
+file = "core/spec/src/execution/run/device_assumptions.rs"
+fn = "kernel_units_ok"
+replace = '''
+,
+        ) ==> {
+            let asked = meets_frame(
+                contract_of(d, r.invocations[k].plan, u),
+                sem.codecs,
+                r.invocations[k].units'''
+with = '''
+,
+        ) ==> {
+            let asked = meets(
+                contract_of(d, r.invocations[k].plan, u),
+                sem,
+                r.invocations[k].units'''

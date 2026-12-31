@@ -1,0 +1,16 @@
+[package]
+name = "coral-host-model"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "A model of the host's step, walked through in every order: request slots, pages, kept states, records in stream order. Outside the claim."
+
+[lib]
+name = "coral_host_model"
+path = "src/lib.rs"
+
+[lints]
+workspace = true

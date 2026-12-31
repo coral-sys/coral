@@ -1,0 +1,9 @@
+# Control: a guard may load the word of any table as if it said how many pages have left, though the
+# word may have no value at some point of the box; check_loads_first must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-reads-any-left"]
+site = "plan/dataflow/src/kept_reads.rs::check_loads_first"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-reads-any-left".edit]]
+file = "plan/dataflow/src/kept_reads.rs"
+fn = "check_loads_first"
+replace = 'word_eq(&a.words[0].1, &first_word_data(w, row)) && '
+with = ''

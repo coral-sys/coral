@@ -1,0 +1,14 @@
+# Control: a constant that no file states and nobody typed is taken.
+[planted_features.expect."PF-coral-backend-gpu-init.mut-tables-untyped-taken"]
+site = "std/backends/gpu-init/src/tables.rs::check_typed"
+[[planted_features.expect."PF-coral-backend-gpu-init.mut-tables-untyped-taken".edit]]
+file = "std/backends/gpu-init/src/tables.rs"
+fn = "check_typed"
+replace = '''
+        i += 1;
+    }
+    false'''
+with = '''
+        i += 1;
+    }
+    true'''

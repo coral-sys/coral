@@ -1,0 +1,22 @@
+{
+ "entry": "ind_fb6390eb",
+ "compiler": "triton",
+ "reason": "vLLM's generated kernel triton_poi_fused_arange_bitwise_and_eq_index_lt_remainder_select_split_where_5 (Inductor, parity run k003-008.hpcfund-p0 compile cache 474d814bc3eb), verbatim; fuses []; block sizes, warps and stages as vLLM's run chose them",
+ "path": "src/inductor",
+ "module": "k_fb6390eb",
+ "source_sha256": "fb6390ebf72b10006c15c97d4bb5d91bb6751b8f6ac2eb71bf449dac78137d18",
+ "kernel": "triton_poi_fused_arange_bitwise_and_eq_index_lt_remainder_select_split_where_5",
+ "target": "hip:gfx90a:64",
+ "num_warps": 4,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*i64:16",
+  "in_ptr1": "*bf16:16S",
+  "out_ptr0": "*bf16:16S",
+  "out_ptr1": "*bf16:16S",
+  "ks0": "i64",
+  "xnumel": "i32:16",
+  "XBLOCK": 1024
+ },
+ "vllm_object_sha256": "772b8ef7abf9fe2206afecd0956ecf3c1389caac85a114a69a78301a92db4150"
+}

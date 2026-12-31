@@ -1,0 +1,32 @@
+# tests/witness/block (coral-witness-block): a tiny block diffusion deployment and run, for a proof that what the
+# release claim assumes can hold together; never reached by a shipped build.
+[[layer]]
+name = "tests/witness/block"
+dir = "tests/witness/block"
+may_depend_on = [
+  "core/spec",
+  "core/theorems",
+  "plan/analysis",
+  "plan/dataflow",
+  "plan/devices",
+  "graph/ir",
+  "plan/ir",
+  "plan/units",
+  "plan/verifier",
+  "runtime/execution",
+  "runtime/runner",
+  "runtime/session",
+  "runtime/table-checks",
+  "runtime/plugin",
+  "std/decode",
+  "std/formats",
+  "std/kernels",
+  "std/policies",
+  "support/math",
+  "support/sha256",
+  "tests/simulated-backend",
+  "tests/simulated-driver",
+  "tests/witness/block",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

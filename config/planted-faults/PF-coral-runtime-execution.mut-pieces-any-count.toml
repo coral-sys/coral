@@ -1,0 +1,8 @@
+# Control: a port with the step before a piece may count its members by the word of another store or another request (expected refusal: check_store).
+[planted_features.expect."PF-coral-runtime-execution.mut-pieces-any-count"]
+site = "runtime/execution/src/session/names/pieces_read_by_tables.rs::check_store"
+[[planted_features.expect."PF-coral-runtime-execution.mut-pieces-any-count".edit]]
+file = "runtime/execution/src/session/names/pieces_read_by_tables.rs"
+fn = "check_store"
+replace = 'if !is_word_of_row(&k.inputs[p].members, &y.at.has, y.at.has_kind) {'
+with = 'if false {'

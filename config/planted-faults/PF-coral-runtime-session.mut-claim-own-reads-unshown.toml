@@ -1,0 +1,8 @@
+# Control: the session does not show that by the graph each request reads its own values; lemma_shown must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-claim-own-reads-unshown"]
+site = "runtime/session/src/execution_state/theorem/shown.rs::lemma_shown"
+[[planted_features.expect."PF-coral-runtime-session.mut-claim-own-reads-unshown".edit]]
+file = "runtime/session/src/execution_state/theorem/shown.rs"
+fn = "lemma_shown"
+replace = 'lemma_own_read(s, pins, w, n);'
+with = ''

@@ -1,0 +1,8 @@
+# The sampler accepts any one number outside greedy, so also a token that is in no vocabulary.
+[planted_features.expect."PF-coral-op-dense.mut-sampler-any-word"]
+site = "std/ops/dense/src/sample.rs::lemma_sample_one_word"
+[[planted_features.expect."PF-coral-op-dense.mut-sampler-any-word".edit]]
+file = "std/ops/dense/src/sample.rs"
+fn = "decides"
+replace = 'exists|t: int| #[trigger] allowed(w[0], ins[0][0], ins[1][0], t) && out[0] == t as real'
+with = 'true'

@@ -1,0 +1,8 @@
+# Control: a node that the driver was not asked about is shown as one that does nothing. Verus refuses library_work.
+[planted_features.expect."PF-coral-backend-gpu.mut-capture-said-unread-as-empty"]
+site = "std/backends/gpu/src/capture/read_back.rs::library_work"
+[[planted_features.expect."PF-coral-backend-gpu.mut-capture-said-unread-as-empty".edit]]
+file = "std/backends/gpu/src/capture/read_back.rs"
+fn = "library_work"
+replace = 'NodeWork::Unread'
+with = 'NodeWork::Empty'

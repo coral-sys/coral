@@ -1,0 +1,8 @@
+# A kept copy stores where it reads: the read-back would leave the outputs of the step before in the host's memory. `FixedCopy::at` must refuse.
+[planted_features.expect."PF-coral-runtime-runner.mut-kept-copy-same-end"]
+site = "runtime/runner/src/runner/kept_copy.rs::FixedCopy::at"
+[[planted_features.expect."PF-coral-runtime-runner.mut-kept-copy-same-end".edit]]
+file = "runtime/runner/src/runner/kept_copy.rs"
+fn = "at"
+replace = 'let dst = range_at(f, self.to, self.len)?;'
+with = 'let dst = src;'

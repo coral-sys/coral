@@ -1,0 +1,8 @@
+# Control: a write view without the page form passes beside a kept cached position though its buffer shares bytes with the pool (elsewhere_x).
+[planted_features.expect."PF-coral-plan-dataflow.mut-cache-write-result-anywhere"]
+site = "plan/dataflow/src/kept_cache_writes.rs::elsewhere_x"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-cache-write-result-anywhere".edit]]
+file = "plan/dataflow/src/kept_cache_writes.rs"
+fn = "elsewhere_x"
+replace = '!check_bufs_apart(f, w.write_units[k].buffer, pool)'
+with = 'false'

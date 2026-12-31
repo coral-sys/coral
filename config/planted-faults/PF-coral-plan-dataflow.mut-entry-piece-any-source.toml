@@ -1,0 +1,13 @@
+# Control: a read with one piece from an output of this record passes as a read of an entry fact, so
+# a unit may read what a later one makes; check_entry_piece must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-entry-piece-any-source"]
+site = "plan/dataflow/src/values_pieces.rs::check_entry_piece"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-entry-piece-any-source".edit]]
+file = "plan/dataflow/src/values_pieces.rs"
+fn = "check_entry_piece"
+replace = '''
+if !matches!(pieces[0].src, ValSrcData::Entry(_)) {
+        return None;
+    }
+'''
+with = ''

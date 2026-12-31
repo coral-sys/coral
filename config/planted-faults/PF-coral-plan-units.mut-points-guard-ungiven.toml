@@ -1,0 +1,12 @@
+# Control: a guard that no fact gives may take away elements that the count promises: a pick past the record, an optional member, a piece's state (`PointsWanted::reached`).
+[planted_features.expect."PF-coral-plan-units.mut-points-guard-ungiven"]
+site = "plan/units/src/find_points.rs::walk_to_point"
+[[planted_features.expect."PF-coral-plan-units.mut-points-guard-ungiven".edit]]
+file = "plan/units/src/find_points.rs"
+fn = "walk_to_point"
+replace = '''
+if !surely_box(&mut e, pre, &w.view.bounds) || !surely_guards(&mut e, pre, &w.view.guards) {
+'''
+with = '''
+if !surely_box(&mut e, pre, &w.view.bounds) {
+'''

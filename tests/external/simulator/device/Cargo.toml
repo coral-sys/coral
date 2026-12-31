@@ -1,0 +1,23 @@
+[package]
+name = "external-simulator"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+vstd = { workspace = true }
+external-simulator-client = { path = "../client" }
+coral-graph-ir = { path = "CORAL_ROOT/graph/ir" }
+coral-op-dense = { path = "CORAL_ROOT/std/ops/dense" }
+coral-plan-ir = { path = "CORAL_ROOT/plan/ir" }
+coral-plan-dataflow = { path = "CORAL_ROOT/plan/dataflow" }
+coral-plan-verifier = { path = "CORAL_ROOT/plan/verifier" }
+coral-runtime-plugin = { path = "CORAL_ROOT/runtime/plugin" }
+coral-runtime-submission = { path = "CORAL_ROOT/runtime/submission" }
+coral-spec = { path = "CORAL_ROOT/core/spec" }
+
+[dev-dependencies]
+coral-collections = { path = "CORAL_ROOT/support/collections" }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_keep_ghost)", "cfg(verus_keep_ghost_body)"] }

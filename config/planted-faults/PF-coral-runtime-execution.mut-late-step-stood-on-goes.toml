@@ -1,0 +1,8 @@
+# Control: a step that left the cache goes though a request stands on it.
+[planted_features.expect."PF-coral-runtime-execution.mut-late-step-stood-on-goes"]
+site = "runtime/execution/src/session/control/prefix_cache/offered.rs::PrefixCacheCoordinator::release_evicted_steps"
+[[planted_features.expect."PF-coral-runtime-execution.mut-late-step-stood-on-goes".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/offered.rs"
+fn = "release_evicted_steps"
+replace = 'Some(n) => is_among(on, n),'
+with = 'Some(_) => false,'

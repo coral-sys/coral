@@ -1,0 +1,19 @@
+# Control: an engine need not show that no output was emitted after devices decided differently; lemma_run_serves must not verify.
+[planted_features.expect."PF-coral-theorems.mut-release-decisions-unsaid"]
+site = "core/theorems/src/end_to_end/release_claim.rs::lemma_run_serves"
+[[planted_features.expect."PF-coral-theorems.mut-release-decisions-unsaid".edit]]
+file = "core/spec/src/claim.rs"
+fn = "shown"
+replace = '''
+c.r,
+    ) && emitted_decisions_match(
+        t,
+        w,
+    )
+    // On no condition, word for word as `run_serves` says it. Requests are isolated in the graph.
+    &&& forall|k: int|'''
+with = '''
+c.r,
+    )
+    // On no condition, word for word as `run_serves` says it. Requests are isolated in the graph.
+    &&& forall|k: int|'''

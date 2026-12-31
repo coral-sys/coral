@@ -1,0 +1,28 @@
+# Planted negative control `mut-window-nearest`: a store's window is the nearest of its reads, so a page leaves that another layer still reads.
+[planted_features.expect."PF-coral-runtime-execution.mut-window-nearest"]
+site = "runtime/execution/src/session/control/rows.rs::farther"
+[[planted_features.expect."PF-coral-runtime-execution.mut-window-nearest".edit]]
+file = "runtime/execution/src/session/control/rows.rs"
+fn = "farther"
+replace = '''
+y)) => Some(
+            if x < y {
+                y
+            } else {
+                x
+            },
+        ),
+        _ => None,
+    }
+}'''
+with = '''
+y)) => Some(
+            if x < y {
+                x
+            } else {
+                y
+            },
+        ),
+        _ => None,
+    }
+}'''

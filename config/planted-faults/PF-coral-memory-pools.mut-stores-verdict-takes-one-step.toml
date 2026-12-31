@@ -1,0 +1,9 @@
+# Control: Of the steps that count only the first is taken.
+# Verus refuses accept_steps_state.
+[planted_features.expect."PF-coral-memory-pools.mut-stores-verdict-takes-one-step"]
+site = "std/memory/pools/src/request_slots/proposed_steps.rs::Stores::accept_steps_state"
+[[planted_features.expect."PF-coral-memory-pools.mut-stores-verdict-takes-one-step".edit]]
+file = "std/memory/pools/src/request_slots/proposed_steps.rs"
+fn = "Stores::accept_steps_state"
+replace = 'u.judged(q, m);'
+with = 'u.judged(q, 1);'

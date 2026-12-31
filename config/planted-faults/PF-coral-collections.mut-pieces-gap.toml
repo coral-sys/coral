@@ -1,0 +1,8 @@
+# Control: a zero byte stands between two pieces that are copied behind one another.
+[planted_features.expect."PF-coral-collections.mut-pieces-gap"]
+site = "support/collections/src/pieces.rs::BytePieces::append_to"
+[[planted_features.expect."PF-coral-collections.mut-pieces-gap".edit]]
+file = "support/collections/src/pieces.rs"
+fn = "append_to"
+replace = 'out.extend_from_slice(b);'
+with = 'out.push(0); out.extend_from_slice(b);'

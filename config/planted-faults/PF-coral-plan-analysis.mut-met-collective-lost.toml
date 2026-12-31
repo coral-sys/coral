@@ -1,0 +1,13 @@
+# Control: two collectives that share no tile do not meet, so two GPUs may start them in two orders; number_event must
+# not verify.
+[planted_features.expect."PF-coral-plan-analysis.mut-met-collective-lost"]
+site = "plan/analysis/src/meets_earlier.rs::number_event"
+[[planted_features.expect."PF-coral-plan-analysis.mut-met-collective-lost".edit]]
+file = "plan/analysis/src/meets_earlier.rs"
+fn = "number_event"
+replace = '''
+        writes.push(t.nt);
+'''
+with = '''
+
+'''

@@ -1,0 +1,29 @@
+# `rotate` turning the other way.
+[planted_features.expect."PF-coral-op-dense.mut-rotate-backwards"]
+site = "std/ops/dense/src/rotate.rs::control_rotate_backwards"
+[[planted_features.expect."PF-coral-op-dense.mut-rotate-backwards".edit]]
+file = "std/ops/dense/src/rotate.rs"
+replace = '''
+use vstd::prelude::*;
+'''
+with = '''
+#[cfg(verus_keep_ghost)]
+use crate::examples::example_rotate;
+use vstd::prelude::*;
+'''
+[[planted_features.expect."PF-coral-op-dense.mut-rotate-backwards".edit]]
+file = "std/ops/dense/src/rotate.rs"
+replace = '''
+pub struct RotatePairs;
+'''
+with = '''
+/// Planted control `mut-rotate-backwards`: the sines with the other sign.
+proof fn control_rotate_backwards() {
+    let (x, c, s) = (seq![3real, 5real], seq![0real, 0real], seq![1real, 1real]);
+    let changed = turned(x, c, seq![-1real, -1real]);
+    assert(changed =~= seq![5real, -3real]);
+    example_rotate();
+    assert(Rotate::exact(seq![1, 1, 2, 0], seq![seq![x], seq![c], seq![s]]) == Some(changed));
+}
+pub struct RotatePairs;
+'''

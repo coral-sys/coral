@@ -1,0 +1,8 @@
+# State `j` of batched request `b` is looked for among the next batched requests' words.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-state-word-next-row"]
+site = "runtime/table-checks/src/state_records.rs::lemma_after_request"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-state-word-next-row".edit]]
+file = "runtime/table-checks/src/state_records.rs"
+fn = "batch_after"
+replace = 'words.writes[b * keeps + j] as int'
+with = 'words.writes[b + j] as int'

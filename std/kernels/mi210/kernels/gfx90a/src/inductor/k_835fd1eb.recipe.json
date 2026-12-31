@@ -1,0 +1,48 @@
+{
+ "entry": "ind_835fd1eb",
+ "module": "k_835fd1eb",
+ "ours": "The lines of PyTorch operations are ours; the kernel's text is TorchInductor's.",
+ "given": {
+  "op_file": "src/torch_ops/turned_key.py",
+  "op": "turned_key",
+  "image": "vllm-openai-rocm-nightly-20261105.sif@sha256:532008022292fcca612e430063fec025a47bdc1185fc5095202d02bf66b19475",
+  "torch": "2.13.0+rocm10.0.0",
+  "torch_git": "6596a0dea537c1c78520c73cc6678214781a9d06",
+  "triton": "3.8.0",
+  "backend": "inductor",
+  "options": {},
+  "dtype": "bfloat16",
+  "example_rows": {
+   "rows": 2048
+  },
+  "inputs": {
+   "kv": [
+    "rows",
+    1024
+   ],
+   "cos": [
+    "rows",
+    128
+   ],
+   "sin": [
+    "rows",
+    128
+   ]
+  },
+  "constants": {}
+ },
+ "given_sha256": "20bf5d21aa6ff00835f3361969d4454289dfd59469a33cf2023a21fae275558f",
+ "source_sha256": "835fd1eb6509335cd9190b33f44dfad23784cfcd9a0d543633ec5db92faf064d",
+ "choice": {
+  "XBLOCK": 8192,
+  "num_warps": 4,
+  "num_stages": 1
+ },
+ "tuner_picks": [
+  {
+   "XBLOCK": 8192,
+   "num_warps": 4,
+   "num_stages": 1
+  }
+ ]
+}

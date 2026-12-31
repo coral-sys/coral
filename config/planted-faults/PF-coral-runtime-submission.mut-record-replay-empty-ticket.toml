@@ -1,0 +1,8 @@
+# Control: a replay's ticket holds no launch, and an op's not its own; Log::enter, which gives both, must not verify.
+[planted_features.expect."PF-coral-runtime-submission.mut-record-replay-empty-ticket"]
+site = "runtime/submission/src/tokens.rs::Log::enter"
+[[planted_features.expect."PF-coral-runtime-submission.mut-record-replay-empty-ticket".edit]]
+file = "runtime/submission/src/tokens.rs"
+fn = "enter"
+replace = 'let ghost refs = ISet::new(|e: EventRef| entry_has(s@, e));'
+with = 'let ghost refs = ISet::<EventRef>::empty();'

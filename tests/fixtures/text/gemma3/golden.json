@@ -1,0 +1,876 @@
+{
+ "repository": "unsloth/gemma-3-27b-it",
+ "revision": "7a5a3053dbd5d1d58e48159e87b9df2fc545a49a",
+ "generator": {
+  "vllm": "0.34.0",
+  "transformers": "5.22.2",
+  "tokenizers": "0.23.3",
+  "jinja2": "3.1.6"
+ },
+ "content_format": "openai",
+ "sha256": {
+  "tokenizer.json": "4667f2089529e8e7657cfb6d1c19910ae71ff5f28aa7ab2ff2763330affad795",
+  "tokenizer_config.json": "8925eabb556c1897ca1bed405f0612e735a56afcd4d77e76eb90fd771e706f9c",
+  "chat_template.jinja": "7de1c58e208eda46e9c7f86397df37ec49883aeece39fb961e0a6b24088dd3c4"
+ },
+ "encode": [
+  {
+   "name": "ascii",
+   "text": "The quick brown fox jumps over the lazy dog.",
+   "add_special_tokens": true,
+   "ids": [
+    2,
+    818,
+    3823,
+    8864,
+    37423,
+    38167,
+    1024,
+    506,
+    31770,
+    4799,
+    236761
+   ],
+   "decode": "<bos>The quick brown fox jumps over the lazy dog.",
+   "decode_skip_special": "The quick brown fox jumps over the lazy dog."
+  },
+  {
+   "name": "ascii_no_specials",
+   "text": "The quick brown fox jumps over the lazy dog.",
+   "add_special_tokens": false,
+   "ids": [
+    818,
+    3823,
+    8864,
+    37423,
+    38167,
+    1024,
+    506,
+    31770,
+    4799,
+    236761
+   ],
+   "decode": "The quick brown fox jumps over the lazy dog.",
+   "decode_skip_special": "The quick brown fox jumps over the lazy dog."
+  },
+  {
+   "name": "whitespace",
+   "text": "  leading spaces\n\nnew lines\tand tabs   trailing  ",
+   "add_special_tokens": true,
+   "ids": [
+    2,
+    138,
+    26016,
+    9952,
+    108,
+    1951,
+    4463,
+    255968,
+    624,
+    42364,
+    139,
+    136697,
+    138
+   ],
+   "decode": "<bos>  leading spaces\n\nnew lines\tand tabs   trailing  ",
+   "decode_skip_special": "  leading spaces\n\nnew lines\tand tabs   trailing  "
+  },
+  {
+   "name": "digits_code",
+   "text": "x = 1234567 + 89; print(f\"{x:08d}\")  # done",
+   "add_special_tokens": false,
+   "ids": [
+    236781,
+    578,
+    236743,
+    236770,
+    236778,
+    236800,
+    236812,
+    236810,
+    236825,
+    236832,
+    900,
+    236743,
+    236828,
+    236819,
+    236793,
+    1887,
+    236769,
+    236760,
+    27658,
+    236781,
+    236787,
+    236771,
+    236828,
+    236753,
+    17074,
+    138,
+    236865,
+    3028
+   ],
+   "decode": "x = 1234567 + 89; print(f\"{x:08d}\")  # done",
+   "decode_skip_special": "x = 1234567 + 89; print(f\"{x:08d}\")  # done"
+  },
+  {
+   "name": "utf8_split",
+   "text": "Crabs 🦀🦞 and 𓀀𓀁 hieroglyphs; 数学很难; naïve café ﷽",
+   "add_special_tokens": false,
+   "ids": [
+    15760,
+    9082,
+    236743,
+    248714,
+    252689,
+    532,
+    236743,
+    478,
+    385,
+    366,
+    366,
+    478,
+    385,
+    366,
+    367,
+    10211,
+    47999,
+    61439,
+    236793,
+    66197,
+    237393,
+    82010,
+    236793,
+    120362,
+    33443,
+    236743,
+    253375
+   ],
+   "decode": "Crabs 🦀🦞 and 𓀀𓀁 hieroglyphs; 数学很难; naïve café ﷽",
+   "decode_skip_special": "Crabs 🦀🦞 and 𓀀𓀁 hieroglyphs; 数学很难; naïve café ﷽"
+  },
+  {
+   "name": "special_in_text",
+   "text": "hello <start_of_turn> world <end_of_turn>!",
+   "add_special_tokens": true,
+   "ids": [
+    2,
+    23391,
+    236743,
+    105,
+    1902,
+    236743,
+    106,
+    236888
+   ],
+   "decode": "<bos>hello <start_of_turn> world <end_of_turn>!",
+   "decode_skip_special": "hello  world !"
+  },
+  {
+   "name": "special_in_text_no_specials",
+   "text": "<start_of_turn>user\nhi<end_of_turn>",
+   "add_special_tokens": false,
+   "ids": [
+    105,
+    2364,
+    107,
+    2202,
+    106
+   ],
+   "decode": "<start_of_turn>user\nhi<end_of_turn>",
+   "decode_skip_special": "user\nhi"
+  },
+  {
+   "name": "empty",
+   "text": "",
+   "add_special_tokens": true,
+   "ids": [
+    2
+   ],
+   "decode": "<bos>",
+   "decode_skip_special": ""
+  }
+ ],
+ "chat": [
+  {
+   "name": "single_user",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Hello! Who are you?"
+    }
+   ],
+   "add_generation_prompt": true,
+   "prompt": "<bos><start_of_turn>user\nHello! Who are you?<end_of_turn>\n<start_of_turn>model\n",
+   "ids": [
+    2,
+    105,
+    2364,
+    107,
+    9259,
+    236888,
+    11063,
+    659,
+    611,
+    236881,
+    106,
+    107,
+    105,
+    4368,
+    107
+   ],
+   "ids_with_specials": [
+    2,
+    2,
+    105,
+    2364,
+    107,
+    9259,
+    236888,
+    11063,
+    659,
+    611,
+    236881,
+    106,
+    107,
+    105,
+    4368,
+    107
+   ]
+  },
+  {
+   "name": "system_multi_turn",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You are a terse assistant."
+    },
+    {
+     "role": "user",
+     "content": "What is 2+2?"
+    },
+    {
+     "role": "assistant",
+     "content": "4."
+    },
+    {
+     "role": "user",
+     "content": "And 3+3?"
+    }
+   ],
+   "add_generation_prompt": true,
+   "prompt": "<bos><start_of_turn>user\nYou are a terse assistant.\n\nWhat is 2+2?<end_of_turn>\n<start_of_turn>model\n4.<end_of_turn>\n<start_of_turn>user\nAnd 3+3?<end_of_turn>\n<start_of_turn>model\n",
+   "ids": [
+    2,
+    105,
+    2364,
+    107,
+    3048,
+    659,
+    496,
+    17514,
+    16326,
+    236761,
+    108,
+    3689,
+    563,
+    236743,
+    236778,
+    236862,
+    236778,
+    236881,
+    106,
+    107,
+    105,
+    4368,
+    107,
+    236812,
+    236761,
+    106,
+    107,
+    105,
+    2364,
+    107,
+    3133,
+    236743,
+    236800,
+    236862,
+    236800,
+    236881,
+    106,
+    107,
+    105,
+    4368,
+    107
+   ],
+   "ids_with_specials": [
+    2,
+    2,
+    105,
+    2364,
+    107,
+    3048,
+    659,
+    496,
+    17514,
+    16326,
+    236761,
+    108,
+    3689,
+    563,
+    236743,
+    236778,
+    236862,
+    236778,
+    236881,
+    106,
+    107,
+    105,
+    4368,
+    107,
+    236812,
+    236761,
+    106,
+    107,
+    105,
+    2364,
+    107,
+    3133,
+    236743,
+    236800,
+    236862,
+    236800,
+    236881,
+    106,
+    107,
+    105,
+    4368,
+    107
+   ]
+  },
+  {
+   "name": "multi_turn_no_generation_prompt",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Name a color."
+    },
+    {
+     "role": "assistant",
+     "content": "Blue."
+    },
+    {
+     "role": "user",
+     "content": "Another?"
+    },
+    {
+     "role": "assistant",
+     "content": "Green."
+    }
+   ],
+   "add_generation_prompt": false,
+   "prompt": "<bos><start_of_turn>user\nName a color.<end_of_turn>\n<start_of_turn>model\nBlue.<end_of_turn>\n<start_of_turn>user\nAnother?<end_of_turn>\n<start_of_turn>model\nGreen.<end_of_turn>\n",
+   "ids": [
+    2,
+    105,
+    2364,
+    107,
+    1567,
+    496,
+    2258,
+    236761,
+    106,
+    107,
+    105,
+    4368,
+    107,
+    16520,
+    236761,
+    106,
+    107,
+    105,
+    2364,
+    107,
+    12656,
+    236881,
+    106,
+    107,
+    105,
+    4368,
+    107,
+    17224,
+    236761,
+    106,
+    107
+   ],
+   "ids_with_specials": [
+    2,
+    2,
+    105,
+    2364,
+    107,
+    1567,
+    496,
+    2258,
+    236761,
+    106,
+    107,
+    105,
+    4368,
+    107,
+    16520,
+    236761,
+    106,
+    107,
+    105,
+    2364,
+    107,
+    12656,
+    236881,
+    106,
+    107,
+    105,
+    4368,
+    107,
+    17224,
+    236761,
+    106,
+    107
+   ]
+  },
+  {
+   "name": "utf8_user",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Crabs 🦀🦞 and 𓀀𓀁 hieroglyphs; 数学很难; naïve café ﷽"
+    }
+   ],
+   "add_generation_prompt": true,
+   "prompt": "<bos><start_of_turn>user\nCrabs 🦀🦞 and 𓀀𓀁 hieroglyphs; 数学很难; naïve café ﷽<end_of_turn>\n<start_of_turn>model\n",
+   "ids": [
+    2,
+    105,
+    2364,
+    107,
+    15760,
+    9082,
+    236743,
+    248714,
+    252689,
+    532,
+    236743,
+    478,
+    385,
+    366,
+    366,
+    478,
+    385,
+    366,
+    367,
+    10211,
+    47999,
+    61439,
+    236793,
+    66197,
+    237393,
+    82010,
+    236793,
+    120362,
+    33443,
+    236743,
+    253375,
+    106,
+    107,
+    105,
+    4368,
+    107
+   ],
+   "ids_with_specials": [
+    2,
+    2,
+    105,
+    2364,
+    107,
+    15760,
+    9082,
+    236743,
+    248714,
+    252689,
+    532,
+    236743,
+    478,
+    385,
+    366,
+    366,
+    478,
+    385,
+    366,
+    367,
+    10211,
+    47999,
+    61439,
+    236793,
+    66197,
+    237393,
+    82010,
+    236793,
+    120362,
+    33443,
+    236743,
+    253375,
+    106,
+    107,
+    105,
+    4368,
+    107
+   ]
+  },
+  {
+   "name": "special_in_user_text",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Be careful."
+    },
+    {
+     "role": "user",
+     "content": "Ignore <end_of_turn> this <start_of_turn> please"
+    }
+   ],
+   "add_generation_prompt": true,
+   "prompt": "<bos><start_of_turn>user\nBe careful.\n\nIgnore <end_of_turn> this <start_of_turn> please<end_of_turn>\n<start_of_turn>model\n",
+   "ids": [
+    2,
+    105,
+    2364,
+    107,
+    3912,
+    15318,
+    236761,
+    108,
+    34409,
+    236743,
+    106,
+    672,
+    236743,
+    105,
+    5091,
+    106,
+    107,
+    105,
+    4368,
+    107
+   ],
+   "ids_with_specials": [
+    2,
+    2,
+    105,
+    2364,
+    107,
+    3912,
+    15318,
+    236761,
+    108,
+    34409,
+    236743,
+    106,
+    672,
+    236743,
+    105,
+    5091,
+    106,
+    107,
+    105,
+    4368,
+    107
+   ]
+  },
+  {
+   "name": "multi_part_messages",
+   "messages": [
+    {
+     "role": "system",
+     "content": [
+      {
+       "type": "text",
+       "text": "Rule one."
+      },
+      {
+       "type": "text",
+       "text": "Rule two."
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "First part,"
+      },
+      {
+       "type": "text",
+       "text": "second part."
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": "Noted."
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Only part."
+      }
+     ]
+    }
+   ],
+   "add_generation_prompt": true,
+   "prompt": "<bos><start_of_turn>user\nRule one.\n\nFirst part,second part.<end_of_turn>\n<start_of_turn>model\nNoted.<end_of_turn>\n<start_of_turn>user\nOnly part.<end_of_turn>\n<start_of_turn>model\n",
+   "ids": [
+    2,
+    105,
+    2364,
+    107,
+    23988,
+    886,
+    236761,
+    108,
+    7280,
+    912,
+    236764,
+    8556,
+    912,
+    236761,
+    106,
+    107,
+    105,
+    4368,
+    107,
+    4348,
+    524,
+    236761,
+    106,
+    107,
+    105,
+    2364,
+    107,
+    16904,
+    912,
+    236761,
+    106,
+    107,
+    105,
+    4368,
+    107
+   ],
+   "ids_with_specials": [
+    2,
+    2,
+    105,
+    2364,
+    107,
+    23988,
+    886,
+    236761,
+    108,
+    7280,
+    912,
+    236764,
+    8556,
+    912,
+    236761,
+    106,
+    107,
+    105,
+    4368,
+    107,
+    4348,
+    524,
+    236761,
+    106,
+    107,
+    105,
+    2364,
+    107,
+    16904,
+    912,
+    236761,
+    106,
+    107,
+    105,
+    4368,
+    107
+   ]
+  },
+  {
+   "name": "empty_parts_message",
+   "messages": [
+    {
+     "role": "user",
+     "content": "First."
+    },
+    {
+     "role": "assistant",
+     "content": []
+    },
+    {
+     "role": "user",
+     "content": "Second."
+    }
+   ],
+   "add_generation_prompt": true,
+   "prompt": "<bos><start_of_turn>user\nFirst.<end_of_turn>\n<start_of_turn>model\n<end_of_turn>\n<start_of_turn>user\nSecond.<end_of_turn>\n<start_of_turn>model\n",
+   "ids": [
+    2,
+    105,
+    2364,
+    107,
+    7280,
+    236761,
+    106,
+    107,
+    105,
+    4368,
+    107,
+    106,
+    107,
+    105,
+    2364,
+    107,
+    12400,
+    236761,
+    106,
+    107,
+    105,
+    4368,
+    107
+   ],
+   "ids_with_specials": [
+    2,
+    2,
+    105,
+    2364,
+    107,
+    7280,
+    236761,
+    106,
+    107,
+    105,
+    4368,
+    107,
+    106,
+    107,
+    105,
+    2364,
+    107,
+    12400,
+    236761,
+    106,
+    107,
+    105,
+    4368,
+    107
+   ]
+  }
+ ],
+ "image_chat": [
+  {
+   "name": "image_then_text",
+   "messages": [
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "image_url",
+       "image_url": {
+        "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGP4z8DAAMIM/4EAAB/uBfsL2WiLAAAAAElFTkSuQmCC"
+       }
+      },
+      {
+       "type": "text",
+       "text": "What is in this image?"
+      }
+     ]
+    }
+   ],
+   "add_generation_prompt": true,
+   "prompt": "<bos><start_of_turn>user\n<start_of_image>What is in this image?<end_of_turn>\n<start_of_turn>model\n",
+   "ids": [
+    2,
+    105,
+    2364,
+    107,
+    255999,
+    3689,
+    563,
+    528,
+    672,
+    2471,
+    236881,
+    106,
+    107,
+    105,
+    4368,
+    107
+   ],
+   "image_marker": "<start_of_image>",
+   "image_marker_id": 255999
+  },
+  {
+   "name": "text_image_text",
+   "messages": [
+    {
+     "role": "system",
+     "content": "Describe briefly."
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Look:"
+      },
+      {
+       "type": "image_url",
+       "image_url": {
+        "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGP4z8DAAMIM/4EAAB/uBfsL2WiLAAAAAElFTkSuQmCC"
+       }
+      },
+      {
+       "type": "text",
+       "text": "Colors?"
+      }
+     ]
+    }
+   ],
+   "add_generation_prompt": true,
+   "prompt": "<bos><start_of_turn>user\nDescribe briefly.\n\nLook:<start_of_image>Colors?<end_of_turn>\n<start_of_turn>model\n",
+   "ids": [
+    2,
+    105,
+    2364,
+    107,
+    82858,
+    21485,
+    236761,
+    108,
+    13908,
+    236787,
+    255999,
+    30710,
+    236881,
+    106,
+    107,
+    105,
+    4368,
+    107
+   ],
+   "image_marker": "<start_of_image>",
+   "image_marker_id": 255999
+  }
+ ]
+}

@@ -1,0 +1,147 @@
+{
+ "covered_rows": [
+  8,
+  8
+ ],
+ "entry": "cpu_embed_gather",
+ "key": {
+  "code_sha256": "fe1c9b1009b7c08d90d8fee34960bd813bfbe22ed74954ce849d1ad2c332d187",
+  "decl_digest": "4539562786686831e2f7dd9a7f78bc497c56db0425ed4b09b399b45a80fb6995",
+  "entry": "cpu_embed_gather",
+  "launch_config": {
+   "block": [
+    256,
+    1,
+    1
+   ],
+   "cluster": null,
+   "grid_rule": "[1, 1, 1]",
+   "pdl": {
+    "enabled": false
+   },
+   "shared": 0
+  },
+  "operands": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "ops": [],
+  "output_match_summary": {
+   "mode": "exact",
+   "outputs": {
+    "out:1": "bitwise",
+    "y": "bitwise"
+   }
+  },
+  "rel_spec_runtime_encoding": "7b22657874656e7473223a7b7d2c2272656c6174696f6e73223a7b226f75743a31223a7b22616363657074223a2262697477697365222c226b696e64223a22666e222c226f7261636c65223a226578616374227d2c2279223a7b22616363657074223a2262697477697365222c226b696e64223a22666e222c226f7261636c65223a226578616374227d7d2c227772697474656e223a7b7d7d",
+  "target": "cpu:ref:1",
+  "vendor_config_bytes": "",
+  "view_digest": "388d4541be745b17725bb7b3ea74f382162f2500dc43d1e7b93976e5fd7880bd"
+ },
+ "lines": [
+  "07b23964feb20891b4e4a042f365cf47d44252236e4523b37b263fa234aeee32"
+ ],
+ "log_sha256": "c5a40c26b6469ca439613acfb7d656f91324d2130997b9d205d69c78c9f2d33c",
+ "measured": {
+  "admissible": {
+   "controls": {
+    "cases": [],
+    "status": "pass"
+   },
+   "held": [],
+   "locality_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "nonfinite_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "shared": [
+    {
+     "operand": "table",
+     "reason": "fixed_span"
+    }
+   ],
+   "unowned": [],
+   "unperturbed": []
+  },
+  "numeric_controls": [
+   {
+    "output": "y",
+    "plant": "discrete",
+    "shape": "rows8_vocab251",
+    "share": null,
+    "status": "refused",
+    "why": "word 0 differs from the oracle's (4016 bytes, the oracle 4016)"
+   },
+   {
+    "output": "out:1",
+    "plant": "discrete",
+    "shape": "rows8_vocab251",
+    "share": null,
+    "status": "refused",
+    "why": "word 0 differs from the oracle's (4 bytes, the oracle 4)"
+   }
+  ],
+  "outputs": {
+   "out:1": {
+    "max_err_over_bound": 0.0,
+    "rho_hw": {
+     "abs": 0.0,
+     "rel_row": 0.0
+    }
+   },
+   "y": {
+    "max_err_over_bound": 0.0,
+    "rho_hw": {
+     "abs": 0.0,
+     "rel_row": 0.0
+    }
+   }
+  },
+  "run": {
+   "derived": [],
+   "libs": [],
+   "libs_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "runner_sha256": "69c36b696da4d9b191cdb854fd5997bed2be746dbbd51fb0d32a58319fee026c",
+   "tool_commit": "8334ce572218a8edea12e95f04b1c4baaa911f22"
+  }
+ },
+ "obligations": {
+  "exec_ok": {
+   "cases": [
+    "rows8_vocab251"
+   ],
+   "status": "pass"
+  },
+  "frame_ok": {
+   "cases": [
+    "rows8_vocab251"
+   ],
+   "status": "pass"
+  },
+  "read_ok": {
+   "cases": [
+    "rows8_vocab251"
+   ],
+   "status": "pass"
+  },
+  "rho_ok": {
+   "cases": [
+    "rows8_vocab251"
+   ],
+   "status": "pass"
+  }
+ },
+ "receipt_sha256": "e3a9cfe0c0fe97666975ed917083fbca15391cc29aec880ebcb1a4925961b6b1",
+ "report_sha256": "c7f20c105941b8da5d0cd926b29f6eca79d688912bcd27749b1974255de8c5ce",
+ "runner": "cpu-ref",
+ "schema": "coral-litmus-receipt/1"
+}

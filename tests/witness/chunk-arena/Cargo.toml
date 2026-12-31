@@ -1,0 +1,28 @@
+[package]
+name = "coral-witness-chunk-arena"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Users of the chunk arena, checked by Verus as a model's author would write them: a paged cache, states, windows and pictures in one stock of GPU memory, with tests on a pretend card that holds bytes."
+
+[lib]
+name = "coral_witness_chunk_arena"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-memory-chunk-arena = { path = "../../../std/memory/chunk-arena", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus. A new
+# control adds no line here: its name is the value of the compiler cfg `coral_mut`.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

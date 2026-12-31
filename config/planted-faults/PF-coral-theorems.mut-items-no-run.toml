@@ -1,0 +1,20 @@
+# Control: a unit's items are listed steps in any order: an item that names its neighbour's step passes.
+[planted_features.expect."PF-coral-theorems.mut-items-no-run"]
+site = "core/theorems/src/end_to_end/controls/item.rs::control_items_no_run"
+[[planted_features.expect."PF-coral-theorems.mut-items-no-run".edit]]
+file = "core/spec/src/execution/session.rs"
+fn = "unit_items_listed"
+replace = '''
+,
+                    r.names,
+                    b,
+                    i,
+                ) == Some(r.steps[x + i]))
+                &&& eval_affine(m, r.'''
+with = '''
+,
+                    r.names,
+                    b,
+                    i,
+                ) is Some)
+                &&& eval_affine(m, r.'''

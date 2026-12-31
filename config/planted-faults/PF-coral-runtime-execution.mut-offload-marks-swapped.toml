@@ -1,0 +1,8 @@
+# Control: a mark is told of the host cache place that another mark's page went to; marks_of must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-offload-marks-swapped"]
+site = "runtime/execution/src/session/control/prefix_cache/transfers/offload.rs::marks_of"
+[[planted_features.expect."PF-coral-runtime-execution.mut-offload-marks-swapped".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/transfers/offload.rs"
+fn = "marks_of"
+replace = 'marks.push((p.marks[i], HostCachePlaces'
+with = 'marks.push((p.marks[p.marks.len() - 1 - i], HostCachePlaces'

@@ -1,0 +1,8 @@
+# Control: the copied port may read places as 0 without a cell; then the copy is not shown to be the list.
+[planted_features.expect."PF-coral-plan-dataflow.mut-copied-facts-zero-port"]
+site = "plan/dataflow/src/copied_facts.rs::lemma_copied_at"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-copied-facts-zero-port".edit]]
+file = "plan/dataflow/src/copied_facts.rs"
+fn = "copies_input"
+replace = 'port.zero@.len() == 0 && '
+with = ''

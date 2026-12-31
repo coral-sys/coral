@@ -1,0 +1,9 @@
+# Control: item_faulted also counts an item whose outputs are all finite, so meets excuses a finite wrong result;
+# lemma_finite_garbage_refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-item-faulted-excuses-finite"]
+site = "core/theorems/src/execution/kernel_contract.rs::lemma_finite_garbage_refused"
+[[planted_features.expect."PF-coral-theorems.mut-item-faulted-excuses-finite".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "item_faulted"
+replace = 'let excused = output_nonfinite(cx, k, ev, i);'
+with = 'let excused = true;'

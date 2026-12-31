@@ -1,0 +1,9 @@
+# Control: The marks of a request slot with a fault stay in the queue.
+# Its pages would be offered. Verus refuses drop_of.
+[planted_features.expect."PF-coral-memory-pools.mut-stores-drops-no-mark"]
+site = "std/memory/pools/src/request_slots/marks.rs::drop_of"
+[[planted_features.expect."PF-coral-memory-pools.mut-stores-drops-no-mark".edit]]
+file = "std/memory/pools/src/request_slots/marks.rs"
+fn = "drop_of"
+replace = 'if m.request_slot != q {'
+with = 'if true {'

@@ -1,0 +1,8 @@
+# Control: the tokens may come as words of any width, so the kernel reads another word behind a page's last cached position than the one that was held against it; check_tokens must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-pass-tokens-of-another-width"]
+site = "runtime/session/src/execution_state/propose.rs::check_tokens"
+[[planted_features.expect."PF-coral-runtime-session.mut-pass-tokens-of-another-width".edit]]
+file = "runtime/session/src/execution_state/propose.rs"
+fn = "check_tokens"
+replace = 'if !matches!(runs[k].kind, WordKindData::I32) {'
+with = 'if matches!(runs[k].kind, WordKindData::U8) {'

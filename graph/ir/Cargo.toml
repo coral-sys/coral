@@ -1,0 +1,28 @@
+[package]
+name = "coral-graph-ir"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Coral graph IR: a model graph, the certificate of its rewrites and the interfaces of operators and laws, with their meaning in the core's types and no plan."
+
+[lib]
+name = "coral_graph_ir"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-spec = { path = "../../core/spec", version = "0.1.0" }
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false

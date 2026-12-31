@@ -1,0 +1,9 @@
+# Control: A chunk goes to another place while a launch may still touch it.
+# Verus refuses done_with.
+[planted_features.expect."PF-coral-memory-chunk-arena.mut-chunk-moved-before-over"]
+site = "std/memory/chunk-arena/src/arena/launches.rs::ChunkArena::done_with"
+[[planted_features.expect."PF-coral-memory-chunk-arena.mut-chunk-moved-before-over".edit]]
+file = "std/memory/chunk-arena/src/arena/launches.rs"
+fn = "ChunkArena::done_with"
+replace = 'self.going[0].1 <= launch_id'
+with = 'self.going[0].1 <= self.launched'

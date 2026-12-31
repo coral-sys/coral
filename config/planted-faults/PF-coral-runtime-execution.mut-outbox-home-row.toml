@@ -1,0 +1,22 @@
+# Control of the host of a waiting outbox: it is said to lie on its GPU's home host, where the staging slots are. The plan's read runs on a
+# host that is no GPU's home host, so this is refused.
+[planted_features.expect."PF-coral-runtime-execution.mut-outbox-home-row"]
+site = "runtime/execution/src/session/path/outbox_row.rs::control_outbox_home_row"
+[[planted_features.expect."PF-coral-runtime-execution.mut-outbox-home-row".edit]]
+file = "runtime/execution/src/session/path/outbox_row.rs"
+after = "lemma_outbox_row"
+with = '''
+/// `mut-outbox-home-row`: the first outbox lies on its GPU's home host, where the staging
+/// slots are. Refused here, since the plan's read runs on a host that is no GPU's home.
+proof fn control_outbox_home_row<B: Backend, K: HostKernel<B>>(p: PathView<B, K>)
+    requires
+        path_state(p, p.opened.1.raw.den()),
+        p.sides.live() && p.landed.len() > 0,
+        events_touch_own_devices(p.opened.1.raw.den()) && input_bounds_ok(p.opened.1.raw) && copies_ok(p.opened.1.raw),
+    ensures
+        B::slot(&p.landed[0].1.slot).range.device() == p.sides.devices()[p.landed[0].1.dev as int].view().host,
+{
+    lemma_first_outbox(p, p.opened.1.raw.den());
+    lemma_outbox_row(p);
+}
+'''

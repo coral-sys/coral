@@ -1,0 +1,8 @@
+# Control: an argument that the runtime adds itself counts as a parameter. Verus refuses hidden.
+[planted_features.expect."PF-coral-driver-ffi.mut-meta-hidden-counts"]
+site = "std/drivers/ffi/src/checks/meta.rs::hidden"
+[[planted_features.expect."PF-coral-driver-ffi.mut-meta-hidden-counts".edit]]
+file = "std/drivers/ffi/src/checks/meta.rs"
+fn = "hidden"
+replace = 'Ok(starts_with(b, h.rest, h.rest + h.many, &word))'
+with = 'Ok(false)'

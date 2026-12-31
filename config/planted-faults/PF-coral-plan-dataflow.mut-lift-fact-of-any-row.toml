@@ -1,0 +1,12 @@
+# Control: a carried fact read at the next request becomes a guard of the read as if it spoke of the read's own.
+[planted_features.expect."PF-coral-plan-dataflow.mut-lift-fact-of-any-row"]
+site = "plan/dataflow/src/given_facts.rs::find_coords"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-lift-fact-of-any-row".edit]]
+file = "plan/dataflow/src/given_facts.rs"
+fn = "find_coords"
+replace = '''
+if l.constant != 0 || l.stride_terms.len() != 0 || l.terms.len() != 1 || l.terms[0].0 != 1 {
+'''
+with = '''
+if l.stride_terms.len() != 0 || l.terms.len() != 1 || l.terms[0].0 != 1 {
+'''

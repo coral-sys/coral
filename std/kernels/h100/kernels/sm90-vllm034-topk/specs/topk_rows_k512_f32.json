@@ -1,0 +1,60 @@
+{
+ "entry": "topk_rows_k512_f32",
+ "compiler": "nvcc",
+ "reason": "vLLM 0.34.0's FilteredTopKUnifiedKernel<float, int, 4, 512, false, false> (csrc/persistent_topk.cuh:1081), verbatim: for each row the places of its 512 largest scores, one block a row; vLLM takes it above 64 rows on an H100 (csrc/topk.cu, launch_persistent_topk) as long as a step's longest row has fewer than 98,304 scores: from there on it takes sampled_topk_kernel (csrc/sampled_topk.cuh:25), which is not here, and a chat of 131,072 words has 32,768. It loads four scores at once, so a row's length in the buffer is a multiple of 4 and its first score at a multiple of 16 bytes. A row of at most 512 scores gets 0, 1, .. and then -1. Grid (rows), 1,024 threads, 131,072 shared bytes. Flags as for the kernels of sm90-vllm034-moe; csrc/topk.cu is built for sm_90.",
+ "file": "src/inst/topk_rows_k512_f32.cu",
+ "source_sha256": "d6f7ada752de78f3e26a22f059bf164334f64f590cc8a77a023ec0e39fb0f564",
+ "kernel": "_ZN4vllm13filtered_topk25FilteredTopKUnifiedKernelIfiLi4ELj512ELb0ELb0EEEvPKT_PT0_PKS5_jjj",
+ "target": "cuda:90:32",
+ "block": 1024,
+ "shared": 131072,
+ "shared_need": {
+  "bytes": 131072,
+  "lines": "src/vllm/csrc/persistent_topk.cuh:780"
+ },
+ "includes": [],
+ "trees": [
+  "src/vllm/csrc"
+ ],
+ "flags": [
+  "-std=c++20",
+  "-DNDEBUG",
+  "--expt-relaxed-constexpr",
+  "-DENABLE_FP8",
+  "-DTORCH_TARGET_VERSION=0x020B000000000000ULL",
+  "-DUSE_CUDA",
+  "-DTORCH_EXTENSION_NAME=_C_stable_libtorch"
+ ],
+ "params": [
+  [
+   "input",
+   "ptr",
+   16
+  ],
+  [
+   "output",
+   "ptr",
+   4
+  ],
+  [
+   "lengths",
+   "ptr",
+   4
+  ],
+  [
+   "num_rows",
+   "u32",
+   1
+  ],
+  [
+   "top_k",
+   "u32",
+   1
+  ],
+  [
+   "max_len",
+   "u32",
+   1
+  ]
+ ]
+}

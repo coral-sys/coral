@@ -1,0 +1,37 @@
+# Control: the GPUs open for a plan while another one was asked for its marked pointers.
+[planted_features.expect."PF-coral-backend-gpu-init.mut-target-other-plan"]
+site = "std/backends/gpu-init/src/target.rs::GpuTarget::openers"
+[[planted_features.expect."PF-coral-backend-gpu-init.mut-target-other-plan".edit]]
+file = "std/backends/gpu-init/src/target.rs"
+fn = "GpuTarget::openers"
+replace = '''
+::Driver>>, TargetRefused>) {
+        let ghost (given, plan) = (f, *d);
+        check_tables::<V>(&f, d)?;
+        let out = openers_by(
+            &Real::<V> {
+                bands: self.pins.bands,
+                untested_driver: self.untested_driver,
+                vendor: PhantomData,
+            },
+            &'''
+with = '''
+::Driver>>, TargetRefused>) {
+        let ghost (given, plan) = (f, *d);
+        check_tables::<V>(&f, d)?;
+        let empty = DeploymentData {
+            policy: d.policy.clone(),
+            devices: d.devices.clone(),
+            reference_graph: d.reference_graph.clone(),
+            cert: d.cert.clone(),
+            contracts: d.contracts.clone(),
+            plans: Vec::new(),
+        };
+        let d = &empty;
+        let out = openers_by(
+            &Real::<V> {
+                bands: self.pins.bands,
+                untested_driver: self.untested_driver,
+                vendor: PhantomData,
+            },
+            &'''

@@ -1,0 +1,8 @@
+# Control: a caller's batched requests go out by a plan that computes values, are noted as batch tokens, and nobody notes the unit that the plan writes.
+[planted_features.expect."PF-coral-runtime-session.mut-submit-by-a-value-plan"]
+site = "runtime/session/src/execution_state/submit/checks.rs::kind_of"
+[[planted_features.expect."PF-coral-runtime-session.mut-submit-by-a-value-plan".edit]]
+file = "runtime/session/src/execution_state/submit/checks.rs"
+fn = "kind_of"
+replace = 'if has_no_batched_request(kind)'
+with = 'if coral_runtime_table_checks::frame_names::kind::stepless(kind)'

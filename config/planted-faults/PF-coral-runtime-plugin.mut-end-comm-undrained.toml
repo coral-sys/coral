@@ -1,0 +1,35 @@
+# Control: end_comms after a collective handed over since the last drain.
+[planted_features.expect."PF-coral-runtime-plugin.mut-end-comm-undrained"]
+site = "runtime/plugin/src/plugin/backend.rs::control_end_comm_undrained"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-end-comm-undrained".edit]]
+file = "runtime/plugin/src/plugin/backend.rs"
+replace = '''
+pub trait HostKernel<B: Backend>: Send + Sync + 'static {
+'''
+with = '''
+/// `mut-end-comm-undrained`: a packed op that uses communicator `c` is handed over after an Ok drain, so a collective on
+/// `c` may still run. `end_comms`'s requires must refuse it for the entries not retired alone, here at
+/// `control_end_comm_undrained`.
+fn control_end_comm_undrained<B: Backend>(b: &mut B, c: Vec<B::Comm>, at: Ghost<EventRef>, op: &B::Packed, w: &Waits<B>)
+    requires
+        old(b).wf(),
+        old(b).view().usable,
+        w.sid@ == old(b).view().sid,
+        waits_in(w.device@, w.host@, w.sid@),
+        B::packed_on(op) == (old(b).view().sid, old(b).view().device, old(b).view().number),
+        c@.len() == 1 && B::packed_comms(op).contains(B::comm_id(&c@[0])),
+        B::comm_on(&c@[0]) == (old(b).view().sid, old(b).view().device, old(b).view().number),
+        old(b).view().graph_comms == IMap::<nat, ISet<CommId>>::empty(),
+{
+    if let Ok(Drained::Clean) = b.drain() {
+        if let Ok(_t) = b.launch(0, at, op, w, true) {
+            proof {
+                reveal(same_handle);
+                reveal(pushed);
+            }
+            let _ = b.end_comms(c);
+        }
+    }
+}
+pub trait HostKernel<B: Backend>: Send + Sync + 'static {
+'''

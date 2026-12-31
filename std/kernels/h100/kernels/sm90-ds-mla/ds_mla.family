@@ -1,0 +1,113 @@
+# ds_mla.family: what each parameter of this project's rotary turn for latent attention is (src/ds_mla_rope_pos.cu). A row of `kv` is
+# a latent of 512 values and the key's 64. The entry carries only the param lines.
+
+entry ds_mla_rope_pos
+param q buf readwrite bf16 contiguous rows*heads*192
+param kv buf readwrite bf16 contiguous rows*576
+param inv_freq buf read f32 contiguous 32
+param pos buf read i64 contiguous rows
+param rope_gain f32
+param heads i64 heads
+end
+
+entry moe_pick8_live_e64_k6
+param ids buf read i32 contiguous rows*6
+param weights buf read f32 contiguous rows*6
+param live buf read i32 contiguous 1
+param picks buf write i32 contiguous rows*8
+param shares buf write f32 contiguous rows*8
+param rows i64 rows
+end
+
+# A token's latent before it attends, in one launch (src/latent_in.cu). `cache` is pages of 16 rows of 576; `q_in` and `kv` of the second may be parts of one row, as a product gives them.
+entry ds_latent_in
+param q buf readwrite bf16 contiguous rows*q_stride
+param kv buf read bf16 contiguous rows*kv_stride
+param w buf read bf16 contiguous 512
+param inv_freq buf read f32 contiguous 32
+param pos buf read i64 contiguous rows
+param cache buf write bf16 contiguous pages*page_stride
+param slot buf read i64 contiguous rows
+param rope_gain f32
+param heads i64 heads
+param q_stride i64 q_stride
+param kv_stride i64 kv_stride
+param cells i64 cells
+param page_stride i64 page_stride
+param cell_stride i64 cell_stride
+end
+
+entry ds_latent_in_apart
+param q_in buf read bf16 contiguous rows*q_in_stride
+param q buf write bf16 contiguous rows*q_stride
+param kv buf read bf16 contiguous rows*kv_stride
+param w buf read bf16 contiguous 512
+param inv_freq buf read f32 contiguous 32
+param pos buf read i64 contiguous rows
+param cache buf write bf16 contiguous pages*page_stride
+param slot buf read i64 contiguous rows
+param rope_gain f32
+param heads i64 heads
+param q_in_stride i64 q_in_stride
+param q_stride i64 q_stride
+param kv_stride i64 kv_stride
+param cells i64 cells
+param page_stride i64 page_stride
+param cell_stride i64 cell_stride
+end
+
+# A row's choice of six experts of 64, and the entries by expert, 8 a row with the halves of the shared one (src/chosen_order.cu); `places` is `tiles` whole tiles of `block`.
+entry chosen_order_e64_k6_s2
+param scores buf read f32 contiguous rows*64
+param live buf read i32 contiguous 1
+param ids buf write i32 contiguous rows*6
+param shares buf write f32 contiguous rows*8
+param order buf write i32 contiguous places
+param block_expert buf write i32 contiguous tiles
+param padded buf write i32 contiguous 1
+param rows i64 rows
+param block i64 block
+param places i64 places
+end
+
+# Of the unpacked keys of requests with more than 512 new rows (src/latent_sides.cu, latent_gather.cu, latent_keys.cu). `room` is the places that
+# they may take in a step, `tiles` whole tiles of 128. A page of `cache` is 16 rows of 576.
+entry latent_sides_t128
+param starts buf read i32 contiguous requests+1
+param lens buf read i32 contiguous requests
+param packed buf write i32 contiguous requests
+param unpacked buf write i32 contiguous requests
+param ends buf write i32 contiguous requests+1
+param keys buf write i32 contiguous requests
+param filled buf write i32 contiguous 1
+param order buf write i32 contiguous room
+param expert buf write i32 contiguous tiles
+param weight buf write f32 contiguous room
+param requests i64 requests
+param over i64 over
+param room i64 room
+end
+
+entry latent_gather_p16
+param cache buf read bf16 contiguous pages*stride
+param table buf read i32 contiguous requests*table_row
+param starts buf read i32 contiguous requests+1
+param lens buf read i32 contiguous requests
+param ends buf read i32 contiguous requests+1
+param latent buf write bf16 contiguous room*512
+param key buf write bf16 contiguous room*heads*192
+param requests i64 requests
+param table_row i64 table_row
+param stride i64 stride
+param heads i64 heads
+end
+
+entry latent_keys_d192
+param halves buf readwrite bf16 contiguous room*heads*(128+value)
+param key buf readwrite bf16 contiguous room*heads*192
+param ends buf read i32 contiguous requests+1
+param keys buf read i32 contiguous requests
+param requests i64 requests
+param heads i64 heads
+param value i64 value
+end

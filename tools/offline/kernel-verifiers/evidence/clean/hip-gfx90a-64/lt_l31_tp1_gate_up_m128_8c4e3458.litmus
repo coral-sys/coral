@@ -1,0 +1,194 @@
+{
+ "covered_rows": [
+  65,
+  128
+ ],
+ "entry": "lt_l31_tp1_gate_up_m128_8c4e3458",
+ "key": {
+  "code_sha256": "8c4e3458e04d5cc14c7ddcb80200d70422c4647f25e410799928b9bc8e265ec7",
+  "decl_digest": "342e1ab9107c1577e83f60e061771f0e98a813d47f4732a20a5d107716a53a21",
+  "entry": "lt_l31_tp1_gate_up_m128_8c4e3458",
+  "launch_config": {
+   "rows": [
+    64,
+    128
+   ]
+  },
+  "operands": [
+   {
+    "dtype": "Bf16",
+    "layout": "RowMajor",
+    "row": 4096
+   },
+   {
+    "dtype": "Bf16",
+    "layout": "RowMajor",
+    "row": 4096
+   },
+   {
+    "dtype": "Bf16",
+    "layout": "RowMajor",
+    "row": 28672
+   },
+   null,
+   {
+    "dtype": "U8",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   null
+  ],
+  "ops": [
+   "mlp.gate_up",
+   "mlp.gate_up"
+  ],
+  "output_match_summary": {
+   "mode": "approximate",
+   "outputs": {
+    "d": "admissible"
+   }
+  },
+  "rel_spec_runtime_encoding": "7b22657874656e7473223a7b7d2c2272656c6174696f6e73223a7b2264223a7b22616363657074223a2261646d69737369626c65222c22636c617373223a226633325f616363222c22656c656d223a2262663136222c226b696e64223a2272656c222c226f7261636c65223a226636345f726566222c2272656c5f726f77223a22325e2d38222c22726f77223a32383637322c22756c7073223a312e307d7d2c227772697474656e223a7b7d7d",
+  "target": "hip:gfx90a:64",
+  "vendor_config_bytes": "401000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+  "view_digest": "a16b39576e931530b861533321f50bd9a6fde5edf9bc1da1c44aa93b820e8075"
+ },
+ "lines": [
+  "14abd6bf29e8863d4af3fecf2ffc2cf3dfb9834664ab0318840993c9d82320c4"
+ ],
+ "log_sha256": "857cb11f26e1bd50b8cb0c235a966efb6f3a7b0e7066a5993251b8b12208edd7",
+ "measured": {
+  "admissible": {
+   "controls": {
+    "cases": [],
+    "status": "pass"
+   },
+   "held": [],
+   "locality_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "nonfinite_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "shared": [
+    {
+     "operand": "a",
+     "reason": "fixed_span"
+    }
+   ],
+   "unowned": [],
+   "unperturbed": []
+  },
+  "numeric_controls": [
+   {
+    "output": "d",
+    "plant": "one_off",
+    "shape": "rows65",
+    "share": 6.474342758324925,
+    "status": "refused",
+    "why": "element 28704 (row 1): -148 vs reference -158.48242695070803, allowed 1.6190719802762032"
+   },
+   {
+    "output": "d",
+    "plant": "drift",
+    "shape": "rows65",
+    "share": 3.1671057996191414,
+    "status": "refused",
+    "why": "element 0 (row 0): -147 vs reference -142.07520974427462, allowed 1.5549812880635727"
+   },
+   {
+    "output": "d",
+    "plant": "zero_small",
+    "shape": "rows65",
+    "share": 4.993807741522689,
+    "status": "refused",
+    "why": "element 5 (row 0): 0 vs reference -0.5845922818407416, allowed 0.5588875380635727"
+   },
+   {
+    "output": "d",
+    "plant": "one_off",
+    "shape": "rows128",
+    "share": 6.61241309773765,
+    "status": "refused",
+    "why": "element 57471 (row 2): -140 vs reference -150.4997831657529, allowed 1.5878897779912222"
+   },
+   {
+    "output": "d",
+    "plant": "drift",
+    "shape": "rows128",
+    "share": 3.225402871960273,
+    "status": "refused",
+    "why": "element 0 (row 0): -147 vs reference -142.07520974427462, allowed 1.5549812880635727"
+   },
+   {
+    "output": "d",
+    "plant": "zero_small",
+    "shape": "rows128",
+    "share": 4.986816161432638,
+    "status": "refused",
+    "why": "element 5 (row 0): 0 vs reference -0.5845922818407416, allowed 0.5588875380635727"
+   }
+  ],
+  "outputs": {
+   "d": {
+    "max_err_over_bound": 0.31474676182193456,
+    "rho_hw": {
+     "abs": 0.4997831657528877,
+     "rel_row": 0.0033208231616018457
+    }
+   }
+  },
+  "run": {
+   "derived": [],
+   "libs": [
+    {
+     "path": "/opt/rocm/core-10.2/lib/libamdhip64.so.7.17.26434-0000000",
+     "sha256": "3eb7b537d2a45ca1337afd1e9fa3b9106789dc3070087ffb3e36ca5967609f99"
+    },
+    {
+     "path": "/opt/rocm/core-10.2/lib/libhsa-runtime64.so.1.21.0",
+     "sha256": "de65b5ad17fc9681c460e73e6c44f6643b7798a61a746a35cc5b88fd6ae0008d"
+    }
+   ],
+   "libs_sha256": "4c7e59ce692efef8dd83bd63d910f41229a1c8f5e72a50681bd0a3dc38561fab",
+   "runner_sha256": "f1acdcced23640388747388510c507f06592cb25432bd1e3b45f8d13dfd74636",
+   "tool_commit": "cc97d9d148903bc07da5d0ed0082dc79f39d617e"
+  }
+ },
+ "obligations": {
+  "exec_ok": {
+   "cases": [
+    "rows65",
+    "rows128"
+   ],
+   "status": "pass"
+  },
+  "frame_ok": {
+   "cases": [
+    "rows65",
+    "rows128"
+   ],
+   "status": "pass"
+  },
+  "read_ok": {
+   "cases": [
+    "rows65",
+    "rows128"
+   ],
+   "status": "pass"
+  },
+  "rho_ok": {
+   "cases": [
+    "rows65",
+    "rows128"
+   ],
+   "status": "pass"
+  }
+ },
+ "receipt_sha256": "b9da83d62727d047036c9b18bc03c8f9c04e31aa3f3f62d58c9df77cafead7e8",
+ "report_sha256": "4484e585451d2d4ceb259f28716e478cffc6d1ba79abb55bc2d0bcb10b0f17a6",
+ "runner": "mi210-live",
+ "schema": "coral-litmus-receipt/1"
+}

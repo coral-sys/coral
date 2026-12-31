@@ -1,0 +1,8 @@
+# Control: a round of block diffusion reads its prompt through a window that takes the ends of blocks.
+[planted_features.expect."PF-coral-decode-rules.mut-block-reads-any-pick"]
+site = "std/decode/rules/src/block/deploy.rs::reads"
+[[planted_features.expect."PF-coral-decode-rules.mut-block-reads-any-pick".edit]]
+file = "std/decode/rules/src/block/deploy.rs"
+fn = "reads"
+replace = 'i.edge == edge && i.lo == lo && i.pick.is_each()'
+with = 'i.edge == edge && i.lo == lo'

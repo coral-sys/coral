@@ -1,0 +1,47 @@
+{
+ "v4-experts": {
+  "cuda": "13.0",
+  "form": "indexed",
+  "num_experts": 64,
+  "layers": {
+   "up": {
+    "shape_n": 4096,
+    "shape_k": 4096
+   },
+   "down": {
+    "shape_n": 4096,
+    "shape_k": 2048
+   }
+  },
+  "activation": {
+   "clamp": 10,
+   "hidden_size": 2048
+  },
+  "device": {
+   "name": "NVIDIA H100 80GB HBM3",
+   "is_ppu": false,
+   "sm_count": 132,
+   "max_threads_per_block": 1024,
+   "max_threads_per_sm": 2048,
+   "max_registers_per_sm": 65536,
+   "sm_major": 9,
+   "sm_minor": 0,
+   "sm_version": 90,
+   "l2_cache_size": 52428800,
+   "l1_cache_size": 262144,
+   "default_smem_size": 49152,
+   "max_smem_size": 232448,
+   "memory_clock_khz": 2619000,
+   "memory_bus_width": 5120,
+   "sm_clock_khz": 1980000,
+   "memory_bandwidth_gbps": 3352.32,
+   "tensorcore_tops": {
+    "float16": 1070.5,
+    "bfloat16": 1070.5,
+    "float8e4m3": 2141.0,
+    "float8e5m2": 2141.0,
+    "int8": 2141.0
+   }
+  }
+ }
+}

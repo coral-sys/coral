@@ -1,0 +1,20 @@
+coral witness record v1
+witness: mi210-gather-probe
+vendor: hip
+commit: 6165f3bead9f2576ab4118d9be77f558f922fed4
+harness: coral/tests/hardware/simt-capture git 96d27f259e869baac9d1379e9ca4c8482e9bc05a
+code: abort_probe sha256:e62108ef2d9e73ab7cd544db7e281847e4c63aeee8501ae12d135e4bcf7055c4
+code: librccl.so.1 sha256:807affd27507b36ef46be64d523c9e27af9f8582bfb2b52f025403d8c5c17fe4
+command: abort_probe --kind <gather|reduce> --case <case> --count <4096|64128|524288> --rocm-root <root> --closure closure-files --rccl librccl.so.1 --rccl-sha256 <pin> --tuner <tuner>, one process a case, with NCCL_DEBUG=INFO NCCL_DEBUG_SUBSYS=TUNING
+result: all-gather, 8192 bytes sent by each GPU, RCCL's log RING SIMPLE: PASS both=1 half=3
+result: all-gather, 128256 bytes sent by each GPU, RCCL's log RING SIMPLE: PASS both=2 half=3
+result: all-gather, 1048576 bytes sent by each GPU, RCCL's log RING SIMPLE: PASS both=1 half=1
+result: 14 drains after an abort, 1.1 to 3.3 ms; 7 waits on the lone half refused
+result: all-reduce of 8192 bytes with the same binary, RCCL's log RING LL: PASS both=1 half=1 stuck=1
+result: the logs of the stuck cases end before RCCL's line on the protocol
+result: one process, one node, two GPUs; what the lone half stored was not looked at
+control: no-abort, all-gather of 8192 bytes a GPU, the lone half pending after 15 s CAUGHT
+control: no-abort, all-gather of 128256 bytes a GPU, the lone half pending after 15 s CAUGHT
+verdict: VERDICT PASS end 2026-12-24T13:21:56Z
+exit: 0
+source: log sha256:5eebd457913e29765d73934bc8989a896dcc817fa2d4f22ed5c43926d5eb4905

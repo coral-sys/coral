@@ -1,0 +1,9 @@
+# Control: of several known tokens only the first gets a step (expected refusal:
+# `lineage/link.rs::Lineage::count`).
+[planted_features.expect."PF-coral-runtime-session-tables.mut-link-first-word"]
+site = "runtime/session-tables/src/lineage/link.rs::Lineage::count"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-link-first-word".edit]]
+file = "runtime/session-tables/src/lineage/link.rs"
+fn = "count"
+replace = 'LinkInputs::Fed { token_count: rows, .. } => *rows as usize,'
+with = 'LinkInputs::Fed { .. } => 1,'

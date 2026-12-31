@@ -1,0 +1,8 @@
+# Control: a state that starts late in its unit may end in the next one, as its own start is left out (expected refusal: kept_state_check.rs::count_unit_elements).
+[planted_features.expect."PF-coral-plan-dataflow.mut-state-late-start"]
+site = "plan/dataflow/src/kept_state_check.rs::count_unit_elements"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-state-late-start".edit]]
+file = "plan/dataflow/src/kept_state_check.rs"
+fn = "count_unit_elements"
+replace = 'last % wide != 0 || s.1 > bytes || bytes - s.1 < wide'
+with = 'last % wide != 0 || last > bytes || bytes - last < wide'

@@ -1,0 +1,9 @@
+# Control: a wait that failed in the engine is told as one that ended well; RunningSession::wait_for
+# must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-running-err-reported-ok"]
+site = "runtime/serving/src/running.rs::RunningSession::wait_for"
+[[planted_features.expect."PF-coral-runtime-serving.mut-running-err-reported-ok".edit]]
+file = "runtime/serving/src/running.rs"
+fn = "wait_for"
+replace = 'Err(e) => Err(err_out(e)),'
+with = 'Err(_) => Ok(()),'

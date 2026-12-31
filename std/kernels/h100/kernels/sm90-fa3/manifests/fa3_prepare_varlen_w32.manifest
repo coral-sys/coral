@@ -1,0 +1,63 @@
+coral-code-object 1
+entry fa3_prepare_varlen_w32
+symbol _ZN5flash32prepare_varlen_num_blocks_kernelILi32ELb0EEEviiiPKiS2_S2_S2_S2_S2_iiiiiN7cutlass10FastDivmodES4_PiS5_S5_S5_S5_bbbi
+target cuda:sm_90a:32
+code-sha256 15700f289a8a02e9a81b979d46754557dd9597fc6b252765f47118b9b1975efc
+block 1024
+shared 0
+param seqlen_q_static i32 1
+param seqlen_k_static i32 1
+param seqlen_k_new_static i32 1
+param cu_seqlens_q ptr 4 range32
+param cu_seqlens_k ptr 4 range32
+param cu_seqlens_k_new ptr 4 range32
+param seqused_q ptr 4 range32
+param seqused_k ptr 4 range32
+param leftpad_k_ptr ptr 4 range32
+param num_batch i32 1
+param num_head i32 1
+param qhead_per_khead i32 1
+param num_sm i32 1
+param num_splits_static i32 1
+param blockm_divmod b12 1
+param blockn_divmod b12 1
+param tile_count_semaphore ptr 4 range32
+param prepare_seqlen_q_ptr ptr 4 range32
+param num_splits_dynamic_ptr ptr 4 range32
+param varlen_batch_idx_ptr ptr 4 range32
+param num_nheads_in_l2_ptr ptr 4 range32
+param enable_pdl bool 1
+param is_causal bool 1
+param packgqa bool 1
+param max_kvblocks_in_l2 i32 1
+provenance source src/flash-attention/hopper/flash_prepare_scheduler.cu 8f7fbc115079f3150f5b7126378b0e90de7a44a8ca215e6c98c482cd5f1d965a
+provenance shim include/torch/headeronly/util/Exception.h e045ce60b3a093f5317c818ff69d46e08c92a205378bd55ca34ae397a6246d0e
+provenance tree src/flash-attention/hopper 90dcb631393b39bd8c619231f49ad8e70511abc95602e35e4e261f44a800f9e4
+provenance tree src/cutlass/include 1ddcf3d5e9a49a48c28ae4eb5b4024f382172c8f2f70d3f7f94595733741e849
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3 -std=c++20 --expt-relaxed-constexpr --expt-extended-lambda --use_fast_math -DFLASHATTENTION_DISABLE_BACKWARD -DFLASHATTENTION_DISABLE_DROPOUT -DFLASHATTENTION_DISABLE_UNEVEN_K -DFLASHATTENTION_DISABLE_PYBIND -DFLASHATTENTION_VARLEN_ONLY -DFLASHATTENTION_PACKGQA_ONLY -DFLASHATTENTION_DISABLE_CLUSTER -DFLASHATTENTION_DISABLE_SM8x -DFLASHATTENTION_DISABLE_APPENDKV -DCUTE_SM90_EXTENDED_MMA_SHAPES_ENABLED -DCUTLASS_ENABLE_GDC_FOR_SM90 -DCUTLASS_ENABLE_DIRECT_CUDA_DRIVER_CALL=1 -DENABLE_FP8 -DNDEBUG -Iinclude -Isrc/flash-attention/hopper -Isrc/cutlass/include
+provenance image nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1 module-id _8f7fbc11_26_flash_prepare_scheduler_cu
+abi 0 4
+abi 4 4
+abi 8 4
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 4
+abi 68 4
+abi 72 4
+abi 76 4
+abi 80 4
+abi 84 12
+abi 96 12
+abi 112 8
+abi 120 8
+abi 128 8
+abi 136 8
+abi 144 8
+abi 152 1
+abi 153 1
+abi 154 1
+abi 156 4

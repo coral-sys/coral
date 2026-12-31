@@ -1,0 +1,15 @@
+# Control: a number that comes twice in a delivery is let through (expected refusal:
+# session/readouts/live.rs::Readouts::take).
+# Planted control: a repeated number is accepted. Verus refuses `Readouts::take`.
+[planted_features.expect."PF-coral-runtime-execution.mut-take-twice"]
+site = "runtime/execution/src/session/readouts/live.rs::Readouts::take"
+[[planted_features.expect."PF-coral-runtime-execution.mut-take-twice".edit]]
+file = "runtime/execution/src/session/readouts/live.rs"
+fn = "take"
+replace = '''
+        if twice {
+'''
+with = '''
+        let twice = false;
+        if twice {
+'''

@@ -1,0 +1,21 @@
+{
+ "entry": "ind_3ecb872d",
+ "compiler": "triton",
+ "reason": "vLLM's generated kernel triton_poi_fused_mul_silu_slice_0 (Inductor, parity run k003-008.hpcfund-p0 compile cache 474d814bc3eb), verbatim; fuses [getitem_2, silu, getitem_3, mul]; block sizes, warps and stages as vLLM's run chose them",
+ "path": "src/inductor",
+ "module": "k_3ecb872d",
+ "source_sha256": "3ecb872d1bcd3dc9cd14b44c2d19477a276d3a90dfb55f65cc90cddee149a864",
+ "kernel": "triton_poi_fused_mul_silu_slice_0",
+ "target": "hip:gfx90a:64",
+ "num_warps": 8,
+ "num_stages": 2,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "out_ptr0": "*bf16:16S",
+  "ks0": "i64",
+  "xnumel": "i32",
+  "XBLOCK": 256
+ },
+ "waves_per_eu": 1,
+ "vllm_object_sha256": "10931e37984f2caeb472535d5b2958ae117eb1c07ac6304f458baa2184f5d30b"
+}

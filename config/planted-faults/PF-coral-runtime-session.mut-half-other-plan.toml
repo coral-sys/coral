@@ -1,0 +1,8 @@
+# Control: a record that was opened for another plan is closed for this one; close_or_build must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-half-other-plan"]
+site = "runtime/session/src/execution_state/submit/opened.rs::ExecutionState::close_or_build"
+[[planted_features.expect."PF-coral-runtime-session.mut-half-other-plan".edit]]
+file = "runtime/session/src/execution_state/submit/opened.rs"
+fn = "ExecutionState::close_or_build"
+replace = 'if o.plan == plan {'
+with = 'if true {'

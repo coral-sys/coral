@@ -1,0 +1,15 @@
+# Control: the output of a later step is taken for its request's first one (expected refusal:
+# session/control/deliver.rs::Delivery::deliver).
+# Planted control: a later step's output is taken for the first one. Verus refuses the precondition of `first_output`.
+[planted_features.expect."PF-coral-runtime-execution.mut-deliver-child-first"]
+site = "runtime/execution/src/session/control/deliver.rs::Delivery::deliver"
+[[planted_features.expect."PF-coral-runtime-execution.mut-deliver-child-first".edit]]
+file = "runtime/execution/src/session/control/deliver.rs"
+fn = "deliver"
+replace = '''
+                if !first {
+'''
+with = '''
+                let first = true;
+                if !first {
+'''

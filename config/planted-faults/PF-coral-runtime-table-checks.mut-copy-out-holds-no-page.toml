@@ -1,0 +1,8 @@
+# Control: the request slot of a copy out holds none of the pages that it reads, so they may be given on; launch_offload must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-copy-out-holds-no-page"]
+site = "runtime/table-checks/src/request_cells/host_transfers/offload.rs::RequestSlotPages::launch_offload"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-copy-out-holds-no-page".edit]]
+file = "runtime/table-checks/src/request_cells/host_transfers/offload.rs"
+fn = "launch_offload"
+replace = 'self.stores.takes_piece(q, pages);'
+with = ''

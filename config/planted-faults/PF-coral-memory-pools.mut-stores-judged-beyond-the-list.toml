@@ -1,0 +1,9 @@
+# Control: A request slot counts pages as judged that it does not have yet.
+# The next page that it gets would be offered unwritten. Verus refuses judged.
+[planted_features.expect."PF-coral-memory-pools.mut-stores-judged-beyond-the-list"]
+site = "std/memory/pools/src/request_slots/ends.rs::Stores::judged"
+[[planted_features.expect."PF-coral-memory-pools.mut-stores-judged-beyond-the-list".edit]]
+file = "std/memory/pools/src/request_slots/ends.rs"
+fn = "Stores::judged"
+replace = ' && open[e] <= old(self).store(e).list(q as int).len()'
+with = ''

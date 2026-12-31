@@ -1,0 +1,8 @@
+# Control of what a session on several GPUs may do: the caller claims that it has fewer submissions on their way than its root's constant allows.
+[planted_features.expect."PF-coral-witness-root-caller.mut-starts-other-several"]
+site = "tests/witness/root-caller/src/calls.rs::starts"
+[[planted_features.expect."PF-coral-witness-root-caller.mut-starts-other-several".edit]]
+file = "tests/witness/root-caller/src/calls.rs"
+fn = "starts"
+replace = 'c.max_submissions_in_flight <= SEVERAL_DEPTH'
+with = 'c.max_submissions_in_flight < SEVERAL_DEPTH'

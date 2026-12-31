@@ -1,0 +1,17 @@
+# Control: a look that asks no handle for its records: one whose `records` never ends would then be believed.
+[planted_features.expect."PF-coral-runtime-plugin.mut-look-asks-nobody"]
+site = "runtime/plugin/src/plugin/serving/seen.rs::control_look_asks_nobody"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-look-asks-nobody".edit]]
+file = "runtime/plugin/src/plugin/serving/seen.rs"
+after = "look"
+with = '''
+fn control_look_asks_nobody<B: DeviceRecords>(arena: &SealedArena, devs: &[B], hosts: &[HostSide]) -> (r: Tracked<DeviceRecordsSeen>)
+    requires
+        every_registered_device(arena.registered(), devs@, hosts@),
+        all_of_session(arena.sid(), devs@, hosts@),
+        devs@.len() > 0,
+{
+    let tracked asked = Map::<int, RecordsSeen>::tracked_empty();
+    Tracked(seen_of(asked, arena.registered(), arena.sid(), devs@, hosts@))
+}
+'''

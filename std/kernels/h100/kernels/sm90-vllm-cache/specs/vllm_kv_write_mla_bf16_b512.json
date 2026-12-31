@@ -1,0 +1,84 @@
+{
+ "entry": "vllm_kv_write_mla_bf16_b512",
+ "compiler": "nvcc",
+ "reason": "vLLM v0.34.0's MLA latent-cache write, concat_and_cache_mla_kernel<__nv_bfloat16, __nv_bfloat16, Fp8KVCacheDataType::kAuto, false> (csrc/cache_kernels.cu, the kernel vLLM's concat_and_cache_mla op launches for a bf16 cache, kv_cache_dtype \"auto\" and so skip_scale false; MLAAttention calls it through do_kv_cache_update before the attention), built as vLLM builds its _C extension: sm_90, C++20, -O3, torch's nvcc flags (--expt-relaxed-constexpr; CUDA 12+ drops the -D__CUDA_NO_HALF* defines), -DENABLE_FP8, and torch's CUDA consumer define USE_CUDA; no fast math. Each token row (grid = slot_mapping's length) copies its kv_lora_rank latent values (row stride kv_c_stride) and then its pe_dim rotary key values (row stride k_pe_stride) into one cache entry: page slot / block_size, entry slot % block_size (block_stride and entry_stride elements), latent at offset 0 and rotary at offset kv_lora_rank; a negative slot is a padded token and writes nothing. Block min(kv_lora_rank, 512) = 512: DeepSeek-V2-Lite (kv_lora_rank 512, pe_dim 64, 64-entry pages). scale is read by no instruction on this path (kAuto). The source is compiled unedited; its host functions are parsed against the vendored torch 2.14.0 headers, and only device kernels reach the cubin.",
+ "file": "src/vllm/csrc/cache_kernels.cu",
+ "source_sha256": "28feb96a5d6bdadcb85116d0adb416dc08521567d0675144bd30951d5808a8db",
+ "kernel": "_ZN4vllm27concat_and_cache_mla_kernelI13__nv_bfloat16S1_LNS_18Fp8KVCacheDataTypeE0ELb0EEEvPKT_S5_PT0_PKliiiiiiiPKf",
+ "target": "cuda:90:32",
+ "block": 512,
+ "shared": 0,
+ "trees": [
+  "src/vllm/csrc",
+  "src/torch/include"
+ ],
+ "flags": [
+  "-std=c++20",
+  "--expt-relaxed-constexpr",
+  "-DENABLE_FP8",
+  "-DUSE_CUDA",
+  "-DNDEBUG"
+ ],
+ "params": [
+  [
+   "kv_c",
+   "ptr",
+   2
+  ],
+  [
+   "k_pe",
+   "ptr",
+   2
+  ],
+  [
+   "kv_cache",
+   "ptr",
+   2
+  ],
+  [
+   "slot_mapping",
+   "ptr",
+   8
+  ],
+  [
+   "block_stride",
+   "i32",
+   1
+  ],
+  [
+   "entry_stride",
+   "i32",
+   1
+  ],
+  [
+   "kv_c_stride",
+   "i32",
+   1
+  ],
+  [
+   "k_pe_stride",
+   "i32",
+   1
+  ],
+  [
+   "kv_lora_rank",
+   "i32",
+   1
+  ],
+  [
+   "pe_dim",
+   "i32",
+   1
+  ],
+  [
+   "block_size",
+   "i32",
+   1
+  ],
+  [
+   "scale",
+   "ptr",
+   4
+  ]
+ ]
+}

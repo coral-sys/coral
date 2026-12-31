@@ -1,0 +1,8 @@
+# Control: a target's architecture span starts at the `:`; target_of must not verify.
+[planted_features.expect."PF-coral-kernel-manifest.mut-manifest-target-arch-span"]
+site = "std/kernels/manifest/src/target.rs::target_of"
+[[planted_features.expect."PF-coral-kernel-manifest.mut-manifest-target-arch-span".edit]]
+file = "std/kernels/manifest/src/target.rs"
+fn = "target_of"
+replace = 'let arch_start = c1 + 1;'
+with = 'let arch_start = c1;'

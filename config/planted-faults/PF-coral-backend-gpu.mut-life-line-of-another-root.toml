@@ -1,0 +1,8 @@
+# Control: a broadcast from one root opens that from another. Verus refuses same_op.
+[planted_features.expect."PF-coral-backend-gpu.mut-life-line-of-another-root"]
+site = "std/backends/gpu/src/device/life/join_gate/first_calls.rs::same_op"
+[[planted_features.expect."PF-coral-backend-gpu.mut-life-line-of-another-root".edit]]
+file = "std/backends/gpu/src/device/life/join_gate/first_calls.rs"
+fn = "same_op"
+replace = '(CollOp::Broadcast { root: x }, CollOp::Broadcast { root: y }) => x == y'
+with = '(CollOp::Broadcast { root: x }, CollOp::Broadcast { root: y }) => true'

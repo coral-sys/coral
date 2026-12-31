@@ -1,0 +1,8 @@
+# Control: the first word of a run stands in the place of each of its words.
+[planted_features.expect."PF-coral-runtime-session.mut-propose-other-word"]
+site = "runtime/session/src/execution_state/propose.rs::ExecutionState::run_block_words"
+[[planted_features.expect."PF-coral-runtime-session.mut-propose-other-word".edit]]
+file = "runtime/session/src/execution_state/propose.rs"
+fn = "ExecutionState::run_block_words"
+replace = 'self.word_of(c, first, &x.words[i])?'
+with = 'self.word_of(c, first, &x.words[0])?'

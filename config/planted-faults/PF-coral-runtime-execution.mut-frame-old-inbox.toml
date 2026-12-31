@@ -1,0 +1,8 @@
+# A record's frame keeps the address that an inbox had when the session opened, not the name it has now: its kernels would read the bytes of no record. `frame_at` must refuse.
+[planted_features.expect."PF-coral-runtime-execution.mut-frame-old-inbox"]
+site = "runtime/execution/src/session/homes/fixed.rs::frame_at"
+[[planted_features.expect."PF-coral-runtime-execution.mut-frame-old-inbox".edit]]
+file = "runtime/execution/src/session/homes/fixed.rs"
+fn = "frame_at"
+replace = 'let x = base_now(f, hs, at, os, b, Ghost(e));'
+with = 'let x = kept.bases[b];'

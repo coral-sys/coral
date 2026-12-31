@@ -1,0 +1,8 @@
+# Control: the pages of one copy are of two stores.
+[planted_features.expect."PF-coral-runtime-execution.mut-copy-two-stores"]
+site = "runtime/execution/src/session/path/open/copies.rs::store_of_caches"
+[[planted_features.expect."PF-coral-runtime-execution.mut-copy-two-stores".edit]]
+file = "runtime/execution/src/session/path/open/copies.rs"
+fn = "store_of_caches"
+replace = 'j > 0 && t != table'
+with = 'false'

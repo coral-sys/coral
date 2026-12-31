@@ -1,0 +1,8 @@
+# Control: a faulted request's windowed pages stay in the cache.
+[planted_features.expect."PF-coral-runtime-execution.mut-near-marks-undrained"]
+site = "runtime/execution/src/session/control/prefix_cache/windowed/leaves.rs::Windowed::invalidate"
+[[planted_features.expect."PF-coral-runtime-execution.mut-near-marks-undrained".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/windowed/leaves.rs"
+fn = "invalidate"
+replace = 'self.drain(s, Ghost(run));'
+with = ''

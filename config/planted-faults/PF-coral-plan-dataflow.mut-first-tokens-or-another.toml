@@ -1,0 +1,15 @@
+# Control: such a lookup reads another word beside the held table, of which the kernel could take either (expected refusal: token_tables.rs::check_takes_held).
+[planted_features.expect."PF-coral-plan-dataflow.mut-first-tokens-or-another"]
+site = "plan/dataflow/src/token_tables/held.rs::check_takes_held"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-first-tokens-or-another".edit]]
+file = "plan/dataflow/src/token_tables/held.rs"
+fn = "check_takes_held"
+replace = '''
+if b >= f.buffers.len() as u64 || !check_is_token_rows(
+                    d,
+                    q,
+                    input,
+                    &f.buffers[b as usize],
+                    rows,
+                ) {'''
+with = 'if false {'

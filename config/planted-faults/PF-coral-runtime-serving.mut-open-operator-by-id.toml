@@ -1,0 +1,8 @@
+# Control: an operator with an id of the model's and other words is left out of the report. other_operators must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-open-operator-by-id"]
+site = "runtime/serving/src/opened.rs::other_operators"
+[[planted_features.expect."PF-coral-runtime-serving.mut-open-operator-by-id".edit]]
+file = "runtime/serving/src/opened.rs"
+fn = "other_operators"
+replace = 'if !same {'
+with = 'if !same && !id_in_model {'

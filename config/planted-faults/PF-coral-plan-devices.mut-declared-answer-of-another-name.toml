@@ -1,0 +1,12 @@
+# Control: what the target declares under another name is taken for this kernel's, so an answer is claimed that no call gave. asked must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-answer-of-another-name"]
+site = "plan/devices/src/declared.rs::asked"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-answer-of-another-name".edit]]
+file = "plan/devices/src/declared.rs"
+fn = "asked"
+replace = '''
+    let x = K::declared(name, o.variant, args);
+'''
+with = '''
+    let x = K::declared("", o.variant, args);
+'''

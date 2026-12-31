@@ -1,0 +1,6 @@
+# The planner writes every served plan, and no test of its own crate builds one whole. These programs of the plan tests do, for each model and card, in seconds: an edit of the planner runs them before its
+# merge. Left to main, one of half a second can turn it red. Eleven, for each is a program to build, and all of them take over a minute. The others run
+# behind the merge (42-plan-tests.toml).
+# `served_rules` (tests/plans/tests/served/) is not among them: each of its tests waits for the plans of all targets, 35 to 86 s by the load, longer than a check lets a test run.
+[claim]
+"coral/std/planners/lm/src/**" = ["coral-test-plans/deepseek=*", "coral-test-plans/fp8_library=*", "coral-test-plans/gemma3=*", "coral-test-plans/gemma3_encoder=*", "coral-test-plans/h100=*", "coral-test-plans/llama_tp2=*", "coral-test-plans/qwen36=*", "coral-test-plans/qwen36_folded=*", "coral-test-plans/qwen36_h100=*", "coral-test-plans/two_gpu_choice=*", "coral-test-plans/v4_start=*", "coral-test-plans/two_gpu_recurrent=*"]

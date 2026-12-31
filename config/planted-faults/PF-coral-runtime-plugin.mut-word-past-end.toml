@@ -1,0 +1,12 @@
+# Control: a word read without the check of its index.
+[planted_features.expect."PF-coral-runtime-plugin.mut-word-past-end"]
+site = "runtime/plugin/src/plugin/tensor.rs::Words::word"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-word-past-end".edit]]
+file = "runtime/plugin/src/plugin/tensor.rs"
+fn = "word"
+replace = '''
+if i >= self.len {
+            return None;
+        }
+'''
+with = ''

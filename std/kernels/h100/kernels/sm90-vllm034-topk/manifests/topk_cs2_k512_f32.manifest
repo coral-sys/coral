@@ -1,0 +1,15 @@
+coral-code-object 1
+entry topk_cs2_k512_f32
+symbol _ZN4vllm11cooperative20cooperative_topk_cs2ILj512EfEEvNS0_21CooperativeTopKParamsIXT_ET0_EE
+target cuda:sm_90a:32
+code-sha256 c5bb24ba41d35372d9912b11c7c55852dc0341b1e5d1b2aa83fd331990f118ba
+block 1024
+shared 221952
+cluster 1 2 1
+param params b40 1
+family shared-need 221952
+provenance source src/inst/topk_cs2_k512_f32.cu 7c567b2a389787cdc779fd7da42b77b2b7a48676261e554e1de1df531c2cab11
+provenance tree src/vllm/csrc 8f402b2f29b8292e768cdc9a3a71594295e0b72f3bff734efe2160eecb395285
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3 -std=c++20 -DNDEBUG --expt-relaxed-constexpr -DENABLE_FP8 -DTORCH_TARGET_VERSION=0x020B000000000000ULL -DUSE_CUDA -DTORCH_EXTENSION_NAME=_C_stable_libtorch -Isrc/vllm/csrc
+provenance image nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1 module-id _7c567b2a_20_topk_cs2_k512_f32_cu
+abi 0 40

@@ -1,0 +1,119 @@
+{
+ "entry": "vllm_attn_merge_bf16_t128",
+ "compiler": "nvcc",
+ "reason": "vLLM v0.34.0's attention-state merge, merge_attn_states_kernel<__nv_bfloat16, __nv_bfloat16, 128, false> (csrc/attention/merge_attn_states.cu, the kernel vLLM's merge_attn_states op launches for bf16 states without FP8 output; NUM_THREADS 128 is merge_attn_states_launcher's constant), which MLACommonImpl.forward calls to merge the context attention (prefix: the gathered context, non-causal) and the new tokens' attention (suffix: causal) of the prefill tokens by their log-sum-exps (section 2.2 of arXiv 2501.01005). Built as vLLM builds its _C_stable_libtorch extension, with this set's flags: sm_90, C++20, -O3, torch's nvcc flags (--expt-relaxed-constexpr), -DENABLE_FP8, -DUSE_CUDA; no fast math. One thread per 8-element pack of one head of one token: grid ceil(num_tokens * num_heads * head_size / 8 / 128). output_lse and output_scale null (vLLM's final merge passes neither; USE_FP8_OUTPUT false); prefix_num_tokens = num_tokens (vLLM passes no prefill_tokens_with_context). The uint parameters are declared i32 (same 4-byte words; every value below 2^31). The source is compiled unedited; only device kernels reach the cubin.",
+ "file": "src/vllm/csrc/attention/merge_attn_states.cu",
+ "source_sha256": "0b15053d90e0517c55653abe414650be4f167c9abff089cf8a7d67301bd8d9c6",
+ "kernel": "_ZN4vllm24merge_attn_states_kernelI13__nv_bfloat16S1_Lj128ELb0EEEvPT0_PfPKT_PKfS7_S9_jjjjjjjjjjjjS9_",
+ "target": "cuda:90:32",
+ "block": 128,
+ "shared": 0,
+ "trees": [
+  "src/vllm/csrc",
+  "src/torch/include"
+ ],
+ "flags": [
+  "-std=c++20",
+  "--expt-relaxed-constexpr",
+  "-DENABLE_FP8",
+  "-DUSE_CUDA",
+  "-DNDEBUG"
+ ],
+ "params": [
+  [
+   "output",
+   "ptr",
+   2
+  ],
+  [
+   "output_lse",
+   "null",
+   1
+  ],
+  [
+   "prefix_output",
+   "ptr",
+   2
+  ],
+  [
+   "prefix_lse",
+   "ptr",
+   4
+  ],
+  [
+   "suffix_output",
+   "ptr",
+   2
+  ],
+  [
+   "suffix_lse",
+   "ptr",
+   4
+  ],
+  [
+   "num_tokens",
+   "i32",
+   1
+  ],
+  [
+   "num_heads",
+   "i32",
+   1
+  ],
+  [
+   "head_size",
+   "i32",
+   1
+  ],
+  [
+   "prefix_head_stride",
+   "i32",
+   1
+  ],
+  [
+   "output_head_stride",
+   "i32",
+   1
+  ],
+  [
+   "prefix_lse_head_stride",
+   "i32",
+   1
+  ],
+  [
+   "prefix_lse_token_stride",
+   "i32",
+   1
+  ],
+  [
+   "suffix_lse_head_stride",
+   "i32",
+   1
+  ],
+  [
+   "suffix_lse_token_stride",
+   "i32",
+   1
+  ],
+  [
+   "output_lse_head_stride",
+   "i32",
+   1
+  ],
+  [
+   "output_lse_token_stride",
+   "i32",
+   1
+  ],
+  [
+   "prefix_num_tokens",
+   "i32",
+   1
+  ],
+  [
+   "output_scale",
+   "null",
+   1
+  ]
+ ]
+}

@@ -1,0 +1,8 @@
+# Control: a port whose count leaves the token's own position out may pass for a read of the whole chain (check_ends_key).
+[planted_features.expect."PF-coral-plan-units.mut-keys-chain-without-own"]
+site = "plan/units/src/key_forms.rs::check_ends_key"
+[[planted_features.expect."PF-coral-plan-units.mut-keys-chain-without-own".edit]]
+file = "plan/units/src/key_forms.rs"
+fn = "check_ends_key"
+replace = 'let ok = !check_before_own(&u.0.inputs[p].members) && check_read_with('
+with = 'let ok = check_read_with('

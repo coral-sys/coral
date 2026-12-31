@@ -1,0 +1,7 @@
+# Control: told words may go in behind the last of them, so the client is told a word twice; check_plan_stores must not verify.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-delivered-token-not-owed"]
+site = "runtime/session-tables/src/lineage/check.rs::Lineage::check_plan_stores"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-delivered-token-not-owed".edit]]
+file = "runtime/session-tables/src/lineage/check.rs"
+replace = 'a.0 != b.0 || !self.owes(p)'
+with = 'a.0 != b.0'

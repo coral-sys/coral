@@ -1,0 +1,30 @@
+[package]
+name = "coral-backend-cuda"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral's CUDA backend: the shared SIMT backend over the CUDA driver, and the calls that open its GPUs and libraries."
+
+[lib]
+name = "coral_backend_cuda"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-driver-cuda = { path = "../../drivers/cuda", version = "0.1.0" }
+coral-backend-gpu = { path = "../gpu", version = "0.1.0" }
+coral-driver-ffi = { path = "../../drivers/ffi", version = "0.1.0" }
+coral-runtime-plugin = { path = "../../../runtime/plugin", version = "0.1.0" }
+
+[package.metadata.coral]
+# src/nccl/tests.rs reads the tuner plug-in's sources of its own sums.
+reads = ["../../kernels/h100/kernels/nccl/tuner"]
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

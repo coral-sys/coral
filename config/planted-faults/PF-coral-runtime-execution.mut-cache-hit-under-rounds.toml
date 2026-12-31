@@ -1,0 +1,8 @@
+# Control: a request whose states follow rounds begins after the pages of a hit; cache_resume must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-cache-hit-under-rounds"]
+site = "runtime/execution/src/session/control/prefix_cache/calls.rs::EngineHandle::cache_resume"
+[[planted_features.expect."PF-coral-runtime-execution.mut-cache-hit-under-rounds".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/calls.rs"
+fn = "cache_resume"
+replace = 'if self.pages.follows_rounds_now() {'
+with = 'if false {'

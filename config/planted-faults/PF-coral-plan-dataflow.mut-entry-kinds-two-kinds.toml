@@ -1,0 +1,12 @@
+# Control: two kinds of the list may be about one entry fact.
+[planted_features.expect."PF-coral-plan-dataflow.mut-entry-kinds-two-kinds"]
+site = "plan/dataflow/src/entry_kinds.rs::check_entry_kinds"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-entry-kinds-two-kinds".edit]]
+file = "plan/dataflow/src/entry_kinds.rs"
+fn = "check_entry_kinds"
+replace = '''
+if !S::alone_x(&es[x], steps) {
+                    return Err(refuse(q, x, CAUSE_TWO_KINDS));
+                }
+'''
+with = ''

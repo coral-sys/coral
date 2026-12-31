@@ -1,0 +1,30 @@
+coral-code-object 1
+entry gdn_solve_tril_hv16_bt64
+symbol merge_16x16_to_64x64_inverse_kernel
+target hip:gfx90a:64
+code-sha256 ecce1d06113d38d28fcef281ed853083dd8de52a5ea9d10f20c3af064509553f
+block 128
+shared 3072
+param A ptr 16 range32
+param Ai ptr 16 range32
+param cu_seqlens ptr 16 range32
+param chunk_indices ptr 16 range32
+param T i32 1
+param global_scratch null 1
+param profile_scratch null 1
+const BT 64
+const DOT_PRECISION "ieee"
+const H 16
+const IS_VARLEN true
+const USE_TMA false
+provenance source vllm.third_party.flash_linear_attention.ops.solve_tril a3cb75fc5b20ef2b1222201cd91f350b5db6a82efa53c9b1a76ae2907ba4e81b
+provenance compiler triton 3.8.0 warps 2 stages 3 line-info off
+provenance triton-cache-key 3eed24356ea5d52dcf9fe08175ced99eb3f2a359d3eb2834fff07ac49e6546fd
+provenance triton-record-sha256 e9412a5d51c7fe3d451ef22633638ef4201f0e69df20144dbb01865f1c84eb69
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 4
+abi 40 8
+abi 48 8

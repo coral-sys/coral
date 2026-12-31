@@ -1,0 +1,9 @@
+# support/math: the math base (coral-math): exact sums, flat-matrix linear algebra, index facts and partitions.
+# Depends on support/collections (where a part of a row ends), core/spec (Tensor and the partition vocabulary), support/real-axioms (the trusted real functions) and vstd;
+# none of them depends on it.
+[[layer]]
+name = "support/math"
+dir = "support/math"
+may_depend_on = ["support/collections", "support/math", "support/real-axioms", "core/spec"]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

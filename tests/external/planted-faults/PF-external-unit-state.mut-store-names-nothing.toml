@@ -1,0 +1,9 @@
+# A store answers with no rows for a batch that it serves. Coral's contract of `actions` refuses it: the actions are those of the batch.
+# refused with: error: postcondition not satisfied
+[planted_features.expect."PF-external-unit-state.mut-store-names-nothing"]
+site = "CORAL_ROOT/runtime/table-checks/src/store_driver/requests.rs::RequestStore::actions"
+[[planted_features.expect."PF-external-unit-state.mut-store-names-nothing".edit]]
+file = "unit-state/src/store.rs"
+fn = "UnitStore::actions"
+replace = 'Some(UnitActions { rows, batch: Ghost(asked) })'
+with = 'Some(UnitActions { rows: Vec::new(), batch: Ghost(asked) })'

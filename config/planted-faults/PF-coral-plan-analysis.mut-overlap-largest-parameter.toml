@@ -1,0 +1,8 @@
+# Control: the largest value of a parameter is not looked at (bound_param).
+[planted_features.expect."PF-coral-plan-analysis.mut-overlap-largest-parameter"]
+site = "plan/analysis/src/overlap/ask.rs::bound_param"
+[[planted_features.expect."PF-coral-plan-analysis.mut-overlap-largest-parameter".edit]]
+file = "plan/analysis/src/overlap/ask.rs"
+fn = "bound_param"
+replace = '(-1, hi)'
+with = '(-1, hi - 1)'

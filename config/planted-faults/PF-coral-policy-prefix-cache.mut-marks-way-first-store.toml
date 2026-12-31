@@ -1,0 +1,9 @@
+# Control: A hit names the first store's pages for each store, so a request would read another store's tokens.
+# Verus refuses PageTree::way.
+[planted_features.expect."PF-coral-policy-prefix-cache.mut-marks-way-first-store"]
+site = "std/policies/prefix-cache/src/marks.rs::PageTree::way"
+[[planted_features.expect."PF-coral-policy-prefix-cache.mut-marks-way-first-store".edit]]
+file = "std/policies/prefix-cache/src/marks.rs"
+fn = "PageTree::way"
+replace = 'out.push(m.page(e));'
+with = 'out.push(m.page(0));'

@@ -1,0 +1,16 @@
+# Control: a request that is not served counts as one with a client. Verus refuses has_client's
+# postcondition.
+[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-client-of-none"]
+site = "runtime/output-streams/src/emit.rs::Emitter::has_client"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-client-of-none".edit]]
+file = "runtime/output-streams/src/emit.rs"
+fn = "has_client"
+replace = '''
+        match self.live_requests.get(&q.0) {
+'''
+with = '''
+        if !self.live_requests.contains_key(&q.0) {
+            return true;
+        }
+        match self.live_requests.get(&q.0) {
+'''

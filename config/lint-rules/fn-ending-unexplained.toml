@@ -1,0 +1,17 @@
+# No new function whose name ends in a letter that nobody explains: `_x` on running code (it stood for "executable"),
+# `_v` on a specification (for "value"), `_x`, `_v`, `_a`, `_b`, `_c` on a lemma. The letter is known to its author alone.
+# Say what the function does (`check_`, `is_`, `find_`, `count_`, `compute_`, `build_`), or which case or invariant the lemma is about.
+# Free: a specification's `_x` and other letters, which are the notation of the formula beside it, the endings `_exec`,
+# numbers, a name that a trait gives, and test code.
+# A presence ratchet by the function's own name (tools/cap_delta.py, PRESENCE_BY_NAME): the names of main are the
+# baseline, one that moves to another file or whose type is renamed is no new one, and at zero this becomes deny.
+# Controls: tools/lint_tests/test_names_stay_clean.py, tools/test_cap_delta.py (NamesByNameGate).
+[ast.rules.fn-ending-unexplained]
+kind = "forbid_item_names"
+level = "warn"
+fns = [
+  { name = "*_x", modes = ["exec"], trait_impls = false, help = "say what the function does: check_, is_, find_, count_, compute_, build_; the executable twin of a specification may end in _exec" },
+  { name = "*_v", modes = ["spec"], trait_impls = false, help = "say what the value stands for" },
+  { name = "*_{x,v,a,b,c}", modes = ["proof"], trait_impls = false, help = "name the case or the invariant that the lemma is about" },
+]
+reason = "ends in a letter that nothing explains"

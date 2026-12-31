@@ -1,0 +1,9 @@
+# A fact about a kind that the library brings itself is taken without a source: the premise speaks of no record but the load, which has none of them. (Without the premise the
+# compiler refuses the text at the lemma's reveal, and the proof is never asked.)
+[planted_features.expect."PF-coral-runtime-execution.mut-own-fact-no-source"]
+site = "runtime/execution/src/session/others_join.rs::lemma_others_sourced"
+[[planted_features.expect."PF-coral-runtime-execution.mut-own-fact-no-source".edit]]
+file = "runtime/execution/src/session/others_join.rs"
+fn = "lemma_others_sourced"
+replace = 'list_sourced::<L::Kinds>(dx, w.r, w.last_record),'
+with = 'list_sourced::<L::Kinds>(dx, w.r, 0),'

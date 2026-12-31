@@ -1,0 +1,8 @@
+# Control: a table may leave bytes of its struct out, or name them twice.
+[planted_features.expect."PF-coral-backend-gpu.mut-files-table-uncovered"]
+site = "std/backends/gpu/src/files/params.rs::is_whole"
+[[planted_features.expect."PF-coral-backend-gpu.mut-files-table-uncovered".edit]]
+file = "std/backends/gpu/src/files/params.rs"
+fn = "is_whole"
+replace = 'check_struct(&s)'
+with = 'return true;'

@@ -1,0 +1,15 @@
+# Control: the first request keeps its stream after a shutdown (expected refusal:
+# ExecutionState::shutdown).
+# Planted control: the first request keeps its stream after a shutdown. Verus refuses `ExecutionState::shutdown`.
+[planted_features.expect."PF-coral-runtime-session.mut-shutdown-one-left"]
+site = "runtime/session/src/execution_state/clients.rs::ExecutionState::shutdown"
+[[planted_features.expect."PF-coral-runtime-session.mut-shutdown-one-left".edit]]
+file = "runtime/session/src/execution_state/clients.rs"
+fn = "shutdown"
+replace = '''
+        while q < n
+'''
+with = '''
+        let mut q: u64 = if n > 0 { 1 } else { 0 };
+        while q < n
+'''

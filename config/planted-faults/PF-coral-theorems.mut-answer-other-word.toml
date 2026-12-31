@@ -1,0 +1,8 @@
+# Control: an explanation may read any batch token at a step of the prompt. That another token in the prompt is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-answer-other-word"]
+site = "core/theorems/src/serving/response/refused.rs::control_other_word_in_the_prompt"
+[[planted_features.expect."PF-coral-theorems.mut-answer-other-word".edit]]
+file = "core/spec/src/model/explanation.rs"
+fn = "own_values"
+replace = '0 <= j < x.input.len() && x.env'
+with = 'false && x.env'

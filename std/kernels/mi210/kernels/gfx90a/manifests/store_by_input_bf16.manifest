@@ -1,0 +1,18 @@
+coral-code-object 1
+entry store_by_input_bf16
+symbol coral_store_by_input
+target hip:gfx90a:64
+code-sha256 8a728ffbc237f26bca460dedbd215f524e5ea55731007f8ee88d0dc4e6ffbf96
+block 256
+shared 0
+param from ptr 16
+param to ptr 16
+param outputs i64 1
+param inputs i64 1
+const BLOCK 256
+provenance source src/store_by_input.hip 249ec26834057aa3c4b3c9dc08ec44e2215023199c4cb620203224491de4434a
+provenance compiler hipcc 7.1.25424-4179531dcd --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=store_by_input_bf16 -O3 -DBLOCK=256
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8

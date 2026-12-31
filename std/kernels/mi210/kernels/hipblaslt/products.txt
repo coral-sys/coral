@@ -1,0 +1,24 @@
+# The hipBLASLt products the MI210 deployments run, per rank: y[n x m] = W[n x k] x[m x k]^T, W a contiguous per-rank
+# slice (lda = k). max_rows: 4096 for the prefill products (the prefill row limit, rows padded to a multiple of 16); for
+# the decode-only head, the widest decode class on MI210 (256 lanes, the device-kernel lane ceiling). A recording
+# adds only the buckets with no pick yet.
+# Llama 3.1 8B, TP1 (hidden 4096, 32 q / 8 kv heads x 128, intermediate 14336, vocab 128256)
+dense_ld l31_tp1_qkv      6144   4096  4096  bf16 4096
+dense_ld l31_tp1_o        4096   4096  4096  bf16 4096
+dense_ld l31_tp1_gate_up  28672  4096  4096  bf16 4096
+dense_ld l31_tp1_down     4096   14336 14336 bf16 4096
+dense_ld l31_tp1_head     128256 4096  4096  bf16 256
+# Llama 3.1 8B, TP2 per rank (16 q / 4 kv heads, intermediate 7168, vocab 64128). The four products of a layer are `dense_by_input` with picks up to 4864 rows, the most of a step.
+dense_by_input l31_tp2_qkv      3072   4096  3072  bf16 4864
+dense_by_input l31_tp2_o        4096   2048  4096  bf16 4864
+dense_by_input l31_tp2_gate_up  14336  4096  14336 bf16 4864
+dense_by_input l31_tp2_down     4096   7168  4096  bf16 4864
+dense_ld l31_tp2_head     64128  4096  4096  bf16 256
+# Gemma 3 27B, TP2 per rank (hidden 5376, 16 q / 8 kv heads x 128, intermediate 10752, vocab 131104 per rank; the tied
+# head is the embedding table's rows). The four products of a layer are `dense_by_input`: W is stored a row for each input (lda = n), as `matmul1_by_input` and its neighbours read it. They have
+# picks up to 2432 rows, the most of a step of this model.
+dense_by_input g3_tp2_qkv      4096   5376  4096  bf16 2432
+dense_by_input g3_tp2_o        5376   2048  5376  bf16 2432
+dense_by_input g3_tp2_gate_up  21504  5376  21504 bf16 2432
+dense_by_input g3_tp2_down     5376   10752 5376  bf16 2432
+dense_ld g3_tp2_head      131104 5376  5376  bf16 256

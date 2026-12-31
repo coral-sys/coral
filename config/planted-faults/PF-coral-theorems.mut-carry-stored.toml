@@ -1,0 +1,8 @@
+# Control: an output may store the value of the item before (lemma_output_point).
+[planted_features.expect."PF-coral-theorems.mut-carry-stored"]
+site = "core/theorems/src/execution/kernel_contract/unit_step_proof/unit_step.rs::lemma_output_point"
+[[planted_features.expect."PF-coral-theorems.mut-carry-stored".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "output_follows"
+replace = 'Operand::Carry { .. } => false,'
+with = 'Operand::Carry { .. } => true,'

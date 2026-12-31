@@ -1,0 +1,8 @@
+# Control: a history need not have a step for each token of the prompt. That half a prompt is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-answer-half-prompt"]
+site = "core/theorems/src/serving/response/refused.rs::control_half_a_prompt"
+[[planted_features.expect."PF-coral-theorems.mut-answer-half-prompt".edit]]
+file = "core/spec/src/model/explanation.rs"
+fn = "one_history"
+replace = 'x.input.len() == count && '
+with = ''

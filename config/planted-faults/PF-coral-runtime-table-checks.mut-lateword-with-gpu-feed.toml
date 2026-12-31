@@ -1,0 +1,8 @@
+# Control: the tokens come late on a plan whose tokens the GPU feeds.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-lateword-with-gpu-feed"]
+site = "runtime/table-checks/src/staged_facts/kept_block/step.rs::BlockBuilder::take_late"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-lateword-with-gpu-feed".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/step.rs"
+fn = "take_late"
+replace = ' || w.feed_plan.is_some()'
+with = ''

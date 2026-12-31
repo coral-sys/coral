@@ -1,0 +1,8 @@
+# Control: every host cache slot of a place has the bytes of its first piece.
+[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-slot-of-the-first-piece"]
+site = "runtime/execution/src/session/path/open/host_cache_slots_made.rs::make_host_cache_slots_of_gpu"
+[[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-slot-of-the-first-piece".edit]]
+file = "runtime/execution/src/session/path/open/host_cache_slots_made.rs"
+fn = "make_host_cache_slots_of_gpu"
+replace = 'mine[c], Ghost(was)'
+with = 'mine[0], Ghost(was)'

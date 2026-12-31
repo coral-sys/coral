@@ -1,0 +1,8 @@
+# Control: a kept answer is given to a question with other ranges of the parameters (meet_only).
+[planted_features.expect."PF-coral-plan-analysis.mut-overlap-answer-of-other-ranges"]
+site = "plan/analysis/src/overlap/answered.rs::meet_only"
+[[planted_features.expect."PF-coral-plan-analysis.mut-overlap-answer-of-other-ranges".edit]]
+file = "plan/analysis/src/overlap/answered.rs"
+fn = "meet_only"
+replace = 'k.mark == mark && same_ranges(&k.ps, ps) && '
+with = 'k.mark == mark && '

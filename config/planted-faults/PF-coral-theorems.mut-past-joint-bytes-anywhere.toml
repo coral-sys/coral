@@ -1,0 +1,9 @@
+# Control: the parts are put together without collective_on_participants, so a collective may touch a device that takes no part, whose
+# bytes are in no part's clause; lemma_recombine_collective_past must not verify.
+[planted_features.expect."PF-coral-theorems.mut-past-joint-bytes-anywhere"]
+site = "core/theorems/src/execution/run/past_run.rs::lemma_recombine_collective_past"
+[[planted_features.expect."PF-coral-theorems.mut-past-joint-bytes-anywhere".edit]]
+file = "core/theorems/src/execution/run/past_run.rs"
+fn = "lemma_recombine_collective_past"
+replace = 'collective_on_participants(d, r, i),'
+with = ''

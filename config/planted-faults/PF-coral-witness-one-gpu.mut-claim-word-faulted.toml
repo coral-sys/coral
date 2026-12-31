@@ -1,0 +1,9 @@
+# Control: the run is not asked to be free of faults and misses, so a told word may rest on a value
+# that faulted or missed; lemma_client_output_valid must not verify.
+[planted_features.expect."PF-coral-witness-one-gpu.mut-claim-word-faulted"]
+site = "tests/witness/one-gpu/src/claimed.rs::lemma_client_output_valid"
+[[planted_features.expect."PF-coral-witness-one-gpu.mut-claim-word-faulted".edit]]
+file = "tests/witness/one-gpu/src/claimed.rs"
+fn = "claim_met"
+replace = 'run_taint(w.sem, w.d, w.r) == ISet::<ValueId>::empty()'
+with = 'true'

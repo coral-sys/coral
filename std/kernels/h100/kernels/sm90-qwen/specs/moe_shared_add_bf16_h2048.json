@@ -1,0 +1,37 @@
+{
+ "entry": "moe_shared_add_bf16_h2048",
+ "compiler": "nvcc",
+ "reason": "own: the MoE combine vLLM 0.34's fused-MoE runner forms with one eager PyTorch add for a model whose shared experts are ungated (DeepSeek-V2-Lite): out = bf16(shared + routed), fused_moe/runner/moe_runner.py l.804 ('result = shared_output + fused_output'); no vendored kernel exists for this aten op, so this computes it in f32 with one bf16 round; grid (rows), 256 threads. Neither input is written (the fused add-and-norm it replaces overwrote the routed sum in place).",
+ "file": "src/coral/moe_shared_add.cu",
+ "source_sha256": "978173eca8537986136950240abfc607aaf8344b357eaed2101c83e777a61b00",
+ "kernel": "coral_moe_shared_add",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [],
+ "headers": [],
+ "defines": {
+  "CORAL_HIDDEN": 2048
+ },
+ "params": [
+  [
+   "routed",
+   "ptr",
+   2
+  ],
+  [
+   "shared",
+   "ptr",
+   2
+  ],
+  [
+   "out",
+   "ptr",
+   2
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

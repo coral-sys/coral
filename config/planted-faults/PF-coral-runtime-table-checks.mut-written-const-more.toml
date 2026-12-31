@@ -1,0 +1,8 @@
+# Control: the law says that a word is more than the number that is written.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-written-const-more"]
+site = "runtime/table-checks/src/staged_facts/written/const_laws.rs::const_law"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-written-const-more".edit]]
+file = "runtime/table-checks/src/staged_facts/written/const_laws.rs"
+fn = "const_law"
+replace = 'least(c.value)?'
+with = 'least(if c.value < i64::MAX { c.value + 1 } else { c.value })?'

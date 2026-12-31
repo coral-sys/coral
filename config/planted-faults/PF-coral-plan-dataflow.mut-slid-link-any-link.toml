@@ -1,0 +1,9 @@
+# Control: the link may be any, such as the one of another batch token's position; check_port_links_in_window must not
+# verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-slid-link-any-link"]
+site = "plan/dataflow/src/own_name_slid.rs::check_port_links_in_window"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-slid-link-any-link".edit]]
+file = "plan/dataflow/src/own_name_slid.rs"
+fn = "check_port_links_in_window"
+replace = '''|| !link_is(l, &whole) {'''
+with = '''{'''

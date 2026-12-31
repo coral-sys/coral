@@ -1,0 +1,24 @@
+coral-code-object 1
+entry ind_9d6d4e4b
+symbol triton_poi_fused_add_all_reduce_bitwise_and_bitwise_not_bitwise_or_embedding_ge_lt_masked_fill_mul_sub_unsqueeze_0
+target hip:gfx90a:64
+code-sha256 17b9f9845a2d19c77e702e8fd1a3804c81e407a5a6fd9282dda885c4310a60f8
+code-text-sha256 d89a8f19a256d41d5427aba3da775662226d050a892b514648f5cec71972da92
+block 256
+shared 0
+param in_ptr0 ptr 16
+param in_ptr1 ptr 16 range32
+param out_ptr0 ptr 16
+param xnumel i32 16
+param global_scratch null 1
+param profile_scratch null 1
+provenance source k_9d6d4e4b 9d6d4e4b75dc6e956f9e00b393afdcc0a73a11b78048ea40a7bbef1d521da720
+provenance compiler triton 3.8.0 warps 4 stages 1 waves-per-eu 2 line-info off
+provenance triton-record-sha256 e9412a5d51c7fe3d451ef22633638ef4201f0e69df20144dbb01865f1c84eb69
+const XBLOCK 8192
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 4
+abi 32 8
+abi 40 8

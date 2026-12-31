@@ -1,0 +1,9 @@
+# Control: the world of the sides has the GPUs in the opposite order.
+# Verus refuses lemma_world.
+[planted_features.expect."PF-coral-runtime-execution.mut-world-rows-exchanged"]
+site = "runtime/execution/src/session/path/world_seen.rs::lemma_world"
+[[planted_features.expect."PF-coral-runtime-execution.mut-world-rows-exchanged".edit]]
+file = "runtime/execution/src/session/path/world_seen.rs"
+fn = "world_of"
+replace = 'device_handles: gpu_ids_of(s.devices()),'
+with = 'device_handles: gpu_ids_of(s.devices()).reverse(),'

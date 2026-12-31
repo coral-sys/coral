@@ -1,0 +1,10 @@
+# What of this workspace does not go into the public repository. release_prepare.py leaves out these paths and nothing else, names them in the manifest, and stops when a file of the public tree
+# links to one or includes one. A line without a reason, or a path that is gone, stops it too.
+
+[[left_out]]
+path = "AGENTS.md"
+why = "a link to CLAUDE.md"
+
+[[left_out]]
+path = "CLAUDE.md"
+why = "instructions to the agents of the llm-eq repository"

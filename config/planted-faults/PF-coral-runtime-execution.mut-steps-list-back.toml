@@ -1,0 +1,16 @@
+# Control: the list of leaf values may go back to an earlier step (expected refusal:
+# session/leaves_given.rs::lemma_rises_pushed).
+# Planted control: the list may already name a later step, so the next value goes back and a
+# lookup misses it. Verus refuses `lemma_rises_pushed`.
+[planted_features.expect."PF-coral-runtime-execution.mut-steps-list-back"]
+site = "runtime/execution/src/session/leaves_given.rs::lemma_rises_pushed"
+[[planted_features.expect."PF-coral-runtime-execution.mut-steps-list-back".edit]]
+file = "runtime/execution/src/session/leaves_given.rs"
+fn = "rises_to"
+replace = '''
+    steps_rise(vs) && below
+'''
+with = '''
+    let below = true;
+    steps_rise(vs) && below
+'''

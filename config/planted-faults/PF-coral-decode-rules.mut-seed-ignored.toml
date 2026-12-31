@@ -1,0 +1,15 @@
+# Control: claims a request that names its seed reports none (control_seed_ignored).
+[planted_features.expect."PF-coral-decode-rules.mut-seed-ignored"]
+site = "std/decode/rules/src/token/rule.rs::control_seed_ignored"
+[[planted_features.expect."PF-coral-decode-rules.mut-seed-ignored".edit]]
+file = "std/decode/rules/src/token/rule.rs"
+after = "copy_words"
+with = '''
+/// Planted control `mut-seed-ignored`: claims a request that names its seed reports none; it must be refused.
+proof fn control_seed_ignored(q: ReqInput)
+    requires
+        q.param("seed"@) is Some,
+{
+    assert(token_client_seed(q) is None);
+}
+'''

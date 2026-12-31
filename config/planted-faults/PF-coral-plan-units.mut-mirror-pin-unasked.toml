@@ -1,0 +1,8 @@
+# Control: a mirror and its port are taken for one name whatever their pins are.
+[planted_features.expect."PF-coral-plan-units.mut-mirror-pin-unasked"]
+site = "plan/units/src/mirror.rs::name_same"
+[[planted_features.expect."PF-coral-plan-units.mut-mirror-pin-unasked".edit]]
+file = "plan/units/src/mirror.rs"
+fn = "name_same"
+replace = 'pins_same(&a.pin, &b.pin) && '
+with = ''

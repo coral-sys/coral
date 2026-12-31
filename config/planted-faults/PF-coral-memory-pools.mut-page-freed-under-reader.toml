@@ -1,0 +1,9 @@
+# Control: The prefix cache lets a page go, and it counts as nobody's though a batched request reads it.
+# The batched request would read what another request writes there. Verus refuses out.
+[planted_features.expect."PF-coral-memory-pools.mut-page-freed-under-reader"]
+site = "std/memory/pools/src/pool.rs::PagePool::out"
+[[planted_features.expect."PF-coral-memory-pools.mut-page-freed-under-reader".edit]]
+file = "std/memory/pools/src/pool.rs"
+fn = "PagePool::out"
+replace = 'if n > 1 {'
+with = 'if n > 1 && !by_cache {'

@@ -1,0 +1,25 @@
+# The first of two parts taken for the second one's cut of the result. Refused at the postcondition.
+[planted_features.expect."PF-coral-rewrite-quant.mut-quant-parts-exchanged"]
+site = "std/rewrites/quant/src/blocks.rs::control_quant_parts_exchanged"
+[[planted_features.expect."PF-coral-rewrite-quant.mut-quant-parts-exchanged".edit]]
+file = "std/rewrites/quant/src/blocks.rs"
+after = "lemma_quant_part"
+with = '''
+/// `mut-quant-parts-exchanged`: two parts of one width, and the first one's value stands for the second one's.
+proof fn control_quant_parts_exchanged(c: Cuts, z: Blocks, t: Tensor)
+    requires
+        c.wf(),
+        c.n() == 2,
+        c.part_width(0) == c.part_width(1),
+        t.len() == c.rows * c.width(),
+        between_blocks(c, z.group),
+    ensures
+        quant_exact(quant_words(z, c.rows, c.width()), seq![seq![t]]) matches Some(y) && quant_exact(
+            quant_words(z, c.rows, c.part_width(0)),
+            seq![seq![c.cut(t, 0)]],
+        ) == Some(c.cut(y, 1)),
+{
+    lemma_quant_part(c, z, t, 0);
+    lemma_quant_part(c, z, t, 1);
+}
+'''

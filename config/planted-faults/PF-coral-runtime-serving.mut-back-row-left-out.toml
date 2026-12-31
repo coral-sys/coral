@@ -1,0 +1,8 @@
+# Control: a batched request that came back is not in the list, so the server never learns that its request ended, and its request slot is never free. request_results_out must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-back-row-left-out"]
+site = "runtime/serving/src/seam.rs::request_results_out"
+[[planted_features.expect."PF-coral-runtime-serving.mut-back-row-left-out".edit]]
+file = "runtime/serving/src/seam.rs"
+fn = "request_results_out"
+replace = 'js.push(request_result_out(&of[i]));'
+with = 'if !of[i].gone { js.push(request_result_out(&of[i])); }'

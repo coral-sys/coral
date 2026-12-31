@@ -1,0 +1,8 @@
+# Control: a port that feeds nothing passes; check_port_shape must not verify.
+[planted_features.expect."PF-coral-plan-units.mut-plan-bind-spare-port"]
+site = "plan/units/src/bindings.rs::check_port_shape"
+[[planted_features.expect."PF-coral-plan-units.mut-plan-bind-spare-port".edit]]
+file = "plan/units/src/bindings.rs"
+fn = "check_port_shape"
+replace = 'let used = check_port_used(k, p, steps);'
+with = 'let used = true;'

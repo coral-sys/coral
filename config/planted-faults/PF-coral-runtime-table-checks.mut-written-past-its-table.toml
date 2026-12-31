@@ -1,0 +1,8 @@
+# Control: a law's table that runs past its part of the block passes, so a word of another part is taken for its own.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-written-past-its-table"]
+site = "runtime/table-checks/src/staged_facts/written/laws.rs::is_word"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-written-past-its-table".edit]]
+file = "runtime/table-checks/src/staged_facts/written/laws.rs"
+fn = "is_word"
+replace = 'end - from < len'
+with = 'false'

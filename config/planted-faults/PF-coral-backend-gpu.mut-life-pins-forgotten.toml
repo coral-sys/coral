@@ -1,0 +1,8 @@
+# Control: the communicators of a capture whose end failed count as free. count must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-life-pins-forgotten"]
+site = "std/backends/gpu/src/device/life/graphs.rs::count"
+[[planted_features.expect."PF-coral-backend-gpu.mut-life-pins-forgotten".edit]]
+file = "std/backends/gpu/src/device/life/graphs.rs"
+fn = "count"
+replace = 'count_in(&self.pinned, comm).saturating_add(count_in(&self.comms, comm))'
+with = 'count_in(&self.comms, comm)'

@@ -1,0 +1,10 @@
+# Control of an outside optimizer: only the structure of its proposal is asked, and not whether its laws are true. Verus has to refuse the promise that the values are kept.
+# refused with: error: postcondition not satisfied
+# refused with: rewrites_keep_reference(
+[planted_features.expect."PF-external-optimizer.mut-proposal-structure-alone"]
+site = "optimizer/src/lib.rs::adopt"
+[[planted_features.expect."PF-external-optimizer.mut-proposal-structure-alone".edit]]
+file = "optimizer/src/lib.rs"
+fn = "adopt"
+replace = 'check(&graph, rewrites.as_slice(), &policy.lent())?;'
+with = 'let mut steps = 0; coral_graph_verifier::check_admissible(&graph, rewrites.as_slice(), &mut steps)?;'

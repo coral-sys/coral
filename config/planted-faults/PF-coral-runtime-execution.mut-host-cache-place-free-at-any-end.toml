@@ -1,0 +1,8 @@
+# Control: a copy's end frees what an older copy on its way still reads, as if copies ended in their order; frees must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-place-free-at-any-end"]
+site = "runtime/execution/src/session/control/prefix_cache/transfers.rs::HostCache::frees"
+[[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-place-free-at-any-end".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/transfers.rs"
+fn = "HostCache::frees"
+replace = 'upto = before(upto, self.going[0].copy);'
+with = 'let _all = before(upto, self.going[0].copy);'

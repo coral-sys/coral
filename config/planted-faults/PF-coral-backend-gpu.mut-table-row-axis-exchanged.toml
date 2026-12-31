@@ -1,0 +1,9 @@
+# Control: a matrix whose columns are the call's rows is handed to the driver as one whose rows are. matrix_of must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-table-row-axis-exchanged"]
+site = "std/backends/gpu/src/table.rs::matrix_of"
+by = "proof"
+[[planted_features.expect."PF-coral-backend-gpu.mut-table-row-axis-exchanged".edit]]
+file = "std/backends/gpu/src/table.rs"
+fn = "matrix_of"
+replace = 'LtAxis::Cols => LtRowAxis::Cols,'
+with = 'LtAxis::Cols => LtRowAxis::Rows,'

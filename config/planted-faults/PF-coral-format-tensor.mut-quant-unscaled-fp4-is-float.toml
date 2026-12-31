@@ -1,0 +1,17 @@
+# An FP4 code without a scale claimed to have a pattern that is no number: refused.
+[planted_features.expect."PF-coral-format-tensor.mut-quant-unscaled-fp4-is-float"]
+site = "std/formats/tensor/src/quant.rs::control_unscaled_fp4_is_float"
+[[planted_features.expect."PF-coral-format-tensor.mut-quant-unscaled-fp4-is-float".edit]]
+file = "std/formats/tensor/src/quant.rs"
+after = "example_nan_scale_of_zero"
+with = '''
+/// `mut-quant-unscaled-fp4-is-float`: an FP4 code without a scale claims, as a floating-point format must, some code that is
+/// no number. One such code would be enough; the two named are where a format puts its NaNs, all ones after either sign.
+proof fn control_unscaled_fp4_is_float()
+    ensures
+        exists|code: nat| code < 16 && #[trigger] e2m1_val(code) is NonFinite,
+{
+    assert(e2m1_val(7) is Finite || e2m1_val(7) is NonFinite);
+    assert(e2m1_val(15) is Finite || e2m1_val(15) is NonFinite);
+}
+'''

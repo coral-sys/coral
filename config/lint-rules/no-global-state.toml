@@ -1,0 +1,16 @@
+# No global state in core/, runtime/, std/ (the plugins), engines/ or cli/: `OnceLock`, `LazyLock`,
+# `lazy_static!`, `thread_local!` or `static mut`. A global has no owner, so no proof can say who changed it, and two
+# engines in one process share it. Pass the state as a parameter instead. Every use of the token is a finding (an import
+# or a field of the type too). Not judged: test code, and std/drivers/ (`exclude`), whose FFI may need a static. A
+# `static NAME: Mutex/RwLock/Atomic*` is counted by tools/stop_list.py (category global), in the same directories.
+# Deny: no file holds one, so a new one fails at once.
+# Controls: tools/lint_tests/test_day0_ratchets.py (Day0Ratchets).
+[ast.rules.no-global-state]
+kind = "quarantined_syntax"
+level = "deny"
+include = ["core/**", "runtime/**", "support/**", "plan/**", "engines/**", "cli/**", "graph/**", "std/**", "tests/simulated-backend/**", "tests/simulated-driver/**", "tests/block-diffusion-plugins/**", "server/**"]
+exclude = ["support/sha256/**", "support/real-axioms/**", "std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**"]
+patterns = ["OnceLock", "LazyLock", "lazy_static!", "thread_local!", "static mut"]
+absent = ["lazy_static", "thread_local"]  # the library's and Rust's macros, which no file writes
+reason = "is global state"
+help = "pass the state as a parameter, so it has one owner"

@@ -1,0 +1,9 @@
+# Control: what was delivered to a client is claimed without the engine's theorem of its stream;
+# RunningSession::claim_for_stream must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-running-claimed-without-theorem"]
+site = "runtime/serving/src/running.rs::RunningSession::claim_for_stream"
+[[planted_features.expect."PF-coral-runtime-serving.mut-running-claimed-without-theorem".edit]]
+file = "runtime/serving/src/running.rs"
+fn = "claim_for_stream"
+replace = 's.serves_stream(x.engine());'
+with = ''

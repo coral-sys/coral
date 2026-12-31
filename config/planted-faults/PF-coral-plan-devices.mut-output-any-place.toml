@@ -1,0 +1,8 @@
+# Control: a place with other steps between its elements counts as the same.
+[planted_features.expect."PF-coral-plan-devices.mut-output-any-place"]
+site = "plan/devices/src/outputs/places.rs::check_linear_named"
+[[planted_features.expect."PF-coral-plan-devices.mut-output-any-place".edit]]
+file = "plan/devices/src/outputs/places.rs"
+fn = "check_linear_named"
+replace = 'x.0 != y.0'
+with = 'false'

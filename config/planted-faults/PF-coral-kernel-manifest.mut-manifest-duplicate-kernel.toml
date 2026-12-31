@@ -1,0 +1,12 @@
+# Control: two `kernel` lines of a kernel image may name one symbol; list_line must not verify.
+[planted_features.expect."PF-coral-kernel-manifest.mut-manifest-duplicate-kernel"]
+site = "std/kernels/manifest/src/lib.rs::list_line"
+[[planted_features.expect."PF-coral-kernel-manifest.mut-manifest-duplicate-kernel".edit]]
+file = "std/kernels/manifest/src/lib.rs"
+fn = "list_line"
+replace = '''
+if has_symbol(b, st.kernels.as_slice(), one) {
+                        return Err(ManifestParseError::DuplicateKernel { at });
+                    }
+'''
+with = ''

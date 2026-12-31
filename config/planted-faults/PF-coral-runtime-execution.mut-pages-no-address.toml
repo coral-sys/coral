@@ -1,0 +1,8 @@
+# The pool may have no address in the record that reads it.
+[planted_features.expect."PF-coral-runtime-execution.mut-pages-no-address"]
+site = "runtime/execution/src/session/paged_store.rs::lemma_pool_placed"
+[[planted_features.expect."PF-coral-runtime-execution.mut-pages-no-address".edit]]
+file = "runtime/execution/src/session/paged_store.rs"
+fn = "earlier_store"
+replace = 'r.invocations[k].args.base.contains_key(f.entry.c.layout.pool)'
+with = 'true'

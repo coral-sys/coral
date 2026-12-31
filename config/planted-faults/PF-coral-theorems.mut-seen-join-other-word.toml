@@ -1,0 +1,8 @@
+# Control: GPU 1 samples a token of its own and its join takes that one; lemma_made_placed must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-join-other-word"]
+site = "core/theorems/src/execution/run/read_back/two_gpus.rs::lemma_made_placed"
+[[planted_features.expect."PF-coral-theorems.mut-seen-join-other-word".edit]]
+file = "core/theorems/src/execution/run/read_back/two_gpus.rs"
+fn = "copied"
+replace = '''2 <= base < 4'''
+with = '''1 <= base < 4'''

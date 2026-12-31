@@ -1,0 +1,42 @@
+# Shared code never asks which target runs. What differs between targets is a value, a function or a type of the target's
+# own crate, engines/<model>/<card> (docs/architecture.d/43-targets.md). model-name and vendor-symbols refuse the names
+# themselves as identifiers; these two refuse the question.
+#
+# target-compared: no comparison with, or match on, a target's `name`, a card's `called` or a device kind.
+# gpu-count-compared: no `==`, `!=` or `match` that picks one number of GPUs, written as a number or as a constant, in the
+# crates that start and serve a target. Free: whether there are several (`gpus > 1`) or none (`gpus == 0`), and one number
+# held against another (`world != c.world()`), which every target may meet. core/, plan/ and runtime/ are not judged by it:
+# there `world` is the plan's own number. The one place that
+# looks from a number of GPUs to a target is the command's (`cli/src/by_gpus.rs`).
+# Not seen: `4 == gpus`, `gpus.eq(&4)`, a variable that holds the number, and a count under another name, such as `n`.
+# Controls: tools/lint_tests/test_target_compared.py.
+[ast.rules.target-compared]
+kind = "quarantined_syntax"
+level = "deny"
+include = ["core/**", "support/**", "graph/**", "plan/**", "runtime/**", "std/**", "server/**", "cli/**", "engines/shared/**"]
+tests = false
+patterns = [
+  "self.name ==", "self.name !=", "match self.name",
+  "target.name ==", "target.name !=", "match target.name",
+  ".called ==", ".called !=", "match self.card.called", "match card.called",
+  ".device_kind ==", ".device_kind !=", "match device_kind", ".device_kind.starts_with", ".device_kind.contains",
+]
+reason = "asks which target runs"
+help = "let the target's crate (engines/<model>/<card>) give the value, the function or the type, and take it as an argument (docs/architecture.d/43-targets.md)"
+
+[ast.rules.gpu-count-compared]
+kind = "quarantined_syntax"
+level = "deny"
+include = ["server/**", "std/backends/**", "std/devices/**", "std/tuning/**", "cli/**", "engines/shared/**"]
+tests = false
+patterns = [
+  "gpus == $NONZERO", "gpus == $CONST", "gpus != $NONZERO", "gpus != $CONST",
+  "gpus.len() == $NONZERO", "gpus.len() == $CONST", "gpus.len() != $NONZERO", "gpus.len() != $CONST",
+  "world == $NONZERO", "world == $CONST", "world != $NONZERO", "world != $CONST",
+  "cards == $NONZERO", "cards == $CONST", "cards != $NONZERO", "cards != $CONST",
+  "match gpus {", "match gpus.len()", "match world {", "match cards {",
+  # A target's settings looked up by the number of GPUs: a target has one.
+  ".gpus == gpus",
+]
+reason = "asks for one number of GPUs"
+help = "let the target's crate say what holds on its number of GPUs, or ask `gpus > 1` (`gpus == 0` for none) (docs/architecture.d/43-targets.md)"

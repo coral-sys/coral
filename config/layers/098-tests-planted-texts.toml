@@ -1,0 +1,23 @@
+# tests/planted-texts (coral-test-planted-texts): faults planted into the texts of the kernel contracts, each of which has to be refused; never reached by a shipped build.
+[[layer]]
+name = "tests/planted-texts"
+dir = "tests/planted-texts"
+may_depend_on = [
+  "plan/contract-builders",
+  "plan/schema",
+  "std/kernels/contract-forms",
+  "std/kernels/contract-parts",
+  "std/kernels/h100-attention",
+  "std/kernels/h100-builds",
+  "std/kernels/h100-entries",
+  "std/kernels/h100-experts",
+  "std/kernels/h100-experts-fp8",
+  "std/kernels/h100-products",
+  "std/kernels/h100-recurrent",
+  "std/kernels/h100-rows",
+  "std/kernels/mi210",
+  "tests/contract-answers",
+  "tests/cpu-kernels",
+]
+external_allow = []
+external_build = true

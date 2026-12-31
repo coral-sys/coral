@@ -1,0 +1,8 @@
+# Control: an exit fact may name its cached positions by the positions of another layer than the entry fact.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-named-other-places"]
+site = "plan/dataflow/src/kept_named.rs::check_exits"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-named-other-places".edit]]
+file = "plan/dataflow/src/kept_named.rs"
+fn = "check_exits"
+replace = 'Some(k) if k == n => {}'
+with = 'Some(_) => {}'

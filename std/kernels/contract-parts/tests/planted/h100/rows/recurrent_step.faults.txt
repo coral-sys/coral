@@ -1,0 +1,50 @@
+# The rows that are written, of the requests past the live ones: 0 or more is no row 0.
+fault conv_step, gated_delta_step
+in part recurrent
+- forall |r < REQS - s| 0 <= to[r + s] && to[r + s] <= 0,
++ forall |r < REQS - s| 0 <= to[r + s],
+says says that the words past the live requests that name rows of a store are 0
+
+# The rows that a state is taken from: the words behind the live requests may be below 0, so they are not said to be 0.
+fault conv_step, gated_delta_step
+in part recurrent
+- apart(|r < s| to[r], |r < s| to[r] + 1 <= from[r] ==> from[r]),
+-         forall |r < REQS - s| 0 <= from[r + s] && from[r + s] <= 0,
++ apart(|r < s| to[r], |r < s| to[r] + 1 <= from[r] ==> from[r]),
++         forall |r < REQS - s| from[r + s] <= 0,
+says says that the words past the live requests that name rows of a store are 0
+
+# The older kernel's order of the kept inputs, channel by channel, on the build that keeps them tap by tap.
+fault conv_step
+- stride_conv_state_tok: DIM,
++ stride_conv_state_tok: 1,
+says the build was compiled with another number than the contract says
+
+fault gated_delta_step
+- ROW: 12_288, FUSED: 64, STORE: STATES_113,
++ ROW: 12_288, FUSED: 12_288, STORE: STATES_113,
+says the build was compiled with another number than the contract says
+
+# The rows of half of the heads.
+fault conv_step
+- TAPS: 3, ROW: 12_288, STORE: STATES_113,
++ TAPS: 3, ROW: 6144, STORE: STATES_113,
+says the build was compiled with another number than the contract says
+
+# As many key heads as value heads.
+fault gated_delta_step
+- HEADS: 16, V_HEADS: 32, K: 128, V: 128, EPS_NUM: 1, EPS_DEN: 1_000_000, ROW: 12_288, FUSED: 64, STORE: STATES_113,
++ HEADS: 32, V_HEADS: 32, K: 128, V: 128, EPS_NUM: 1, EPS_DEN: 1_000_000, ROW: 12_288, FUSED: 64, STORE: STATES_113,
+says the build was compiled with another number than the contract says
+
+# A value head too few, which the state's rows would hide.
+fault gated_delta_step
+- HEADS: 16, V_HEADS: 32, K: 128, V: 128, EPS_NUM: 1, EPS_DEN: 1_000_000, ROW: 12_288, FUSED: 64, STORE: STATES_113,
++ HEADS: 16, V_HEADS: 31, K: 128, V: 128, EPS_NUM: 1, EPS_DEN: 1_000_000, ROW: 12_288, FUSED: 64, STORE: STATES_113,
+says the build was compiled with another number than the contract says
+
+# A buffer where the kernel takes the number of requests.
+fault conv_step
+- batch: REQS,
++ batch: io.x,
+says a parameter of the build takes another thing than it is given

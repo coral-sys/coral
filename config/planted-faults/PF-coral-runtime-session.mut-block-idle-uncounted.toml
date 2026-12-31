@@ -1,0 +1,8 @@
+# Control: a batched request that is paused is not counted, so the least steps of a batched request are not 0.
+[planted_features.expect."PF-coral-runtime-session.mut-block-idle-uncounted"]
+site = "runtime/session/src/execution_state/submit/block.rs::batch_ahead"
+[[planted_features.expect."PF-coral-runtime-session.mut-block-idle-uncounted".edit]]
+file = "runtime/session/src/execution_state/submit/block.rs"
+fn = "batch_ahead"
+replace = 'most.add(&empty, Ghost(requests@));'
+with = ''

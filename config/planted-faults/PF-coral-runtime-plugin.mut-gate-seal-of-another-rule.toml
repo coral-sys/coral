@@ -1,0 +1,18 @@
+# Control: verified startup names another rule than the one that the server runs, of the same type.
+# Its cut refuses something, so the seal's invariant lets it pass; what the seal's maker owes does not.
+[planted_features.expect."PF-coral-runtime-plugin.mut-gate-seal-of-another-rule"]
+site = "runtime/plugin/src/plugin/serving/seal.rs::control_seal_of_another_rule"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-gate-seal-of-another-rule".edit]]
+file = "runtime/plugin/src/plugin/serving/seal.rs"
+after = "lemma_served_refuses"
+with = '''
+proof fn control_seal_of_another_rule<O: OpList, R: StepRule<O>>(o: PinnedStartup, k: int, r: R, other: R, links: LinksV)
+    requires
+        rules_served(o, k, other, links),
+    ensures
+        rules_served(o, k, r, links),
+        cut_refuses(o.rules[k]),
+{
+    lemma_served_refuses(other, links);
+}
+'''

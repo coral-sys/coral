@@ -1,0 +1,15 @@
+coral-code-object 1
+entry lt_g3_tp2_o_m1536_8c4e3458
+target hip:gfx90a:64
+code-sha256 8c4e3458e04d5cc14c7ddcb80200d70422c4647f25e410799928b9bc8e265ec7
+vendor-lib libhipblaslt.so.1
+rows 1024 1536
+family lt-algo 67070000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+family lt-workspace-max 0
+family lt-op 2 0 111 111 0
+family lt-matrix a 14 5376 2048 5376 fixed
+family lt-matrix b 14 2048 0 2048 cols
+family lt-matrix c 14 5376 0 5376 cols
+family lt-matrix d 14 5376 0 5376 cols
+family lt-batch 1 0 0 0 0
+provenance recorder hipblasLtMatmulAlgoGetHeuristic, the weight by input, the quickest on a card of up to 400 answers

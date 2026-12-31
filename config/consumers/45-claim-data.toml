@@ -1,0 +1,17 @@
+# What the claim rests on and no proof reads: the digests of the kernels' launches, and what they are written from. A pull request that edits one runs the tests that guard just that
+# file before its merge, by name (affected.py, lane_tests); for every other edit these tests run behind it. No test over 60 s.
+[claim]
+"coral/std/kernels/*/src/launch_digests.rs" = ["coral-contract-scaffold=launch_table::tests::every_row_of_both_lists_is_the_openings_digest", "coral-contract-scaffold=sync::tests::the_generated_files_are_current"]
+# The tables that `contract-scaffold sync` writes from a kernel's folder: stale ones are a common reason why a pull request is stopped.
+"coral/std/kernels/*/kernels/**" = ["coral-contract-scaffold=launch_table::tests::every_row_of_both_lists_is_the_openings_digest", "coral-contract-scaffold=sync::tests::the_generated_files_are_current"]
+# A new build here is launched by the served plans with the blocks that its rule in tests/plans/tests/served/vendor_grids.rs names: without the rule those tests are red.
+"coral/std/kernels/*/builds.txt" = ["coral-contract-scaffold=launch_table::tests::every_row_of_both_lists_is_the_openings_digest", "coral-contract-scaffold=sync::tests::the_generated_files_are_current", "coral-test-plans/served=vendor_grids::each_launch_of_the_attention_has_the_vendors_blocks", "coral-test-plans/served=vendor_grids::each_launch_of_llama_on_an_mi210_has_the_blocks_of_its_kernels_formula", "coral-test-plans/served=vendor_grids::each_launch_of_gemma_text_on_an_mi210_has_the_blocks_of_its_kernels_formula", "coral-test-plans/served=vendor_grids::each_launch_of_gemma_with_pictures_on_an_mi210_has_the_blocks_of_its_kernels_formula", "coral-test-plans/served=vendor_grids::each_launch_on_an_h100_has_the_blocks_of_its_kernels_formula"]
+"coral/std/kernels/*/opened.txt" = ["coral-contract-scaffold=launch_table::tests::every_row_of_both_lists_is_the_openings_digest", "coral-contract-scaffold=sync::tests::the_generated_files_are_current"]
+"coral/engines/*/*/opened.txt" = ["coral-contract-scaffold=launch_table::tests::every_row_of_both_lists_is_the_openings_digest", "coral-contract-scaffold=sync::tests::the_generated_files_are_current"]
+# And from the contracts' sources, whichever side is edited: a contract that is written or goes, or a written file that somebody edits by hand.
+"coral/std/kernels/**/*.rs" = ["coral-contract-scaffold=sync::tests::the_generated_files_are_current"]
+"coral/std/kernels/**/*.rs.txt" = ["coral-contract-scaffold=sync::tests::the_generated_files_are_current"]
+"coral/std/devices/**/*.txt" = ["coral-contract-scaffold=sync::tests::the_generated_files_are_current"]
+"coral/tests/contract-answers/src/contracts.rs" = ["coral-contract-scaffold=sync::tests::the_generated_files_are_current"]
+"coral/tests/contract-answers/src/beside/asks.rs" = ["coral-contract-scaffold=sync::tests::the_generated_files_are_current"]
+"coral/tests/cpu-kernels/src/aux_inputs/*.rs" = ["coral-contract-scaffold=sync::tests::the_generated_files_are_current"]

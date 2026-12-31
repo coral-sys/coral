@@ -1,0 +1,9 @@
+# Control: a byte that no field holds is packed as 1.
+# Planted negative control `mut-layout-padding`: a byte that no field holds is packed as 1.
+[planted_features.expect."PF-coral-backend-gpu.mut-layout-padding"]
+site = "std/backends/gpu/src/layout.rs::zeros"
+[[planted_features.expect."PF-coral-backend-gpu.mut-layout-padding".edit]]
+file = "std/backends/gpu/src/layout.rs"
+fn = "zeros"
+replace = 'out.push(0);'
+with = 'out.push(1);'

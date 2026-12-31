@@ -1,0 +1,34 @@
+coral-code-object 1
+entry ind_6d55453e
+symbol triton_red_fused_add_native_layer_norm_0
+target hip:gfx90a:64
+code-sha256 c428931a05e8f646e7458c773490b1cb539eef95a58a803cbeeafd04538d351c
+block 256
+shared 0
+param in_ptr0 ptr 16
+param in_ptr1 ptr 16
+param in_ptr2 ptr 16 range32
+param in_ptr3 ptr 16 range32
+param in_ptr4 ptr 16 range32
+param out_ptr0 ptr 16
+param out_ptr3 ptr 16
+param xnumel i32 1
+param r0_numel i32 16
+param global_scratch null 1
+param profile_scratch null 1
+const R0_BLOCK 128
+const XBLOCK 4
+provenance source k_6d55453e 6d55453e6277c09f28d0c2eb12e70b358438611d3722f27705a80d6621931917
+provenance compiler triton 3.8.0 warps 4 stages 1 line-info off
+provenance triton-files-sha256 cf673875be70b48ca0815c00878a9351c6c802d01a85932c150681577c8cffda
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 4
+abi 60 4
+abi 64 8
+abi 72 8

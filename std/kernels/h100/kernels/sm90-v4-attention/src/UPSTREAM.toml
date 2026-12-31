@@ -1,0 +1,38 @@
+# Provenance of the vendored files under this directory. Never edited; sha256 is of our bytes. The links torch, vllm/LICENSE and vllm/csrc/{core,dispatch_utils.h,torch_utils.h}
+# lead to the same releases' files in ../../sm90-vllm034-moe/src, whose UPSTREAM.toml pins them. torch_device/ has the two headers of the same torch that only this kernel includes.
+
+[[file]]
+path = "vllm/csrc/fused_deepseek_v4_qnorm_rope_kv_insert_kernel.cu"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "csrc/fused_deepseek_v4_qnorm_rope_kv_insert_kernel.cu"
+license = "Apache-2.0"
+sha256 = "e62cb06956b306f72374dbc54fc48af4b111fed3be4f5b9006438b2ebcdcab06"
+
+[[file]]
+path = "vllm/csrc/type_convert.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "csrc/type_convert.cuh"
+license = "Apache-2.0"
+sha256 = "9274a7464c53de92976f6b5a19cc548b315f5d85e68b825515a6ff1fd73be4ca"
+
+[[file]]
+path = "torch_device/include/torch/csrc/stable/device.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "v2.14.0 (the tag's file)"
+upstream_path = "torch/csrc/stable/device.h"
+license = "BSD-3-Clause"
+sha256 = "735dbb07f7337d97ee0108a4a0a37992e88e8f778afb35ace5a309d3d9b3d3ef"
+
+[[file]]
+path = "torch_device/include/torch/csrc/stable/device_inl.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "v2.14.0 (the tag's file)"
+upstream_path = "torch/csrc/stable/device_inl.h"
+license = "BSD-3-Clause"
+sha256 = "5c7e02cc611f1ecdd6f517822158736236cfaaa2c0711882d56278e0873f1c7a"

@@ -1,0 +1,8 @@
+# Control: a plan that copies says a fact about a word that it leaves.
+[planted_features.expect."PF-coral-runtime-execution.mut-copy-says-a-word"]
+site = "runtime/execution/src/session/opened_plans.rs::check_no_word_said"
+[[planted_features.expect."PF-coral-runtime-execution.mut-copy-says-a-word".edit]]
+file = "runtime/execution/src/session/opened_plans.rs"
+fn = "check_no_word_said"
+replace = '!c.events[j].int_post.is_empty()'
+with = 'false'

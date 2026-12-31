@@ -1,0 +1,9 @@
+# Control: one record computes the picture's first place beside the picture's own step, so what is
+# computed together is split (`groups_in_one_invocation`); lemma_groups must not verify.
+[planted_features.expect."PF-coral-witness-picture.mut-picture-cut"]
+site = "tests/witness/picture/src/steps.rs::lemma_groups"
+[[planted_features.expect."PF-coral-witness-picture.mut-picture-cut".edit]]
+file = "tests/witness/picture/src/run.rs"
+fn = "steps_of"
+replace = 'if k < 2 {'
+with = 'if k == 1 { seq![StepId(1), StepId(2)] } else if k == 2 { seq![StepId(3), StepId(4)] } else if k < 2 {'

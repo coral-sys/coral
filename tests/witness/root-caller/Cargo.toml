@@ -1,0 +1,46 @@
+[package]
+name = "coral-witness-root-caller"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral test crate: a checked caller of each serving root of a language model, which draws from the root's contracts alone what coral-runtime-serving proves, and one of coral-runtime-serving, which draws the release claim of the words it was given."
+
+[lib]
+name = "coral_witness_root_caller"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-decode-rules = { path = "../../../std/decode/rules", version = "0.1.0" }
+coral-runtime-execution = { path = "../../../runtime/execution", version = "0.1.0" }
+coral-runtime-table-checks = { path = "../../../runtime/table-checks", version = "0.1.0" }
+coral-runtime-executor = { path = "../../../runtime/executor", version = "0.1.0" }
+coral-graph-ir = { path = "../../../graph/ir", version = "0.1.0" }
+coral-deepseek4-h100-session = { path = "../../../engines/deepseek4/h100-session", version = "0.1.0" }
+coral-qwen36-h100-fp8-session = { path = "../../../engines/qwen36/h100-fp8-session", version = "0.1.0" }
+coral-shared-h100 = { path = "../../../engines/shared/h100", version = "0.1.0" }
+coral-shared-mi210 = { path = "../../../engines/shared/mi210", version = "0.1.0" }
+coral-gemma3-mi210-session = { path = "../../../engines/gemma3/mi210-session", version = "0.1.0" }
+coral-op-dense = { path = "../../../std/ops/dense", version = "0.1.0" }
+coral-plan-ir = { path = "../../../plan/ir", version = "0.1.0" }
+coral-plan-devices = { path = "../../../plan/devices", version = "0.1.0" }
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+coral-plan-verifier = { path = "../../../plan/verifier", version = "0.1.0" }
+coral-runtime-serving = { path = "../../../runtime/serving", version = "0.1.0" }
+coral-runtime-plugin = { path = "../../../runtime/plugin", version = "0.1.0" }
+coral-theorems = { path = "../../../core/theorems", version = "0.1.0" }
+coral-spec = { path = "../../../core/spec", version = "0.1.0" }
+coral-runtime-requests = { path = "../../../runtime/requests", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

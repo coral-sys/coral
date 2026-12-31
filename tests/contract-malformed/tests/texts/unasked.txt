@@ -1,0 +1,112 @@
+# Texts that the macro before this one refused and that no recorded text of the 602 has: found by reading its refusals once from end to end.
+text unasked with one_build
+pub const ONE: Binary = of_(&[ptr_("x"), ptr_("ws"), ptr_("more"), ptr_("left")]);
+pub const TWO: Binary = of_(&[ptr_("y"), ptr_("ws"), ptr_("also")]);
+#[part]
+pub fn norm<F: Format, const W: usize, n: Live<ROWS>>(x: In![F; n, W], y: Out![F; n, W]) {
+    items![n];
+    let [x] = ports![x];
+    y = op("o/f", [W], [x]);
+}
+#[kernel_contract({ one: ONE, two: TWO, W: 8, on: SOME },)]
+pub fn c<const W: usize, rows: Live<ROWS>>(io: norm::Buffers<bf16, W, rows>, ws: Scratch![f32; W, 16], more: Scratch![f32; W, 16], left: Unread![f32; W, 16]) {
+    let l = launch([ROWS, 1], one { x: &io.x, ws: &mut ws, more: &mut more, left: &mut left });
+    launch([1], two { y: &mut io.y, ws: &ws, also: &more }).after(l);
+    norm(io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault beside/unread_that_nobody_wrote_is_read of unasked
+- left: &mut left
++ left: &left
+says a launch reads a buffer that nobody reads, by the text
+fault beside/unread_is_read_by_a_later_launch of unasked
+- also: &more
++ also: &left
+says a launch reads a buffer that nobody reads, by the text
+fault beside/scratch_that_nobody_reads of unasked
+- also: &more
++ also: &ws
+says no launch reads a buffer that is scratch
+fault beside/an_operand_is_written of unasked
+- x: &io.x
++ x: &mut io.x
+says a launch writes a buffer that the contract only reads
+fault beside/an_output_is_only_read of unasked
+- y: &mut io.y
++ y: &io.y
+says no launch writes the cells of an output
+fault beside/as_at_a_pointer_that_the_table_does_not_type of unasked
+- x: &io.x
++ x: &io.x as f32
+says the build does not say what a pointer points to
+fault beside/as_its_own_format of unasked
+- x: &io.x
++ x: &io.x as bf16
+says the buffer's own format says nothing
+fault beside/an_operand_is_masked of unasked
+-     in_ranges![];
++     masked![live_rows(io.x)];
++     in_ranges![];
+says a mask covers cells that an input shows
+text unasked_spreads with one_build, two_gpus
+pub const SUM: Binary = together_(&[ptr_("buffer")]);
+pub const CAST: Binary = Binary { call: BinaryCall::Collective(BinaryCollective { code: 2, barrier: BinaryBarrier::OneWay }), ..SUM };
+#[part]
+pub fn spread<const WORLD: usize, const SRC: usize, n: Live<ROWS>>(part: InOut![i32; n]) {
+    items![n];
+    covers![gather("o/spread", [])];
+    let [one, two] = ports![live_rows(part.on(0)), live_rows(part.on(1))];
+    let both_: [_; 1] = op("o/sum", [], [one, two]);
+    for q in 0..WORLD {
+        output![live_rows(part.on(q))] = both_;
+    }
+}
+#[kernel_contract(ranks = WORLD, { sum: SUM, WORLD: 2, SRC: 1, on: TWO },)]
+pub fn c<const WORLD: usize, const SRC: usize, rows: Live<ROWS>>(io: spread::Buffers<WORLD, SRC, rows>) {
+    call(sum, each![q < WORLD: { buffer: both(io.part.on(q)) }]);
+    spread(io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault beside/a_broadcast_waits_for_nobody of unasked_spreads
+- sum: SUM
++ sum: CAST
+says one GPU can end before another began
+fault beside/a_table_that_calls_a_broadcast_a_full_barrier of unasked_spreads
+- sum: SUM
++ sum: CAST
+- BinaryBarrier::OneWay
++ BinaryBarrier::Full
+says one GPU can end before another began
+# An output may hold each GPU's own numbers first and get its value from a sum over them in place: what the first launch leaves there is no value, and nothing names it.
+text summed_in_place with one_build, two_gpus
+pub const FILL: Binary = of_(&[ptr_("from"), ptr_("to")]);
+pub const SUM: Binary = together_(&[ptr_("buffer")]);
+#[part]
+pub fn p<const WORLD: usize, n: Live<ROWS>>(x: In![i32; n], y: Out![i32; n]) {
+    items![n];
+    let [one, two] = ports![live_rows(x.on(0)), live_rows(x.on(1))];
+    let sum_: [_; 1] = op("o/add", [WORLD], [one, two]);
+    for q in 0..WORLD {
+        output![live_rows(y.on(q))] = sum_;
+    }
+}
+#[kernel_contract(ranks = WORLD, { fill: FILL, sum: SUM, WORLD: 2, on: TWO },)]
+pub fn c<const WORLD: usize, rows: Live<ROWS>>(io: p::Buffers<WORLD, rows>) {
+    let one = launch_on(0, [1], fill { from: &io.x.on(0), to: &mut io.y.on(0) });
+    let two = launch_on(1, [1], fill { from: &io.x.on(1), to: &mut io.y.on(1) });
+    call(sum, each![q < WORLD: { buffer: both(io.y.on(q)) }]).after([one, two]);
+    p(io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault beside/a_sum_that_waits_for_one_of_two of summed_in_place
+- let two = launch_on(1
++ launch_on(1
+- after([one, two])
++ after(one)
+says a launch reads a buffer that an earlier one writes, and does not wait for it

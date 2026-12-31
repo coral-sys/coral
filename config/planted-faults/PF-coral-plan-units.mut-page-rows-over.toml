@@ -1,0 +1,8 @@
+# Control: two values may lie over one another in a page.
+[planted_features.expect."PF-coral-plan-units.mut-page-rows-over"]
+site = "plan/units/src/paged_value_layout.rs::layouts_apart_x"
+[[planted_features.expect."PF-coral-plan-units.mut-page-rows-over".edit]]
+file = "plan/units/src/paged_value_layout.rs"
+fn = "layouts_apart_x"
+replace = 'e <= u.base || f <= v.base ||'
+with = 'v.base < u.base || f <= v.base ||'

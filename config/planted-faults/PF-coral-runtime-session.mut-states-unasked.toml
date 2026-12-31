@@ -1,0 +1,8 @@
+# Control: nobody asks whether the plan keeps the state of each proposed step, so a request gets stuck after a rejected proposed token; check_plan must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-states-unasked"]
+site = "runtime/session/src/execution_state/submit/checks.rs::ExecutionState::check_plan"
+[[planted_features.expect."PF-coral-runtime-session.mut-states-unasked".edit]]
+file = "runtime/session/src/execution_state/submit/checks.rs"
+fn = "ExecutionState::check_plan"
+replace = 'judged > 1 && !self.own.keeps_each(q, judged)'
+with = 'false'

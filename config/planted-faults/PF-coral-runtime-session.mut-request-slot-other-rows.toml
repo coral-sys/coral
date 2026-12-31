@@ -1,0 +1,15 @@
+# Control: the request slot holds another number of input batch tokens than the record's keys name (expected
+# refusal: ExecutionState::buffer_part_for).
+# Planted control: the buffer part holds another number of rows than the record's keys name. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-request-slot-other-rows"]
+site = "runtime/session/src/execution_state/submit/checks.rs::ExecutionState::buffer_part_for"
+[[planted_features.expect."PF-coral-runtime-session.mut-request-slot-other-rows".edit]]
+file = "runtime/session/src/execution_state/submit/checks.rs"
+fn = "buffer_part_for"
+replace = '''
+            if !whole {
+'''
+with = '''
+            let whole = true;
+            if !whole {
+'''

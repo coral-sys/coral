@@ -1,0 +1,8 @@
+# Control: a unit of a copy has more items than the fact has rows.
+[planted_features.expect."PF-coral-runtime-execution.mut-olds-more-than-rows"]
+site = "runtime/execution/src/session/opened_plans/olds.rs::counts_as"
+[[planted_features.expect."PF-coral-runtime-execution.mut-olds-more-than-rows".edit]]
+file = "runtime/execution/src/session/opened_plans/olds.rs"
+fn = "counts_as"
+replace = ' || k.items.linear.constant > rows.constant'
+with = ''

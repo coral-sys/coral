@@ -1,0 +1,19 @@
+# Control: a wait may move the first page of a window, and a batched request that was looked up before it reads a page that is not its own; lemma_requests_waited must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-waited-first-page"]
+site = "runtime/table-checks/src/request_cells/waited.rs::RequestSlotPages::lemma_requests_waited"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-waited-first-page".edit]]
+file = "runtime/table-checks/src/request_cells/waited.rs"
+replace = '''
+, q) == was.first(
+                e,
+                q,
+            )
+        // The model keeps units after the wait just if it kept them before: nothing would be known
+        // of the room of units that appeared in it.
+        &&& self.stores().units()'''
+with = '''
+, q) == was.first(e, q) || self.first(e, q)
+                > 0
+            // The model keeps units after the wait just if it kept them before: nothing would be known
+            // of the room of units that appeared in it.
+        &&& self.stores().units()'''

@@ -1,0 +1,38 @@
+# The attention reads which part does what, and does not wait for the launch that says so. The plan has words at every size, also without a row.
+fault block_attention
+-     .after(copied);
++     ;
+says a launch reads a buffer that an earlier one writes, and does not wait for it
+
+# The pieces of a row that is not the queries' alone.
+fault query_and_block
+in part drafted
+- let [own, _] = pieces![query: HEADS * (S.STAYS + S.PAIRS + S.PAIRS), EMPTY];
++ let [own] = pieces![query: HEADS * (S.STAYS + S.PAIRS + S.PAIRS)];
+says the pieces of a row do not fill it
+
+# Nothing bounds the rows that the sum takes out of the block's.
+fault drafter_chain
+in part drafted
+-     requires![at only: picks::<n, rows>(pick_rows)];
++     // no fact about the picks
+says an input is found by words of a buffer, and no fact says how far they go
+
+# The number of rows of the block is no number that the launch is told.
+fault drafter_chain
+-             x_rows: ROWS,
++             // left out
+says a parameter of the build is given nothing
+
+# A length that the build has not.
+fault kept_row_norm
+-             stride_input: FUSED,
++             stride_input: FUSED,
++             stride_weight: 1,
+says the build has no parameter of this name
+
+# A row more than it has: the pointer to the three copies starts at its end.
+fault drafter_chain
+-             x: &io.x,
++             x: &io.x + ROWS * VOCAB * size(bf16),
+says past the end of its buffer

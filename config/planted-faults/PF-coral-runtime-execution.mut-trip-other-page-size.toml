@@ -1,0 +1,8 @@
+# Control: a plan out may take pages of another length than the plan back brings.
+[planted_features.expect."PF-coral-runtime-execution.mut-trip-other-page-size"]
+site = "runtime/execution/src/session/path/open/offload_layout.rs::lefts"
+[[planted_features.expect."PF-coral-runtime-execution.mut-trip-other-page-size".edit]]
+file = "runtime/execution/src/session/path/open/offload_layout.rs"
+fn = "lefts"
+replace = 'if c.rows != positions {'
+with = 'if false {'

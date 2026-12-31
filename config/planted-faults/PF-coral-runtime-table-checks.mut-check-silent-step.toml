@@ -1,0 +1,9 @@
+# Control: a plan hands every batch token to the host by its own number, and a batched request may run a step
+# that gives no output, so output i is no longer batch token i. The outputs are not counted against the steps.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-check-silent-step"]
+site = "runtime/table-checks/src/staged_facts/record_check.rs::find_request_without_output"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-check-silent-step".edit]]
+file = "runtime/table-checks/src/staged_facts/record_check.rs"
+fn = "find_request_without_output"
+replace = 'let all = batch.requests[s].count >= 1 && batch.requests[s].outputs().1 == batch.requests[s].count;'
+with = 'let all = batch.requests[s].count >= 1;'

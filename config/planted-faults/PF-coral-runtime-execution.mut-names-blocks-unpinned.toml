@@ -1,0 +1,8 @@
+# Control: a session opens on a read of closed blocks that has no pin, so that no table says whose its cached positions are.
+[planted_features.expect."PF-coral-runtime-execution.mut-names-blocks-unpinned"]
+site = "runtime/execution/src/session/names/words.rs::check_port"
+[[planted_features.expect."PF-coral-runtime-execution.mut-names-blocks-unpinned".edit]]
+file = "runtime/execution/src/session/names/words.rs"
+fn = "check_port"
+replace = 'return if by_block { Err(WordsFault::Form) } else { Ok(()) };'
+with = 'return Ok(());'

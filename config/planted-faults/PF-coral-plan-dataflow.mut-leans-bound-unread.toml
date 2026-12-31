@@ -1,0 +1,8 @@
+# Control: a fact over an empty box passes as one that says something.
+[planted_features.expect."PF-coral-plan-dataflow.mut-leans-bound-unread"]
+site = "plan/dataflow/src/values_case_split.rs::check_case_split"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-leans-bound-unread".edit]]
+file = "plan/dataflow/src/values_case_split.rs"
+fn = "check_case_split"
+replace = ' || bounds.len() != 0'
+with = ''

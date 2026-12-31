@@ -1,0 +1,12 @@
+# no-scalar-id-alias for the integers of specifications: a wrong id there changes what is stated, and nothing fails.
+# core/spec/src/execution/run.rs is left out for its `SessionId`: whether two of them are equal can be neither proved nor
+# refuted, and no statement may assume either, so a type would keep nothing apart.
+# Controls: tools/lint_tests/test_ported_source_rules.py.
+[ast.rules.no-ghost-id-alias]
+kind = "forbid_type_pattern"
+exclude = ["core/spec/src/execution/run.rs"]
+patterns = ["nat", "int"]
+names = ["*Id", "*Ix", "*Handle", "*Ptr", "*Rank", "*Slot"]
+positions = ["alias"]
+nested = false
+help = "declare a struct with one field beside the other ids (core/spec/src/model/graph.rs, plan/ir/src/ids.rs, graph/ir/src/ids.rs)"

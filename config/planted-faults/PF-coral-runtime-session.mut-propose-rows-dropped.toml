@@ -1,0 +1,12 @@
+# Control: the caller's cached positions are held against the pages and then dropped: the block is judged with none.
+[planted_features.expect."PF-coral-runtime-session.mut-propose-rows-dropped"]
+site = "runtime/session/src/execution_state/propose.rs::ExecutionState::propose"
+[[planted_features.expect."PF-coral-runtime-session.mut-propose-rows-dropped".edit]]
+file = "runtime/session/src/execution_state/propose.rs"
+fn = "ExecutionState::propose"
+replace = 'let (b, Ghost(first)) = match self.block_asked(q, params, runs, stages, scratch) {'
+with = '''let c = self.page_of(q);
+        if let Err(why) = self.check_stages(c, stages) {
+            return Err(CallErr::Refused(why));
+        }
+        let (b, Ghost(first)) = match self.block_asked(q, params, runs, &[], scratch) {'''

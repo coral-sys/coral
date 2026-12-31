@@ -1,0 +1,8 @@
+# A record is given up while one that read from it goes on.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-cells-reader-kept"]
+site = "runtime/session-tables/src/cells.rs::lemma_given_up"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-cells-reader-kept".edit]]
+file = "runtime/session-tables/src/cells.rs"
+fn = "lemma_given_up"
+replace = '==> !h.records[n].leaves(p),'
+with = '==> true,'

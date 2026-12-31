@@ -1,0 +1,8 @@
+# Control: a plan opens whose units name rows that no record need have.
+[planted_features.expect."PF-coral-runtime-execution.mut-runs-unasked"]
+site = "runtime/execution/src/session/names/plan_takes.rs::check_unit_takes"
+[[planted_features.expect."PF-coral-runtime-execution.mut-runs-unasked".edit]]
+file = "runtime/execution/src/session/names/plan_takes.rs"
+fn = "check_unit_takes"
+replace = 'if !check_ranges_fit(f, n, k, b, kind) {'
+with = 'if false {'

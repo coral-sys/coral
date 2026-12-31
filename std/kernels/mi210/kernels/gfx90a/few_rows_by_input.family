@@ -1,0 +1,82 @@
+# few_rows_by_input.family: what the parameters of coral_few_rows_by_input are (src/few_rows_by_input.hip, this project's own kernel): the first launch of y = x W for a few rows, W stored by input. ROWS_HI is
+# the most rows of the build; `rows` of them x has, and the others count as zeros. The shares are written for all ROWS_HI.
+
+entry few_rows_by_input_n4
+dims rows K M parts
+grid ceil(M/OUTPUTS)*parts 1 1
+block 64 16 1
+param w buf read bf16 row_major K*M
+param x buf read bf16 row_major rows*K
+param shares buf write f32 row_major parts*ROWS_HI*M
+param rows i32 rows
+param K i32 K
+param M i32 M
+param parts i32 parts
+rel AtLeast rows 1
+rel AtMost rows ROWS_HI
+rel AtLeast K 4
+rel Divides 4 K
+rel AtLeast M OUTPUTS
+rel Divides OUTPUTS M
+rel AtLeast parts 1
+end
+
+entry few_rows_by_input_n8
+dims rows K M parts
+grid ceil(M/OUTPUTS)*parts 1 1
+block 64 16 1
+param w buf read bf16 row_major K*M
+param x buf read bf16 row_major rows*K
+param shares buf write f32 row_major parts*ROWS_HI*M
+param rows i32 rows
+param K i32 K
+param M i32 M
+param parts i32 parts
+rel AtLeast rows 1
+rel AtMost rows ROWS_HI
+rel AtLeast K 4
+rel Divides 4 K
+rel AtLeast M OUTPUTS
+rel Divides OUTPUTS M
+rel AtLeast parts 1
+end
+
+entry few_rows_by_input_n12
+dims rows K M parts
+grid ceil(M/OUTPUTS)*parts 1 1
+block 64 16 1
+param w buf read bf16 row_major K*M
+param x buf read bf16 row_major rows*K
+param shares buf write f32 row_major parts*ROWS_HI*M
+param rows i32 rows
+param K i32 K
+param M i32 M
+param parts i32 parts
+rel AtLeast rows 1
+rel AtMost rows ROWS_HI
+rel AtLeast K 4
+rel Divides 4 K
+rel AtLeast M OUTPUTS
+rel Divides OUTPUTS M
+rel AtLeast parts 1
+end
+
+entry few_rows_by_input_n16
+dims rows K M parts
+grid ceil(M/OUTPUTS)*parts 1 1
+block 64 16 1
+param w buf read bf16 row_major K*M
+param x buf read bf16 row_major rows*K
+param shares buf write f32 row_major parts*ROWS_HI*M
+param rows i32 rows
+param K i32 K
+param M i32 M
+param parts i32 parts
+rel AtLeast rows 1
+rel AtMost rows ROWS_HI
+rel AtLeast K 4
+rel Divides 4 K
+rel AtLeast M OUTPUTS
+rel Divides OUTPUTS M
+rel AtLeast parts 1
+end

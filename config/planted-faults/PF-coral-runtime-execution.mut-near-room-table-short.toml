@@ -1,0 +1,8 @@
+# Control: the table of the pages of the sliding-window store has no place for the marks.
+[planted_features.expect."PF-coral-runtime-execution.mut-near-room-table-short"]
+site = "runtime/execution/src/session/control/prefix_cache/calls.rs::EngineHandle::cache_new"
+[[planted_features.expect."PF-coral-runtime-execution.mut-near-room-table-short".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/calls.rs"
+fn = "cache_new"
+replace = 'WindowedPages::new(marks, more)'
+with = 'WindowedPages::new(0, more)'

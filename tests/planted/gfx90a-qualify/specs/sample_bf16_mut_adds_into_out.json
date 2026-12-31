@@ -1,0 +1,51 @@
+{
+ "entry": "sample_bf16_mut_adds_into_out",
+ "planted": "frame",
+ "refused_with": "an integer fact of the event's exit fails",
+ "compiler": "hipcc",
+ "reason": "planted control of sample_bf16 (never declared or deployed): each pick is added to what stands in the output before",
+ "file": "src/sample.hip",
+ "source_sha256": "9d2137b633d939cb05d52418990414745a599d49dd99b4a11ccb1a80bc884c64",
+ "patch": [
+  "src/sample.hip",
+  "  sample_row_bf16(logits + r * vocab, vocab, words + 7 * r, pos[r], reinterpret_cast<long long*>(out + r), sh);",
+  "  const int64_t left = *const_cast<volatile int64_t*>(out + r);\n  sample_row_bf16(logits + r * vocab, vocab, words + 7 * r, pos[r], reinterpret_cast<long long*>(out + r), sh);\n  __syncthreads();\n  if (threadIdx.x == 0) out[r] += left;"
+ ],
+ "kernel": "coral_sample_bf16",
+ "target": "hip:gfx90a:64",
+ "block": 1024,
+ "defines": {},
+ "hipcc": "7.1.25424-4179531dcd",
+ "params": [
+  [
+   "logits",
+   "ptr",
+   2
+  ],
+  [
+   "words",
+   "ptr",
+   4
+  ],
+  [
+   "pos",
+   "ptr",
+   8
+  ],
+  [
+   "out",
+   "ptr",
+   8
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "vocab",
+   "i64",
+   1
+  ]
+ ]
+}

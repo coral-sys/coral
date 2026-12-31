@@ -1,0 +1,8 @@
+# Control: an offset with a second word that counts passes for one that a word names, though the two may cancel each other: then the load goes by the plan alone, unasked (`by_one_word`).
+[planted_features.expect."PF-coral-runtime-execution.mut-front-two-words"]
+site = "runtime/execution/src/session/homes/reserved_pages.rs::counted"
+[[planted_features.expect."PF-coral-runtime-execution.mut-front-two-words".edit]]
+file = "runtime/execution/src/session/homes/reserved_pages.rs"
+fn = "counted"
+replace = 'if one.is_some() {'
+with = 'if one.is_some() && i > 1 {'

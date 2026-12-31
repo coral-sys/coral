@@ -1,0 +1,8 @@
+# Control: copies run concurrently with a pass that reads the pages that requests keep, though it says of none that it uses it.
+[planted_features.expect."PF-coral-runtime-execution.mut-copy-stream-beside-undeclared-reads"]
+site = "runtime/execution/src/session/names/concurrent_page_copies.rs::check_event_elsewhere"
+[[planted_features.expect."PF-coral-runtime-execution.mut-copy-stream-beside-undeclared-reads".edit]]
+file = "runtime/execution/src/session/names/concurrent_page_copies.rs"
+fn = "check_event_elsewhere"
+replace = 'if v.cells[i].buffer.0 == b.0'
+with = 'if false'

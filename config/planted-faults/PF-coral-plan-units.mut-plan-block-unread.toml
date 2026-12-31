@@ -1,0 +1,12 @@
+# Control: an output in blocks passes though no cell reads the block's number, so all blocks have one scale (expected refusal: check_out_named).
+[planted_features.expect."PF-coral-plan-units.mut-plan-block-unread"]
+site = "plan/units/src/one_output.rs::check_out_named"
+[[planted_features.expect."PF-coral-plan-units.mut-plan-block-unread".edit]]
+file = "plan/units/src/one_output.rs"
+fn = "check_out_named"
+replace = '''
+if !check_coordinates_serve(&x.view, x.pin.is_some()) {
+        return Err(ONE_FOR_ALL);
+    }
+'''
+with = ''

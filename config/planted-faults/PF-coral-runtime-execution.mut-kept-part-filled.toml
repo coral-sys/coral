@@ -1,0 +1,8 @@
+# Control: the readback may fill only a part of the slot that goes back (lemma_filled_by must not verify).
+[planted_features.expect."PF-coral-runtime-execution.mut-kept-part-filled"]
+site = "runtime/execution/src/session/rules/uploads_kept.rs::lemma_filled_by"
+[[planted_features.expect."PF-coral-runtime-execution.mut-kept-part-filled".edit]]
+file = "runtime/execution/src/session/rules/uploads_kept.rs"
+fn = "lemma_filled_by"
+replace = 'dst.addrs() == host_bytes(d, r, at.1) && '
+with = ''

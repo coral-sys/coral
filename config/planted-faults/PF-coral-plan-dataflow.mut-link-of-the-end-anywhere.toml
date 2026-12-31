@@ -1,0 +1,8 @@
+# A unit takes the link of the plan's end though a unit behind it writes the tables that the link reads.
+[planted_features.expect."PF-coral-plan-dataflow.mut-link-of-the-end-anywhere"]
+site = "plan/dataflow/src/own_name_end.rs::check_link_before"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-link-of-the-end-anywhere".edit]]
+file = "plan/dataflow/src/own_name_end.rs"
+fn = "check_link_before"
+replace = 'let r = check_link_lasts(d, q, wix, c, l, steps);'
+with = 'let r = true;'

@@ -1,0 +1,12 @@
+coral witness record v1
+witness: mi210-rccl-abort
+vendor: hip
+commit: 4cd8caf5b877c7f12c35232842c3320764ad4772
+harness: coral/tests/hardware/ffi-contract git 05dea9b7512233f6017a23d99104b739696c0386
+code: ffi-contract sha256:117119324d1922bfa71d5110f8686cd9892529d46feca1bfa7ec140a6509791b
+command: ssh <cluster> -t 1200 K=kp-lease; W=rccl-abort; timeout 1100 srun --jobid=$(awk '{print $1}' $K/current) --overlap -N1 -n1 bash $W/job-witness-lease.sh 4cd8caf5b877
+note: the host's alias was taken out of the command on 30 December 2026; the record's sha256 before: d5009ea9751af5f418480b8aca390247cfa0579e642008872f2a5c23f69ceec1
+result: real pair PASS: checked all-reduce on both ranks, rank 1's blocked sync returned after an abort from a second thread, the handle released, a later collective refused before RCCL, rank 0 aborted and returned
+control: no-abort CAUGHT
+verdict: WITNESS rccl-abort PASS
+exit: 0

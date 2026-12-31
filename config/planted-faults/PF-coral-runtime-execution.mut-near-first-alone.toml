@@ -1,0 +1,8 @@
+# Control: an end is offered whose last page alone is in the table.
+[planted_features.expect."PF-coral-runtime-execution.mut-near-first-alone"]
+site = "runtime/execution/src/session/control/prefix_cache/windowed_pages.rs::WindowedPages::farthest"
+[[planted_features.expect."PF-coral-runtime-execution.mut-near-first-alone".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/windowed_pages.rs"
+fn = "farthest"
+replace = 'if run >= back || run == k {'
+with = 'if run >= 1 || run == k {'

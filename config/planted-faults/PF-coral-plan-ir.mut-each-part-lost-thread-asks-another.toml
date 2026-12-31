@@ -1,0 +1,8 @@
+# Control: a part whose thread was lost to a panic may be answered for by another part.
+[planted_features.expect."PF-coral-plan-ir.mut-each-part-lost-thread-asks-another"]
+site = "plan/ir/src/each_part.rs::answer_of"
+[[planted_features.expect."PF-coral-plan-ir.mut-each-part-lost-thread-asks-another".edit]]
+file = "plan/ir/src/each_part.rs"
+fn = "answer_of"
+replace = 'q.ask(p, &mut steps)'
+with = 'q.ask(0, &mut steps)'

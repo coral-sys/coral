@@ -1,0 +1,8 @@
+# Control: a byte at which a piece begins is looked for in the piece before it.
+[planted_features.expect."PF-coral-collections.mut-pieces-from-the-next"]
+site = "support/collections/src/pieces.rs::BytePieces::piece_at"
+[[planted_features.expect."PF-coral-collections.mut-pieces-from-the-next".edit]]
+file = "support/collections/src/pieces.rs"
+fn = "piece_at"
+replace = 'if self.ends[mid] <= x {'
+with = 'if self.ends[mid] < x {'

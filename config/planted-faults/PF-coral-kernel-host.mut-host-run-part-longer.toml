@@ -1,0 +1,22 @@
+# Control: a slot one byte longer than the part is refused.
+[planted_features.expect."PF-coral-kernel-host.mut-host-run-part-longer"]
+site = "std/kernels/host/src/kernel.rs::control_part_longer"
+[[planted_features.expect."PF-coral-kernel-host.mut-host-run-part-longer".edit]]
+file = "std/kernels/host/src/kernel.rs"
+after = "lemma_part_slot_binds"
+with = '''
+/// `mut-host-run-part-longer`: a slot one byte longer than the unit's part, at the part's first byte. `run` requires
+/// that the unit binds at the slot's range, and binding says that range is exactly the part, so a run into this slot
+/// must be refused at its call: here, at `control_part_longer`. Its twin, a slot of the part's length, is
+/// `kernel::lemma_part_slot_binds`.
+proof fn control_part_longer(u: HostSliceUnit, args: Args, src: DevRange, part: DevRange, slot: DevRange)
+    requires
+        unit_binds(u, args, src, part),
+        slot.addr() == part.addr(),
+        slot.len() == part.len() + 1,
+    ensures
+        unit_binds(u, args, src, slot),
+{
+    reveal(unit_binds);
+}
+'''

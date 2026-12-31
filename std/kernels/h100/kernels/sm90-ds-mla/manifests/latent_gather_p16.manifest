@@ -1,0 +1,32 @@
+coral-code-object 1
+entry latent_gather_p16
+symbol coral_latent_gather
+target cuda:sm_90:32
+code-sha256 4ceafc0eeaa9e8b7c205d12c3b634f4b813a6f51cd942a1e80b1b005a5ff1925
+block 128
+shared 0
+param cache ptr 16
+param table ptr 4
+param starts ptr 4
+param lens ptr 4
+param ends ptr 4
+param latent ptr 16
+param key ptr 16
+param requests i64 1
+param table_row i64 1
+param stride i64 1
+param heads i64 1
+provenance source src/latent_gather.cu 7fc50d7565f81312e9fe1983ef9d2fdf893839e1966b8f9bdf46adb0902fee0a
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _7fc50d75_16_latent_gather_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 8

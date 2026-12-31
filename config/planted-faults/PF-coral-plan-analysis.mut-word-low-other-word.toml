@@ -1,0 +1,18 @@
+# Control: a view's guard on one word bounds another word (check_guarded_not_negative); check_guarded_not_negative must not
+# verify.
+[planted_features.expect."PF-coral-plan-analysis.mut-word-low-other-word"]
+site = "plan/analysis/src/word_range.rs::check_guarded_not_negative"
+[[planted_features.expect."PF-coral-plan-analysis.mut-word-low-other-word".edit]]
+file = "plan/analysis/src/word_range.rs"
+fn = "check_guarded_not_negative"
+replace = '''
+        if one_word_is(a, 0, 1, w) {
+'''
+with = '''
+        let w = if a.words.len() == 1 {
+            &a.words[0].1
+        } else {
+            w
+        };
+        if one_word_is(a, 0, 1, w) {
+'''

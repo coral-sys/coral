@@ -1,0 +1,13 @@
+# Control: a window may read a node that the step behind does not hold; input_held must not verify.
+[planted_features.expect."PF-coral-plan-units.mut-plan-window-source-any"]
+site = "plan/units/src/window_stages.rs::input_held"
+[[planted_features.expect."PF-coral-plan-units.mut-plan-window-source-any".edit]]
+file = "plan/units/src/window_stages.rs"
+fn = "input_held"
+replace = '''
+    if !held {
+'''
+with = '''
+    let held = true;
+    if !held {
+'''

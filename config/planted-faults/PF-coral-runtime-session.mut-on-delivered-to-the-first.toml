@@ -1,0 +1,8 @@
+# Control: each token is told to the request of the first batched request; deliver_batched_requests must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-on-delivered-to-the-first"]
+site = "runtime/session/src/execution_state/checked_execution/completed.rs::CheckedExecution::deliver_batched_requests"
+[[planted_features.expect."PF-coral-runtime-session.mut-on-delivered-to-the-first".edit]]
+file = "runtime/session/src/execution_state/checked_execution/completed.rs"
+fn = "CheckedExecution::deliver_batched_requests"
+replace = 'owner.deliver_kept(js[i].who,'
+with = 'owner.deliver_kept(js[0].who,'

@@ -1,0 +1,24 @@
+coral-code-object 1
+entry cpu_gather_rows
+symbol gather_rows
+target cpu:ref:1
+code-sha256 fe1c9b1009b7c08d90d8fee34960bd813bfbe22ed74954ce849d1ad2c332d187
+block 256
+shared 0
+param rows_idx ptr 4
+param x ptr 2
+param y ptr 2
+param err ptr 1
+param rows i64 1
+param reqs i64 1
+param hidden i64 1
+param err_bytes i64 1
+provenance source the CPU reference kernels of coral-kernels-cpu, linked into the binary; the code image is CPU_CODE (archive/pre-v11-cutover:coral/engines/clean/serve/src/cpu.rs), whose SHA-256 this records
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8

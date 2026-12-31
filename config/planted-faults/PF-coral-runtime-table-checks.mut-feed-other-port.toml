@@ -1,0 +1,9 @@
+# A port that reads no kept output may stand as the port that a plan with a feed table has.
+# Planted control: any port with two tables counts as one that reads kept outputs. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-feed-other-port"]
+site = "runtime/table-checks/src/staged_facts/record_open_feed.rs::feed_ports"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-feed-other-port".edit]]
+file = "runtime/table-checks/src/staged_facts/record_open_feed.rs"
+fn = "feed_ports"
+replace = 'let kept = check_is_constant(&b.inputs[p].group, -4);'
+with = 'let kept = true;'

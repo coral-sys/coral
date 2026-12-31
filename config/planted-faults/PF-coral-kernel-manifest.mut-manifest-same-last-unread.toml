@@ -1,0 +1,8 @@
+# Control: the last item of two lists is not compared. Verus refuses same_bytes.
+[planted_features.expect."PF-coral-kernel-manifest.mut-manifest-same-last-unread"]
+site = "std/kernels/manifest/src/lex.rs::same_bytes"
+[[planted_features.expect."PF-coral-kernel-manifest.mut-manifest-same-last-unread".edit]]
+file = "std/kernels/manifest/src/lex.rs"
+fn = "same_bytes"
+replace = 'while i < a.len()'
+with = 'while i + 1 < a.len()'

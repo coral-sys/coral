@@ -1,0 +1,33 @@
+# cargo-deny configuration for the coral workspace (github.com/EmbarkStudios/cargo-deny). Advisory: tools/deny_check.sh
+# runs `cargo deny check` with it and prints the findings, and nothing fails on them yet. It checks the third-party
+# crates the workspace pulls in: their licenses against the allow-list below, crates resolved at more than one version,
+# banned crates (none yet), where crates come from, and RustSec advisories.
+
+[graph]
+# Every target platform and the default features: what some build can link, as `cargo coral tcb` reads it.
+all-features = false
+
+[advisories]
+version = 2
+yanked = "warn"
+
+[licenses]
+version = 2
+# The licenses the resolved crates carry today (a crate under an OR expression needs one of them).
+allow = ["Apache-2.0", "BSD-2-Clause", "BSL-1.0", "MIT", "Unicode-3.0", "Unlicense", "Zlib"]
+confidence-threshold = 0.8
+
+[licenses.private]
+# The workspace's own unpublished crates (`publish = []`) carry no license field.
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+wildcards = "allow"
+# Crates no build may link: none yet.
+deny = []
+
+[sources]
+unknown-registry = "warn"
+unknown-git = "warn"
+allow-git = []

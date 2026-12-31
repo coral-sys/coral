@@ -1,0 +1,10 @@
+# What each operator and each number format means stands beside its text as a digest, `meaning_exec`, and the text calls functions and types of core/ (math, verify, ir, and the axioms of
+# the real numbers). A change of words alone moves it. This test refuses a text whose digest was not renewed; it builds no plan and takes some 15 s, so it runs before the merge.
+[claim]
+"coral/std/ops/*/src/**" = ["cargo-coral=meanings::tests::every_plugin_in_the_workspace_has_a_meaning"]
+"coral/std/formats/*/src/**" = ["cargo-coral=meanings::tests::every_plugin_in_the_workspace_has_a_meaning"]
+"coral/support/math/src/**" = ["cargo-coral=meanings::tests::every_plugin_in_the_workspace_has_a_meaning"]
+"coral/core/spec/src/**" = ["cargo-coral=meanings::tests::every_plugin_in_the_workspace_has_a_meaning"]
+"coral/graph/ir/src/**" = ["cargo-coral=meanings::tests::every_plugin_in_the_workspace_has_a_meaning"]
+"coral/plan/ir/src/**" = ["cargo-coral=meanings::tests::every_plugin_in_the_workspace_has_a_meaning"]
+"coral/support/real-axioms/src/**" = ["cargo-coral=meanings::tests::every_plugin_in_the_workspace_has_a_meaning"]

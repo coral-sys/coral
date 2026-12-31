@@ -1,0 +1,14 @@
+# Control: a bf16 scale is written as another f32: its two bytes are exchanged.
+[planted_features.expect."PF-coral-format-tensor.mut-widened-bytes-swapped"]
+site = "std/formats/tensor/src/widened.rs::push_widened"
+[[planted_features.expect."PF-coral-format-tensor.mut-widened-bytes-swapped".edit]]
+file = "std/formats/tensor/src/widened.rs"
+fn = "push_widened"
+replace = '''
+out.push(bytes[i]);
+        out.push(bytes[i + 1]);
+'''
+with = '''
+out.push(bytes[i + 1]);
+        out.push(bytes[i]);
+'''

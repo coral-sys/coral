@@ -1,0 +1,15 @@
+# Control of the session's wait: the last record number is taken in, so the count of the records
+# would run over; ExecutionState::take_in must not verify.
+# Planted control: the last number passes, and the count of the records would run over. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-observe-last-number"]
+site = "runtime/session/src/execution_state/observe.rs::ExecutionState::take_in"
+[[planted_features.expect."PF-coral-runtime-session.mut-observe-last-number".edit]]
+file = "runtime/session/src/execution_state/observe.rs"
+fn = "take_in"
+replace = '''
+        if last < first || spent || last - first >= self.reads.on_way() as u64 {
+'''
+with = '''
+        let spent = false;
+        if last < first || spent || last - first >= self.reads.on_way() as u64 {
+'''

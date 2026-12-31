@@ -1,0 +1,45 @@
+coral-code-object 1
+entry vua_reduce_bf16_qh16_d256_s16
+symbol reduce_segments
+target cuda:sm_90:32
+code-sha256 5d837d2bda333e2fec01a6820fe834d67fe77d34aeb532e78819c1501d947acc
+block 128
+shared 2048
+param output_ptr ptr 16
+param segm_output_ptr ptr 16
+param segm_max_ptr ptr 16
+param segm_expsum_ptr ptr 16
+param seq_lens_ptr ptr 16
+param num_seqs i32 1
+param out_scale_inv f32 1
+param output_stride_0 i64 16
+param output_stride_1 i64 16
+param block_table_stride i64 16
+param query_start_len_ptr ptr 16
+param global_scratch null 1
+param profile_scratch null 1
+const BLOCK_Q 2
+const FP8_MAX 448.0
+const FP8_MIN -448.0
+const HEAD_SIZE 256
+const HEAD_SIZE_PADDED 256
+const NUM_SEGMENTS_PER_SEQ 16
+const TILE_SIZE 16
+const USE_FP8 false
+const num_query_heads 16
+provenance source vllm.v1.attention.ops.triton_unified_attention 4f376e7a028866d3bff3c28839d0f9ea2e09257d1bfb2e0e666e2fd623bc2ff7
+provenance compiler triton 3.8.0 warps 4 stages 2 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 4
+abi 44 4
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 8
+abi 88 8

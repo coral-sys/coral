@@ -1,0 +1,10 @@
+# The load lets a weight longer than its host buffer pass, but for the first: its bytes would lie in the buffer behind, which may be a
+# table's inbox. `check_given` must refuse.
+# Planted control `mut-given-too-long`: a source longer than its buffer passes, but for the first (check_given must not verify).
+[planted_features.expect."PF-coral-runtime-execution.mut-given-too-long"]
+site = "runtime/execution/src/session/control/record_works.rs::check_given"
+[[planted_features.expect."PF-coral-runtime-execution.mut-given-too-long".edit]]
+file = "runtime/execution/src/session/control/record_works.rs"
+fn = "check_given"
+replace = 'let long = source_len(&given[n].1) as u64 > (hi - lo) as u64;'
+with = 'let long = n == 0 && source_len(&given[n].1) as u64 > (hi - lo) as u64;'

@@ -1,0 +1,26 @@
+# Control: another event of the source's unit may overwrite an exit fact after its source
+# (exit_fact_sourced); check_exit must not verify.
+[planted_features.expect."PF-coral-plan-analysis.mut-exit-source-unit-overwrite"]
+site = "plan/analysis/src/int_pass.rs::check_exit"
+[[planted_features.expect."PF-coral-plan-analysis.mut-exit-source-unit-overwrite".edit]]
+file = "plan/analysis/src/int_pass.rs"
+fn = "check_exit"
+replace = '''
+if !check_source_unit_quiet(
+                    st.lists,
+                    (*unit as usize, k2),
+                    *event as usize,
+                    None,
+                    &ts,
+                    steps,
+                    Ghost((*p, ks@)),
+                ) {
+                    return Err(
+                        reach_refusal(
+                            "another event of the source unit may write the exit fact's tiles after it",
+                            None,
+                            refusal_number(x),
+                        ),
+                    );
+                }'''
+with = ''

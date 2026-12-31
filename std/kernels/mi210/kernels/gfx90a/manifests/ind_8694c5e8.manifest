@@ -1,0 +1,34 @@
+coral-code-object 1
+entry ind_8694c5e8
+symbol triton_red_fused_2
+target hip:gfx90a:64
+code-sha256 eb58df124a8ad46934b9a3a049ce79f2f10e19e48bc14cb5fef553294bb4b2a0
+block 512
+shared 0
+param in_ptr0 ptr 16
+param in_ptr1 ptr 16 range32
+param in_ptr2 ptr 16
+param in_ptr3 ptr 16 range32
+param in_ptr4 ptr 16 range32
+param out_ptr1 ptr 16 range32
+param out_ptr3 ptr 16 range32
+param xnumel_0 i32 16
+param xnumel_1 i32 1
+param global_scratch null 1
+param profile_scratch null 1
+const R0_BLOCK 64
+const XBLOCK 64
+provenance source k_8694c5e8 8694c5e80d7e599ce5715948acdc35f8d3d85f6ed6247219383a6342922cd890
+provenance compiler triton 3.8.0 warps 8 stages 1 line-info off
+provenance triton-files-sha256 cf673875be70b48ca0815c00878a9351c6c802d01a85932c150681577c8cffda
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 4
+abi 60 4
+abi 64 8
+abi 72 8

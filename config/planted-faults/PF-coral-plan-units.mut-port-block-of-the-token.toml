@@ -1,0 +1,12 @@
+# Control: a block's number that comes of the token alone gives all elements of the token one scale (`comes_of_element`).
+[planted_features.expect."PF-coral-plan-units.mut-port-block-of-the-token"]
+site = "plan/units/src/coordinates_serve.rs::check_coordinate_serves"
+[[planted_features.expect."PF-coral-plan-units.mut-port-block-of-the-token".edit]]
+file = "plan/units/src/coordinates_serve.rs"
+fn = "check_coordinate_serves"
+replace = '''
+if !(pinned && d == 3) && !check_comes_of_element(v, pinned, d) {
+        return false;
+    }
+'''
+with = ''''''

@@ -1,0 +1,19 @@
+{
+ "entry": "logf_ftz_ref_probe",
+ "compiler": "triton",
+ "reason": "The reference control of the logf sweep: logf and the f64 reference log at given operand indices (x = bits 0x3f800000 + idx), which kernel-litmus's logf_ftz case compares with the host's ln. Same file, wheel and options as logf_ftz_sweep. Not deployed.",
+ "file": "src/logf_ftz_sweep.py",
+ "source_sha256": "0368628c409688af8217b799ea80f5f0c3b3684b8ac55f6dfc33c796ac607666",
+ "kernel": "logf_ftz_ref_probe",
+ "target": "cuda:90:32",
+ "num_warps": 4,
+ "num_stages": 3,
+ "triton": "3.8.0",
+ "params": {
+  "idx": "*i32",
+  "y_out": "*fp32",
+  "ref_out": "*fp64",
+  "n": "i32",
+  "BLOCK": 1024
+ }
+}

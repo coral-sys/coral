@@ -1,0 +1,16 @@
+# Control: a slot of the intake is written twice; the compiler refuses.
+# Planted control: a second answer in the same slot. The compiler refuses it: writing takes the reply.
+[planted_features.expect."PF-coral-runtime-execution.mut-intake-second-writer"]
+site = "runtime/execution/src/session/control/intake.rs::SubmissionReceiver::admit_next"
+by = "compiler"
+obligation = { says = ["error[E0382]: use of moved value: `reply`"] }
+[[planted_features.expect."PF-coral-runtime-execution.mut-intake-second-writer".edit]]
+file = "runtime/execution/src/session/control/intake.rs"
+fn = "admit_next"
+replace = '''
+                (Some((q, root, released_items, label)), wake)
+'''
+with = '''
+                let _again = self.tell(reply, Err(SubmitError::Busy));
+                (Some((q, root, released_items, label)), wake)
+'''

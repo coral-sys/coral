@@ -1,0 +1,8 @@
+# Control: a pinned read may name the request by the member's number, so member 1 is of the second request of the record (check_pinned_key).
+[planted_features.expect."PF-coral-plan-units.mut-keys-earlier-other-request"]
+site = "plan/units/src/key_forms.rs::check_pinned_key"
+[[planted_features.expect."PF-coral-plan-units.mut-keys-earlier-other-request".edit]]
+file = "plan/units/src/key_forms.rs"
+fn = "check_pinned_key"
+replace = 'let of_request = check_is_variable(&t.group, &VarData::Dim(3));'
+with = 'let of_request = check_is_variable(&t.group, &VarData::Dim(1));'

@@ -1,0 +1,11 @@
+# A buffer may be said to last to the plan's end though a later unit writes one of its tiles. Refused where the index is asked for a writer behind the unit.
+[planted_features.expect."PF-coral-plan-dataflow.mut-lasting-buffer-written-behind"]
+site = "plan/dataflow/src/values_index.rs::units_skip_x"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-lasting-buffer-written-behind".edit]]
+file = "plan/dataflow/src/values_index.rs"
+replace = '''
+                if !all_below(row, c) {
+'''
+with = '''
+                if false {
+'''

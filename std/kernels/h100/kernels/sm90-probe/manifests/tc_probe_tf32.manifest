@@ -1,0 +1,18 @@
+coral-code-object 1
+entry tc_probe_tf32
+symbol tc_probe_tf32
+target cuda:sm_90:32
+code-sha256 f1a2f5d610b72aadbe3507d3dd4d517491a5cc3735f8f943d2d3f3cedeeb8cf8
+block 32
+shared 0
+param a ptr 16
+param b ptr 8
+param c ptr 16
+param steps i32 1
+provenance source src/tc_probe.cu 0a91173fcd073b0c21a412dfd7ec40454e76048fe3546c1af8b323645f4b8db7
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _0a91173f_11_tc_probe_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 4

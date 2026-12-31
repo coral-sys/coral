@@ -1,0 +1,7 @@
+# Control: a store that is read a window back is asked for the page before too, which may have left.
+[planted_features.expect."PF-coral-memory-pools.mut-first-page-asks-behind"]
+site = "std/memory/pools/src/request_slots.rs::Stores::offer"
+[[planted_features.expect."PF-coral-memory-pools.mut-first-page-asks-behind".edit]]
+file = "std/memory/pools/src/request_slots.rs"
+replace = '.keep(m.request_slot, k, e < whole,'
+with = '.keep(m.request_slot, k, true,'

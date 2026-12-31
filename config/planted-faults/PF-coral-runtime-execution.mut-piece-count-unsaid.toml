@@ -1,0 +1,8 @@
+# Control: nothing is asked of the port's member count, so a request's first piece may have a member (expected refusal: lemma_piece_terms).
+[planted_features.expect."PF-coral-runtime-execution.mut-piece-count-unsaid"]
+site = "runtime/execution/src/session/names/pieces.rs::lemma_piece_terms"
+[[planted_features.expect."PF-coral-runtime-execution.mut-piece-count-unsaid".edit]]
+file = "runtime/execution/src/session/names/pieces.rs"
+fn = "piece_form"
+replace = 'port.members == word_at_pinned_request(f.recurrent_state.has, f.recurrent_state.has_kind)'
+with = 'true'

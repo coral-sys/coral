@@ -1,0 +1,8 @@
+# Control: a launch of a kernel may name a communicator, so what the core reads as a collective is none to the backend, and nobody orders it. own_comm must not verify: what it lets pass has a communicator only as a collective.
+[planted_features.expect."PF-coral-backend-gpu.mut-communicator-unasked"]
+site = "std/backends/gpu/src/backend/vendor/checks.rs::own_comm"
+[[planted_features.expect."PF-coral-backend-gpu.mut-communicator-unasked".edit]]
+file = "std/backends/gpu/src/backend/vendor/checks.rs"
+fn = "own_comm"
+replace = '(false, true) => Err(REFUSED_COMM_NOT_COLLECTIVE),'
+with = ''

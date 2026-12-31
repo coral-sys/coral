@@ -1,0 +1,8 @@
+# Control: the contract may pin another request than the key (expected refusal: check_store).
+[planted_features.expect."PF-coral-runtime-execution.mut-pieces-other-pin"]
+site = "runtime/execution/src/session/names/pieces_read_by_tables.rs::check_store"
+[[planted_features.expect."PF-coral-runtime-execution.mut-pieces-other-pin".edit]]
+file = "runtime/execution/src/session/names/pieces_read_by_tables.rs"
+fn = "check_store"
+replace = '!affine_eq(&own.guards[0], &pin.guards[0]) || '
+with = ''

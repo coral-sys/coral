@@ -1,0 +1,8 @@
+# Control: a read of closed blocks may count a block that is still open.
+[planted_features.expect."PF-coral-plan-units.mut-read-open-block"]
+site = "plan/units/src/read_check.rs::check_ends_facts"
+[[planted_features.expect."PF-coral-plan-units.mut-read-open-block".edit]]
+file = "plan/units/src/read_check.rs"
+fn = "check_ends_facts"
+replace = 'if !tokens_fact_in(at, pre, None, whole, steps) {'
+with = 'if false {'

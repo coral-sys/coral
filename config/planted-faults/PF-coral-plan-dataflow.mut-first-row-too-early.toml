@@ -1,0 +1,8 @@
+# Control: a guard that lets the cached position in front of the first one through counts as a bound (expected refusal: first_positions.rs::find_bound).
+[planted_features.expect."PF-coral-plan-dataflow.mut-first-row-too-early"]
+site = "plan/dataflow/src/first_positions/bound.rs::find_bound"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-first-row-too-early".edit]]
+file = "plan/dataflow/src/first_positions/bound.rs"
+fn = "find_bound"
+replace = '((places, 1i64), 0i64)'
+with = '((places, 1i64), 1i64)'

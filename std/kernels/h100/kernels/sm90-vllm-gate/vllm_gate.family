@@ -1,0 +1,41 @@
+# vllm_gate.family: what each parameter of vLLM 0.34's verbatim sigmoid gate builds means
+# (`_fused_sigmoid_gate_mul_kernel`, `out = x * sigmoid(gate)`, out of place). The builds' manifests list the binary's
+# parameters; this file gives each pointer its role and each scalar its type, which the clean kernel reader
+# takes for a verbatim build of the same entry name.
+#
+# Dims: rows = the tokens of the launch. `x` and `gate` are read and `out` written, `[rows][hidden]` bf16 at the row
+# strides. `scale_ptr` is read only on the FP8 output path (`QUANT_FP8`, off in these builds; vLLM passes `x` there), so a
+# launch may bind it to null (`opt`), as the kernel's contract says.
+# The two scratch words are null. Grid: one program per token and 1024 values, 128 threads (4 warps).
+
+entry sigmoid_gate_mul_bf16_h4096
+dims rows
+grid rows 4 1
+block 128
+param x_ptr buf read bf16 row_major rows*4096
+param gate_ptr buf read bf16 row_major rows*4096
+param out_ptr buf write bf16 row_major rows*4096
+param scale_ptr opt read bf16 contiguous 1
+param hidden i32 4096
+param x_stride_t i32 4096
+param gate_stride_t i32 4096
+param out_stride_t i32 4096
+param global_scratch null
+param profile_scratch null
+end
+
+entry sigmoid_gate_mul_bf16_h2048
+dims rows
+grid rows 2 1
+block 128
+param x_ptr buf read bf16 row_major rows*2048
+param gate_ptr buf read bf16 row_major rows*2048
+param out_ptr buf write bf16 row_major rows*2048
+param scale_ptr opt read bf16 contiguous 1
+param hidden i32 2048
+param x_stride_t i32 2048
+param gate_stride_t i32 2048
+param out_stride_t i32 2048
+param global_scratch null
+param profile_scratch null
+end

@@ -1,0 +1,8 @@
+# Control of a copy's end (runtime/session/src/execution_state/checked_execution/host_offload.rs): nobody looks for the end of a copy, back or out, and it is told as over; the request slot would run on pages that the card still writes.
+[planted_features.expect."PF-coral-runtime-session.mut-copy-over-not-waited"]
+site = "runtime/session/src/execution_state/checked_execution/host_offload.rs::ExecutionState::poll_oldest_transfer"
+[[planted_features.expect."PF-coral-runtime-session.mut-copy-over-not-waited".edit]]
+file = "runtime/session/src/execution_state/checked_execution/host_offload.rs"
+fn = "ExecutionState::poll_oldest_transfer"
+replace = 'let until = if until < copy { copy } else { until };'
+with = 'let until = if until < copy { 0 } else { 0 };'

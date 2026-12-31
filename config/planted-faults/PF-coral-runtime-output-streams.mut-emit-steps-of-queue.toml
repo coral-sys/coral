@@ -1,0 +1,18 @@
+# Control: the places of a client's queue are given in place of the most steps of a request. Verus refuses
+# most_steps' postcondition.
+[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-steps-of-queue"]
+site = "runtime/output-streams/src/emit.rs::Emitter::max_request_steps_allowed"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-steps-of-queue".edit]]
+file = "runtime/output-streams/src/emit.rs"
+fn = "max_request_steps_allowed"
+replace = '''
+        self.limit
+    }
+'''
+with = '''
+        if self.qcap as u64 <= self.limit {
+            return self.qcap as u64;
+        }
+        self.limit
+    }
+'''

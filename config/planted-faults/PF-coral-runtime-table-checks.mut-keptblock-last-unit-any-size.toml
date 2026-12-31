@@ -1,0 +1,8 @@
+# Control: a pool whose last cells are no words of the table passes, so a cell is another where it is written.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-last-unit-any-size"]
+site = "runtime/table-checks/src/staged_facts/kept_block/room.rs::pool_fits"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-last-unit-any-size".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/room.rs"
+fn = "pool_fits"
+replace = ' && check_word_fits(kind, all as i64)'
+with = ''

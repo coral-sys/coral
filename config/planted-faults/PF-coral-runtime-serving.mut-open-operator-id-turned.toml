@@ -1,0 +1,20 @@
+# Control: it is told of each operator that its id is the model's where it is not, and the other way round. other_operators must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-open-operator-id-turned"]
+site = "runtime/serving/src/opened.rs::other_operators"
+[[planted_features.expect."PF-coral-runtime-serving.mut-open-operator-id-turned".edit]]
+file = "runtime/serving/src/opened.rs"
+fn = "other_operators"
+replace = '''
+attributes.as_slice()),
+                    id_in_model,
+                },
+            );
+        }
+        i +='''
+with = '''
+attributes.as_slice()),
+                    id_in_model: !id_in_model,
+                },
+            );
+        }
+        i +='''

@@ -1,0 +1,15 @@
+# Control: the session opens a rule of any width, whoever feeds its steps (expected refusal: session/opened_rule.rs::open_rule).
+# Planted control: a rule of any width is opened, whoever feeds its steps. Verus
+# refuses open_rule's ensures (`width_opens`).
+[planted_features.expect."PF-coral-runtime-execution.mut-open-rule-any-width"]
+site = "runtime/execution/src/session/opened_rule.rs::open_rule"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-rule-any-width".edit]]
+file = "runtime/execution/src/session/opened_rule.rs"
+fn = "open_rule"
+replace = '''
+                if wide {
+'''
+with = '''
+                let wide = false;
+                if wide {
+'''

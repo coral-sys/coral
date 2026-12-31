@@ -1,0 +1,32 @@
+[package]
+name = "coral-witness-picture"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral test crate: one small run whose prompt has a picture, written out as data, with a proof that all that the claim assumes holds of it together."
+
+[lib]
+name = "coral_witness_picture"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-runtime-session = { path = "../../../runtime/session", version = "0.1.0" }
+coral-plan-dataflow = { path = "../../../plan/dataflow", version = "0.1.0" }
+coral-witness-assumed = { path = "../assumed", version = "0.1.0" }
+coral-runtime-plugin = { path = "../../../runtime/plugin", version = "0.1.0" }
+coral-theorems = { path = "../../../core/theorems", version = "0.1.0" }
+coral-spec = { path = "../../../core/spec", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

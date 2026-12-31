@@ -1,0 +1,40 @@
+{
+ "entry": "gdn_state_gather_f32_hv32_k128",
+ "compiler": "nvcc",
+ "reason": "sm_90 build at one-GPU (TP1) shapes of the gfx90a entry gdn_state_gather_f32_hv16_k128 (same source; shard constants CORAL_STATE 262144 -> 524288): own: the GDN prefill's state gather (vLLM moves each sequence's recurrent state between the pool and a contiguous buffer with PyTorch indexing, no kernel to adopt); a launch of the gdn_prefill declaration; F32 entries of 16 x 128 x 128",
+ "file": "../../../mi210/kernels/gfx90a/src/gdn_state_copy.hip",
+ "source_sha256": "399c5b2003e2ecd7f504dabb35e255c4d657331a2f16d841d9b7e10682f3b725",
+ "kernel": "coral_gdn_state_copy",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "defines": {
+  "CORAL_STATE": 524288,
+  "CORAL_SCATTER": 0
+ },
+ "params": [
+  [
+   "pool",
+   "ptr",
+   16
+  ],
+  [
+   "buf",
+   "ptr",
+   16
+  ],
+  [
+   "entries",
+   "ptr",
+   8
+  ],
+  [
+   "seqs",
+   "i64",
+   1
+  ]
+ ]
+}

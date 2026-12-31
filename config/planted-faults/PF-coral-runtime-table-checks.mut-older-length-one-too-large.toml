@@ -1,0 +1,8 @@
+# Control: the table of the requests' older lengths has one step too many for each, so a plan that only reads the pages would say that they hold the round's own step; write_lens_before must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-older-length-one-too-large"]
+site = "runtime/table-checks/src/staged_facts/kept_block/cells.rs::write_lens_before"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-older-length-one-too-large".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/cells.rs"
+fn = "write_lens_before"
+replace = 'before as i64'
+with = 'before as i64 + 1'

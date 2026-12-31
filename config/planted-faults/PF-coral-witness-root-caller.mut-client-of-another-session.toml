@@ -1,0 +1,8 @@
+# Control: a client asks a session whose gate its stream is not of. What the client holds is then no token of that session, and claims must not verify.
+[planted_features.expect."PF-coral-witness-root-caller.mut-client-of-another-session"]
+site = "tests/witness/root-caller/src/calls.rs::LmClient::claims"
+[[planted_features.expect."PF-coral-witness-root-caller.mut-client-of-another-session".edit]]
+file = "tests/witness/root-caller/src/calls.rs"
+fn = "LmClient::claims"
+replace = 'self.right() && s.opened_for(c) && self.stream.gate() == s.gate(),'
+with = 'self.right() && s.opened_for(c),'

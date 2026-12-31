@@ -1,0 +1,9 @@
+# Control: Who leaves is not always taken out of the list of full pages, so a page of the request slot's next request would be offered with a step of the one before.
+# Verus refuses EngineHandle::release_request_slot.
+[planted_features.expect."PF-coral-runtime-execution.mut-cache-gone-request-slots-pages-wait"]
+site = "runtime/execution/src/session/control/request_slot_ops.rs::EngineHandle::release_request_slot"
+[[planted_features.expect."PF-coral-runtime-execution.mut-cache-gone-request-slots-pages-wait".edit]]
+file = "runtime/execution/src/session/control/request_slot_ops.rs"
+fn = "EngineHandle::release_request_slot"
+replace = 'if ok {'
+with = 'if ok && q > 0 {'

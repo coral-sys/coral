@@ -1,0 +1,14 @@
+# runtime/output-streams (coral-runtime-output-streams): a part of the engine, the stream of each request: what is pushed to it, in which order, and its end. The same rule as
+# runtime/execution: core crates, the plan verifier and the plugin traits, and the parts below it.
+[[layer]]
+name = "runtime/output-streams"
+dir = "runtime/output-streams"
+may_depend_on = [
+  "support/collections",
+  "core/spec",
+  "runtime/output-streams",
+  "graph/ir",
+  "runtime/plugin",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

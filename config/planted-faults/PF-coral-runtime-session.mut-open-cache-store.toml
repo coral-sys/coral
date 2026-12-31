@@ -1,0 +1,19 @@
+# Control: a cache of another store is taken at open; check_cache_stores must not verify.
+# Planted control: a cache of another store is taken. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-open-cache-store"]
+site = "runtime/session/src/execution_state/open.rs::check_cache_stores"
+[[planted_features.expect."PF-coral-runtime-session.mut-open-cache-store".edit]]
+file = "runtime/session/src/execution_state/open.rs"
+fn = "check_cache_stores"
+replace = '''
+let fits = match shapes[x].table {
+            Some(t) => t < s.len() && s[t].store.0 as usize == x,
+            None => false,
+        };
+'''
+with = '''
+let fits = match shapes[x].table {
+            Some(t) => t < s.len(),
+            None => false,
+        };
+'''

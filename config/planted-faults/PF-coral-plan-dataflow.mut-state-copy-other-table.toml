@@ -1,0 +1,8 @@
+# Control: on the other GPU the steps written are read where the unit before stands (expected refusal: kept_states.rs::compute_words_by_copy).
+[planted_features.expect."PF-coral-plan-dataflow.mut-state-copy-other-table"]
+site = "plan/dataflow/src/kept_states.rs::compute_words_by_copy"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-state-copy-other-table".edit]]
+file = "plan/dataflow/src/kept_states.rs"
+fn = "compute_words_by_copy"
+replace = 'TableAt { buf: c.buf, at: t.copy.1.at }'
+with = 'TableAt { buf: c.buf, at: t.copy.0.at }'

@@ -1,0 +1,37 @@
+[package]
+name = "coral-shared-h100"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "One H100 serving a dense language model, as plain Rust may call it."
+
+[lib]
+name = "coral_shared_h100"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-decode-rules = { path = "../../../std/decode/rules", version = "0.1.0" }
+coral-format-tensor = { path = "../../../std/formats/tensor", version = "0.1.0" }
+coral-kernel-host = { path = "../../../std/kernels/host", version = "0.1.0" }
+coral-rewrite-dense = { path = "../../../std/rewrites/dense", version = "0.1.0" }
+coral-op-dense = { path = "../../../std/ops/dense", version = "0.1.0" }
+coral-device-h100 = { path = "../../../std/devices/h100", version = "0.1.0" }
+coral-plan-dataflow = { path = "../../../plan/dataflow", version = "0.1.0" }
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+coral-policy-prefix-cache = { path = "../../../std/policies/prefix-cache", version = "0.1.0" }
+coral-runtime-root-session = { path = "../../../runtime/root-session", version = "0.1.0" }
+coral-runtime-serving = { path = "../../../runtime/serving", version = "0.1.0" }
+
+[package.metadata.verus]
+verify = true
+
+[package.metadata.coral]
+# Asks for the checks of tools/api_safety.py beside the proofs, as plain Rust calls this crate.
+check-api-safety = true
+
+[lints]
+workspace = true

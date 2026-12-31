@@ -1,0 +1,8 @@
+# Control: of two lines that give a size's name to an argument the last one counts.
+[planted_features.expect."PF-coral-backend-gpu.mut-maps-two-carriers"]
+site = "std/backends/gpu/src/layout/maps.rs::named_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-maps-two-carriers".edit]]
+file = "std/backends/gpu/src/layout/maps.rs"
+fn = "named_of"
+replace = 'if found.is_some() {'
+with = 'if found.is_some() && f.len() == 0 {'

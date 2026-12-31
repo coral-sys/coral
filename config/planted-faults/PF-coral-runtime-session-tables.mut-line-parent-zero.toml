@@ -1,0 +1,8 @@
+# Control: an edge where a step has no parent is told as step 0 (expected refusal: lineage/rows.rs::Lineage::numbers).
+[planted_features.expect."PF-coral-runtime-session-tables.mut-line-parent-zero"]
+site = "runtime/session-tables/src/lineage/rows.rs::Lineage::numbers"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-line-parent-zero".edit]]
+file = "runtime/session-tables/src/lineage/rows.rs"
+fn = "numbers"
+replace = 'let mut inline_parents = [number; INLINE_EDGES];'
+with = 'let mut inline_parents = [0; INLINE_EDGES];'

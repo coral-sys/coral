@@ -1,0 +1,27 @@
+[package]
+name = "coral-model-gemma3"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Coral's Gemma 3: the reference graphs of one token step and of the picture part, read from a checkpoint's configuration."
+
+[lib]
+name = "coral_model_gemma3"
+path = "src/lib.rs"
+
+[dependencies]
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+
+[package.metadata.coral]
+reads = ["../configs", "../../../tests/fixtures/text/gemma3"]
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false

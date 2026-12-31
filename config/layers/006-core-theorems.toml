@@ -1,0 +1,7 @@
+# core/theorems (coral-theorems): the core's proofs, over core/spec's definitions. No function of it runs.
+[[layer]]
+name = "core/theorems"
+dir = "core/theorems"
+may_depend_on = ["core/theorems", "core/spec"]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

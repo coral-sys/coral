@@ -1,0 +1,8 @@
+# Control: the numbers of one store go to a plan that copies out of another.
+[planted_features.expect."PF-coral-runtime-session.mut-copy-other-store"]
+site = "runtime/session/src/execution_state/copies.rs::copy_source_matches_plan"
+[[planted_features.expect."PF-coral-runtime-session.mut-copy-other-store".edit]]
+file = "runtime/session/src/execution_state/copies.rs"
+fn = "copy_source_matches_plan"
+replace = 'c.store_or_table == store && '
+with = ''

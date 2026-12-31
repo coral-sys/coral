@@ -1,0 +1,78 @@
+{
+ "entry": "draft_rows",
+ "compiler": "nvcc",
+ "reason": "own: the drafter's row-major inputs for its first single-token step, written after the first draft pass's pick: each run's position is its last accepted row's (draft_accept's last_positions) and column 0 of the drafts the first draft (vLLM does both with torch copies before _prepare_decode_inputs_kernel). Grid (runs, 1, 1), block 32, one block a run. Run 0's block also writes steps[s] = s for s < k, the draft step each chain pass's update reads (vLLM keeps it on the host between passes). It also writes max_len[0] = max_model_len, the context bound the update reads through a pointer.",
+ "file": "src/own/draft_rows.cu",
+ "source_sha256": "09930a185c3ebc29ba0bc6ee5ff5156e004277253374edd157a4d16675e97b02",
+ "kernel": "draft_rows",
+ "target": "cuda:90:32",
+ "block": 32,
+ "headers": [],
+ "params": [
+  [
+   "tag_id",
+   "i64",
+   1
+  ],
+  [
+   "tag_decl",
+   "i64",
+   1
+  ],
+  [
+   "tag_launch",
+   "i64",
+   1
+  ],
+  [
+   "tag_parts",
+   "i64",
+   1
+  ],
+  [
+   "last_positions",
+   "ptr",
+   8
+  ],
+  [
+   "draft1",
+   "ptr",
+   8
+  ],
+  [
+   "positions",
+   "ptr",
+   8
+  ],
+  [
+   "draft_out",
+   "ptr",
+   8
+  ],
+  [
+   "steps",
+   "ptr",
+   8
+  ],
+  [
+   "max_len",
+   "ptr",
+   4
+  ],
+  [
+   "runs",
+   "i64",
+   1
+  ],
+  [
+   "k",
+   "i64",
+   1
+  ],
+  [
+   "max_model_len",
+   "i64",
+   1
+  ]
+ ]
+}

@@ -1,0 +1,13 @@
+# server/worker: the thread that owns the session and hands requests to it. It uses the traits of a frontend and no frontend: server/startup brings the one over HTTP.
+# The list is exact: a right that no dependency uses is refused (report_unused_edges).
+[[layer]]
+name = "server/worker"
+dir = "server/worker"
+may_depend_on = [
+  "runtime/executor",
+  "runtime/requests",
+  "server/frontends/traits",
+  "server/scheduling-policy",
+]
+external_allow = []
+external_build = true

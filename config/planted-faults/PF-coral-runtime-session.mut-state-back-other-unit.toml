@@ -1,0 +1,9 @@
+# Control: the library's own store is told of a state in unit 0, and it came into the request slot's unit.
+# Verus refuses own_stores_take_restore.
+[planted_features.expect."PF-coral-runtime-session.mut-state-back-other-unit"]
+site = "runtime/session/src/execution_state/copies_restored.rs::own_stores_take_restore"
+[[planted_features.expect."PF-coral-runtime-session.mut-state-back-other-unit".edit]]
+file = "runtime/session/src/execution_state/copies_restored.rs"
+fn = "own_stores_take_restore"
+replace = 'self.own.restore_actions(g, unit, step, Ghost(held))'
+with = 'self.own.restore_actions(g, 0, step, Ghost(held))'

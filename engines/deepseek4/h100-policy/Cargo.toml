@@ -1,0 +1,19 @@
+[package]
+name = "coral-deepseek4-h100-policy"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "What DeepSeek-V4-Flash decides of each step on four H100s: who is read next, and which steps the answers sit out."
+
+[lib]
+name = "coral_deepseek4_h100_policy"
+path = "src/lib.rs"
+
+[dependencies]
+coral-server-startup = { path = "../../../server/startup", version = "0.1.0" }
+
+[lints]
+workspace = true

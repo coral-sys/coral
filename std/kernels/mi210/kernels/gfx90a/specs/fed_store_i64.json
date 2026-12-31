@@ -1,0 +1,19 @@
+{
+ "entry": "fed_store_i64",
+ "compiler": "hipcc",
+ "reason": "own: the fed-token store (vLLM writes each request's sampled id into its token buffer by request index with PyTorch indexing, no kernel to adopt); each request's last-row pick into its fed-token pool entry, steered by step port 6 and masked to each slot's last row by the query starts (port 7)",
+ "file": "src/fed_store.hip",
+ "source_sha256": "e3a553a537aec1120a536c87972f09f87de8be76e0d0e267bda16663dc98c6d7",
+ "kernel": "coral_fed_store",
+ "target": "hip:gfx90a:64",
+ "block": 256,
+ "defines": {},
+ "params": [
+  ["pick", "ptr", 8],
+  ["pool", "ptr", 8],
+  ["words", "ptr", 8],
+  ["rows", "i64", 1],
+  ["starts", "ptr", 8],
+  ["nstarts", "i64", 1]
+ ]
+}

@@ -1,0 +1,16 @@
+# Control: any fact about a table is enough to cite it, such as that its words are in range.
+[planted_features.expect."PF-coral-plan-devices.mut-cites-range-enough"]
+site = "plan/devices/src/devices.rs::check_fact_ties_to_read"
+[[planted_features.expect."PF-coral-plan-devices.mut-cites-range-enough".edit]]
+file = "plan/devices/src/devices.rs"
+fn = "check_fact_ties_to_read"
+replace = '''
+b,
+            steps,
+        ) && find_guarded_buffer_that_is_read(k, guards, conclusion, steps).is_some(),
+        AssertData::Distinct'''
+with = '''
+b,
+            steps,
+        ),
+        AssertData::Distinct'''

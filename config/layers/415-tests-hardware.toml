@@ -1,0 +1,27 @@
+# tests/hardware: hardware probes run on a GPU host, outside the claim. They drive the vendor FFI crates directly (the
+# vendor-ffi layer admits tests), name common-ffi's shared types and take RCCL's environment from the HIP backend's one
+# list (std/backends/hip), or drive a backend through its Backend trait (coral-runtime-plugin) with launches built by a kernel
+# catalog (std/kernels, in plan data: coral-plan-verifier), which takes Verus's ghost wrappers (vstd). They open an
+# H100 on the driver builds that the server lists (std/devices/h100). Nothing depends on them.
+[[layer]]
+name = "tests/hardware"
+dir = "tests/hardware"
+may_depend_on = [
+  "plan/ir",
+  "plan/schema",
+  "plan/verifier",
+  "runtime/plugin",
+  "std/backends",
+  "std/backends/gpu",
+  "std/devices/h100",
+  "std/devices/mi210",
+  "std/drivers",
+  "std/drivers/ffi",
+  "std/kernels",
+  "std/kernels/h100",
+  "std/kernels/mi210",
+  "tests/hardware",
+  "tests/plans",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

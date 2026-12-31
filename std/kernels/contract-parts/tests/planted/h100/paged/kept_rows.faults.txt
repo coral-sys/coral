@@ -1,0 +1,18 @@
+# The pieces of a row that is not the queries' alone.
+fault query_and_kept_row
+in part kept
+-     let [own, _] = pieces![query: HEADS * (S.STAYS + S.PAIRS + S.PAIRS), EMPTY];
++     let [own] = pieces![query: HEADS * (S.STAYS + S.PAIRS + S.PAIRS)];
+says the pieces of a row do not fill it
+
+# Where a row is kept is said by its slot, and the launch is not told it.
+fault query_and_kept_row
+-             slot_mapping: &io.slots,
++             // left out
+says a parameter of the build is given nothing
+
+# The table of turns ends before the positions do.
+fault query_and_kept_row
+-             cos_sin_cache: &io.turns,
++             cos_sin_cache: &io.turns + S.MAX_LEN * (S.PAIRS + S.PAIRS) * size(f32),
+says past the end of its buffer

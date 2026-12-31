@@ -1,0 +1,8 @@
+# Control: two entries of a list whose values differ count as one, because the first is not above the second (use_distinct).
+[planted_features.expect."PF-coral-plan-analysis.mut-overlap-one-side"]
+site = "plan/analysis/src/overlap/facts.rs::use_distinct"
+[[planted_features.expect."PF-coral-plan-analysis.mut-overlap-one-side".edit]]
+file = "plan/analysis/src/overlap/facts.rs"
+fn = "use_distinct"
+replace = '!show_above(k, &x, &y, 0) || !show_above(k, &y, &x, 0)'
+with = '!show_above(k, &x, &y, 0)'

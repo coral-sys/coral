@@ -1,0 +1,8 @@
+{
+  "code_sha256": "f14e1c4c34bcffa4df9cfe471ec1e8b1eca81a2798e932ca64d056f3fbfbd45c",
+  "libc": "glibc 2.39",
+  "profile": "release",
+  "schema": "coral-cpu-live-pin/1",
+  "sources_sha256": "ee41afd5a6f009072d280a57d5e1444deec7d584eac0c11d1ae9fbebcb129742",
+  "target": "cpu:x86_64:fxsr,sse,sse2"
+}

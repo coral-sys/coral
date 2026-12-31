@@ -1,0 +1,28 @@
+# state_unit_init.family: what each pointer of the MI210's build of coral_state_unit_init is to (src/state_unit_init.hip, this project's
+# own kernel): it brings each request's state into the row that the request writes, or zeros. The three index words are i32 by the
+# source (lines 36 and 37). The source moves the pool's bytes 16 at a time and reads no value, so what the pool holds is each build's own,
+# by its spec: the H100's builds of the same source hold bf16 or f32.
+
+# specs/state_unit_init_u6144_s6.json, line 4: the kept inputs of the convolution, [4096][3] bf16.
+entry state_unit_init_u6144_s6
+dims n units
+grid n CORAL_SPLIT 1
+block 256
+param pool buf readwrite bf16 row_major units*CORAL_UNIT*2
+param write buf read i32 contiguous n
+param read buf read i32 contiguous n
+param has_state buf read i32 contiguous n
+param n i64 n
+end
+
+# specs/state_unit_init_u262144_s16.json, line 4: one gated delta state, f32 [16][128][128].
+entry state_unit_init_u262144_s16
+dims n units
+grid n CORAL_SPLIT 1
+block 256
+param pool buf readwrite f32 row_major units*CORAL_UNIT
+param write buf read i32 contiguous n
+param read buf read i32 contiguous n
+param has_state buf read i32 contiguous n
+param n i64 n
+end

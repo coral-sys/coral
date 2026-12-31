@@ -1,0 +1,23 @@
+[package]
+name = "coral-qwen36-h100-fp8-pins"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "The files that a server of Qwen3.6 on FP8 weights opens, pinned: its lists, and a digest for each."
+
+[lib]
+name = "coral_qwen36_h100_fp8_pins"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-device-h100 = { path = "../../../std/devices/h100", version = "0.1.0" }
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

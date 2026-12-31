@@ -1,0 +1,30 @@
+coral-code-object 1
+entry flashmla_v4_prompt_four
+symbol _ZN6legacy4sm907prefill11sparse_four22sparse_attn_fwd_kernelINS2_14KernelTemplateILi512ELb1EEEEEv19SparseAttnFwdParams14CUtensorMap_stS7_
+target cuda:sm_90a:32
+code-sha256 fc187be5d1a8239ee6aeb6717b57a32b679acdc7cff4d69f8915c3c9daa0972d
+block 384
+shared 214480
+param params b152 1
+param tensor_map_q tmap 16
+param tensor_map_o tmap 16
+family dims rows
+family carry rows in params 80
+family tmap tensor_map_q bf16 dims 512 64 rows strides packed box 64 16 4 swizzle 128b l2 256b read
+family tmap tensor_map_o bf16 dims 512 64 rows strides packed box 64 16 1 swizzle 128b l2 256b write
+family shared-need 214480
+family end
+provenance source src/four/prompt_four.cu 2a0dfb5210deebf5284862b56cdc983f30b85a63034658c647439a809085e5f9
+provenance tree src/four 3b6d3d2a21964369f1b560b283f6b8acf88acf8d4b445928c976d392cd16a038
+provenance tree src/prompt/flashmla/csrc e74fb5041c7ba811d40fc3e0501ce5d091dff1984583028d2b808bcc2228fcac
+provenance tree src/v4/flashmla/csrc 7dd9c515c0c19448b5c28040aae488f297a7a159be8d5c44cb0c46a1857978b1
+provenance tree src/flashmla/csrc 7a8519b1aec1af9ef6727a5516d92edf9f39179fd392584ef5bc326c58bc565b
+provenance tree src/flashmla/csrc/3rdparty/kerutils/include 283f04ffe45ef82694ea41b40c9b6c2c991c44439f1ef23018fb13228e3992ae
+provenance tree src/prompt/cutlass/include 731cb61a6aa5882bb6568d7770cb005da85c95000833db3945cc6eec130e301c
+provenance tree src/v4/cutlass/include c9aa63921fd222fb45f3cbc1ad90f07ced58c6edc60167d6e5853b768bce63d6
+provenance tree src/cutlass/include 411f2244ccbbc0a2cdd5d18b71ee46758769783c1a24710c6805f15cdde7b575
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3 -std=c++20 --expt-relaxed-constexpr -DENABLE_FP8 -DFLASH_MLA_IS_BUILD_ON_CUDA -DUSE_CUDA -DNDEBUG -Isrc/four -Isrc/prompt/flashmla/csrc -Isrc/v4/flashmla/csrc -Isrc/flashmla/csrc -Isrc/flashmla/csrc/3rdparty/kerutils/include -Isrc/prompt/cutlass/include -Isrc/v4/cutlass/include -Isrc/cutlass/include
+provenance image nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1 module-id _2a0dfb52_14_prompt_four_cu
+abi 0 152
+abi 240 128
+abi 368 128

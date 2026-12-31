@@ -1,0 +1,37 @@
+# YaRN's range one frequency late.
+[planted_features.expect."PF-coral-op-dense.mut-yarn-range-late"]
+site = "std/ops/dense/src/angles.rs::control_yarn_range_late"
+[[planted_features.expect."PF-coral-op-dense.mut-yarn-range-late".edit]]
+file = "std/ops/dense/src/angles.rs"
+replace = '''
+use vstd::prelude::*;
+'''
+with = '''
+#[cfg(verus_keep_ghost)]
+use crate::examples::{example_turns, example_yarn_frequency};
+use vstd::prelude::*;
+'''
+[[planted_features.expect."PF-coral-op-dense.mut-yarn-range-late".edit]]
+file = "std/ops/dense/src/angles.rs"
+replace = '''
+        }
+    }
+}
+
+} // verus!
+'''
+with = '''
+        }
+    }
+}
+
+/// Planted control `mut-yarn-range-late`: the stretch begins one frequency later.
+proof fn control_yarn_range_late()
+    requires
+        example_turns(seq![8, 16, 2, 4, 2, 64, 1]),
+{
+    example_yarn_frequency();
+    assert(YarnFrequency::exact(seq![8, 16, 2, 4, 2, 64, 1], seq![]) == Some(seq![1real, 0.5real, 0.25real, 0.0625real]));
+}
+} // verus!
+'''

@@ -1,0 +1,8 @@
+# Control: the steps that a batched request had and those that it made are exchanged where its page ends are written down, so the prefix cache is told wrong lengths.
+[planted_features.expect."PF-coral-runtime-session.mut-page-ends-exchanged"]
+site = "runtime/session/src/execution_state/checked_execution/go.rs::note_one"
+[[planted_features.expect."PF-coral-runtime-session.mut-page-ends-exchanged".edit]]
+file = "runtime/session/src/execution_state/checked_execution/go.rs"
+fn = "note_one"
+replace = 'w.old, w.steps, c.page, ends)'
+with = 'w.steps, w.old, c.page, ends)'

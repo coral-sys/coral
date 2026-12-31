@@ -1,0 +1,11 @@
+# Control of the request slot's parameter (buffer_part.rs of the engine): a request slot that the plans' facts name is left to the parameters'
+# ranges, which name none where there is one request slot (expected refusal: opened_plans.rs::open_params).
+# Planted control: a buffer part that the facts name is left to the parameters' ranges, which name none for one buffer part. Verus refuses
+# this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-request-slot-unread"]
+site = "runtime/execution/src/session/opened_plans.rs::open_params"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-request-slot-unread".edit]]
+file = "runtime/execution/src/session/opened_plans.rs"
+fn = "open_params"
+replace = 'let named = buffer_part;'
+with = 'let named = None;'

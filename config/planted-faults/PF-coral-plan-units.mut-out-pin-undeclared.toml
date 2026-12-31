@@ -1,0 +1,8 @@
+# Control: the pin of an output loads a word that no entry fact speaks of (expected refusal: check_pin_led).
+[planted_features.expect."PF-coral-plan-units.mut-out-pin-undeclared"]
+site = "plan/units/src/one_output.rs::check_pin_led"
+[[planted_features.expect."PF-coral-plan-units.mut-out-pin-undeclared".edit]]
+file = "plan/units/src/one_output.rs"
+fn = "check_pin_led"
+replace = '|| !check_pin_words(ps, pre, bs, &p.guards[g], steps)'
+with = ''

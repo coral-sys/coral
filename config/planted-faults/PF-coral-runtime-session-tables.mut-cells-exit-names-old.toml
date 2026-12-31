@@ -1,0 +1,8 @@
+# An exit fact may name the step that its record wrote over.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-cells-exit-names-old"]
+site = "runtime/session-tables/src/cells/exit.rs::lemma_exit_is_true"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-cells-exit-names-old".edit]]
+file = "runtime/session-tables/src/cells/exit.rs"
+fn = "pair_valid_at_end"
+replace = '(rec.reads(p) && !cell_overwritten(rec, spoils, p.0))'
+with = 'rec.reads(p)'

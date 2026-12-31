@@ -1,0 +1,8 @@
+# Control: every step of a batched request whose numbers rise gets the first one.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-leaf-same-value"]
+site = "runtime/table-checks/src/staged_facts/kept_block/leaf.rs::put_request_input"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-leaf-same-value".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/leaf.rs"
+fn = "put_request_input"
+replace = 'rise(b, c, at, n, *v as i64)'
+with = 'fill(b, c, at, at + n, *v as i64)'

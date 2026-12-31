@@ -1,0 +1,17 @@
+# A norm with an epsilon of 0: a row need not have a value, so one part says nothing of the others. Refused at the call.
+[planted_features.expect."PF-coral-rewrite-dense.mut-norm-zero-epsilon"]
+site = "std/rewrites/dense/src/partition/norm.rs::control_norm_zero_epsilon"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-norm-zero-epsilon".edit]]
+file = "std/rewrites/dense/src/partition/norm.rs"
+after = "lemma_normed"
+with = '''
+/// `mut-norm-zero-epsilon`: with an epsilon of 0 a row need not have a value, so one part says nothing of the others.
+proof fn control_norm_zero_epsilon(more: Seq<u64>, v: Tensor, w: Tensor)
+    requires
+        more.len() == 4 && more[0] >= 1 && more[1] == 0 && more[2] >= 1,
+        v.len() == more[0],
+        w.len() == more[0],
+{
+    lemma_normed(more, v, w);
+}
+'''

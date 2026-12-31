@@ -1,0 +1,9 @@
+# Control: The request slots' pages are told that a record is over before it came back, so a page that it reads could be given on.
+# Verus refuses EngineHandle::note_collected.
+[planted_features.expect."PF-coral-runtime-execution.mut-pages-over-too-early"]
+site = "runtime/execution/src/session/control.rs::EngineHandle::note_collected"
+[[planted_features.expect."PF-coral-runtime-execution.mut-pages-over-too-early".edit]]
+file = "runtime/execution/src/session/control.rs"
+fn = "EngineHandle::note_collected"
+replace = 'self.pages.complete_records_through(records);'
+with = 'self.pages.complete_records_through(records + 1);'

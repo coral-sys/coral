@@ -1,0 +1,8 @@
+# Control: a shorter record leaves the values of the longer one before it.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-leaf-old-steps-left"]
+site = "runtime/table-checks/src/staged_facts/kept_block/leaf.rs::write_leaf"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-leaf-old-steps-left".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/leaf.rs"
+fn = "write_leaf"
+replace = 'clear(b, c, at, end, 0);'
+with = ''

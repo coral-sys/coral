@@ -1,0 +1,8 @@
+# Nonlinear arithmetic is proved once, in coral-math; every other proof calls its lemmas.
+[ast.rules.nlarith]
+kind = "quarantined_syntax"
+patterns = ["nonlinear_arith"]
+exclude = ["support/math/**"]
+tests = true
+reason = "outside coral-math"
+help = "state the arithmetic fact as a lemma in coral-math and call it"

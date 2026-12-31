@@ -1,0 +1,24 @@
+# Each crate of a vendor's calls knows its own vendor alone: std/drivers/cuda names no HIP, no RCCL and no MI210, std/drivers/hip names no CUDA, no NCCL and no H100, and
+# std/drivers/ffi, which both stand on, names neither. vendor-symbols.toml keeps every vendor out of the rest of the core and leaves these three folders out. The names of
+# models and of their layers are model-name's and layer-purity's, here too. Comments and strings are not judged, and test code is not.
+# Scope pinned in tools/hygiene.py STRUCTURAL_RULES; no allow list. Controls: tools/lint_tests/test_zone_rules.py (DriverVendors).
+[ast.rules.driver-names-no-vendor]
+level = "deny"
+kind = "crate_hygiene"
+include = ["std/drivers/ffi/**"]
+tests = false
+forbid_identifiers = { pattern = '(?i:cuda|nccl|h100|sm90)|(?i:rccl|mi[23][0-9]0|gfx90a)|^hip[A-Z]|(^|_)(hip|HIP)[0-9]*(_|$)|Hip([A-Z0-9_]|$)', strings = false, help = "what both vendors' drivers share names none of them" }
+
+[ast.rules.cuda-driver-names-no-other]
+level = "deny"
+kind = "crate_hygiene"
+include = ["std/drivers/cuda/**"]
+tests = false
+forbid_identifiers = { pattern = '(?i:rccl|mi[23][0-9]0|gfx90a)|^hip[A-Z]|(^|_)(hip|HIP)[0-9]*(_|$)|Hip([A-Z0-9_]|$)', strings = false, help = "this driver knows its own vendor alone" }
+
+[ast.rules.hip-driver-names-no-other]
+level = "deny"
+kind = "crate_hygiene"
+include = ["std/drivers/hip/**"]
+tests = false
+forbid_identifiers = { pattern = '(?i:cuda|nccl|h100|sm90)', strings = false, help = "this driver knows its own vendor alone" }

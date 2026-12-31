@@ -1,0 +1,8 @@
+# Control: a host cache slot is sent back whoever filled it last.
+[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-slot-any-filler"]
+site = "runtime/execution/src/session/path/host_cache_slot_table.rs::HostCacheSlots::find_usable_slot"
+[[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-slot-any-filler".edit]]
+file = "runtime/execution/src/session/path/host_cache_slot_table.rs"
+fn = "find_usable_slot"
+replace = 'if !same {'
+with = 'if false && !same {'

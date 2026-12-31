@@ -1,0 +1,24 @@
+# `gated-delta` moving by the whole value, not by what the state misses of it.
+[planted_features.expect."PF-coral-op-dense.mut-gated-delta-memory-kept"]
+site = "std/ops/dense/src/recurrent/examples.rs::control_gated_delta_memory_kept"
+[[planted_features.expect."PF-coral-op-dense.mut-gated-delta-memory-kept".edit]]
+file = "std/ops/dense/src/recurrent/examples.rs"
+after = "example_gated_delta"
+with = '''
+/// Planted control `mut-gated-delta-memory-kept`: the row moves by the whole value, not by what it misses of it.
+proof fn control_gated_delta_memory_kept(b: real, a: real, a_log: real, bias: real) {
+    let (keep, beta) = (decay(a, a_log, bias), sigmoid(b));
+    example_gated_delta(b, a, a_log, bias);
+    assert(GatedDelta::exact(
+        seq![1, 1, 2, 1, 3, 1],
+        seq![
+            seq![seq![2real, 1real]],
+            seq![seq![1real, 1real, 1real, 0real, 1real]],
+            seq![seq![b]],
+            seq![seq![a]],
+            seq![seq![a_log]],
+            seq![seq![bias]],
+        ],
+    ) == Some(seq![keep * 2real + beta * (1real / 2real), keep]));
+}
+'''

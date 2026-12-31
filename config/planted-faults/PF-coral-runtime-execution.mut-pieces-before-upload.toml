@@ -1,0 +1,8 @@
+# Control: a unit may read the starts and the words of the record before, ahead of the upload (expected refusal: check_store).
+[planted_features.expect."PF-coral-runtime-execution.mut-pieces-before-upload"]
+site = "runtime/execution/src/session/names/pieces_read_by_tables.rs::check_store"
+[[planted_features.expect."PF-coral-runtime-execution.mut-pieces-before-upload".edit]]
+file = "runtime/execution/src/session/names/pieces_read_by_tables.rs"
+fn = "check_store"
+replace = 'if y.upload.0 as usize >= u {'
+with = 'if false {'

@@ -1,0 +1,11 @@
+# Control: an emission of any record passes as one of records 0..k (expected refusal:
+# session/delivered.rs::lemma_step_below).
+# Planted negative control `mut-delivered-any-record`: an emission of any record of the run passes, one in flight too; a
+# delivered step is then not in the cut (lemma_step_below must not verify).
+[planted_features.expect."PF-coral-runtime-execution.mut-delivered-any-record"]
+site = "runtime/execution/src/session/delivered.rs::lemma_step_below"
+[[planted_features.expect."PF-coral-runtime-execution.mut-delivered-any-record".edit]]
+file = "runtime/execution/src/session/delivered.rs"
+fn = "last_emitting"
+replace = 'let last = k;'
+with = 'let last = r.invocations.len();'

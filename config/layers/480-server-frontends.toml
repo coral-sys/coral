@@ -1,0 +1,17 @@
+# server/frontends/ (plugin kind `frontends`): Frontend. No other plugin.
+# Plain Rust above the serving boundary: it may use Layer 1 (runtime/requests), and no other checked or trusted crate,
+# on every kind of dependency. The layer is the crate's place, so `verify = true` in its manifest takes no crate out.
+# The list is exact: a right that no dependency uses is refused (report_unused_edges).
+# Controls: tools/lint_tests/test_boundary_layers.py.
+[[layer]]
+name = "server/frontends"
+dir = "server/frontends"
+exclude_dirs = ["server/frontends/traits"]
+names = ["coral-frontend", "coral-frontend-*"]
+names_exclude = ["*-ffi", "coral-frontend-traits"]  # the traits a frontend implements: server/frontends/traits
+may_depend_on = [
+  "runtime/requests",
+  "server/frontends/traits",
+]
+external_allow = ["allocation-counter", "flate2", "hyper", "hyper-util", "minijinja", "minijinja-contrib", "png", "serde_json", "tokenizers", "tokio", "zune-jpeg"]
+external_build = true

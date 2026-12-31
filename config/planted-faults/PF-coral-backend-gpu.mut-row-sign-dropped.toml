@@ -1,0 +1,8 @@
+# Control: a count of 4 bytes with a sign is read as one without.
+[planted_features.expect."PF-coral-backend-gpu.mut-row-sign-dropped"]
+site = "std/backends/gpu/src/files/rows.rs::plain_kind_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-row-sign-dropped".edit]]
+file = "std/backends/gpu/src/files/rows.rs"
+fn = "plain_kind_of"
+replace = 'Some((4, 0x7fff_ffff))'
+with = 'Some((4, 0xffff_ffff))'

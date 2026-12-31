@@ -1,0 +1,71 @@
+{
+ "entry": "fi_cute_fused_add_rmsnorm_wb1_bf16_h2048",
+ "compiler": "cutedsl",
+ "reason": "FlashInfer 0.7.3's CuTe-DSL fused residual add + RMS norm, the kernel vLLM v0.34.0 runs for every Qwen3.6 residual norm on H100: Qwen3_5RMSNorm (vllm/models/qwen3_5/nvidia/model.py) calls flashinfer.norm.gemma_fused_add_rmsnorm(x, residual, weight, eps) with the raw bf16 weight; on sm90 with the DSL installed that dispatches to fused_add_rmsnorm_cute(x, residual, weight, eps, weight_bias=1.0, enable_pdl=True) (enable_pdl None -> device_support_pdl, true on SM 9.x). The call here is that one: x and residual bf16 [M, 2048] contiguous, weight bf16 [2048], eps 1e-6. M is a runtime argument of the object (sym_int), so the stand-in M 64 does not enter it; H 2048, bf16, weight_bias 1.0, PDL and the contiguous layout are compile-time.",
+ "cutedsl": "4.8.0",
+ "target": "cuda:90a:32",
+ "path": "src/flashinfer",
+ "includes": [
+  "shim"
+ ],
+ "trees": [
+  "src/flashinfer/flashinfer"
+ ],
+ "module": "flashinfer.norm.kernels.fused_add_rmsnorm",
+ "source_sha256": "e2ed311cf8e4fe9fea3f6aa997ac220322acc6781524b129e9ffbeb8f19c2d5e",
+ "kernel": "FusedAddRMSNormKernel",
+ "function": "fused_add_rmsnorm_cute",
+ "args": [
+  {
+   "tensor": [
+    64,
+    2048
+   ],
+   "dtype": "bfloat16"
+  },
+  {
+   "tensor": [
+    64,
+    2048
+   ],
+   "dtype": "bfloat16"
+  },
+  {
+   "tensor": [
+    2048
+   ],
+   "dtype": "bfloat16"
+  }
+ ],
+ "kwargs": {
+  "eps": 1e-06,
+  "weight_bias": 1.0,
+  "enable_pdl": true
+ },
+ "device": {
+  "sm_count": 132,
+  "name": "NVIDIA H100 80GB HBM3",
+  "capability": [
+   9,
+   0
+  ],
+  "properties": {
+   "shared_memory_per_block_optin": 232448
+  }
+ },
+ "pdl": "wait-first trigger-after-wait",
+ "says": {
+  "entry": "fi_cute_fused_add_rmsnorm_wb{weight_bias}_bf16_h{H}",
+  "symbol": "kernel_cutlass_kernel_{module}{class}_object_at__tensorptrbf16gmemalign{mX.align}oi64{H}{H}1_tensorptrbf16gmemalign{mR.align}oi64{H}{H}1_tensorptrbf16gme",
+  "args": ["mX", "mR", "mW"],
+  "tensors": {
+   "mX": ["bf16", "rows", "H"],
+   "mR": ["bf16", "rows", "H"],
+   "mW": ["bf16", "H"]
+  },
+  "numbers": ["eps", "enable_pdl"],
+  "folded": ["weight_bias"],
+  "block": {"name": "rows_per_block", "threads": 32, "of": "H", "bytes": 4, "more": 4},
+  "consts": ["H", "weight_bias", "rows_per_block"]
+ }
+}

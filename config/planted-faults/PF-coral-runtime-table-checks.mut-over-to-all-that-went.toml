@@ -1,0 +1,9 @@
+# Control: when one record came back the request slots' pages are told that every record that went is over, so the units and pages of a record that still runs could be given on.
+# Verus refuses `RequestSlotPages::complete_records_through`.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-over-to-all-that-went"]
+site = "runtime/table-checks/src/request_cells/over.rs::RequestSlotPages::complete_records_through"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-over-to-all-that-went".edit]]
+file = "runtime/table-checks/src/request_cells/over.rs"
+fn = "RequestSlotPages::complete_records_through"
+replace = 'let n = if record < self.last_launched { record } else { self.last_launched };'
+with = 'let n = self.last_launched;'

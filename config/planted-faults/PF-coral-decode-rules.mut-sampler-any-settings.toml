@@ -1,0 +1,8 @@
+# Control: verified startup no longer looks where the sampler reads its settings, so a graph that takes them from a weight would pass; samples_own_check must not verify.
+[planted_features.expect."PF-coral-decode-rules.mut-sampler-any-settings"]
+site = "std/decode/rules/src/token/rule.rs::samples_own_check"
+[[planted_features.expect."PF-coral-decode-rules.mut-sampler-any-settings".edit]]
+file = "std/decode/rules/src/token/rule.rs"
+fn = "samples_own_check"
+replace = 'if !reads_now_check(&inputs[1], settings) {'
+with = 'if false {'

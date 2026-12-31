@@ -1,0 +1,8 @@
+# Control: the check of a store whose old pages leave takes the block table of another store; check_retention_windows must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-window-other-store"]
+site = "runtime/session/src/execution_state/open.rs::check_retention_windows"
+[[planted_features.expect."PF-coral-runtime-session.mut-window-other-store".edit]]
+file = "runtime/session/src/execution_state/open.rs"
+fn = "check_retention_windows"
+replace = 'at >= s.len() || s[at].store.0 as usize != t'
+with = 'at >= s.len()'

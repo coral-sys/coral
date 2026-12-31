@@ -1,0 +1,8 @@
+# Control: an emptied place still reads as a live step (expected refusal: lineage/lines.rs::Lines::clear).
+[planted_features.expect."PF-coral-runtime-session-tables.mut-line-free-reads-live"]
+site = "runtime/session-tables/src/lineage/lines.rs::Lines::clear"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-line-free-reads-live".edit]]
+file = "runtime/session-tables/src/lineage/lines.rs"
+fn = "clear"
+replace = 'line: Line::free(generation),'
+with = 'line: Line { generation, ..self.places[k].line },'

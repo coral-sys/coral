@@ -1,0 +1,9 @@
+# Control: a graph that lost an order of the plan gets its slice all the same, so steps replay it;
+# capture_slice must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-lost-order-kept"]
+site = "runtime/execution/src/session/path/capture.rs::capture_slice"
+[[planted_features.expect."PF-coral-runtime-execution.mut-lost-order-kept".edit]]
+file = "runtime/execution/src/session/path/capture.rs"
+fn = "capture_slice"
+replace = '    if let Some((first, event)) = lost {'
+with = '    if let (Some((first, event)), true) = (lost, lo > hi) {'

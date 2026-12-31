@@ -1,0 +1,14 @@
+# Clippy settings for the coral workspace (clippy reads the nearest clippy.toml above each crate, so this
+# file replaces the repository-root one for coral crates). `[workspace.lints.clippy]` denies unwrap, expect
+# and panic in production code; tests may use them.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-print-in-tests = true
+allow-dbg-in-tests = true
+# serde_derive, thiserror-impl and tokio-macros use Syn 3 while pinned Verus macros use Syn 2.
+allowed-duplicate-crates = ["syn"]
+# A server has its GPUs alone: only the kernel tester, and the tests of the claim, may share one.
+disallowed-methods = [
+    { path = "coral_driver_ffi::share_gpus", reason = "a server has its GPUs alone; only the kernel tester shares one", allow-invalid = true },
+]

@@ -1,0 +1,3 @@
+key = "nyt:docs/guarantee.d/05-what-is-claimed.md#090-322"
+owner = "v5-vs1"
+target = "Fri 2027-01-08 12:00 PT: paused by user directive 2026-12-22 18:32 PT until the proto-v11 GO decision; Fri 2026-12-25 05:15 PT: the Qwen FP8 + MTP family work declares each MTP drafter index table written on the device (vllm_kv_write_flash_bf16_b512 slot 4, q_mtp_in slots 4 and 5) with its writer launch, so the reading launch's record reads it as a declared table and boot judges those reads instead of leaving the rank not ready"

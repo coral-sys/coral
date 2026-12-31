@@ -1,0 +1,9 @@
+# Control: a request is let in and nothing says which decode rule it named: the turn of an admission leaves
+# the new request's rule open. Verus refuses lemma_admit_calm.
+[planted_features.expect."PF-coral-runtime-session.mut-admit-any-rule"]
+site = "runtime/session/src/execution_state/proved/handed.rs::lemma_admit_calm"
+[[planted_features.expect."PF-coral-runtime-session.mut-admit-any-rule".edit]]
+file = "runtime/session/src/execution_state/steps/admit.rs"
+fn = "request_admitted"
+replace = 'e1.admitted()[q].input.rule == t.old.path.startup().spec_rule_index()'
+with = 'true'

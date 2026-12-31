@@ -1,0 +1,23 @@
+# Every `mod x;` of every crate names a file the lint has read. The lint finds files by walking the crates' directories, the
+# compiler by following `mod`: a module in a directory called `target`, behind a symlink, in a crate that is no member, or
+# named by `#[path]` outside the crates would be built and verified while no rule here sees it, tcb-external-body and
+# tcb-markers included. A module without a file, one that does not parse, one a macro declares and a crate root that was not
+# read are findings too, and so is `include!`, which brings in code the same way, but for one in each file of `includes`.
+#
+# The other way round: every file of every crate is one that a crate root leads to (a library, binary, test, example, bench or
+# build script, then `mod`, `#[path]` or a spelled-out `include!`, under any cfg). A merge that loses a `mod` line leaves the
+# file in the tree and nobody compiles it: its proofs are not checked, its tests do not run, and neither rustc nor Verus says
+# so. The finding names the file and the one that should declare it. There is no list for dead files: delete them.
+# It does not see: a lost line while another root still leads to the file (a test helper two tests share), a `mod` whose cfg is
+# never on, a file in no crate's directory. A .rs file kept as text (`include_str!`, a compile-fail case) is refused.
+# The rule names no crate and takes no other exception; its controls pin every key.
+# uw-syfi/verus-lint `unread_mod`. Controls: tools/lint_tests/test_unread_mod.py.
+[ast.rules.unread-mod]
+kind = "unread_mod"
+level = "deny"
+tests = true
+includes = [
+  "tests/planted-texts/src/lib.rs",  # copies of the contracts' texts, each with a fault, which its build script writes to OUT_DIR
+  "server/command/src/unverified.rs",  # the premise ledger, data its build script writes to OUT_DIR
+]
+help = "no rule sees that file: put it beside the crate's other source files, as a plain file"

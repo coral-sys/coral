@@ -1,0 +1,60 @@
+coral-code-object 1
+entry gdn_conv_upd_v034_bf16_cd4096_w4_s6_t4
+symbol _causal_conv1d_update_kernel
+target cuda:sm_90:32
+code-sha256 2de1bc700642f584cc9e4a9cf8489186ade8e8c8a125ff9a64834995920c798c
+block 128
+shared 0
+param x_ptr ptr 16
+param w_ptr ptr 16
+param conv_state_ptr ptr 16
+param conv_state_indices_ptr ptr 16
+param num_accepted_tokens_ptr ptr 16
+param query_start_loc_ptr ptr 16
+param o_ptr ptr 16
+param batch i32 1
+param num_cache_lines i32 1
+param stride_x_token i64 16
+param stride_o_token i64 16
+param global_scratch null 1
+param profile_scratch null 1
+const BLOCK_N 256
+const HAS_BIAS false
+const HAS_NULL_BLOCK true
+const IS_SPEC_DECODING true
+const IS_VARLEN true
+const KERNEL_WIDTH 4
+const NP2_STATELEN 8
+const SILU_ACTIVATION true
+const bias_ptr null
+const dim 4096
+const launch_pdl true
+const null_block_id 0
+const seqlen 4
+const state_len 6
+const stride_conv_state_dim 1
+const stride_conv_state_seq 24576
+const stride_conv_state_tok 4096
+const stride_o_dim 1
+const stride_o_seq 0
+const stride_state_indices 4
+const stride_w_dim 4
+const stride_w_width 1
+const stride_x_dim 1
+const stride_x_seq 0
+provenance source vllm.model_executor.layers.mamba.ops.causal_conv1d e0561add6ebfe68827dfe3c1506e9960d1427d86a74f7dd52528c5f48d6db7e8
+provenance compiler triton 3.8.0 warps 4 stages 3 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 4
+abi 60 4
+abi 64 8
+abi 72 8
+abi 80 8
+abi 88 8

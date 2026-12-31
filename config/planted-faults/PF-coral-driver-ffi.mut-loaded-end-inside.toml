@@ -1,0 +1,8 @@
+# Control: the address behind a mapping counts as in it.
+[planted_features.expect."PF-coral-driver-ffi.mut-loaded-end-inside"]
+site = "std/drivers/ffi/src/checks/loaded.rs::mapped_id"
+[[planted_features.expect."PF-coral-driver-ffi.mut-loaded-end-inside".edit]]
+file = "std/drivers/ffi/src/checks/loaded.rs"
+fn = "mapped_id"
+replace = 'address < m.end {'
+with = 'address <= m.end {'

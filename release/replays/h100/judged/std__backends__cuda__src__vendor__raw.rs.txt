@@ -1,0 +1,2 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+owed coral/std/backends/cuda/src/vendor/raw.rs as none since fe08fbf291de42e4114ae6217884958e57481c93: #26784 the trusted calls that open a GPU stand in a file of their own under vendor; what they call is as it was

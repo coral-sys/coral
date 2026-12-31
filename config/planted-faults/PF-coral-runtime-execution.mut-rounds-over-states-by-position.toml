@@ -1,0 +1,8 @@
+# Control: a rule with rounds opens over plans that name a state's value by a position of a request; open_rule must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-rounds-over-states-by-position"]
+site = "runtime/execution/src/session/opened_rule.rs::open_rule"
+[[planted_features.expect."PF-coral-runtime-execution.mut-rounds-over-states-by-position".edit]]
+file = "runtime/execution/src/session/opened_rule.rs"
+fn = "open_rule"
+replace = 'links.across != links.input_edge'
+with = 'false'

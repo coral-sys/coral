@@ -1,0 +1,31 @@
+{
+ "entry": "slot_mappings_v034_cp1",
+ "compiler": "triton",
+ "reason": "vLLM v0.34.0 (62d4bc3c), verbatim (src/vllm034_tree), _compute_slot_mappings_kernel (BlockTables.compute_slot_mappings), grid (num_kv_cache_groups, num_reqs + 1): each token's KV slot block_table[req][pos // block_size] * block_size + pos % block_size per KV cache group, PAD_ID -1 for a request with idx_mapping -1 and for every slot past the real tokens; the block-table base of each group is loaded from the device pointer array block_table_ptrs (buffer_utils._load_ptr, vendored verbatim), as boot-checker accepted (05:45, the Peer pointer table shape). Without context parallelism: CP_SIZE 1, CP_INTERLEAVE 1, cp_rank 0. One KV group (the MTP drafter's lane) at Qwen3.6 TP1: max_num_tokens and the slot row stride are multiples of 16 (launch precondition). Launched as vLLM launches it: no num_warps or num_stages, so Triton 3.8's CUDA defaults (4 warps, 3 stages); integer arguments specialized as vLLM's Triton JIT does at Qwen3.6 TP1's values (divisible by 16 marked :16, a value of 1 a constant); pointers 16-byte aligned (torch allocations).",
+ "path": "src/vllm034_tree",
+ "module": "vllm.v1.worker.gpu.block_table",
+ "source_sha256": "3433729cad5aa5fceb312e0a8d9ffabb3f7327dbdd18966d576e64d090313020",
+ "kernel": "_compute_slot_mappings_kernel",
+ "target": "cuda:90:32",
+ "num_warps": 4,
+ "num_stages": 3,
+ "triton": "3.8.0",
+ "params": {
+  "max_num_tokens": "i32:16",
+  "idx_mapping": "*i64:16",
+  "query_start_loc": "*i32:16",
+  "pos": "*i64:16",
+  "block_table_ptrs": "*u64:16",
+  "block_table_strides": "*i64:16",
+  "block_sizes": "*i32:16",
+  "slot_mapping_enabled": "*i1:16",
+  "dcp_sharded": "*i1:16",
+  "slot_mappings_ptr": "*i64:16",
+  "slot_mappings_stride": "i32:16",
+  "cp_rank": "i32:16",
+  "CP_SIZE": 1,
+  "CP_INTERLEAVE": 1,
+  "PAD_ID": -1,
+  "TRITON_BLOCK_SIZE": 1024
+ }
+}

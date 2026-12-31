@@ -1,0 +1,8 @@
+# Control: a GPU reads for more tokens than it has (step_bounds).
+[planted_features.expect."PF-coral-plan-analysis.mut-card-any-rows"]
+site = "plan/analysis/src/moved_tokens/data.rs::step_bounds"
+[[planted_features.expect."PF-coral-plan-analysis.mut-card-any-rows".edit]]
+file = "plan/analysis/src/moved_tokens/data.rs"
+fn = "step_bounds"
+replace = 'b.len() == 0 || !linear_eq(&b[0], &parameter_plus_data(own, 0))'
+with = 'b.len() == 0'

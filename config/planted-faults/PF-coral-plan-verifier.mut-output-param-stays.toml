@@ -1,0 +1,13 @@
+# Control: an output's rows that a parameter still moves pass as rows at a fixed place; coefficients
+# must not verify.
+[planted_features.expect."PF-coral-plan-verifier.mut-output-param-stays"]
+site = "plan/verifier/src/output_fact.rs::coefficients"
+[[planted_features.expect."PF-coral-plan-verifier.mut-output-param-stays".edit]]
+file = "plan/verifier/src/output_fact.rs"
+fn = "coefficients"
+replace = '''
+if !all_zero(ps.as_slice()) {
+        return None;
+    }
+'''
+with = ''

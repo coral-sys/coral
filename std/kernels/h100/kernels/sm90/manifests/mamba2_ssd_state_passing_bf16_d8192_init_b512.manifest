@@ -1,0 +1,58 @@
+coral-code-object 1
+entry mamba2_ssd_state_passing_bf16_d8192_init_b512
+symbol _state_passing_fwd_kernel
+target cuda:sm_90:32
+code-sha256 1ff9a813e415f01447d9c6daae4ce27d63b6161f1107781f7c58b2a3251cb909
+block 128
+shared 0
+param states_ptr ptr 16
+param out_ptr ptr 16
+param dA_cs_ptr ptr 16
+param initstates_ptr ptr 16
+param last_chunk_indices_ptr ptr 16
+param stride_states_chunk i64 16
+param stride_states_head i64 16
+param stride_out_chunk i64 16
+param stride_out_head i64 16
+param stride_dA_cs_head i64 16
+param stride_dA_cs_chunk i64 16
+param stride_initstates_batch i64 16
+param stride_initstates_head i64 16
+param stride_final_states_slot i64 16
+param stride_final_states_head i64 16
+param stride_final_state_indices i32 16
+param global_scratch null 1
+param profile_scratch null 1
+const BLOCK_SIZE 512
+const HAS_FINAL_STATES false
+const HAS_INITSTATES true
+const chunk_size 256
+const dim 8192
+const final_state_indices_ptr null
+const final_states_ptr null
+const stride_dA_cs_csize 1
+const stride_final_states_dim 0
+const stride_initstates_dim 1
+const stride_out_dim 1
+const stride_states_dim 1
+provenance source vllm.model_executor.layers.mamba.ops.ssd_state_passing 62388cb710fac94351129ac14e177e6c22305721ade8540bbc24a9dacc7b859e
+provenance compiler triton 3.8.0 warps 4 stages 3 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 8
+abi 88 8
+abi 96 8
+abi 104 8
+abi 112 8
+abi 120 4
+abi 128 8
+abi 136 8

@@ -1,0 +1,8 @@
+# Control: two GPUs' tables are taken for one though they come from two blocks (check_same_words).
+[planted_features.expect."PF-coral-plan-dataflow.mut-same-tables-any-block"]
+site = "plan/dataflow/src/card_rows/same_tables.rs::check_same_words"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-same-tables-any-block".edit]]
+file = "plan/dataflow/src/card_rows/same_tables.rs"
+fn = "check_same_words"
+replace = '    one == other'
+with = '    true'

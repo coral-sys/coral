@@ -1,0 +1,8 @@
+# Control: a list of copies with fewer rows than there are stores is taken, so of some store nothing would be said; open_stores must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-store-rows-unasked"]
+site = "runtime/table-checks/src/staged_facts/record_open_stores.rs::open_stores"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-store-rows-unasked".edit]]
+file = "runtime/table-checks/src/staged_facts/record_open_stores.rs"
+fn = "open_stores"
+replace = 'if r.copies.rows() != n || cells.rows() != n {'
+with = 'if cells.rows() != n {'

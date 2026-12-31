@@ -1,0 +1,8 @@
+# Control: verified startup passes over the outputs, and judges what a word finds; open_picks must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-exits-output-unjudged"]
+site = "runtime/table-checks/src/staged_facts/record_exits.rs::open_picks"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-exits-output-unjudged".edit]]
+file = "runtime/table-checks/src/staged_facts/record_exits.rs"
+fn = "open_picks"
+replace = 'if batch_token_group_x(&target.group) && check_placed_plain(view) {'
+with = 'if batch_token_group_x(&target.group) && !check_placed_plain(view) {'

@@ -1,0 +1,8 @@
+# Control: a call without an element is let pass. Verus refuses refuse_ranks.
+[planted_features.expect."PF-coral-driver-ffi.mut-coll-no-element"]
+site = "std/drivers/ffi/src/checks/coll.rs::refuse_ranks"
+[[planted_features.expect."PF-coral-driver-ffi.mut-coll-no-element".edit]]
+file = "std/drivers/ffi/src/checks/coll.rs"
+fn = "refuse_ranks"
+replace = '''if count == 0 {'''
+with = '''if false {'''

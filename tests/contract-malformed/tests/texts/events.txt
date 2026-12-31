@@ -1,0 +1,38 @@
+# A launch and its grid. The texts about a size that the caller picks stand in late.txt.
+text two_kernels with one_build
+pub const ONE: Binary = of_(&[ptr_("x"), ptr_("ws"), ptr_("err")]);
+pub const TWO: Binary = of_(&[ptr_("y"), ptr_("ws")]);
+#[part]
+pub fn norm<F: Format, const W: usize, n: Live<ROWS>>(x: In![F; n, W], y: Out![F; n, W]) {
+    items![n];
+    let [x] = ports![x];
+    y = op("o/f", [W], [x]);
+}
+#[kernel_contract({ one: ONE, two: TWO, W: 8, ON: true, on: SOME },)]
+pub fn c<const W: usize, const ON: bool, rows: Live<ROWS>>(io: norm::Buffers<bf16, W, rows>, ws: Scratch![f32; W, 16], err: Flag![u32]) {
+    let l = launch([ROWS, 1], one { x: &io.x, ws: &mut ws, err: both(err) });
+    launch([1], two { y: &mut io.y, ws: &ws }).after(l);
+    if ON {
+        norm(io);
+    }
+    in_ranges![];
+}
+end
+asks c 0 4
+fault events/518a85 of two_kernels
+- ON: true
++ ON: false
+says nothing says how many items
+fault events/9365d9 of two_kernels
+- launch([ROWS, 1]
++ launch([]
+says a kernel is launched over a grid
+fault events/9f17f7 of two_kernels
+-         norm(io);
++         norm(io);
++         norm(io);
+says the number of items is said twice
+fault events/dc27aa of two_kernels
+- launch([ROWS, 1]
++ launch([1, 1, 1, 1]
+says a grid has three sizes at the most

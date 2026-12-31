@@ -1,0 +1,18 @@
+# Control: a batched request of an older run goes out behind the newer one (expected refusal:
+# ExecutionState::newest).
+[planted_features.expect."PF-coral-runtime-session.mut-newest-unasked"]
+site = "runtime/session/src/execution_state/submit/later.rs::ExecutionState::newest"
+[[planted_features.expect."PF-coral-runtime-session.mut-newest-unasked".edit]]
+file = "runtime/session/src/execution_state/submit/later.rs"
+fn = "newest"
+replace = '''
+match self.client_of(n) {
+                Some(c) => {
+                    proof {
+                        self.lemma_newest(n, c);
+                    }
+                },
+                None => return Err(CallRefusal::NotLive),
+            }
+'''
+with = ''

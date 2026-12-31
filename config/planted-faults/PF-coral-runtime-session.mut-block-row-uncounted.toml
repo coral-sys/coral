@@ -1,0 +1,8 @@
+# Control: a batched request of the batch is not counted, so the step has fewer steps than its batched requests.
+[planted_features.expect."PF-coral-runtime-session.mut-block-row-uncounted"]
+site = "runtime/session/src/execution_state/submit/block.rs::batch_ahead"
+[[planted_features.expect."PF-coral-runtime-session.mut-block-row-uncounted".edit]]
+file = "runtime/session/src/execution_state/submit/block.rs"
+fn = "batch_ahead"
+replace = 'most.add(&request, Ghost(requests@));'
+with = ''

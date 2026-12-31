@@ -1,0 +1,23 @@
+# tests/premise-checker (coral-premise-checker): records a run's Backend calls and evaluates plain-Rust copies of the core's
+# premises on the run. Test code, never reached by a shipped build.
+[[layer]]
+name = "tests/premise-checker"
+dir = "tests/premise-checker"
+may_depend_on = [
+  "core/spec",
+  "plan/analysis",
+  "plan/dataflow",
+  "graph/ir",
+  "plan/ir",
+  "plan/units",
+  "plan/verifier",
+  "runtime/runner",
+  "runtime/plugin",
+  "runtime/submission",
+  "std/planners",
+  "support/collections",
+  "tests/cpu-kernels",
+  "tests/premise-checker",
+  "tests/simulated-backend",
+  "tests/simulated-driver",
+]

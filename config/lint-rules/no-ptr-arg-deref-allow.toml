@@ -1,0 +1,10 @@
+# Safe public functions in trusted crates never suppress clippy's raw-pointer-deref soundness lint: either take typed safe
+# arguments or mark the function `unsafe fn`.
+[ast.rules.no-ptr-arg-deref-allow]
+kind = "quarantined_syntax"
+include = ["runtime/submission/**", "tests/simulated-driver/**", "support/sha256/**", "support/real-axioms/**", "std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**"]
+tests = true
+patterns = ["not_unsafe_ptr_arg_deref"]
+absent = ["not_unsafe_ptr_arg_deref"]  # clippy's word, which no file writes
+reason = "in a trusted crate (suppresses clippy's check on safe functions that dereference raw pointer arguments)"
+help = "take typed safe arguments (e.g. &f32, &DeviceBuffer, &LiveCudaFfi) or make the function `unsafe fn`"

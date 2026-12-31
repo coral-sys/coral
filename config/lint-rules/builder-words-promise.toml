@@ -1,0 +1,16 @@
+# A kernel's contract is made by the words of plan/contract-builders, and a start believes what `Builder::finish` promises of it. That promise is as good as the
+# words': Verus passes one without an `ensures` and tells the text that uses it nothing, so a word could write another buffer or launch than it says and no proof
+# would fail. So each public word that takes or gives the Builder says in an `ensures` what it leaves there.
+# Not here: `build`, `formats` and `variant`, plain Rust that is counted as trusted (tcb-inventory) and read as such.
+# Control: tools/lint_tests/test_builder_words_promise.py.
+[ast.rules.builder-words-promise]
+kind = "public_fns_promise"
+level = "deny"
+include = ["plan/contract-builders/src/**"]
+exclude = [
+  "plan/contract-builders/src/build.rs",
+  "plan/contract-builders/src/formats.rs",
+  "plan/contract-builders/src/variant.rs",
+]
+types = ["Builder"]
+help = "say in an `ensures` what the word adds to the contract (`final(b)`), or that it leaves it as it was"

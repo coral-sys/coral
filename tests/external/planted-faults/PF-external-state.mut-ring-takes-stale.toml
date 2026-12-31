@@ -1,0 +1,16 @@
+# Control of a store from outside that takes too much: `takes`, and what computes it, no longer compare the step three back with the one in its cell. The two agree, so `why` is proved still. Coral's
+# own clause of `submit` has to refuse it: what a record reads was there.
+# refused with: error: postcondition not satisfied
+# refused with: forgets_and_links(
+[planted_features.expect."PF-external-state.mut-ring-takes-stale"]
+site = "CORAL_ROOT/runtime/table-checks/src/store_driver.rs::StoreDriver::submit"
+[[planted_features.expect."PF-external-state.mut-ring-takes-stale".edit]]
+file = "state/src/store.rs"
+fn = "RingStore::refusal"
+replace = 'self.read_refusal(row.unit, row.at - 3, row.far->0)'
+with = 'None'
+[[planted_features.expect."PF-external-state.mut-ring-takes-stale".edit]]
+file = "state/src/store.rs"
+fn = "RingStore::why"
+replace = 'Some(wanted) => self.read_refused(row.unit, row.at - 3, wanted),'
+with = 'Some(_) => None,'

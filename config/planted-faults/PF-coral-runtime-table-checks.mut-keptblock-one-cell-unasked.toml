@@ -1,0 +1,8 @@
+# Control: a plan with no table for the cell takes a batched request that starts at another cell than the first.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-one-cell-unasked"]
+site = "runtime/table-checks/src/staged_facts/kept_block/units.rs::one_cell"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-one-cell-unasked".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/units.rs"
+fn = "one_cell"
+replace = 'if reads[r].cell != 0 {'
+with = 'if false {'

@@ -1,0 +1,35 @@
+{
+ "entry": "v4_entry_sums_r128_s16",
+ "compiler": "triton",
+ "reason": "vLLM 0.34.0's _compress_gather_split_sparse_attn, verbatim: the first of its two launches for an entry of 128 words. In a row that ends such a block, the values of the block's rows weighed by the softmax of their gates and summed, 32 of the 512 numbers a program, so 16 programs share the entry; any other row does nothing. vLLM runs the two on AMD's GPUs. On this one its own first launch (SparseAttnCompressC128Block8Kernel, CuTe-DSL) takes pages of 8 kept rows alone, and ours have 128. NUM_SPLITS 16 is the most that vLLM takes (_pick_compress_num_splits, a tile of 32 at the least), and what it takes on a GPU of 132 processors while fewer than 5 blocks end. In vLLM's launch: grid (rows x 16), 4 warps, the default stages. The table's stride is compiled in as 1, as Triton does with an argument of 1: the row's place in the table comes whole from the launch in front.",
+ "path": "src/vllm034_tree",
+ "module": "vllm.models.deepseek_v4.common.ops.fused_compress_quant_cache",
+ "source_sha256": "853cee0aa1c27fc02cd17834c64eb28ee8b4f2f2762af317a816c42ba0b8168b",
+ "kernel": "_compress_gather_split_sparse_attn",
+ "target": "cuda:90:32",
+ "num_warps": 4,
+ "num_stages": 3,
+ "triton": "3.8.0",
+ "shared_need": {
+  "bytes": 1024,
+  "lines": "src/vllm034_tree/vllm/models/deepseek_v4/common/ops/fused_compress_quant_cache.py:434, src/vllm034_tree/vllm/models/deepseek_v4/common/ops/fused_compress_quant_cache.py:436"
+ },
+ "params": {
+  "state_cache_ptr": "*fp32:16",
+  "state_cache_stride0": "i32:16",
+  "state_cache_stride1": "i32:16",
+  "positions_ptr": "*i64:16",
+  "slot_mapping_ptr": "*i64:16",
+  "token_to_req_indices_ptr": "*i32:16",
+  "block_table_ptr": "*i32:16",
+  "block_table_stride": 1,
+  "block_size": "i32:16",
+  "scratch_ptr": "*fp32:16",
+  "scratch_stride": "i32:16",
+  "HEAD_SIZE": 512,
+  "STATE_WIDTH": 512,
+  "COMPRESS_RATIO": 128,
+  "NUM_SPLITS": 16,
+  "HEAD_TILE": 32
+ }
+}

@@ -1,0 +1,77 @@
+# What the crates here may stand on, asked of cargo's resolved graph by cargo-strata (tools/external_build.sh --verus, before the proofs): members of this workspace or of Coral's, and packages
+# that Coral is built with. None has a build script or is a macro crate, and a proved one uses nothing that nobody proved, nor a crate of Coral's that is trusted, a proposer, a shell or an assembly.
+[outside]
+home = "CORAL_ROOT/"
+classes = "config/lint-rules/crate-classes.toml"
+data = ["plan/schema", "server/frontends/traits", "runtime/requests"]  # the crates that config/lint-rules/wire-data-only.toml judges
+
+# What a proved crate here uses though nobody proved it, and why that is no hole. An entry that allows nothing is a finding.
+[[outside.may_use]]
+crate = "external-engine"
+uses = "server/worker"
+reason = "the loop between a session and a frontend, plain code that no proof speaks of; the engine's one use of it, `serve`, is plain Rust too"
+
+[[outside.may_use]]
+crate = "external-simulator-client"
+uses = "runtime/submission"
+reason = "its module tokens keeps the tokens that a ticket and an evidence stand for, and their types are there; it calls no record function, and a token still comes from those alone"
+
+[[outside.may_use]]
+crate = "external-block-library"
+uses = "sdk"
+reason = "the SDK holds names of other crates and no code; which of them this crate may name is asked of each path (external_build.sh, through_facades)"
+
+[[outside.may_use]]
+crate = "mamba2-library"
+uses = "sdk"
+reason = "the SDK holds names of other crates and no code; which of them this crate may name is asked of each path (external_build.sh, through_facades)"
+
+[[outside.may_use]]
+crate = "mamba2-ops"
+uses = "sdk"
+reason = "the SDK holds names of other crates and no code; which of them this crate may name is asked of each path (external_build.sh, through_facades)"
+
+[[outside.may_use]]
+crate = "rwkv7-library"
+uses = "sdk"
+reason = "the SDK holds names of other crates and no code; which of them this crate may name is asked of each path (external_build.sh, through_facades)"
+
+[[outside.may_use]]
+crate = "rwkv7-ops"
+uses = "sdk"
+reason = "the SDK holds names of other crates and no code; which of them this crate may name is asked of each path (external_build.sh, through_facades)"
+
+[[outside.may_use]]
+crate = "external-sdk-kernel"
+uses = "sdk"
+reason = "the SDK holds names of other crates and no code; which of them this crate may name is asked of each path (external_build.sh, through_facades)"
+
+[[outside.may_use]]
+crate = "external-sdk-verus"
+uses = "sdk"
+reason = "the SDK holds names of other crates and no code; which of them this crate may name is asked of each path (external_build.sh, through_facades)"
+
+[[outside.may_use]]
+crate = "external-session"
+uses = "sdk"
+reason = "the SDK holds names of other crates and no code; which of them this crate may name is asked of each path (external_build.sh, through_facades)"
+
+[[outside.may_use]]
+crate = "external-std-rewrite"
+uses = "sdk"
+reason = "the SDK holds names of other crates and no code; which of them this crate may name is asked of each path (external_build.sh, through_facades)"
+
+[[outside.may_use]]
+crate = "external-std-rewrite"
+uses = "std"
+reason = "the facade of the standard library holds names of other crates and no code; which of them this crate may name is asked of each path (external_build.sh, through_facades)"
+
+[[outside.may_use]]
+crate = "external-session-cached"
+uses = "sdk"
+reason = "the SDK holds names of other crates and no code; which of them this crate may name is asked of each path (external_build.sh, through_facades)"
+
+[[outside.may_use]]
+crate = "external-session-cached"
+uses = "std"
+reason = "the facade of the standard library holds names of other crates and no code; which of them this crate may name is asked of each path (external_build.sh, through_facades)"

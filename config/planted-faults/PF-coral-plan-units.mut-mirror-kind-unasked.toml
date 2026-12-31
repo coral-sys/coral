@@ -1,0 +1,8 @@
+# Control: the plan check takes the name of any node for a leaf's.
+[planted_features.expect."PF-coral-plan-units.mut-mirror-kind-unasked"]
+site = "plan/units/src/mirror.rs::check_names_leaf"
+[[planted_features.expect."PF-coral-plan-units.mut-mirror-kind-unasked".edit]]
+file = "plan/units/src/mirror.rs"
+fn = "check_names_leaf"
+replace = 'matches!(kinds[n.op as usize], OpKindData::Weight | OpKindData::ClientInput)'
+with = 'true'

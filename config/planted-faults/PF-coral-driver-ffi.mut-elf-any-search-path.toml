@@ -1,0 +1,8 @@
+# Control: a search path may leave the file's own folder. Verus refuses paths.
+[planted_features.expect."PF-coral-driver-ffi.mut-elf-any-search-path"]
+site = "std/drivers/ffi/src/checks/elf.rs::paths"
+[[planted_features.expect."PF-coral-driver-ffi.mut-elf-any-search-path".edit]]
+file = "std/drivers/ffi/src/checks/elf.rs"
+fn = "paths"
+replace = 'if !stays(path.0.as_slice())'
+with = 'if false'

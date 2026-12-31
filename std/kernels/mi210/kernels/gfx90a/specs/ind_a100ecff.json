@@ -1,0 +1,22 @@
+{
+ "entry": "ind_a100ecff",
+ "compiler": "triton",
+ "reason": "vLLM's generated kernel triton_red_fused_4 (Inductor, parity run k003-008.hpcfund-p0 compile cache 474d814bc3eb), verbatim; fuses []; block sizes, warps and stages as vLLM's run chose them",
+ "path": "src/inductor",
+ "module": "k_a100ecff",
+ "source_sha256": "a100ecffbcee7a6986c93d93be0bd2ca0784e7ee2ab7c69a1dc8b56876e4dee8",
+ "kernel": "triton_red_fused_4",
+ "target": "hip:gfx90a:64",
+ "num_warps": 8,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "out_ptr0": "*fp32:16",
+  "out_ptr1": "*fp32:16",
+  "xnumel_0": "i32",
+  "xnumel_1": "i32",
+  "XBLOCK": 8,
+  "R0_BLOCK": 256
+ },
+ "vllm_object_sha256": "14a1efeca6c29db61ee31f8ac98ec1044f2ba41d4118fb3b7a243d0de43c7725"
+}

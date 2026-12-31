@@ -1,0 +1,12 @@
+# Control: A record of batched requests with proposed tokens goes out, and `pages_go` is left out: nothing records that it uses these pages.
+# Verus refuses note_proposed_launch.
+[planted_features.expect."PF-coral-memory-pools.mut-stores-launch-n-notes-no-page"]
+site = "std/memory/pools/src/request_slots/proposed_steps.rs::Stores::note_proposed_launch"
+[[planted_features.expect."PF-coral-memory-pools.mut-stores-launch-n-notes-no-page".edit]]
+file = "std/memory/pools/src/request_slots/proposed_steps.rs"
+fn = "Stores::note_proposed_launch"
+replace = '''
+        self.pages_go(record, Ghost(uses));
+        reads.clear();'''
+with = '''
+        reads.clear();'''

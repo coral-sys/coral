@@ -1,0 +1,68 @@
+coral-code-object 1
+entry gdn_sig_v034_bf16_h16_hv32_k128_d3
+symbol fused_sigmoid_gating_delta_rule_update_kernel
+target cuda:sm_90:32
+code-sha256 54f0295c021477bcf202c361b55f481582b6e28028d6ac848a3a9b53529a88df
+block 128
+shared 512
+param A_log ptr 16
+param a ptr 16
+param b ptr 16
+param dt_bias ptr 16
+param beta f32 1
+param threshold f32 1
+param q ptr 16
+param k ptr 16
+param v ptr 16
+param o ptr 16
+param h0 ptr 16
+param ht ptr 16
+param cu_seqlens ptr 16
+param ssm_state_indices ptr 16
+param num_accepted_tokens ptr 16
+param scale f32 1
+param N i64 1
+param T i64 1
+param global_scratch null 1
+param profile_scratch null 1
+const B 1
+const BK 128
+const BV 32
+const H 16
+const HV 32
+const INPLACE_FINAL_STATE true
+const IS_CONTINUOUS_BATCHING true
+const IS_KDA false
+const IS_SPEC_DECODING true
+const IS_VARLEN true
+const K 128
+const USE_INITIAL_STATE true
+const USE_QK_L2NORM_IN_KERNEL true
+const V 128
+const stride_final_state_token 524288
+const stride_indices_seq 4
+const stride_indices_tok 1
+const stride_init_state_token 524288
+provenance source vllm.third_party.flash_linear_attention.ops.fused_sigmoid_gating 000ab8996af9788fdb8843a6a3b91833e7a14c8acc0e1ea073a536330f64cb6f
+provenance compiler triton 3.8.0 warps 4 stages 3 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 4
+abi 36 4
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 8
+abi 88 8
+abi 96 8
+abi 104 8
+abi 112 4
+abi 120 8
+abi 128 8
+abi 136 8
+abi 144 8

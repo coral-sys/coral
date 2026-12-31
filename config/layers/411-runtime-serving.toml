@@ -1,0 +1,28 @@
+# runtime/serving (coral-runtime-serving): startup and the session, generic over the target and the plugin library. It names no
+# plugin. A checked root (engines/shared, engines/<model>/<card>-session) makes it concrete for plain Rust, which never depends on it. support/sha256: its proved SHA-256
+# alone. core/theorems: what the claim says of one client, for `claim::theorem_served`. Controls: tools/lint_tests/test_boundary_layers.py.
+[[layer]]
+name = "runtime/serving"
+dir = "runtime/serving"
+may_depend_on = [
+  "core/spec",
+  "core/theorems",
+  "plan/dataflow",
+  "plan/devices",
+  "graph/ir",
+  "plan/ir",
+  "plan/schema",
+  "plan/verifier",
+  "runtime/execution",
+  "runtime/output-streams",
+  "runtime/runner",
+  "runtime/session",
+  "runtime/table-checks",
+  "runtime/executor",
+  "runtime/plugin",
+  "runtime/requests",
+  "support/collections",
+  "support/sha256",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

@@ -1,0 +1,27 @@
+coral-code-object 1
+entry vllm_gelu_tanh_mul_bf16_v8
+symbol _ZN4vllm18act_and_mul_kernelIN3c108BFloat16E15__hip_bfloat162TnPFT_RKS4_fEXadL_ZNS_16gelu_tanh_kernelIS2_EES4_S6_fEETnPFT0_RKSA_fEXadL_ZNS_23packed_gelu_tanh_kernelIS3_EES4_S6_fEELb1ELb1ELb0ELb0EEEvPS4_PS5_ifff
+target hip:gfx90a:64
+code-sha256 7a633863a7de21ced6e73f7860262ed6221274cdde048ae57b41c76b580873c5
+block 1024
+shared 0
+param out ptr 16
+param input ptr 16
+param d i32 1
+param limit f32 1
+param alpha f32 1
+param beta f32 1
+provenance source src/vllm_rocm/csrc/activation_kernels.hip 11eface6a178c1b660585497410ed5efacdd730af918c2ef90e49b17c0737746
+provenance include core/hip_compat.h fc23db9719a5ab87716d8c0fdc656e8a84597addf1630f436d7bdb7ccb0b8c1f
+provenance include async_util.cuh efb1a6666ab82174c8bd7ccf1d5dc7a42b56fd92e7915ccbb43ebadde2e7a55e
+provenance include hip_vec_utils.cuh 0ea7fe9eb2e832c9edba977df1894a59e609fb2a86b2d48a4b98341fd8467f63
+provenance include dispatch_utils.h 0397432fab9020f2b39f3053d019f8b4fee78d78f4ac41c72490dd1b84a41fed
+provenance include torch_utils_hip.h cfa0f63d0b06dc92b7ab45e0b4adf5c21e1cd1092ad70037a338dbb0787b965f
+provenance image-tree torch vllm-openai-rocm-nightly-20261105.sif@sha256:532008022292fcca612e430063fec025a47bdc1185fc5095202d02bf66b19475 /usr/local/lib/python3.12/dist-packages/torch/include read-sha256 40c75d5c66c53d72fd91de8960cb683d664e722cc3cfff0c0dbb755b39cdb98e files 48
+provenance compiler hipcc 7.1.25424-4179531dcd --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=vllm_gelu_tanh_mul_bf16_v8 -O3 -std=c++20 -DNDEBUG -DTORCH_TARGET_VERSION=0x020B000000000000ULL -DTORCH_EXTENSION_NAME=_C_stable_libtorch -D__HIP_PLATFORM_AMD__=1 -DCUDA_HAS_FP16=1 -DUSE_ROCM -D__HIP_NO_HALF_OPERATORS__=1 -D__HIP_NO_HALF_CONVERSIONS__=1 -DTORCH_HIP_VERSION=715 -DHIPBLAS_V2 -DHIP_ENABLE_WARP_SYNC_BUILTINS -I{image:torch}
+abi 0 8
+abi 8 8
+abi 16 4
+abi 20 4
+abi 24 4
+abi 28 4

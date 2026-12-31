@@ -1,0 +1,8 @@
+# The store names a batched request's state `j` by the step behind it.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-state-left-one-late"]
+site = "runtime/table-checks/src/state_records.rs::lemma_left_named"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-state-left-one-late".edit]]
+file = "runtime/table-checks/src/state_records.rs"
+fn = "left_step"
+replace = 'left_nth(batch, keeps, b, j)'
+with = 'left_nth(batch, keeps, b, j) + 1'

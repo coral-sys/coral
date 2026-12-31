@@ -1,0 +1,8 @@
+# Control of the block table's update (staged_facts/table_open.rs): an update plan with a collective is let through.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-update-collective"]
+site = "runtime/table-checks/src/staged_facts/table_open.rs::first_collective"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-update-collective".edit]]
+file = "runtime/table-checks/src/staged_facts/table_open.rs"
+fn = "first_collective"
+replace = 'if joins_x(&d.contracts[ci as usize]) {'
+with = 'if false && joins_x(&d.contracts[ci as usize]) {'

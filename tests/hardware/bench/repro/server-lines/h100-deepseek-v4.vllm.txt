@@ -1,0 +1,1 @@
+12-28 18:11:36 [kv_cache_utils.py:1168] GPU KV cache size: 1,623,431 tokens, Maximum concurrency for 524,288 tokens per request: 3.10x

@@ -1,0 +1,8 @@
+# The path keeps staging slots for the first block table alone: an update of two tables has no slot for the second one's runs.
+[planted_features.expect."PF-coral-runtime-execution.mut-slots-of-one-table"]
+site = "runtime/execution/src/session/path/table_slots.rs::lemma_table_more"
+[[planted_features.expect."PF-coral-runtime-execution.mut-slots-of-one-table".edit]]
+file = "runtime/execution/src/session/path/table_slots.rs"
+fn = "all_tables_slot_count"
+replace = 'all_tables_slot_count(shapes.drop_last(), n) + table_update_slot_count(shapes.last(), n)'
+with = 'if shapes.len() == 1 { table_update_slot_count(shapes.last(), n) } else { all_tables_slot_count(shapes.drop_last(), n) }'

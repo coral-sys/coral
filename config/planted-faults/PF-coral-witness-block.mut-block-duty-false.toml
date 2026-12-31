@@ -1,0 +1,9 @@
+# Control: one more condition of the claim's assumptions says that some unit runs a contract that
+# nobody declared, so no run meets them all; lemma_one_run must not verify.
+[planted_features.expect."PF-coral-witness-block.mut-block-duty-false"]
+site = "tests/witness/block/src/session/together.rs::lemma_one_run"
+[[planted_features.expect."PF-coral-witness-block.mut-block-duty-false".edit]]
+file = "tests/witness/block/src/session/together.rs"
+fn = "all_of_one"
+replace = 'let more = true;'
+with = 'let more = !contracts_declared(w.d, x.startup.declared.0);'

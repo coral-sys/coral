@@ -1,0 +1,8 @@
+# Control: a word of the block table with any width passes a plan's read of it. Verus refuses check_word_fits.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-table-any-width"]
+site = "runtime/table-checks/src/staged_facts/table_words.rs::check_word_fits"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-table-any-width".edit]]
+file = "runtime/table-checks/src/staged_facts/table_words.rs"
+fn = "check_word_fits"
+replace = 'let wide = l.terms.len() == 2 && l.terms[0].0 as i128 == t.width as i128;'
+with = 'let wide = true;'

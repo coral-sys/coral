@@ -1,0 +1,39 @@
+{
+ "entry": "gdn_chunk_o_bf16_hv8_k128_bt64",
+ "compiler": "triton",
+ "reason": "sm_90 build for the Qwen3.6 FP8 deployment at four H100s (TP4) of the entry gdn_chunk_o_bf16_hv32_k128_bt64 (same source; shard constants H 32 -> 8, Hg 16 -> 4). sm_90 build at one-GPU (TP1) shapes of the gfx90a entry gdn_chunk_o_bf16_hv16_k128_bt64 (same source; shard constants H 16 -> 32, Hg 8 -> 16): vLLM's FLA chunk output o = scale (q h + causal (q k^T) v_new) with the gate (chunk_fwd_kernel_o, BK 64, BV 32); scale K^-1/2 as the wrapper's default; launch 9 of gdn_prefill; verbatim from the ROCm image the MI250 baseline runs (vLLM a2bcb5657); vLLM's autotune pick on MI210 for this shape (the parity image's Triton cache, job 577762, autotune key at Qwen3.6 TP2: H 16 value heads, Hg 8 key heads, K = V = 128, BT 64, varlen), Triton 3.8.0; varlen over the lowering-derived chunk indices (padding entries name an always-empty trailing sequence, whose boundary-checked loads and stores touch nothing), so the grid is a size-term upper bound; chunk-index arrays 32-bit as vLLM's; every pointer under 2 GiB (a mark that only Triton's AMD compiler reads, not given here) as vLLM's JIT marks it on AMD; T (the step's rows) unspecialized as vLLM's do_not_specialize; intermediates in the gdn_prefill declaration's workspace; DEV TRIAL (track2b): H100 autotune winner of vLLM a2bcb5657's bundled FLA (BoxOps runs lor8-sat-fla-hv32/-hv16, briefs/round2/track2/fla-autotune-h100.md)",
+ "path": "../../../mi210/kernels/gfx90a/src/vllm_tree",
+ "module": "vllm.third_party.flash_linear_attention.ops.chunk_o",
+ "source_sha256": "9b8476c16ac6fff9f0a99cac01e540f893bb1cc6cfa48347182386e399ab2133",
+ "kernel": "chunk_fwd_kernel_o",
+ "target": "cuda:90:32",
+ "num_warps": 4,
+ "num_stages": 2,
+ "triton": "3.8.0",
+ "params": {
+  "q": "*bf16:16",
+  "k": "*bf16:16",
+  "v": "*bf16:16",
+  "h": "*bf16:16",
+  "g": "*fp32:16",
+  "o": "*bf16:16",
+  "cu_seqlens": "*i32:16",
+  "chunk_indices": "*i32:16",
+  "scale": "fp32",
+  "T": "i32",
+  "H": 8,
+  "Hg": 4,
+  "K": 128,
+  "V": 128,
+  "BT": 64,
+  "BK": 64,
+  "BV": 64,
+  "USE_G": true,
+  "IS_VARLEN": true
+ },
+ "grid": [
+  "p:gvd / 64",
+  "R / 64 + S",
+  "p:gv"
+ ]
+}

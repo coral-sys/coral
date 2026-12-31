@@ -1,0 +1,19 @@
+coral-code-object 1
+entry argmax_pick_u64
+symbol coral_argmax_pick
+target hip:gfx90a:64
+code-sha256 fdfec157a3e56ec83a29526b1d8c898c0a517345e84a9cf99d26a0947ae6c1a3
+block 256
+shared 0
+param a ptr 8
+param b ptr 8
+param out ptr 8
+param rows i64 1
+const CORAL_ENTRY 2
+provenance source src/argmax.hip 0ee03aa0af6a57f26f98b2d2e5f780dc2511a0a39ecbab0df3082f44e94867d8
+provenance compiler hipcc 6.4.43483-a187df25c --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=argmax_pick_u64 -O3 -DCORAL_ENTRY=2
+provenance image rocm/dev-ubuntu-22.04@sha256:82539fba7ae3e9c50e7c82bbb8e24d4ee1c07f1b55bea81b64f982757e5b6695
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8

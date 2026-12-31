@@ -1,0 +1,8 @@
+# Control: the claim lets two exit facts of one plan lie at one place. That two items at one place break the claim must not verify.
+[planted_features.expect."PF-coral-theorems.mut-back-facts-may-touch"]
+site = "core/theorems/src/end_to_end/controls/came.rs::control_items_at_one_place"
+[[planted_features.expect."PF-coral-theorems.mut-back-facts-may-touch".edit]]
+file = "core/spec/src/execution/session.rs"
+fn = "places_apart"
+replace = ' || e.via != e2.via'
+with = ''

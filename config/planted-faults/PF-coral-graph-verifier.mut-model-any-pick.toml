@@ -1,0 +1,8 @@
+# Control: an input that picks other steps of its range than the model's is accepted.
+[planted_features.expect."PF-coral-graph-verifier.mut-model-any-pick"]
+site = "graph/verifier/src/model_graph.rs::same_input"
+[[planted_features.expect."PF-coral-graph-verifier.mut-model-any-pick".edit]]
+file = "graph/verifier/src/model_graph.rs"
+fn = "same_input"
+replace = 'a.edge == b.edge && a.lo == b.lo && hi && pick'
+with = 'a.edge == b.edge && a.lo == b.lo && hi'

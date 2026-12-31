@@ -1,0 +1,8 @@
+# Control: the next record is told of as many outputs as there were steps.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-used-outputs-as-steps"]
+site = "runtime/table-checks/src/staged_facts/kept_block/block.rs::count"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-used-outputs-as-steps".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/block.rs"
+fn = "count"
+replace = 'u.outputs += source.outputs(s).1;'
+with = 'u.outputs += source.steps(s).1;'

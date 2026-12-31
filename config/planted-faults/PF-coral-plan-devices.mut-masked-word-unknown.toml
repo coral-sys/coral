@@ -1,0 +1,12 @@
+# Control: a condition of the read may ask a word of which nothing says that it has a value. check_against must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-masked-word-unknown"]
+site = "plan/devices/src/declared/read.rs::check_against"
+[[planted_features.expect."PF-coral-plan-devices.mut-masked-word-unknown".edit]]
+file = "plan/devices/src/declared/read.rs"
+fn = "check_against"
+replace = '''
+    if !check_known(&sum, &x, &y, ps, n) || !less(&mut sum, &x) {
+'''
+with = '''
+    if !less(&mut sum, &x) {
+'''

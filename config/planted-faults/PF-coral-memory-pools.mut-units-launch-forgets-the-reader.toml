@@ -1,0 +1,10 @@
+# Control: A launch reads a state that stays and does not say so, so its unit may go while the record runs.
+# Verus refuses launch.
+[planted_features.expect."PF-coral-memory-pools.mut-units-launch-forgets-the-reader"]
+site = "std/memory/pools/src/units.rs::RecurrentStatePool::launch"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-launch-forgets-the-reader".edit]]
+file = "std/memory/pools/src/units.rs"
+fn = "RecurrentStatePool::launch"
+replace = '''
+            self.note_reader(r, record);'''
+with = ''

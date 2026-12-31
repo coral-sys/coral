@@ -1,0 +1,8 @@
+# Control: a number may have another width than the kernel takes.
+[planted_features.expect."PF-coral-plan-devices.mut-slot-any-width"]
+site = "plan/devices/src/slot_asks.rs::check_number_argument"
+[[planted_features.expect."PF-coral-plan-devices.mut-slot-any-width".edit]]
+file = "plan/devices/src/slot_asks.rs"
+fn = "check_number_argument"
+replace = 'if *w != width {'
+with = 'if false {'

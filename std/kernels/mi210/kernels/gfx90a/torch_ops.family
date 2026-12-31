@@ -1,0 +1,56 @@
+# torch_ops.family: the MI210 (gfx90a) kernels that PyTorch's compiler makes of PyTorch's own operations on a step's words (src/torch_ops), as own kernels: what each parameter of the pinned build means.
+# Read by tools/kbuild/family.py --triton with the build's manifest (manifests/<entry>.manifest) and its code object.
+#
+# - ind_a35afd45 (src/torch_ops/word_or_picture_row.py): out[t] = 73.5 * table[w] for w = at[t] below vocab, and kept[w - vocab] for the kept rows behind it. A word that names no row of the two gets word 0's. For
+#   a word it loads row 0 of kept too, for a kept row that of word 0, and uses neither.
+# - ind_2e3ec014 (src/torch_ops/fed_word.py): out[t] = last[src[t]] where has[t] is 1, else leaf[t]; a word outside vocab becomes 0. Where has[t] is not 1 it loads entry 0 of last and does not use it.
+#
+# Dims: rows = the launch's token rows; vocab = the words of the vocabulary; kept = the kept rows (of pictures), or the kept words. Triton's scratch pointers are null.
+#
+# rows <= 65536, vocab * 5376 and kept * 5376 below 2^31: the kernels count every index in an i32, and a block goes past the last row by up to XBLOCK.
+
+entry ind_a35afd45
+dims rows vocab kept
+grid ceil(rows*5376/XBLOCK) 1 1
+block 256
+param in_ptr0 buf read i32 contiguous rows
+param in_ptr1 buf read bf16 contiguous kept*5376
+param in_ptr2 buf read bf16 contiguous vocab*5376
+param out_ptr0 buf write bf16 contiguous rows*5376
+param ks0 i64 vocab
+param ks1 i64 kept
+param xnumel i32 rows*5376
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtLeast vocab 1
+rel AtLeast kept 1
+rel AtMost rows 65536
+rel AtMost vocab*5376 2147483647
+rel AtMost kept*5376 2147483647
+built WIDTH 5376
+built SCALE_Q16 4816896  # 73.5 in 65,536ths
+built INDEX_MOST 2147483647
+built ROWS_MOST
+end
+
+entry ind_2e3ec014
+dims rows vocab kept
+grid ceil(rows/XBLOCK) 1 1
+block 256
+param in_ptr0 buf read i32 contiguous rows
+param in_ptr1 buf read i32 contiguous rows
+param in_ptr2 buf read i64 contiguous kept
+param in_ptr3 buf read i32 contiguous rows
+param out_ptr0 buf write i32 contiguous rows
+param ks0 i64 kept
+param ks1 i64 vocab
+param xnumel i32 rows
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtLeast vocab 1
+rel AtLeast kept 1
+rel AtMost rows 65536
+built ROWS_MOST
+end

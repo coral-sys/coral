@@ -1,0 +1,15 @@
+# Control: the path's runs may name other device memory than its handles gave (`Run.given`), so the homes made at open need not lie in it
+# (`made_given`), which the arguments of the records rest on (expected refusal: session/path/run_half.rs::lemma_path_holds).
+# Planted control: a run may say that any memory was given, not what the handles gave. Verus refuses `lemma_path_holds`.
+[planted_features.expect."PF-coral-runtime-execution.mut-path-run-any-given"]
+site = "runtime/execution/src/session/path/run_half.rs::lemma_path_holds"
+[[planted_features.expect."PF-coral-runtime-execution.mut-path-run-any-given".edit]]
+file = "runtime/execution/src/session/path/groups.rs"
+fn = "is_run_of_path"
+replace = '''
+    &&& r.sid == p.sides.sid() && p.sides.logs_are(r.logs)
+'''
+with = '''
+    let given_of = |_sides: &Sides<B>| r.given;
+    &&& r.sid == p.sides.sid() && p.sides.logs_are(r.logs)
+'''

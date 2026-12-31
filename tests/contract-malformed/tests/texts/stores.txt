@@ -1,0 +1,619 @@
+# A store's rows are found by words of a table, or of a list in its place. A launch looks at the words of all requests that it was captured for, so the words past the live ones have to be said.
+piece rows
+#[part]
+pub fn rows_named<s: Live<REQS>>(dst: In![i32; REQS]) {
+    facts![forall |r < s| 1 <= dst[r], forall |r < REQS - s| 0 <= dst[r + s] && dst[r + s] <= 0];
+}
+#[part]
+pub fn no_rows<s: Live<REQS>>(dst: In![i32; REQS]) {
+    facts![forall |r < s| 1 <= dst[r]];
+}
+end
+piece moved
+#[part]
+pub fn moved<const STORE: usize, const W: usize, s: Live<REQS>, m: Live<MORE>>(
+    l: Launch,
+    x: In![f32; s, W],
+    state: Store![f32; STORE, W],
+    dst: In![i32; REQS],
+) {
+    let new = view![state[size(f32) * (W * dst[r] + k)][r < s, _ < 1, k < W]];
+    requires![at l: forall |r < s| 1 <= dst[r] && dst[r] < STORE];
+    writes![at l: new];
+    items![s];
+    let [x] = ports![x];
+    let turned: [_; W] = op("o/g", [], [x]);
+    output![new] = turned;
+}
+end
+text moves with stores, rows, moved
+#[kernel_contract({ binary: MOVE, STORE: 64, W: 4, on: ONE },)]
+pub fn c<const STORE: usize, const W: usize, requests: Live<REQS>, more: Live<MORE>>(io: moved::Buffers<STORE, W, requests, more>) {
+    let l = launch([1], binary { x: &io.x, state: io.state, dst: &io.dst });
+    requires![at l: rows_named::<requests>(io.dst)];
+    moved(l, io);
+    in_ranges![];
+}
+end
+asks c 0 4 5
+fault stores/06afd0 of moves
+- requires![at l: rows_named::<requests>(io.dst)];
++ requires![at l: forall |r < REQS - requests| 0 <= io.dst[r + requests] && io.dst[r + requests] <= 1];
+says no fact at this launch, or before it, says that the words past the live requests that name rows of a store are 0
+fault stores/100b83 of moves
+- requires![at l: rows_named::<requests>(io.dst)];
++ requires![at l: forall |r < requests| 0 <= io.dst[r] && io.dst[r] <= 0];
+says no fact at this launch, or before it, says that the words past the live requests that name rows of a store are 0
+fault stores/23c4d6 of moves
+- requires![at l: rows_named::<requests>(io.dst)];
++ requires![at l: forall |r < REQS - requests| io.dst[r + requests] <= 0];
+says no fact at this launch, or before it, says that the words past the live requests that name rows of a store are 0
+fault stores/3aab17 of moves
+- requires![at l: rows_named::<requests>(io.dst)];
++
+says no fact at this launch, or before it, says that the words past the live requests that name rows of a store are 0
+fault stores/7e6d7e of moves
+- requires![at l: rows_named::<requests>(io.dst)];
++ requires![at l: no_rows::<requests>(io.dst)];
+says no fact at this launch, or before it, says that the words past the live requests that name rows of a store are 0
+fault stores/a1bf82 of moves
+- requires![at l: rows_named::<requests>(io.dst)];
++ requires![at l: forall |r < REQS - requests| 0 <= io.dst[r + requests]];
+says no fact at this launch, or before it, says that the words past the live requests that name rows of a store are 0
+fault stores/c9bdbd of moves
+- requires![at l: rows_named::<requests>(io.dst)];
++ requires![at l: forall |r < REQS - requests| 1 <= io.dst[r] ==> 0 <= io.dst[r + requests] && io.dst[r + requests] <= 0];
+says no fact at this launch, or before it, says that the words past the live requests that name rows of a store are 0
+# `no_rows` stands in the part here, and in the contract at 7e6d7e.
+fault stores/e6c06b of moves
+- requires![at l: rows_named::<requests>(io.dst)];
++
+- requires![at l: forall |r < s| 1 <= dst[r] && dst[r] < STORE];
++ requires![at l: forall |r < s| 1 <= dst[r] && dst[r] < STORE, no_rows::<s>(dst)];
+says no fact at this launch, or before it, says that the words past the live requests that name rows of a store are 0
+text keeps with stores, rows
+#[part]
+pub fn kept<const STORE: usize, const W: usize, s: Live<REQS>>(
+    l: Launch,
+    x: In![f32; s, W],
+    state: Store![f32; STORE, W],
+    src: In![i32; REQS],
+    dst: In![i32; REQS],
+    y: Out![f32; s, W],
+) {
+    requires![at l: forall |r < s| 1 <= src[r] && src[r] < STORE, forall |r < s| 1 <= dst[r] && dst[r] < STORE, rows_named::<s>(dst)];
+    reads![at l: state[size(f32) * (W * src[r] + k)][r < s, _ < 1, k < W]];
+    writes![at l: state[size(f32) * (W * dst[r] + k)][r < s, _ < 1, k < W]];
+    items![s];
+    let old = port![state[size(f32) * (W * src[r] + k)][r < s, _ < 1, k < W] members 1];
+    let [x] = ports![x];
+    y = op("o/f", [], [old, x]);
+    output![state[size(f32) * (W * dst[r] + k)][r < s, _ < 1, k < W]] = op("o/g", [], [old, x]);
+}
+#[kernel_contract({ binary: STEP, STORE: 64, W: 4, on: ONE },)]
+pub fn c<const STORE: usize, const W: usize, requests: Live<REQS>>(io: kept::Buffers<STORE, W, requests>) {
+    let l = launch([1], binary { x: &io.x, state: io.state, src: &io.src, dst: &io.dst, y: &mut io.y });
+    requires![at l: rows_named::<requests>(io.src)];
+    kept(l, io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault stores/225b7d of keeps
+- requires![at l: rows_named::<requests>(io.src)];
++ requires![at l: no_rows::<requests>(io.src)];
+says no fact at this launch, or before it, says that the words past the live requests that name rows of a store are 0
+fault stores/446bd9 of keeps
+- requires![at l: rows_named::<requests>(io.src)];
++ requires![at l: forall |r < REQS - requests| 0 <= io.src[r + requests]];
+says no fact at this launch, or before it, says that the words past the live requests that name rows of a store are 0
+fault stores/9b217d of keeps
+- requires![at l: rows_named::<requests>(io.src)];
++
+says no fact at this launch, or before it, says that the words past the live requests that name rows of a store are 0
+text places with stores
+#[part]
+pub fn placed<const STORE: usize, const W: usize, const P: usize, s: Live<REQS>>(
+    l: Launch,
+    x: In![f32; s, W],
+    state: Store![f32; STORE, W],
+    dst: In![i32; REQS * P],
+) {
+    let new = view![state[size(f32) * (W * dst[r * P + 1] + k)][r < s, _ < 1, k < W]];
+    requires![at l: forall |r < s| 1 <= dst[r * P + 1] && dst[r * P + 1] < STORE];
+    writes![at l: new];
+    items![s];
+    let [x] = ports![x];
+    let turned: [_; W] = op("o/g", [], [x]);
+    output![new] = turned;
+}
+#[kernel_contract({ binary: MOVE, STORE: 64, W: 4, P: 3, Q: 2, on: ONE },)]
+pub fn c<const STORE: usize, const W: usize, const P: usize, const Q: usize, requests: Live<REQS>>(io: placed::Buffers<STORE, W, P, requests>) {
+    let l = launch([Q], binary { x: &io.x, state: io.state, dst: &io.dst });
+    requires![at l: forall |x < REQS * P - requests * P| 0 <= io.dst[x + requests * P] && io.dst[x + requests * P] <= 0];
+    placed(l, io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault stores/010eb5 of places
+- requires![at l: forall |x < REQS * P - requests * P| 0 <= io.dst[x + requests * P] && io.dst[x + requests * P] <= 0];
++ requires![at l: forall |x < REQS * P - requests * P| 0 <= io.dst[x + requests * P]];
+says no fact at this launch, or before it, says that the words past the live requests that name rows of a store are 0
+fault stores/218a47 of places
+- requires![at l: forall |x < REQS * P - requests * P| 0 <= io.dst[x + requests * P] && io.dst[x + requests * P] <= 0];
++
+says no fact at this launch, or before it, says that the words past the live requests that name rows of a store are 0
+fault stores/3c80af of places
+- requires![at l: forall |x < REQS * P - requests * P| 0 <= io.dst[x + requests * P] && io.dst[x + requests * P] <= 0];
++ requires![at l: forall |x < REQS - requests| 0 <= io.dst[(x + requests) * P + 1] && io.dst[(x + requests) * P + 1] <= 0];
+says no fact at this launch, or before it, says that the words past the live requests that name rows of a store are 0
+fault stores/43ed1f of places
+- requires![at l: forall |x < REQS * P - requests * P| 0 <= io.dst[x + requests * P] && io.dst[x + requests * P] <= 0];
++ requires![at l: forall |x < requests * P| 0 <= io.dst[x] && io.dst[x] <= 0];
+says no fact at this launch, or before it, says that the words past the live requests that name rows of a store are 0
+fault stores/48e89f of places
+- requires![at l: forall |x < REQS * P - requests * P| 0 <= io.dst[x + requests * P] && io.dst[x + requests * P] <= 0];
++ requires![at l: forall |x < REQS - requests| 0 <= io.dst[x + requests] && io.dst[x + requests] <= 0];
+says no fact at this launch, or before it, says that the words past the live requests that name rows of a store are 0
+fault stores/91e704 of places
+- requires![at l: forall |x < REQS * P - requests * P| 0 <= io.dst[x + requests * P] && io.dst[x + requests * P] <= 0];
++ requires![at l: forall |x < REQS * P - requests * P| 0 <= io.dst[x + requests] && io.dst[x + requests] <= 0];
+says no fact at this launch, or before it, says that the words past the live requests that name rows of a store are 0
+fault stores/d0568f of places
+- requires![at l: forall |x < REQS * P - requests * P| 0 <= io.dst[x + requests * P] && io.dst[x + requests * P] <= 0];
++ requires![at l: forall |x < REQS * Q - requests * Q| 0 <= io.dst[x + requests * Q] && io.dst[x + requests * Q] <= 0];
+says no fact at this launch, or before it, says that the words past the live requests that name rows of a store are 0
+text passes with stores, rows
+#[part]
+pub fn through<const W: usize, n: Live<ROWS>>(x: In![i32; n], mid: Scratch![i32; W], z: InOut![i32; n]) {
+    items![n];
+    let [x] = ports![x];
+    z = op("o/f", [], [x]);
+}
+#[part]
+pub fn low<const W: usize>(mid: In![i32; W]) {
+    facts![forall |r < W| 1 <= mid[r]];
+}
+#[kernel_contract({ binary: PASS, W: 4, on: ONE },)]
+pub fn c<const W: usize, rows: Live<ROWS>>(io: through::Buffers<W, rows>) {
+    let l = launch([1], binary { x: &io.x, mid: both(io.mid), z: both(io.z) });
+    requires![at l: 0 <= rows];
+    through(io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault stores/03e668 of passes
+-     through(io);
++     requires![at l: low::<W>(io.mid)];
++     through(io);
+says a launch asks for a fact about scratch that no launch before it wrote
+fault stores/208bb5 of passes
+-     through(io);
++     requires![at l: 0 <= io.mid[0]];
++     through(io);
+says a launch asks for a fact about scratch that no launch before it wrote
+fault stores/fd2ed0 of passes
+- Buffers<W, rows>)
++ Buffers<W, rows>, spare: Scratch![i32; W])
+-     through(io);
++     requires![at l: 0 <= spare[0]];
++     through(io);
+says a launch asks for a fact about scratch that no launch before it wrote
+text passes_said_in_the_part of passes
+- pub fn through<const W: usize, n: Live<ROWS>>(x
++ pub fn through<const W: usize, n: Live<ROWS>>(l: Launch, x
+- through(io);
++ through(l, io);
+fault stores/59b9b8 of passes_said_in_the_part
+- items![n];
++ items![n];
++     requires![at l: 0 <= mid[0]];
+says a launch asks for a fact about scratch that no launch before it wrote
+# At the write or before it.
+text looked_at with stores, rows, moved
+#[kernel_contract({ mover: MOVE, looker: LOOK, STORE: 64, W: 4, ON: true, on: ONE },)]
+pub fn c<const STORE: usize, const W: usize, const ON: bool, requests: Live<REQS>, more: Live<MORE>>(
+    io: moved::Buffers<STORE, W, requests, more>,
+    seen: Unread![i32; REQS],
+) {
+    let one = launch([1], mover { x: &io.x, state: io.state, dst: &io.dst });
+    let two = launch([1], looker { dst: &io.dst, x: &mut seen }).after(one);
+    if ON {
+        requires![at one: rows_named::<requests>(io.dst)];
+    }
+    requires![at [two]: 0 <= requests];
+    moved(one, io);
+    in_ranges![];
+}
+end
+asks c 0 4 5
+fault stores/1baaa3 of looked_at
+- ON: true
++ ON: false
+says no fact at this launch, or before it, says that the words past the live requests that name rows of a store are 0
+fault stores/570d8e of looked_at
+- requires![at one: rows
++ requires![at two: rows
+says no fact at this launch, or before it, says that the words past the live requests that name rows of a store are 0
+fault stores/977d42 of looked_at
+- requires![at one: rows_named::<requests>(io.dst)];
++ requires![at two: forall |r < REQS - requests| 0 <= io.dst[r + requests] && io.dst[r + requests] <= 0];
+says no fact at this launch, or before it, says that the words past the live requests that name rows of a store are 0
+text sorts with stores, rows
+#[part]
+pub fn sorted<const STORE: usize, const W: usize, s: Live<REQS>>(
+    a: Launch,
+    l: Launch,
+    x: In![f32; s, W],
+    state: Store![f32; STORE, W],
+    dst: Index![i32; REQS],
+) {
+    let new = view![state[size(f32) * (W * dst[r] + k)][r < s, _ < 1, k < W]];
+    once![at a: forall |r < s| 1 <= dst[r] && dst[r] < STORE];
+    requires![at l: forall |r < s| 1 <= dst[r] && dst[r] < STORE];
+    writes![at l: new];
+    items![s];
+    let [x] = ports![x];
+    let turned: [_; W] = op("o/g", [], [x]);
+    output![new] = turned;
+}
+#[kernel_contract({ sorter: LOOK, mover: MOVE, STORE: 64, W: 4, on: ONE },)]
+pub fn c<const STORE: usize, const W: usize, requests: Live<REQS>>(io: sorted::Buffers<STORE, W, requests>) {
+    let one = launch([1], sorter { dst: &mut io.dst, x: &io.x });
+    let two = launch([1], mover { x: &io.x, state: io.state, dst: &io.dst }).after(one);
+    ensures![at one: forall |r < REQS - requests| 0 <= io.dst[r + requests] && io.dst[r + requests] <= 0];
+    requires![at two: forall |r < REQS - requests| 0 <= io.dst[r + requests] && io.dst[r + requests] <= 0];
+    sorted(one, two, io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault stores/efb550 of sorts
+-     ensures![at one: forall |r < REQS - requests| 0 <= io.dst[r + requests] && io.dst[r + requests] <= 0];
+-     requires![at two: forall |r < REQS - requests| 0 <= io.dst[r + requests] && io.dst[r + requests] <= 0];
++     requires![at one: forall |r < REQS - requests| 0 <= io.dst[r + requests] && io.dst[r + requests] <= 0];
+says no fact at this launch, or before it, says that the words past the live requests that name rows of a store are 0
+# A launch that is given a list in place of the table.
+text by_a_list with stores, rows, moved
+#[kernel_contract({ maker: LOOK, binary: MOVE, STORE: 64, W: 4, on: ONE },)]
+pub fn c<const STORE: usize, const W: usize, requests: Live<REQS>, more: Live<MORE>>(
+    io: moved::Buffers<STORE, W, requests, more>,
+    list: In![i32; REQS],
+    other: Unread![i32; REQS],
+) {
+    let one = launch([1], maker { dst: &io.dst, x: &mut other });
+    let two = launch([1], binary { x: &io.x, state: io.state, dst: &list }).after(one).rows_by(list, io.dst);
+    requires![at one: rows_named::<requests>(io.dst)];
+    requires![at one: forall |r < REQS| 0 <= io.dst[r] && io.dst[r] < STORE];
+    requires![at one: forall |r < REQS| list[r] == io.dst[r]];
+    moved(two, io);
+    in_ranges![];
+}
+end
+asks c 0 4 5
+text by_a_list_of_three with stores, rows, moved
+pub const MOVE_MORE: Binary = Binary { params: MORE_, ..MOVE };
+const MORE_: &[coral_plan_schema::binary::BinaryParam] = &[q_("x"), q_("state"), q_("dst"), q_("more")];
+const fn q_(name: &'static str) -> coral_plan_schema::binary::BinaryParam {
+    coral_plan_schema::binary::BinaryParam { name, kind: coral_plan_schema::binary::BinaryParamKind::Ptr, field: None, range32: false, multiple_of: 1 }
+}
+#[kernel_contract({ maker: LOOK, binary: MOVE_MORE, STORE: 64, W: 4, on: ONE },)]
+pub fn c<const STORE: usize, const W: usize, requests: Live<REQS>, more: Live<MORE>>(
+    io: moved::Buffers<STORE, W, requests, more>,
+    list: In![i32; REQS],
+    other: Unread![i32; REQS],
+) {
+    let one = launch([1], maker { dst: &io.dst, x: &mut other });
+    let two = launch([1], binary { x: &io.x, state: io.state, dst: &list, more: &io.x }).after(one).rows_by(list, io.dst);
+    requires![at one: rows_named::<requests>(io.dst)];
+    requires![at one: forall |r < REQS| 0 <= io.dst[r] && io.dst[r] < STORE];
+    requires![at one: forall |r < REQS| list[r] == io.dst[r]];
+    moved(two, io);
+    in_ranges![];
+}
+end
+asks c 0 4 5
+fault stores/02fa80 of by_a_list_of_three
+- more: &io.x }
++ more: &io.dst }
+says the launch is given the table itself
+fault stores/1019ba of by_a_list
+- requires![at one: forall |r < REQS| list[r] == io.dst[r]];
++ requires![at one: forall |r < REQS| 0 <= list[r]];
+says no fact says where a list holds the words of a table
+fault stores/135cc8 of by_a_list
+- requires![at one: forall |r < REQS| list[r] == io.dst[r]];
++ requires![at one: forall |r < REQS| 0 <= io.dst[r]];
+says no fact says where a list holds the words of a table
+fault stores/578ac4 of by_a_list
+- dst: &list }
++ dst: &other }
+says a list that it is not given
+fault stores/779f02 of by_a_list
+- list: In![i32; REQS],
++ list: Flag![u32],
+- requires![at one: forall |r < REQS| list[r] == io.dst[r]];
++ requires![at one: forall |r < REQS| list[0] == io.dst[r]];
+says a list has as many words for each request that the launch was captured for
+fault stores/9ad962 of by_a_list
+- dst: &list }
++ dst: &io.dst }
+says a list that it is not given
+fault stores/a8e682 of by_a_list
+- .rows_by(list, io.dst)
++
+says no word that names a row
+fault stores/d8898f of by_a_list
+-     moved(two, io);
++     let three = launch([1], maker { dst: &io.dst, x: &mut other }).after(two);
++     moved(two, io);
+- requires![at one: forall |r < REQS| list[r] == io.dst[r]];
++ requires![at two: 0 <= list[0]];
+-     in_ranges![];
+- }
++     requires![at three: forall |r < REQS| list[r] == io.dst[r]];
++     in_ranges![];
++ }
+says no fact says where a list holds the words of a table
+fault stores/ef439b of by_a_list
+- requires![at one: forall |r < REQS| list[r] == io.dst[r]];
++ ensures![at one: forall |r < REQS| list[r] == io.dst[r]];
+says a launch leaves a fact, and writes no buffer of it
+fault stores/fae449 of by_a_list
+- requires![at one: forall |r < REQS| list[r] == io.dst[r]];
++
+says no fact says where a list holds the words of a table
+text by_a_made_list with stores, rows, moved
+#[kernel_contract({ maker: LOOK, binary: MOVE, STORE: 64, W: 4, on: ONE },)]
+pub fn c<const STORE: usize, const W: usize, requests: Live<REQS>, more: Live<MORE>>(
+    io: moved::Buffers<STORE, W, requests, more>,
+    made: Scratch![i32; REQS],
+) {
+    let one = launch([1], maker { dst: &io.dst, x: &mut made });
+    let two = launch([1], binary { x: &io.x, state: io.state, dst: &made }).after(one).rows_by(made, io.dst);
+    requires![at one: rows_named::<requests>(io.dst)];
+    requires![at one: forall |r < REQS| 0 <= io.dst[r] && io.dst[r] < STORE];
+    ensures![at one: forall |r < REQS| made[r] == io.dst[r]];
+    requires![at two: forall |r < REQS| made[r] == io.dst[r]];
+    moved(two, io);
+    in_ranges![];
+}
+end
+asks c 0 4 5
+text by_a_made_list_of_three with stores, rows, moved
+pub const MOVE_MORE: Binary = Binary { params: MORE_, ..MOVE };
+const MORE_: &[coral_plan_schema::binary::BinaryParam] = &[q_("x"), q_("state"), q_("dst"), q_("more")];
+const fn q_(name: &'static str) -> coral_plan_schema::binary::BinaryParam {
+    coral_plan_schema::binary::BinaryParam { name, kind: coral_plan_schema::binary::BinaryParamKind::Ptr, field: None, range32: false, multiple_of: 1 }
+}
+#[kernel_contract({ maker: LOOK, binary: MOVE_MORE, STORE: 64, W: 4, on: ONE },)]
+pub fn c<const STORE: usize, const W: usize, requests: Live<REQS>, more: Live<MORE>>(
+    io: moved::Buffers<STORE, W, requests, more>,
+    made: Scratch![i32; REQS],
+) {
+    let one = launch([1], maker { dst: &io.dst, x: &mut made });
+    let two = launch([1], binary { x: &io.x, state: io.state, dst: &made, more: &io.x }).after(one).rows_by(made, io.dst);
+    requires![at one: rows_named::<requests>(io.dst)];
+    requires![at one: forall |r < REQS| 0 <= io.dst[r] && io.dst[r] < STORE];
+    ensures![at one: forall |r < REQS| made[r] == io.dst[r]];
+    requires![at two: forall |r < REQS| made[r] == io.dst[r]];
+    moved(two, io);
+    in_ranges![];
+}
+end
+asks c 0 4 5
+fault stores/02beea of by_a_made_list_of_three
+- more: &io.x }
++ more: &mut made }
+says is written once, before that launch
+text by_a_made_list_and_two_more of by_a_made_list
+-     made: Scratch![i32; REQS],
++     made: Scratch![i32; REQS],
++     other: Scratch![i32; REQS],
+-     moved(two, io);
++     let three = launch([1], maker { dst: &io.dst, x: &mut other }).after(two);
++     launch([1], maker { dst: &other, x: &made }).after(three);
++     moved(two, io);
+fault stores/22e2ab of by_a_made_list_and_two_more
+- ensures![at one: forall |r < REQS| made[r] == io.dst[r]];
++ ensures![at one: forall |r < REQS| made[r] == io.dst[r] && 0 <= other[r]];
+says a launch leaves a fact, and writes no buffer of it
+fault stores/2b8ead of by_a_made_list
+- dst: &made }
++ dst: &io.dst }
+says a list that it is not given
+fault stores/3e6e19 of by_a_made_list
+-     made: Scratch![i32; REQS],
++     made: Scratch![i32; REQS],
++     other: Scratch![i32; REQS],
+- x: &mut made }
++ x: &mut other }
+-     ensures![at one: forall |r < REQS| made[r] == io.dst[r]];
+-     requires![at two: forall |r < REQS| made[r] == io.dst[r]];
++
+says reads scratch that neither
+fault stores/4c13e7 of by_a_made_list
+- .rows_by(made, io.dst)
++
+says no word that names a row
+fault stores/4caea8 of by_a_made_list
+- made: Scratch![i32; REQS],
++ made: Flag![u32],
+- ensures![at one: forall |r < REQS| made[r] == io.dst[r]];
++ ensures![at one: forall |r < REQS| made[0] == io.dst[r]];
+- requires![at two: forall |r < REQS| made[r] == io.dst[r]];
++ requires![at two: forall |r < REQS| made[0] == io.dst[r]];
+says a list has as many words for each request that the launch was captured for
+fault stores/50ac5f of by_a_made_list
+- dst: &io.dst, x: &mut made }
++ dst: &mut made, x: &io.x }
+-     ensures![at one: forall |r < REQS| made[r] == io.dst[r]];
+-     requires![at two: forall |r < REQS| made[r] == io.dst[r]];
++
+says no fact says where a list holds the words of a table
+fault stores/6aebb0 of by_a_made_list
+- ensures![at one: forall |r < REQS| made[r] == io.dst[r]];
++ ensures![at one: forall |r < REQS| 0 <= made[r]];
+- requires![at two: forall |r < REQS| made[r] == io.dst[r]];
++ requires![at two: forall |r < REQS| 0 <= made[r]];
+says no fact says where a list holds the words of a table
+text by_a_made_list_and_one_more of by_a_made_list
+-     made: Scratch![i32; REQS],
++     made: Scratch![i32; REQS],
++     other: Unread![i32; REQS],
+-     moved(two, io);
++     let three = launch([1], maker { dst: &made, x: &mut other }).after(two);
++     requires![at [three]: 0 <= requests];
++     moved(two, io);
+fault stores/775a8b of by_a_made_list_and_one_more
+- dst: &made, x: &mut other }
++ dst: &made, x: &mut made }
+says a launch writes a buffer of a fact that an earlier one leaves
+fault stores/9e1ac4 of by_a_made_list_of_three
+- dst: &made, more: &io.x }
++ dst: &made, more: both(made) }
+says is written once, before that launch
+fault stores/9fcaae of by_a_made_list
+- ensures![at one: forall |r < REQS| made[r] == io.dst[r]];
++ ensures![at one: forall |r < REQS| 0 <= made[r] && made[r] <= made[r]];
+- requires![at two: forall |r < REQS| made[r] == io.dst[r]];
++ requires![at two: forall |r < REQS| 0 <= made[r] && made[r] <= made[r]];
+says no fact says where a list holds the words of a table
+fault stores/a99d87 of by_a_made_list_and_one_more
+- dst: &made, x: &mut other }
++ dst: &io.dst, x: &mut made }
+says a launch writes a buffer of a fact that an earlier one leaves
+fault stores/e28477 of by_a_made_list
+-     ensures![at one: forall |r < REQS| made[r] == io.dst[r]];
+-     requires![at two: forall |r < REQS| made[r] == io.dst[r]];
++
+says no fact says where a list holds the words of a table
+fault stores/fa84d9 of by_a_made_list
+- .after(one)
++
+says does not wait for it
+text by_a_flag with stores, rows, moved
+#[kernel_contract({ maker: LOOK, binary: MOVE, STORE: 64, W: 4, ON: true, on: ONE },)]
+pub fn c<const STORE: usize, const W: usize, const ON: bool, requests: Live<REQS>, more: Live<MORE>>(
+    io: moved::Buffers<STORE, W, requests, more>,
+    made: Scratch![i32; REQS],
+) {
+    if ON {
+        let one = launch([1], maker { dst: &io.dst, x: &mut made });
+        let two = launch([1], binary { x: &io.x, state: io.state, dst: &made }).after(one).rows_by(made, io.dst);
+        requires![at one: rows_named::<requests>(io.dst)];
+        requires![at one: forall |r < REQS| 0 <= io.dst[r] && io.dst[r] < STORE];
+        ensures![at one: forall |r < REQS| made[r] == io.dst[r]];
+        requires![at two: forall |r < REQS| made[r] == io.dst[r]];
+        moved(two, io);
+    } else {
+        let two = launch([1], binary { x: &io.x, state: io.state, dst: &made }).rows_by(made, io.dst);
+        requires![at two: rows_named::<requests>(io.dst)];
+        requires![at two: forall |r < REQS| 0 <= io.dst[r] && io.dst[r] < STORE];
+        moved(two, io);
+    }
+    in_ranges![];
+}
+end
+asks c 0 4 5
+fault stores/8767aa of by_a_flag
+- ON: true
++ ON: false
+says reads scratch that neither
+text spots_by_a_list with stores, rows
+#[part]
+pub fn spots<const STORE: usize, const W: usize, const P: usize, s: Live<REQS>>(
+    l: Launch,
+    x: In![f32; s, W],
+    state: Store![f32; STORE, W],
+    dst: In![i32; REQS * P],
+) {
+    let new = view![state[size(f32) * (W * dst[r * P + 1] + k)][r < s, _ < 1, k < W]];
+    requires![at l: forall |r < s, j < P| 1 <= dst[r * P + j] && dst[r * P + j] < STORE, forall |i < REQS * P - s * P| 0 <= dst[i + s * P] && dst[i + s * P] <= 0];
+    writes![at l: new];
+    items![s];
+    let [x] = ports![x];
+    let turned: [_; W] = op("o/g", [], [x]);
+    output![new] = turned;
+}
+#[kernel_contract({ binary: MOVE, STORE: 64, W: 4, P: 3, G: 2, on: ONE },)]
+pub fn c<const STORE: usize, const W: usize, const P: usize, const G: usize, requests: Live<REQS>, more: Live<MORE>, few: Also<REQS>>(
+    io: spots::Buffers<STORE, W, P, requests>,
+    list: In![i32; REQS * P],
+) {
+    let one = launch([P, G], binary { x: &io.x, state: io.state, dst: &list }).rows_by(list, io.dst);
+    requires![at one: forall |r < REQS, j < P| list[r * P + j] == io.dst[r * P + j]];
+    spots(one, io);
+    in_ranges![];
+}
+end
+asks c 0 4 5
+text spots_of_the_live_by_a_list of spots_by_a_list
+- requires![at one: forall |r < REQS, j < P| list[r * P + j] == io.dst[r * P + j]];
++ requires![at one: forall |r < requests, j < P| list[r * P + j] == io.dst[r * P + j], forall |x < REQS * P - requests * P| 0 <= list[x + requests * P] && list[x + requests * P] <= 0];
+text one_row_by_a_list with stores, rows, moved
+#[kernel_contract({ binary: MOVE, STORE: 64, W: 4, P: 3, G: 2, on: ONE },)]
+pub fn c<const STORE: usize, const W: usize, const P: usize, const G: usize, requests: Live<REQS>, more: Live<MORE>, few: Also<REQS>>(
+    io: moved::Buffers<STORE, W, requests, more>,
+    list: In![i32; REQS],
+) {
+    let one = launch([P, G], binary { x: &io.x, state: io.state, dst: &list }).rows_by(list, io.dst);
+    requires![at one: rows_named::<requests>(io.dst)];
+    requires![at one: forall |r < REQS| list[r] == io.dst[r]];
+    moved(one, io);
+    in_ranges![];
+}
+end
+asks c 0 4 5
+fault stores/03ba33 of spots_of_the_live_by_a_list
+- requires![at one: forall |r < requests, j < P| list[r * P + j] == io.dst[r * P + j],
++ requires![at one: forall |r < requests, j < P| list[r + j * REQS] == io.dst[r * P + j],
+says no fact says of a word of a list which word of the same request in a table it is
+fault stores/31f920 of spots_of_the_live_by_a_list
+- requires![at one: forall |r < requests, j < P| list[r * P + j] == io.dst[r * P + j],
++ requires![at one: forall |r < requests, j < P| list[r * P + j + r] == io.dst[r * P + j],
+says no fact says of a word of a list which word of the same request in a table it is
+fault stores/5f11cf of one_row_by_a_list
+- requires![at one: forall |r < REQS| list[r] == io.dst[r]];
++ requires![at one: forall |r < requests| list[r] == io.dst[r], forall |r < REQS - requests| 0 <= list[r + requests]];
+says no fact says what each word of a list past the live requests is
+fault stores/647829 of spots_of_the_live_by_a_list
+- requires![at one: forall |r < requests, j < P| list[r * P + j] == io.dst[r * P + j],
++ requires![at one: forall |r < requests, j < G| list[r * P + j] == io.dst[r * P + j],
+says no fact says of a word of a list which word of the same request in a table it is
+fault stores/70fc85 of spots_by_a_list
+- requires![at one: forall |r < REQS, j < P| list[r * P + j] == io.dst[r * P + j]];
++ requires![at one: forall |r < REQS, j < P| list[r * P + j] == io.dst[r + j]];
+says no fact says of a word of a list which word of the same request in a table it is
+fault stores/78fbd0 of one_row_by_a_list
+- requires![at one: forall |r < REQS| list[r] == io.dst[r]];
++ requires![at one: forall |r < requests| list[r] == io.dst[r]];
+says no fact says what each word of a list past the live requests is
+fault stores/856858 of one_row_by_a_list
+- requires![at one: forall |r < REQS| list[r] == io.dst[r]];
++ requires![at one: forall |r < REQS| 1 <= io.dst[r] ==> list[r] == io.dst[r]];
+says no fact says what each word of a list past the live requests is
+fault stores/864c2e of spots_by_a_list
+- requires![at one: forall |r < REQS, j < P| list[r * P + j] == io.dst[r * P + j]];
++ requires![at one: forall |r < requests, j < P| list[r * P + j] == io.dst[r * P + j]];
+says no fact says what each word of a list past the live requests is
+fault stores/b7f92d of one_row_by_a_list
+- requires![at one: forall |r < REQS| list[r] == io.dst[r]];
++ requires![at one: forall |r < REQS| list[r] == io.dst[0]];
+says no fact says of a word of a list which word of the same request in a table it is
+fault stores/e6d992 of spots_by_a_list
+- requires![at one: forall |r < REQS, j < P| list[r * P + j] == io.dst[r * P + j]];
++ requires![at one: forall |r < requests, j < P| list[r * P + j] == io.dst[r * P + j], forall |r < REQS - requests| 0 <= list[r + requests] && list[r + requests] <= 0];
+says no fact says what each word of a list past the live requests is
+fault stores/e87803 of one_row_by_a_list
+- requires![at one: forall |r < REQS| list[r] == io.dst[r]];
++ requires![at one: forall |r < requests| list[r] == io.dst[r], forall |r < REQS - few| 0 <= list[r + few] && list[r + few] <= 0];
+says no fact says what each word of a list past the live requests is
+fault stores/f307da of spots_by_a_list
+- list: In![i32; REQS * P],
++ list: In![i32; REQS * G],
+- requires![at one: forall |r < REQS, j < P| list[r * P + j] == io.dst[r * P + j]];
++ requires![at one: forall |r < REQS, j < P| list[r * G + j] == io.dst[r * P + j]];
+says no fact says of a word of a list which word of the same request in a table it is

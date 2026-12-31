@@ -1,0 +1,8 @@
+# Control: an input whose tokens are still missing is passed as given.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-lateword-not-said"]
+site = "runtime/table-checks/src/staged_facts/kept_block/listed.rs::ListedBatch::gives_input"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-lateword-not-said".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/listed.rs"
+fn = "gives_input"
+replace = '!self.waits(x) && '
+with = ''

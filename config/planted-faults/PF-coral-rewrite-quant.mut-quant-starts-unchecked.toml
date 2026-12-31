@@ -1,0 +1,11 @@
+# The check lets a part begin inside a block. Refused at the loop's invariant.
+[planted_features.expect."PF-coral-rewrite-quant.mut-quant-starts-unchecked"]
+site = "std/rewrites/quant/src/law.rs::check_starts"
+[[planted_features.expect."PF-coral-rewrite-quant.mut-quant-starts-unchecked".edit]]
+file = "std/rewrites/quant/src/law.rs"
+replace = '''
+            Some((at, _)) => if at % group != 0 {
+'''
+with = '''
+            Some((at, _)) => if at % group != 0 && false {
+'''

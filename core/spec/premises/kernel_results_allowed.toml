@@ -1,0 +1,8 @@
+names = ["kernel_results_allowed"]
+kind = "predicate"
+crate = "coral-spec"
+status = "Trusted"
+trust_row = "kernel-contracts"
+owner = "std/kernels (the declarations)"
+not_a_premise = "release_claim does not ask it: theorem_release_items_isolated and theorem_one_contract_apart do, for the statement that no item of a call takes another item's numbers"
+note = "Item isolation, the run's half, asked behind contracts_declared. Each call of a kernel in the run gave, for each of its items whose inputs were there and whose results it stored, and of which the same holds for each item that it goes on from, what that kernel may give (pinned_gives, the same function of its launches' digests) from the memory that the call started from (kernel_items_isolated says what follows; the ports that place other items are named in the kernel's declaration, and those that sort the items of a call by expert name one, the experts). If that function accepted everything it would say nothing. It rests on what device_safe's item trusts of a call beside others, in a replayed graph, and behind what a library kept from an earlier call. Of a value that a fused kernel has only inside itself it says that the run is read with the values that the kernel had."

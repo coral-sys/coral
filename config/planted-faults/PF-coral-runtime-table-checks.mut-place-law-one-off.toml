@@ -1,0 +1,8 @@
+# Control: the law lets the leaf's word be one more than the step's place, and asks it to be one more: a kernel that goes by it takes the next cached position for the step's own.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-place-law-one-off"]
+site = "runtime/table-checks/src/staged_facts/written/place_laws.rs::tie_law"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-place-law-one-off".edit]]
+file = "runtime/table-checks/src/staged_facts/written/place_laws.rs"
+fn = "tie_law"
+replace = 'WordSum { sum: flat(0, -1, 0), words: three((1, at), (-1, len), (1, end)) }'
+with = 'WordSum { sum: flat(-1, -1, 0), words: three((1, at), (-1, len), (1, end)) }'

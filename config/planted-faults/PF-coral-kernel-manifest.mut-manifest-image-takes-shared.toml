@@ -1,0 +1,12 @@
+# Control: a kernel image keeps a kernel binary's `shared` line; code_of must not verify.
+[planted_features.expect."PF-coral-kernel-manifest.mut-manifest-image-takes-shared"]
+site = "std/kernels/manifest/src/lib.rs::code_of"
+[[planted_features.expect."PF-coral-kernel-manifest.mut-manifest-image-takes-shared".edit]]
+file = "std/kernels/manifest/src/lib.rs"
+fn = "code_of"
+replace = '''
+if sg.shared.is_some() {
+                return Err(ManifestParseError::KernelLineInImage { line: RequiredLine::Shared });
+            }
+'''
+with = ''

@@ -1,0 +1,20 @@
+# Control: the rule gets a second field that its words do not show, and the seed that it gives a client reads it. Then two rules of the same words are two
+# rules for the claim, and lemma_words_decide must not verify.
+[planted_features.expect."PF-coral-decode-rules.mut-rule-hidden-field"]
+site = "std/decode/rules/src/token/sample_one.rs::SampleOne::lemma_words_decide"
+[[planted_features.expect."PF-coral-decode-rules.mut-rule-hidden-field".edit]]
+file = "std/decode/rules/src/token/sample_one.rs"
+replace = 'pub struct SampleOne<O: OpList, H> {'
+with = '''
+pub struct SampleOne<O: OpList, H> {
+    hidden: Ghost<bool>,
+'''
+[[planted_features.expect."PF-coral-decode-rules.mut-rule-hidden-field".edit]]
+file = "std/decode/rules/src/token/sample_one.rs"
+replace = 'SampleOne { w: copy_words(w), _ops'
+with = 'SampleOne { hidden: Ghost(true), w: copy_words(w), _ops'
+[[planted_features.expect."PF-coral-decode-rules.mut-rule-hidden-field".edit]]
+file = "std/decode/rules/src/token/sample_one.rs"
+fn = "client_seed"
+replace = 'token_client_seed(q)'
+with = 'if self.hidden@ { token_client_seed(q) } else { None }'

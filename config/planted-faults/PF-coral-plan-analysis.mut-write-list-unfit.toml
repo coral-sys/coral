@@ -1,0 +1,14 @@
+# Control: the integer pass lists a write that may leave the buffer it names (write_view_ok);
+# list_event_writes must not verify.
+[planted_features.expect."PF-coral-plan-analysis.mut-write-list-unfit"]
+site = "plan/analysis/src/int_lists.rs::list_event_writes"
+[[planted_features.expect."PF-coral-plan-analysis.mut-write-list-unfit".edit]]
+file = "plan/analysis/src/int_lists.rs"
+fn = "list_event_writes"
+replace = '''
+        if fits {
+'''
+with = '''
+        let fits = true;
+        if fits {
+'''

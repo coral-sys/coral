@@ -1,0 +1,10 @@
+# Control: a client uses what stands inside a closed definition of the plan verifier, without the lemma that gives it. Verus does not prove it.
+# refused with: error: postcondition not satisfied
+# refused with: library_facts::<L>(plan)
+[planted_features.expect."PF-external-checked.mut-closed-spec-opened"]
+site = "checked/src/lib.rs::lemma_library_facts"
+[[planted_features.expect."PF-external-checked.mut-closed-spec-opened".edit]]
+file = "checked/src/lib.rs"
+fn = "lemma_library_facts"
+replace = 'lemma_plan_rule_facts::<L>(plan, v.keys());'
+with = ''

@@ -1,0 +1,40 @@
+# Codes and scales exchanged.
+fault quantize_by_group
+- output_s: io.scales,
++ output_s: io.codes,
+says a buffer is given to a pointer to another format
+
+# A group that does not fill the rows.
+fault quantize_by_group
+- K: 2048, GROUP: 128,
++ K: 2048, GROUP: 96,
+says a division in a size of the contract leaves a rest
+
+# Scales of another format than the kernel writes.
+fault quantize_by_group
+in part quant
+- pub fn block_quantize<
+-     F: Format,
+-     C: Format,
+-     const K: usize,
+-     const GROUP: usize,
+-     const PADDED: usize,
+-     n: Live<ROWS>,
+- >(
+-     l: Launch,
+-     x: In![F; n, K],
+-     codes: Out![C; n, K],
+-     scales: Out![f32; K / GROUP, PADDED],
++ pub fn block_quantize<
++     F: Format,
++     C: Format,
++     const K: usize,
++     const GROUP: usize,
++     const PADDED: usize,
++     n: Live<ROWS>,
++ >(
++     l: Launch,
++     x: In![F; n, K],
++     codes: Out![C; n, K],
++     scales: Out![bf16; K / GROUP, PADDED],
+says no number is made of these codes and scales

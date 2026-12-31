@@ -1,0 +1,10 @@
+# Control: a look at a live step says that it goes on from no step, whatever the engine keeps
+# (expected refusal: ExecutionState::shown_round).
+# Planted control: the look says that every step is the first of its request's rounds. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-shown-no-round-before"]
+site = "runtime/session/src/execution_state/built_of/shown.rs::ExecutionState::shown_round"
+[[planted_features.expect."PF-coral-runtime-session.mut-shown-no-round-before".edit]]
+file = "runtime/session/src/execution_state/built_of/shown.rs"
+fn = "ExecutionState::shown_round"
+replace = 'let back = ps.as_slice()[across];'
+with = 'let back: Option<usize> = None;'

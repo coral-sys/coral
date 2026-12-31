@@ -1,0 +1,29 @@
+coral-code-object 1
+entry add_rms_bf16_h_n2048
+symbol coral_add_rms
+target cuda:sm_90:32
+code-sha256 08b48bae214e0ec3999ce6f49a035e9eec3c29c645e3adafe97b09f1c033dc23
+block 128
+shared 16
+param x_ptr ptr 16
+param h_ptr ptr 16
+param w_ptr ptr 16
+param sum_ptr ptr 16
+param out_ptr ptr 16
+param eps f32 1
+param global_scratch null 1
+param profile_scratch null 1
+const BLOCK 2048
+const HAS_H 1
+const N 2048
+provenance source ../../../mi210/kernels/gfx90a/src/add_rms.py ca638f4511421cbd91b613d1795cd346eb40d34c423a7e809e576b0c5d9b0ed1
+provenance compiler triton 3.6.0 warps 4 stages 2 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 74caf5e34b66d9f3a429af689c1c7128daba1d8208df60e81106b115c00d6fca
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 4
+abi 48 8
+abi 56 8

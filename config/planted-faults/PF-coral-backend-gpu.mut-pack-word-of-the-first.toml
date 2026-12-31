@@ -1,0 +1,9 @@
+# Control: every parameter is handed the first argument. PassedWords::at must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-pack-word-of-the-first"]
+site = "std/backends/gpu/src/pack.rs::PassedWords::at"
+by = "proof"
+[[planted_features.expect."PF-coral-backend-gpu.mut-pack-word-of-the-first".edit]]
+file = "std/backends/gpu/src/pack.rs"
+fn = "PassedWords::at"
+replace = 'Some(PassedRef::Plain(slots[i]))'
+with = 'Some(PassedRef::Plain(slots[0]))'

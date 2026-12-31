@@ -1,0 +1,4 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+moved coral/std/drivers/ffi-util/src/runtime/host.rs coral/std/drivers/ffi/src/runtime/host.rs 0a6358d6c9d0ae4721230b5807af2d7c113c720862b4ae32dff879521086164d
+owed coral/std/drivers/ffi/src/runtime/host.rs as 0a6358d6c9d0ae4721230b5807af2d7c113c720862b4ae32dff879521086164d since 8eede36a9c4b7ddb2322054215fef85b675a1a37: #25270: which half of the host's memory pinned pages lie in; no launch, no order and no argument of one changes
+owed coral/std/drivers/ffi/src/runtime/host.rs as f8ccba012806b8e81183063949544bfb7fb1461fae7533db07be8488a852f66e since 5ae7debb27ba78f91958272b38d10cef81ed15c3: #27016: what no server calls is gone from the drivers, a read-back of one node, its argument words, old copies and a hand-made product among it; the calls that a capture and a launch make are the same

@@ -1,0 +1,16 @@
+# scale_rows.family: what the parameters of coral_scale_rows are (src/scale_rows.hip, this project's own kernel, built by
+# specs/scale_rows_bf16_g3.json): `rows` rows of `n` bf16 values, each times the scale of the build and rounded once, in place.
+# One 256-thread block a row, so rows * 256 stays below 2^32 threads.
+
+entry scale_rows_bf16_g3
+dims rows n
+grid rows 1 1
+block 256
+param x buf readwrite bf16 row_major rows*n
+param rows i64 rows
+param n i64 n
+rel AtLeast rows 1
+rel AtLeast n 1
+rel AtMost rows 16777215
+built ROWS_MOST
+end

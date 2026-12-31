@@ -1,0 +1,8 @@
+# Control: the close of the GPUs failed, and the refusal says that it went well. Verus refuses after_close.
+[planted_features.expect."PF-coral-runtime-serving.mut-open-close-fault-dropped"]
+site = "runtime/serving/src/refused.rs::TargetNotOpened::after_close"
+[[planted_features.expect."PF-coral-runtime-serving.mut-open-close-fault-dropped".edit]]
+file = "runtime/serving/src/refused.rs"
+fn = "after_close"
+replace = '''Err(f) => Err(fault_at_out(f)),'''
+with = '''Err(_) => Ok(()),'''

@@ -1,0 +1,8 @@
+# Control: the last item of two lists is not compared. Verus refuses same.
+[planted_features.expect."PF-coral-collections.mut-containers-same-last-unread"]
+site = "support/collections/src/same.rs::same"
+[[planted_features.expect."PF-coral-collections.mut-containers-same-last-unread".edit]]
+file = "support/collections/src/same.rs"
+fn = "same"
+replace = 'while i < a.len()'
+with = 'while i + 1 < a.len()'

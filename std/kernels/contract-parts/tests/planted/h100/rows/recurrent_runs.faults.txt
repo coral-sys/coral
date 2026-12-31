@@ -1,0 +1,38 @@
+# The server that guesses has a row of its own over its own count of states, so a fault here names the plain server's row by its store.
+# The kept inputs channel by channel, on the build that keeps them tap by tap.
+fault conv_runs_step
+- C_STEP: 1, TAP_STEP: 8192, ROW: 12_288, STORE: STATES_113, SPLIT: 12, BLOCKS: 288,
++ C_STEP: 3, TAP_STEP: 1, ROW: 12_288, STORE: STATES_113, SPLIT: 12, BLOCKS: 288,
+says the build was compiled with another number than the contract says
+
+# The row for steps of more than 4,096 rows is this one but for its range, so a fault names the range too.
+fault gated_delta_prompt
+- STORE: STATES_113, MAPPED: true, SPLIT: 32, PROCESSORS: 1024,
+-         MAP: 32, LOADS: 2, SHARED: 185_728, PROCESSOR_SHARED: 262_144, SPARE: 1, MOST_ROWS: 4096,
++ STORE: STATES_113, MAPPED: true, SPLIT: 16, PROCESSORS: 1024,
++         MAP: 32, LOADS: 2, SHARED: 185_728, PROCESSOR_SHARED: 262_144, SPARE: 1, MOST_ROWS: 4096,
+says the build was compiled with another number than the contract says
+
+# A block that takes less than half of a processor's shared memory: two of them could share one, and its maps.
+fault gated_delta_prompt
+- STORE: STATES_113, MAPPED: true, SPLIT: 32, PROCESSORS: 1024,
+-         MAP: 32, LOADS: 2, SHARED: 185_728, PROCESSOR_SHARED: 262_144, SPARE: 1, MOST_ROWS: 4096,
++ STORE: STATES_113, MAPPED: true, SPLIT: 32, PROCESSORS: 1024,
++         MAP: 32, LOADS: 2, SHARED: 92_864, PROCESSOR_SHARED: 262_144, SPARE: 1, MOST_ROWS: 4096,
+says a condition of constants is false
+
+# A block that takes some more of it than its build was measured to take.
+fault gated_delta_prompt
+- STORE: STATES_113, MAPPED: true, SPLIT: 32, PROCESSORS: 1024,
+-         MAP: 32, LOADS: 2, SHARED: 185_728, PROCESSOR_SHARED: 262_144, SPARE: 1, MOST_ROWS: 4096,
++ STORE: STATES_113, MAPPED: true, SPLIT: 32, PROCESSORS: 1024,
++         MAP: 32, LOADS: 2, SHARED: 185_744, PROCESSOR_SHARED: 262_144, SPARE: 1, MOST_ROWS: 4096,
+says the build was compiled with another number than the contract says
+
+# A processor that gives enough for two blocks.
+fault gated_delta_prompt
+- STORE: STATES_113, MAPPED: true, SPLIT: 32, PROCESSORS: 1024,
+-         MAP: 32, LOADS: 2, SHARED: 185_728, PROCESSOR_SHARED: 262_144, SPARE: 1, MOST_ROWS: 4096,
++ STORE: STATES_113, MAPPED: true, SPLIT: 32, PROCESSORS: 1024,
++         MAP: 32, LOADS: 2, SHARED: 185_728, PROCESSOR_SHARED: 400_000, SPARE: 1, MOST_ROWS: 4096,
+says a condition of constants is false

@@ -1,0 +1,9 @@
+# Control: A state from the middle of a batched request stays for others.
+# Verus refuses offer_last_state.
+[planted_features.expect."PF-coral-memory-pools.mut-units-hold-mid-row"]
+site = "std/memory/pools/src/units.rs::RecurrentStatePool::offer_last_state"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-hold-mid-row".edit]]
+file = "std/memory/pools/src/units.rs"
+fn = "RecurrentStatePool::offer_last_state"
+replace = 'if self.cut[s] || self.available_units_now(false) == 0 {'
+with = 'if self.available_units_now(false) == 0 {'

@@ -1,0 +1,3 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+owed coral/std/drivers/ffi/src/lib_call.rs as 6705272fd5dff1ee1f416c581f3cc1b7658d45649dfa0841fa3e8870af30a4db since c4da5696aba52e81f64317a8a688ac9534579372: #26824, #26802 and #26810: the files that hold what moved out of listed files came on the list
+owed coral/std/drivers/ffi/src/lib_call.rs as none since c4da5696aba52e81f64317a8a688ac9534579372: #26824, #26802 and #26810: the files that hold what moved out of listed files came on the list

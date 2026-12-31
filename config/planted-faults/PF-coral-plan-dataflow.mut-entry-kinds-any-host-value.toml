@@ -1,0 +1,8 @@
+# Control: any value that a plan finds by a number of its record passes as one in the host's memory.
+[planted_features.expect."PF-coral-plan-dataflow.mut-entry-kinds-any-host-value"]
+site = "plan/dataflow/src/entry_kinds.rs::check_kind_known"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-entry-kinds-any-host-value".edit]]
+file = "plan/dataflow/src/entry_kinds.rs"
+fn = "check_kind_known"
+replace = '(host_cache_value_x(d, q, a, steps) || '
+with = '(true || '

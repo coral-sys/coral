@@ -1,0 +1,12 @@
+# Control: a group with a rank that is no handle's opens; check_whole_group must not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-groups-rank-missing"]
+site = "runtime/plugin/src/plugin/joined.rs::check_whole_group"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-groups-rank-missing".edit]]
+file = "runtime/plugin/src/plugin/joined.rs"
+fn = "check_whole_group"
+replace = '''
+if !all_set(seen.as_slice()) {
+        return false;
+    }
+'''
+with = ''

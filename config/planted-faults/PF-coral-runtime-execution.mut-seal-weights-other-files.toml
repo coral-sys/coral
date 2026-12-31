@@ -1,0 +1,8 @@
+# Control: the seal says weights read from other files than those that it names. seal_of must not verify (the maker asks serves_checkpoint).
+[planted_features.expect."PF-coral-runtime-execution.mut-seal-weights-other-files"]
+site = "runtime/execution/src/session/startup_rows.rs::seal_of"
+[[planted_features.expect."PF-coral-runtime-execution.mut-seal-weights-other-files".edit]]
+file = "runtime/execution/src/session/startup_rows.rs"
+fn = "seal_of"
+replace = 'weights: o.spec_opened_plans().spec_checked_checkpoint().weights()'
+with = 'weights: coral_runtime_runner::loader::checkpoint_weights::<F, L::Codecs>(o.served().model(), files@.drop_last())'

@@ -1,0 +1,8 @@
+# Control: a row that a word of another buffer picks counts as the same.
+[planted_features.expect."PF-coral-plan-devices.mut-output-any-word"]
+site = "plan/devices/src/outputs/places.rs::check_words_named"
+[[planted_features.expect."PF-coral-plan-devices.mut-output-any-word".edit]]
+file = "plan/devices/src/outputs/places.rs"
+fn = "check_words_named"
+replace = 'a.1.buffer.0 != b.1.buffer.0'
+with = 'false'

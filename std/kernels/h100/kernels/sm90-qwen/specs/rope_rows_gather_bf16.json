@@ -1,0 +1,56 @@
+{
+ "entry": "rope_rows_gather_bf16",
+ "compiler": "nvcc",
+ "reason": "sm_90 build of the gfx90a entry of the same name: the same HIP C++ source compiled by nvcc unchanged (include/hip/hip_runtime.h maps the HIP header to cuda_runtime.h): own: the step's RoPE cosine and sine rows copied by position from a startup table (exact), one 128-thread block per row; a position outside the table reads nothing (zero rows and sticky error bit 32); no vLLM kernel to adopt (vLLM computes the rows in its compiled graph)",
+ "file": "../../../mi210/kernels/gfx90a/src/rope_gather.hip",
+ "source_sha256": "1230573582423e193768c885fa8120dc9988b929c3b09ae9240a8abcd9408131",
+ "kernel": "coral_rope_rows_gather",
+ "target": "cuda:90:32",
+ "block": 128,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "params": [
+  [
+   "positions",
+   "ptr",
+   8
+  ],
+  [
+   "table",
+   "ptr",
+   2
+  ],
+  [
+   "err",
+   "ptr",
+   4
+  ],
+  [
+   "cos_out",
+   "ptr",
+   2
+  ],
+  [
+   "sin_out",
+   "ptr",
+   2
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "half",
+   "i64",
+   1
+  ],
+  [
+   "table_rows",
+   "i64",
+   1
+  ]
+ ]
+}

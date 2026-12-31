@@ -1,0 +1,61 @@
+[package]
+name = "coral-driver-cuda"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+keywords.workspace = true
+categories.workspace = true
+description = "Plugin: live FFI runtime bindings for the CUDA backend. Loads libcudart.so and libcuda.so at run time (dlopen/dlsym) and wraps the vendor functions a stream backend's `StreamFfi` calls; thin leaf, no vendor headers, no vendor link-time dependency, so CPU-only CI builds cleanly."
+
+[lib]
+name = "coral_driver_cuda"
+path = "src/lib.rs"
+
+# Run without the test harness, so `main` is the process's only thread: the opening asks for one.
+[[test]]
+name = "env_refused"
+harness = false
+
+[[test]]
+name = "opening"
+harness = false
+
+# A thin trusted leaf: only the shared FFI core in std/drivers/ffi. A driver imports nothing else
+# from the workspace; std/backends/cuda adapts this crate to the shared GPU backend.
+[dependencies]
+coral-driver-ffi = { path = "../ffi", version = "0.1.0" }
+
+[dev-dependencies]
+# The unit tests' fake runtime and stub library (tests/ffi-fakes, outside the trusted base). Path only: cargo
+# package drops it, so the published crate carries no test code.
+coral-ffi-fakes = { path = "../../../tests/ffi-fakes" }
+# SHA-256 of the tests' own bytes, to pin them.
+coral-tcb = { path = "../../../support/sha256", version = "0.1.0" }
+
+# This crate uses `unsafe` for its dlopen/dlsym bindings and vendor function pointers, so it cannot
+# inherit `[workspace.lints]`, whose `unsafe_code = "forbid"` cannot be relaxed per crate. The table
+# repeats most lints of that one and adds the two cast lints that every driver
+# denies: trusted byte-level code must not silently truncate a value or drop its sign.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_keep_ghost)", "cfg(verus_keep_ghost_body)", "cfg(coral_mutant_check)", "cfg(coral_fake_driver)"] }
+unused_imports = "deny"
+dead_code = "deny"
+
+[lints.clippy]
+let_underscore_must_use = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+ptr_arg = "deny"
+cast_possible_truncation = "deny"
+cast_sign_loss = "deny"
+missing_safety_doc = "deny"
+
+[package.metadata.docs.rs]
+all-features = false

@@ -1,0 +1,26 @@
+coral-code-object 1
+entry ind_8936fe52
+symbol triton_red_fused__to_copy_abs_argmax_eq_gather_index_mul_ne_scalar_tensor_select_unsqueeze_where_0
+target hip:gfx90a:64
+code-sha256 653ae080d83f80929dc98d8d49847c9a4f2b9ac2686957164b48496a46a6c50c
+block 1024
+shared 128
+param in_out_ptr0 ptr 16
+param in_ptr0 ptr 16
+param in_ptr1 ptr 16 range32
+param xnumel i32 1
+param r0_numel i32 16
+param global_scratch null 1
+param profile_scratch null 1
+const R0_BLOCK 16384
+const XBLOCK 1
+provenance source k_8936fe52 8936fe52d0c746d41c2e03ed47cbad52732217da877add0c309b6f7418fd5901
+provenance compiler triton 3.8.0 warps 16 stages 1 line-info off
+provenance triton-files-sha256 cf673875be70b48ca0815c00878a9351c6c802d01a85932c150681577c8cffda
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 4
+abi 28 4
+abi 32 8
+abi 40 8

@@ -1,0 +1,8 @@
+# Control: a length that is asked from the first listed page is told from the start of the text; word_of must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-held-length-of-the-text"]
+site = "runtime/session/src/execution_state/propose.rs::ExecutionState::word_of"
+[[planted_features.expect."PF-coral-runtime-session.mut-held-length-of-the-text".edit]]
+file = "runtime/session/src/execution_state/propose.rs"
+fn = "ExecutionState::word_of"
+replace = 'self.held(c, *batch_index as usize, *to) as i64,'
+with = '*to as i64,'

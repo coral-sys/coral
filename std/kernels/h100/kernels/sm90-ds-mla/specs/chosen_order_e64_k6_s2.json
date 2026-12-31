@@ -1,0 +1,70 @@
+{
+ "entry": "chosen_order_e64_k6_s2",
+ "compiler": "nvcc",
+ "reason": "own: DeepSeek-V2-Lite's choice of experts in a step of answers and its entries by expert, in one launch behind the library's product of the router, where there were four: vLLM's top 6 with their shares (topk_softmax_kernels.cu), our lists of the live rows (moe_pick8_live.cu), vLLM's count by expert and its sort (moe_align_sum_kernels.cu), whose atomics leave another order at each run; this one is the same at every run. For up to 128 rows. Grid (1), 512 threads.",
+ "file": "src/chosen_order.cu",
+ "source_sha256": "9f2aa5f135369b608a5f1eba87f2fb58d8515d366cf315dcd7429b36a279d35e",
+ "kernel": "coral_chosen_order",
+ "target": "cuda:90:32",
+ "block": 512,
+ "includes": [],
+ "headers": [],
+ "defines": {
+  "CORAL_EXPERTS": 64,
+  "CORAL_MOST_ROWS": 128,
+  "CORAL_SHARED": 2,
+  "CORAL_TOP_K": 6
+ },
+ "params": [
+  [
+   "scores",
+   "ptr",
+   8
+  ],
+  [
+   "live",
+   "ptr",
+   4
+  ],
+  [
+   "ids",
+   "ptr",
+   4
+  ],
+  [
+   "shares",
+   "ptr",
+   4
+  ],
+  [
+   "order",
+   "ptr",
+   4
+  ],
+  [
+   "block_expert",
+   "ptr",
+   4
+  ],
+  [
+   "padded",
+   "ptr",
+   4
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "block",
+   "i64",
+   1
+  ],
+  [
+   "places",
+   "i64",
+   1
+  ]
+ ]
+}

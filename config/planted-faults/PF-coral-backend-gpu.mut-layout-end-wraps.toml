@@ -1,0 +1,8 @@
+# Control: a map whose last elements lie past 2^64 goes to the driver.
+[planted_features.expect."PF-coral-backend-gpu.mut-layout-end-wraps"]
+site = "std/backends/gpu/src/layout.rs::check_end"
+[[planted_features.expect."PF-coral-backend-gpu.mut-layout-end-wraps".edit]]
+file = "std/backends/gpu/src/layout.rs"
+fn = "check_end"
+replace = 'let Some(next) = end.checked_add(bytes_more) else {'
+with = 'let Some(next) = Some(end.wrapping_add(bytes_more)) else {'

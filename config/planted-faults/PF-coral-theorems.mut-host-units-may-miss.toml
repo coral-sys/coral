@@ -1,0 +1,9 @@
+# Control: host_built_ok asks the engine's own units for their bytes and copies alone, so a wrong number that the host
+# wrote would be trusted and not proved; lemma_engine_unit_no_miss must not verify.
+[planted_features.expect."PF-coral-theorems.mut-host-units-may-miss"]
+site = "core/theorems/src/execution/run/run_miss.rs::lemma_engine_unit_no_miss"
+[[planted_features.expect."PF-coral-theorems.mut-host-units-may-miss".edit]]
+file = "core/spec/src/execution/run.rs"
+fn = "host_built_ok"
+replace = 'meets(c, sem, r.invocations[k].units[u])'
+with = 'meets_frame(c, sem.codecs, r.invocations[k].units[u])'

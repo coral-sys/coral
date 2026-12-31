@@ -1,0 +1,37 @@
+{
+ "model": {
+  "name": "DeepSeek V2 Lite Chat",
+  "repository": "deepseek-ai/DeepSeek-V2-Lite-Chat",
+  "revision": "85864749cd611b4353ce1decdb286193298f64c7"
+ },
+ "versions": {
+  "vllm": "0.34.0",
+  "torch": "2.14.0",
+  "torch_index": "https://download.pytorch.org/whl/cu130",
+  "transformers": "5.22.2",
+  "flashinfer": "0.7.3",
+  "nvcc_of_vllm": "13.0.88",
+  "driver": "580.196.07"
+ },
+ "gpu": {
+  "kind": "H100",
+  "platform": "cuda",
+  "max_active_requests": 32
+ },
+ "files": {
+  "{CUDA}/libcudart.so.13": "862020da24ec4db58470c8dfad08e8753b417c459c115326edf15e9f574c92e3",
+  "{CUBLASLT}/libcublasLt.so.13": "5cd9d979d72807f61cd22a5583659a3a0e7988a50e9b051416c46d1d8be31cc8",
+  "{MOE_BLOCKS}/E=64,N=1408,device_name=NVIDIA_H100_80GB_HBM3.json": "0699e86dd2f3c577bfb9e2b7bcd707c95ad4857699aeaad5aaf0f2e93f04e81f",
+  "{MODEL_DIR}/model-00001-of-000004.safetensors": "a314b79a30810b1038f9db08345178e16fb5742aa266c4a3dc05054c59800082",
+  "{MODEL_DIR}/model-00002-of-000004.safetensors": "b0bd088feada0af954614da3a5b179c4d4d5d8bb2482ec83194d101f3fe91796",
+  "{MODEL_DIR}/model-00003-of-000004.safetensors": "d31b192e488f0b3a04e007d842c3c9ba5783d944cb1cc27402fe8b8bb837c490",
+  "{MODEL_DIR}/model-00004-of-000004.safetensors": "304499be0ea06bf8a3937d7a3cc515bc3738dbd288bdd0bbc1b2d3560fce4930"
+ },
+ "differences": [
+  "Both look for draft tokens in the answers to other requests too; Coral searches the newest 524,288 tokens of answers",
+  "vLLM reads block sizes for its expert product that were measured with its own kernel on 28 December 2026; it has none of its own for this model on an H100",
+  "vLLM takes waiting requests by arrival; its other order was tried on tuning sessions and was not better"
+ ],
+ "served_target": "h100-deepseek-v2 on 1 GPUs",
+ "vllm_start_sha256": "ed86e90a20e422560eae6cdc1d9b11c5d147e5984593f7cfea32997b616985e8"
+}

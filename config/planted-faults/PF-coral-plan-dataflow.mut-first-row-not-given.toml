@@ -1,0 +1,8 @@
+# Control: a launch that is given the page list and not the first first positions is let through (expected refusal: first_positions.rs::check_read).
+[planted_features.expect."PF-coral-plan-dataflow.mut-first-row-not-given"]
+site = "plan/dataflow/src/first_positions.rs::check_read"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-first-row-not-given".edit]]
+file = "plan/dataflow/src/first_positions.rs"
+fn = "check_read"
+replace = 'if same || !launches_take_x(e, &t) ||'
+with = 'if same ||'

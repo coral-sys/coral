@@ -1,0 +1,15 @@
+# Control: a plan that keeps cached positions and of which no table of tokens is known opens, so nobody holds what its cached positions are made of against the text (expected refusal: record_writer/plain.rs::open_plain_writer).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-no-tokens"]
+site = "runtime/table-checks/src/staged_facts/record_writer/plain.rs::open_plain_writer"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-no-tokens".edit]]
+file = "runtime/table-checks/src/staged_facts/record_writer/plain.rs"
+fn = "open_plain_writer"
+replace = '''
+if (!first.is_empty() || !places.cells.is_empty()) && !check_keeps_no_token(
+        d,
+        q,
+        input,
+        us,
+        steps,
+    ) {'''
+with = 'if (!first.is_empty() || !places.cells.is_empty()) && !tokens.is_empty() {'

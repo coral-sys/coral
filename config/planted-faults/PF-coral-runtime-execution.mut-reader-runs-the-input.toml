@@ -1,0 +1,8 @@
+# Control: a plan that only reads the pages may serve batch tokens of the input stage, whose rows a later record reads there.
+[planted_features.expect."PF-coral-runtime-execution.mut-reader-runs-the-input"]
+site = "runtime/execution/src/session/names/readers.rs::check_readers"
+[[planted_features.expect."PF-coral-runtime-execution.mut-reader-runs-the-input".edit]]
+file = "runtime/execution/src/session/names/readers.rs"
+fn = "check_readers"
+replace = 'only.is_none() || runs_input || '
+with = 'only.is_none() || '

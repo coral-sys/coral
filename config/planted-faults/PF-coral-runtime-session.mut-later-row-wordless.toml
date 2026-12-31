@@ -1,0 +1,14 @@
+# Control: a batched request of a later run that takes no word in goes out (expected refusal:
+# ExecutionState::newest).
+[planted_features.expect."PF-coral-runtime-session.mut-later-row-wordless"]
+site = "runtime/session/src/execution_state/submit/later.rs::ExecutionState::newest"
+[[planted_features.expect."PF-coral-runtime-session.mut-later-row-wordless".edit]]
+file = "runtime/session/src/execution_state/submit/later.rs"
+fn = "newest"
+replace = '''
+if matches!(parts[i].link.take, LinkInputs::Parent) && self.handle.later_for(
+                n,
+            ).is_some() {
+                return Err(CallRefusal::BadBinding);
+            }'''
+with = ''

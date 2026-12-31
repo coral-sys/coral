@@ -1,0 +1,20 @@
+[package]
+name = "coral-kernel-h100-builds"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "The builds of the H100's kernels, the lists of its library products and the sizes of its pools: what its contracts name."
+
+[lib]
+name = "coral_kernel_h100_builds"
+path = "src/lib.rs"
+
+[dependencies]
+coral-kernel-contract-parts = { path = "../contract-parts", version = "0.1.0" }
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+
+[lints]
+workspace = true

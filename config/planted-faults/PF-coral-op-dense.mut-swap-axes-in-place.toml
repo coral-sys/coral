@@ -1,0 +1,14 @@
+# `swap-axes` that leaves every run where it was.
+[planted_features.expect."PF-coral-op-dense.mut-swap-axes-in-place"]
+site = "std/ops/dense/src/swap_axes.rs::control_swap_axes_in_place"
+[[planted_features.expect."PF-coral-op-dense.mut-swap-axes-in-place".edit]]
+file = "std/ops/dense/src/swap_axes.rs"
+after = "example_swap_axes"
+with = '''
+/// Planted control `mut-swap-axes-in-place`: `swap-axes` that leaves every run where it was.
+proof fn control_swap_axes_in_place() {
+    example_swap_axes();
+    let x = seq![1real, 2real, 3real, 4real, 5real, 6real];
+    assert(SwapAxes::exact(seq![1, 2, 3, 1], seq![seq![x]]) == Some(x));
+}
+'''

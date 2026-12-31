@@ -1,0 +1,12 @@
+[package]
+name = "external-server"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+coral-model-llama31 = { path = "CORAL_ROOT/std/models/llama31" }
+coral-plan-schema = { path = "CORAL_ROOT/plan/schema" }
+coral-planner-lm = { path = "CORAL_ROOT/std/planners/lm" }
+coral-server-startup = { path = "CORAL_ROOT/server/startup" }
+coral-server-command = { path = "CORAL_ROOT/server/command" }

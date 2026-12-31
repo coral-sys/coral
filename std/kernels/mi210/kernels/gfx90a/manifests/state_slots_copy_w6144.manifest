@@ -1,0 +1,18 @@
+coral-code-object 1
+entry state_slots_copy_w6144
+symbol coral_state_slots_copy
+target hip:gfx90a:64
+code-sha256 357f70db7b3f56cec3f90534e3c3023c40e87e5294830a937758fd5459110b2e
+block 256
+shared 0
+param src ptr 4
+param dst ptr 4
+param state ptr 16
+param rows i64 1
+const CORAL_STATE 6144
+provenance source src/state_slots_copy.hip ecf74b4b607353cfa106327f2dcb861b549924dbad25d97493e53306d07369c0
+provenance compiler hipcc 7.1.25424-4179531dcd --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=state_slots_copy_w6144 -O3 -DCORAL_STATE=6144
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8

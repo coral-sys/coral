@@ -1,0 +1,9 @@
+# Control: the part of a collective ends in the whole op's end memory (part_event), not in its start memory with its own
+# stores, so the other GPU's byte changed outside them; lemma_two_part_ok, under the two-GPU witness, must not verify.
+[planted_features.expect."PF-coral-theorems.mut-past-part-whole-end"]
+site = "core/theorems/src/execution/run/past_run/two_gpus.rs::lemma_two_part_ok"
+[[planted_features.expect."PF-coral-theorems.mut-past-part-whole-end".edit]]
+file = "core/spec/src/execution/run/past_run.rs"
+fn = "part_event"
+replace = 'let m1 = apply_on(e.m0, e, own);'
+with = 'let m1 = e.m1;'

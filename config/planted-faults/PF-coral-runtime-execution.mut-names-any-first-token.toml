@@ -1,0 +1,9 @@
+# Control: a unit whose items start at a later token, and that does not say it has the tokens of one GPU, is taken.
+# Its pins ask by the first token, so an item would read another token's request.
+[planted_features.expect."PF-coral-runtime-execution.mut-names-any-first-token"]
+site = "runtime/execution/src/session/names/words.rs::check_unit"
+[[planted_features.expect."PF-coral-runtime-execution.mut-names-any-first-token".edit]]
+file = "runtime/execution/src/session/names/words.rs"
+fn = "check_unit"
+replace = ' && said.1.item_index.linear.constant != 0'
+with = ' && false'

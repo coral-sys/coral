@@ -1,0 +1,14 @@
+# Control: a request's word in host memory passes under any name, so a step of another record may
+# name it; check_kind_known must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-entry-kinds-any-word"]
+site = "plan/dataflow/src/entry_kinds.rs::check_kind_known"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-entry-kinds-any-word".edit]]
+file = "plan/dataflow/src/entry_kinds.rs"
+fn = "check_kind_known"
+replace = '''
+q, a, steps) && check_own_word(a, plan.computes)
+        && check_place_plain(a);
+    if own || (lasts'''
+with = '''
+q, a, steps) && check_place_plain(a);
+    if own || (lasts'''

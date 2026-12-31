@@ -1,0 +1,39 @@
+{
+ "entry": "logits_permute_bf16_w2_vh131104",
+ "compiler": "nvcc",
+ "reason": "own: vLLM's copy after the vocabulary all-gather (tensor_model_parallel_all_gather: all_gather_into_tensor, then movedim and reshape, PyTorch's strided copy kernel, no AOT object to adopt); rank-grouped [2][R][131104] to row-major [R, 262208] (Gemma 3 27B's 262208 over two ranks), exact; the CUDA build of the gfx90a coral_logits_permute",
+ "file": "src/logits_permute.cu",
+ "source_sha256": "369343bd4258101461ce4854bad59c40bd86cde2deee09e5069a2c0f22915f25",
+ "kernel": "coral_logits_permute",
+ "target": "cuda:90a:32",
+ "block": 256,
+ "includes": [],
+ "headers": [],
+ "params": [
+  [
+   "in",
+   "ptr",
+   16
+  ],
+  [
+   "out",
+   "ptr",
+   16
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "vh",
+   "i64",
+   1
+  ],
+  [
+   "world",
+   "i64",
+   1
+  ]
+ ]
+}

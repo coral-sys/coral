@@ -1,0 +1,46 @@
+# Who makes a GPU's device (`Gpu`). A session's logs hold every call that reaches its GPU only if no other code has a device of that
+# GPU: the backend keeps its own in a private field, but its crate exports the type, so any crate that depends on it could open one. This
+# rule holds the makers: each vendor's `vendor.rs` and its `vendor/raw.rs` (std/backends/hip, std/backends/cuda), each device's `VendorOpener` (std/devices/mi210, std/devices/h100), by which the shared startup (std/backends/gpu-init) makes a device and moves it into
+# the handle (assumption device-runs). A `VendorOpener` could hand other files than the pinned ones to the vendor's
+# calls, so the list names the callers of them all. Test files and the hardware harnesses are not judged.
+# Control: tools/lint_tests/test_simt_device_makers.py.
+[ast.rules.simt-device-makers]
+kind = "restricted_constructors"
+exclude = ["tests/hardware/**"]
+constructors = [
+  # the shared startup and the vendors' two over it, each by its name alone: a GPU's type has several names
+  { name = "open_leased", function = "open_leased", home = ["std/backends/gpu/src/device.rs"], allow = ["std/backends/hip/src/vendor/raw.rs", "std/backends/cuda/src/vendor/raw.rs"] },
+  { name = "open_device", function = "open_device", home = ["std/backends/hip/src/vendor/raw.rs", "std/backends/cuda/src/vendor/raw.rs"], allow = ["std/backends/hip/src/vendor/raw.rs", "std/backends/hip/src/vendor.rs", "std/backends/cuda/src/vendor/raw.rs", "std/backends/cuda/src/vendor.rs"] },
+  # the drivers' own opens by their names alone, since a type that a trait names (`VendorOpener::Driver`) says no driver's name
+  { name = "open_on_device", function = "open_on_device", home = ["support/sha256/**", "support/real-axioms/**", "std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**"], allow = ["std/backends/hip/src/vendor/raw.rs", "std/backends/cuda/src/vendor/raw.rs"] },
+  { name = "open_pinned", function = "open_pinned", home = ["support/sha256/**", "support/real-axioms/**", "std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**"], allow = ["std/drivers/cuda/src/cublaslt.rs", "std/drivers/cuda/src/lib.rs", "std/drivers/hip/src/hipblaslt.rs", "std/drivers/hip/src/lib.rs"] },
+  # a driver's own open of its BLASLt library (`VendorBlas`, std/drivers/ffi/src/gpu.rs)
+  { name = "open_blas", function = "open_blas", allow = ["std/backends/gpu/src/device/blaslt.rs"] },
+  # a handle on such a library, on one GPU, and one more on the same library, which `blas_like` makes by `blas_on`. The pretend driver is in no served build
+  { name = "blas_on", function = "blas_on", home = ["std/drivers/ffi/src/blaslt.rs"], allow = ["std/drivers/ffi/src/blaslt.rs", "std/backends/gpu/src/device/blaslt.rs", "tests/fake-driver/src/lib.rs"] },
+  { name = "blas_like", function = "blas_like", home = ["std/drivers/ffi/src/blaslt.rs"], allow = ["std/backends/gpu/src/device/blaslt.rs"] },
+  { name = "open_hip", function = "open_hip", home = ["std/backends/hip/src/vendor.rs"], allow = ["std/devices/mi210/src/vendor.rs"] },
+  { name = "open_hipblaslt", function = "open_hipblaslt", home = ["std/backends/hip/src/vendor.rs"], allow = ["std/devices/mi210/src/vendor.rs"] },
+  { name = "open_cuda", function = "open_cuda", home = ["std/backends/cuda/src/vendor.rs"], allow = ["std/devices/h100/src/vendor.rs"] },
+  # the same two on a driver that is on no list, by the operator's word
+  { name = "open_device_with_untested_driver", function = "open_device_with_untested_driver", home = ["std/backends/cuda/src/vendor/raw.rs"], allow = ["std/backends/cuda/src/vendor/raw.rs", "std/backends/cuda/src/vendor.rs"] },
+  { name = "open_cuda_with_untested_driver", function = "open_cuda_with_untested_driver", home = ["std/backends/cuda/src/vendor.rs"], allow = ["std/devices/h100/src/vendor.rs"] },
+  { name = "open_cublaslt", function = "open_cublaslt", home = ["std/backends/cuda/src/vendor.rs"], allow = ["std/devices/h100/src/vendor.rs"] },
+  # what a target's start asks of the process before it opens or reads anything
+  { name = "look_before_all", function = "look_before_all", home = ["std/backends/hip/src/vendor.rs"], allow = ["std/devices/mi210/src/vendor.rs"] },
+  { name = "prepare_group", function = "prepare_group", home = ["std/backends/hip/src/vendor.rs", "std/backends/cuda/src/vendor.rs"], allow = ["std/devices/mi210/src/vendor.rs", "std/devices/h100/src/vendor.rs"] },
+  # sets the variables of a collective library for the process
+  { name = "for_world", function = "for_world", home = ["std/backends/hip/src/rccl.rs", "std/backends/cuda/src/nccl.rs"], allow = ["std/backends/hip/src/vendor/raw.rs", "std/backends/cuda/src/vendor/raw.rs"] },
+  # who opens a library says for how many ranks it is and which calls a new communicator makes before a capture may name it
+  { name = "opened_library", function = "opened_library", home = ["std/backends/gpu/src/device/comm.rs"], allow = ["std/backends/hip/src/rccl.rs", "std/backends/cuda/src/nccl.rs"] },
+  { name = "open_rccl", function = "open_rccl", home = ["std/backends/hip/src/rccl.rs"], allow = ["std/backends/hip/src/vendor/raw.rs"] },
+  { name = "open_nccl", function = "open_nccl", home = ["std/backends/cuda/src/nccl.rs"], allow = ["std/backends/cuda/src/vendor/raw.rs"] },
+  { name = "open_collectives", function = "open_collectives", home = ["std/backends/hip/src/vendor.rs", "std/backends/cuda/src/vendor.rs"], allow = ["std/devices/mi210/src/vendor.rs", "std/devices/h100/src/vendor.rs"] },
+  # a vendor.rs hands on by name what its raw.rs defines, so it is listed for those three (`open_device`, `open_rocm_files`, `open_cuda_files`)
+  # what these run on: the pinned files without a GPU, and a library on a GPU that is open. Each has a name that no other function has, so a method call and any
+  # spelling of the type are seen
+  { name = "open_rocm_files", function = "open_rocm_files", home = ["std/backends/hip/src/vendor/raw.rs"], allow = ["std/backends/hip/src/vendor.rs"] },
+  { name = "open_cuda_files", function = "open_cuda_files", home = ["std/backends/cuda/src/vendor/raw.rs"], allow = ["std/backends/cuda/src/vendor.rs"] },
+  { name = "open_blaslt", function = "open_blaslt", home = ["std/backends/gpu/src/device/blaslt.rs"], allow = ["std/backends/hip/src/vendor/raw.rs", "std/backends/cuda/src/vendor/raw.rs"] },
+  { name = "open_blaslt_like", function = "open_blaslt_like", home = ["std/backends/gpu/src/device/blaslt.rs"], allow = ["std/backends/hip/src/vendor/raw.rs", "std/backends/cuda/src/vendor/raw.rs"] },
+]

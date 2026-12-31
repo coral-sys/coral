@@ -1,0 +1,9 @@
+# Control: any contract that mixes host and device launches passes the device table (hosts_ok);
+# check_host_launches must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-devices-any-mix"]
+site = "plan/devices/src/device_table.rs::check_host_launches"
+[[planted_features.expect."PF-coral-plan-devices.mut-devices-any-mix".edit]]
+file = "plan/devices/src/device_table.rs"
+fn = "check_host_launches"
+replace = 'return Err(None);'
+with = ''

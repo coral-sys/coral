@@ -1,0 +1,8 @@
+# Control: the claim no longer says that the host makes numbers from numbers. That an infinity which it made breaks it must not verify.
+[planted_features.expect."PF-coral-theorems.mut-ran-host-infinity"]
+site = "core/theorems/src/end_to_end/controls/ran.rs::control_host_made_infinity"
+[[planted_features.expect."PF-coral-theorems.mut-ran-host-infinity".edit]]
+file = "core/spec/src/execution/run/calls_ran.rs"
+fn = "call_ran"
+replace = '&&& numbers_stay(sem, c, st.units[u])'
+with = ''

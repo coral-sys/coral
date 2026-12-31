@@ -1,0 +1,10 @@
+# Control: a chain at its request's limit gets one more step from an output that is not delivered yet (expected refusal:
+# session/control/for_session.rs::EngineHandle::check_undelivered_output).
+# Planted control: a chain at its request's limit gets one more step. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-ready-past-limit"]
+site = "runtime/execution/src/session/control/for_session.rs::EngineHandle::check_undelivered_output"
+[[planted_features.expect."PF-coral-runtime-execution.mut-ready-past-limit".edit]]
+file = "runtime/execution/src/session/control/for_session.rs"
+fn = "check_undelivered_output"
+replace = 'let fits = (p as u64) < u64::MAX - 2 && p as u64 + 2 <= x.most;'
+with = 'let fits = true;'

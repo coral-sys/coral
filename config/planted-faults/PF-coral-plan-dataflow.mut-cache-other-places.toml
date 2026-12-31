@@ -1,0 +1,8 @@
+# Control: a write into a cache's own cached positions may give them another number of places than their name does.
+[planted_features.expect."PF-coral-plan-dataflow.mut-cache-other-places"]
+site = "plan/dataflow/src/kept_cache_writes.rs::write_matches_layout_x"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-cache-other-places".edit]]
+file = "plan/dataflow/src/kept_cache_writes.rs"
+fn = "write_matches_layout_x"
+replace = '(x.positions_per_stored_row == c.places || layouts_apart_x(g.page_bytes, &kept, &written))'
+with = 'true'

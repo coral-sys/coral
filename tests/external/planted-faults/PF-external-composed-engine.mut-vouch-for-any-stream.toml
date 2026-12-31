@@ -1,0 +1,9 @@
+# Control of a claim from outside: the engine vouches for what a client read, whoever made its stream. Verus has to refuse it.
+# refused with: error: postcondition not satisfied
+# refused with: seen is Some ==> vouched_for(*s, *x),
+[planted_features.expect."PF-external-composed-engine.mut-vouch-for-any-stream"]
+site = "composed-engine/src/claims.rs::vouch"
+[[planted_features.expect."PF-external-composed-engine.mut-vouch-for-any-stream".edit]]
+file = "composed-engine/src/claims.rs"
+replace = 'seen is Some && x.gate() == s.gate() ==> vouched_for(*s, *x),'
+with = 'seen is Some ==> vouched_for(*s, *x),'

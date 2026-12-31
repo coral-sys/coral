@@ -1,0 +1,8 @@
+# Control: a record whose tokens are refused drops its plan's block.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-close-block-lost"]
+site = "runtime/table-checks/src/staged_facts/kept_block/step.rs::BlockBuilder::close_block"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-close-block-lost".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/step.rs"
+fn = "close_block"
+replace = 'return Err(self.keeps(block, e));'
+with = 'return Err(e);'

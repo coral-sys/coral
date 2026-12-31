@@ -1,0 +1,8 @@
+# Control: page retry is off where the name has both flags. Verus refuses xnack_off.
+[planted_features.expect."PF-coral-driver-ffi.mut-read-retry-on-too"]
+site = "std/drivers/ffi/src/checks/read.rs::xnack_off"
+[[planted_features.expect."PF-coral-driver-ffi.mut-read-retry-on-too".edit]]
+file = "std/drivers/ffi/src/checks/read.rs"
+fn = "xnack_off"
+replace = 'finds_flag(name, RETRY_OFF.as_slice()) && !finds_flag(name, RETRY_ON.as_slice())'
+with = 'finds_flag(name, RETRY_OFF.as_slice())'

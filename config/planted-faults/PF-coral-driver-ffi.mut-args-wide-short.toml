@@ -1,0 +1,8 @@
+# Control: a number of four bytes counts as one of eight. Verus refuses add_number.
+[planted_features.expect."PF-coral-driver-ffi.mut-args-wide-short"]
+site = "std/drivers/ffi/src/checks/args.rs::KernelArgs::add_number"
+[[planted_features.expect."PF-coral-driver-ffi.mut-args-wide-short".edit]]
+file = "std/drivers/ffi/src/checks/args.rs"
+fn = "KernelArgs::add_number"
+replace = 'width == 8, Ghost'
+with = 'width >= 4, Ghost'

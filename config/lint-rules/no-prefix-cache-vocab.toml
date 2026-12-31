@@ -1,0 +1,36 @@
+# A prefix cache is named in one place of the serving blocks: the module `prefix_cache` of the engine's session control,
+# which keeps the pages of prefixes that requests share. `prefix_cache`, `PrefixCache` and `prefix_hit` say there what
+# the code does. The files that name the module are listed one by one: control.rs declares it, control/full.rs and
+# files of the checked execution use it. Everywhere else in core/, std/drivers/ and runtime/, the rest
+# of session control too, these words are refused, as no-decoding-vocab.toml refuses the other words of a decoding
+# strategy, here too: a block that knew of the cache would tie each engine to it. The words are matched as that rule
+# matches its own; comments are not judged.
+# Controls: tools/lint_tests/test_zone_rules.py (PrefixCacheVocab). A file more is one line in `exclude` here and in
+# tools/hygiene.py STRUCTURAL_RULES.
+[ast.rules.no-prefix-cache-vocab]
+level = "deny"
+kind = "crate_hygiene"
+include = ["core/**", "runtime/**", "std/memory/**", "std/kernels/manifest/**", "support/**", "plan/**", "graph/**", "std/drivers/**", "tests/simulated-driver/**", "server/frontends/traits/**"]
+exclude = [
+  "runtime/execution/src/session/control.*",
+  "runtime/execution/src/session/control/full.*",
+  "runtime/execution/src/session/control/prefix_cache.*",
+  "runtime/execution/src/session/control/prefix_cache/**",
+  "runtime/session/src/execution_state/copies_filled.*",
+  "runtime/session/src/execution_state/copies_held.*",
+  "runtime/session/src/execution_state/copies_restored.*",
+  "runtime/session/src/execution_state/copies_restored/submitted.*",
+  "runtime/session/src/execution_state/decides.*",
+  "runtime/session/src/execution_state/marks.*",
+  "runtime/session/src/execution_state/checked_execution/host_offload.*",
+  "runtime/session/src/execution_state/checked_execution/host_offload/submit_offload.*",
+  "runtime/session/src/execution_state/checked_execution/marks.*",
+  "runtime/session/src/execution_state/proved/copies_kept.*",
+  "runtime/session/src/execution_state/proved/out_there.*",
+  "runtime/session/src/execution_state/proved/pages_came.*",
+  "runtime/session/src/execution_state/proved/passed.*",
+  "runtime/session/src/execution_state/restore_has_no_users.*",
+  "runtime/session/src/execution_state/steps/propose.*",
+]
+tests = false
+forbid_identifiers = { pattern = '(^|_)(?i:prefix_cache|prefix_hit)[0-9]*(_|$)|(PrefixCache|PrefixHit)([A-Z0-9_]|$)', strings = false, help = "only the module session/control/prefix_cache and the files listed in this rule name the prefix cache: give the concept a strategy-free name" }

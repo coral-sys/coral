@@ -1,0 +1,16 @@
+# Control: a row read with `cols` one too large for the table. Refused at the call.
+[planted_features.expect."PF-coral-math.mut-row-cols-off-by-one"]
+site = "support/math/src/index.rs::control_row_cols_off_by_one"
+[[planted_features.expect."PF-coral-math.mut-row-cols-off-by-one".edit]]
+file = "support/math/src/index.rs"
+after = "lemma_row"
+with = '''
+/// `mut-row-cols-off-by-one`: a `2 x 3` table read as rows of 4 does not fit, so `lemma_row`'s table-shape
+/// requirement must refuse the call.
+proof fn control_row_cols_off_by_one(t: Seq<real>)
+    requires
+        t.len() == 6,
+{
+    lemma_row(t, 2, 4, 1);
+}
+'''

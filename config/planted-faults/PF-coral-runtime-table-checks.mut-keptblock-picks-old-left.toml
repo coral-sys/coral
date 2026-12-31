@@ -1,0 +1,19 @@
+# Control: the outputs of a longer record are kept.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-picks-old-left"]
+site = "runtime/table-checks/src/staged_facts/kept_block/picks.rs::write_picks"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-picks-old-left".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/picks.rs"
+fn = "write_picks"
+replace = '''
+clear(
+        b,
+        c,
+        at,
+        if was < at {
+            at
+        } else {
+            was
+        },
+        0,
+    );'''
+with = ''

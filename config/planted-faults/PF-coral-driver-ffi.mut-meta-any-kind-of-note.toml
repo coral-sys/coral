@@ -1,0 +1,8 @@
+# Control: a note of another kind passes for the one that lists the kernels. Verus refuses note.
+[planted_features.expect."PF-coral-driver-ffi.mut-meta-any-kind-of-note"]
+site = "std/drivers/ffi/src/checks/code_object.rs::note"
+[[planted_features.expect."PF-coral-driver-ffi.mut-meta-any-kind-of-note".edit]]
+file = "std/drivers/ffi/src/checks/code_object.rs"
+fn = "note"
+replace = 'kind == 32 && names_note'
+with = 'names_note'

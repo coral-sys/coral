@@ -1,0 +1,9 @@
+# Control: a host read whose contract has a body op passes the read form; check_reads_only must not
+# verify.
+[planted_features.expect."PF-coral-plan-devices.mut-host-read-body"]
+site = "plan/devices/src/host_reads.rs::check_reads_only"
+[[planted_features.expect."PF-coral-plan-devices.mut-host-read-body".edit]]
+file = "plan/devices/src/host_reads.rs"
+fn = "check_reads_only"
+replace = 'let no_body = k.body.is_empty();'
+with = 'let no_body = true;'

@@ -1,0 +1,8 @@
+# Control: a number of 8 bytes fills a pointer's field.
+[planted_features.expect."PF-coral-backend-gpu.mut-fields-number-for-pointer"]
+site = "std/backends/gpu/src/layout/fields.rs::field_value"
+[[planted_features.expect."PF-coral-backend-gpu.mut-fields-number-for-pointer".edit]]
+file = "std/backends/gpu/src/layout/fields.rs"
+fn = "field_value"
+replace = 'Holds::Pointer { .. } => !matches!(s, Slot::Scalar { .. }),'
+with = 'Holds::Pointer { .. } => true,'

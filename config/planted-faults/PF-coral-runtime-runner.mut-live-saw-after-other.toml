@@ -1,0 +1,18 @@
+# Control: a `Saw` of one device is taken after another device's call failed, though the session is over.
+[planted_features.expect."PF-coral-runtime-runner.mut-live-saw-after-other"]
+site = "runtime/runner/src/runner/record/live.rs::control_saw_after_other"
+[[planted_features.expect."PF-coral-runtime-runner.mut-live-saw-after-other".edit]]
+file = "runtime/runner/src/runner/record/live.rs"
+after = "lemma_saw_may_run"
+with = '''
+/// `mut-live-saw-after-other`: another device's call failed, so the session is over; device `d`'s `Saw` must be refused,
+/// here at `control_saw_after_other`, though `d`'s own handle still works.
+proof fn control_saw_after_other<B: Backend>(s: &mut Sides<B>, d: usize, done: Tracked<Seq<&B::Completed>>)
+    requires
+        saw_asks(*s, d, done),
+        !s.live(),
+    ensures
+        call_requires(Sides::<B>::saw, (s, d, done)),
+{
+}
+'''

@@ -1,0 +1,8 @@
+# Control: a fact that is asked with its two coordinates exchanged keeps the second one where it was, so its words are loaded at another request's places (expected refusal: turned.rs::exchange_linear_coordinates).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-turned-one-coordinate"]
+site = "runtime/table-checks/src/staged_facts/turned.rs::exchange_linear_coordinates"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-turned-one-coordinate".edit]]
+file = "runtime/table-checks/src/staged_facts/turned.rs"
+fn = "exchange_linear_coordinates"
+replace = 'VarData::Dim(0)'
+with = 'VarData::Dim(1)'

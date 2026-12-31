@@ -1,0 +1,8 @@
+# Control: what a GPU's unit reads may be written behind it (check_port_read).
+[planted_features.expect."PF-coral-plan-dataflow.mut-card-read-asked-later"]
+site = "plan/dataflow/src/values_src.rs::check_port_read"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-card-read-asked-later".edit]]
+file = "plan/dataflow/src/values_src.rs"
+fn = "check_port_read"
+replace = 'c: u, at'
+with = 'c: d.plans[q].units.len(), at'

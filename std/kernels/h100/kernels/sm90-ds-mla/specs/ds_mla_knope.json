@@ -1,0 +1,34 @@
+{
+ "entry": "ds_mla_knope",
+ "compiler": "nvcc",
+ "reason": "own: DeepSeek-V2-Lite FA3 MLA prefill helper (vLLM's non-absorbed MLA with chunked context does this with PyTorch indexing and its rotary op; no kernel to adopt): writes each head's 128 no-position key columns from the up-projection's output",
+ "file": "src/ds_mla_fa3.cu",
+ "source_sha256": "730d8fe6c44f0a90b3bdf4b11bd799e029ae7da47a1b17a5951002b891a48363",
+ "kernel": "ds_mla_knope",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [],
+ "headers": [],
+ "params": [
+  [
+   "kvup",
+   "ptr",
+   16
+  ],
+  [
+   "k",
+   "ptr",
+   16
+  ],
+  [
+   "heads",
+   "i64",
+   1
+  ],
+  [
+   "vdim",
+   "i64",
+   1
+  ]
+ ]
+}

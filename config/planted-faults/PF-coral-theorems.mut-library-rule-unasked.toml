@@ -1,0 +1,8 @@
+# Control: the engine owes nothing of a graph in which two calls of a vendor's library may run at one time. That such a graph breaks a duty must not verify.
+[planted_features.expect."PF-coral-theorems.mut-library-rule-unasked"]
+site = "core/theorems/src/execution/run/submit/graph_controls.rs::lemma_library_calls_at_once_refused"
+[[planted_features.expect."PF-coral-theorems.mut-library-rule-unasked".edit]]
+file = "core/spec/src/execution/run/submit.rs"
+fn = "replay_ok"
+replace = '&&& library_calls_in_line(c)'
+with = ''

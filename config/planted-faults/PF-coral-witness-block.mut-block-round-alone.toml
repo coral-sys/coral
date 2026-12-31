@@ -1,0 +1,9 @@
+# Control: the second round is taken for the example's without a look at whether it goes on from the
+# first; three_records must not verify.
+[planted_features.expect."PF-coral-witness-block.mut-block-round-alone"]
+site = "tests/witness/block/src/session/reached.rs::three_records"
+[[planted_features.expect."PF-coral-witness-block.mut-block-round-alone".edit]]
+file = "tests/witness/block/src/session/reached.rs"
+fn = "three_records"
+replace = 'let follows = p3.back == Some(2usize);'
+with = 'let follows = true;'

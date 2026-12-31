@@ -1,0 +1,8 @@
+# Control: a step that takes in a batch token may look back over any edge; check_row_input must not verify.
+[planted_features.expect."PF-coral-plan-ir.mut-links-rows-any-edge"]
+site = "plan/ir/src/plugin/links/input_tokens.rs::check_row_input"
+[[planted_features.expect."PF-coral-plan-ir.mut-links-rows-any-edge".edit]]
+file = "plan/ir/src/plugin/links/input_tokens.rs"
+fn = "check_row_input"
+replace = '''    is_padded(g, x.edge)'''
+with = '''    true'''

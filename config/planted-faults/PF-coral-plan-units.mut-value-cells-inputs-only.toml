@@ -1,0 +1,8 @@
+# Control: the views of a kernel's outputs are not looked at.
+[planted_features.expect."PF-coral-plan-units.mut-value-cells-inputs-only"]
+site = "plan/units/src/value_cells.rs::check_contract_cells_apart"
+[[planted_features.expect."PF-coral-plan-units.mut-value-cells-inputs-only".edit]]
+file = "plan/units/src/value_cells.rs"
+fn = "check_contract_cells_apart"
+replace = 'while p < k.outputs.len()'
+with = 'while p < 0'

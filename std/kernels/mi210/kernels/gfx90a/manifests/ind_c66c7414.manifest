@@ -1,0 +1,46 @@
+coral-code-object 1
+entry ind_c66c7414
+symbol triton_poi_fused_6
+target hip:gfx90a:64
+code-sha256 20b91414005ad29cf1fbba483fbfece6bebed3acdf157f28bd2432512ef507a0
+code-text-sha256 cd08e0ececd8c25903916da2a7ed67a19617c1b14adc327eb4877ae868c94841
+block 256
+shared 0
+param in_ptr0 ptr 16
+param in_ptr1 ptr 16
+param in_ptr2 ptr 16 range32
+param in_ptr3 ptr 16 range32
+param in_ptr4 ptr 16 range32
+param in_ptr5 ptr 16 range32
+param in_ptr6 ptr 16 range32
+param out_ptr0 ptr 16
+param out_ptr1 ptr 16
+param out_ptr2 ptr 16
+param out_ptr3 ptr 16
+param xnumel_0 i32 16
+param xnumel_1 i32 16
+param xnumel_2 i32 16
+param xnumel_3 i32 16
+param global_scratch null 1
+param profile_scratch null 1
+provenance source k_c66c7414 c66c7414b661b9172b105a150ccdab297942f9e124ec78022536ce9f0c3323ad
+provenance compiler triton 3.8.0 warps 4 stages 1 waves-per-eu 2 line-info off
+provenance triton-record-sha256 e9412a5d51c7fe3d451ef22633638ef4201f0e69df20144dbb01865f1c84eb69
+const XBLOCK 8192
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 8
+abi 88 4
+abi 92 4
+abi 96 4
+abi 100 4
+abi 104 8
+abi 112 8

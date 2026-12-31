@@ -1,0 +1,124 @@
+# draft_head.family: the MI210 (gfx90a) kernels that PyTorch's compiler makes of a draft head's small operations (src/torch_ops), as own kernels: what each parameter of the pinned build means.
+# Read by tools/kbuild/family.py --triton with the build's manifest (manifests/<entry>.manifest) and its code object.
+#
+# - ind_94397b21: the first half of what a step of Llama's draft head starts from, the word's row normed (src/torch_ops/word_and_row_normed.py, whose second kernel is ind_18337a41).
+# - ind_18337a41: the second half of what a step of Llama's draft head starts from, the step's row normed (src/torch_ops/word_and_row_normed.py, whose first kernel is ind_94397b21).
+# - ind_02bb28e7: the turn of 8 keys a row that a draft head only keeps (src/torch_ops/turned_key.py).
+# - ind_835fd1eb: the turn of 4 keys a row that a draft head only keeps, on each of two cards (src/torch_ops/turned_key.py).
+# - ind_f6b4122a: the rows of three layers in one, what a draft head starts from (src/torch_ops/three_rows.py), as whole numbers of 32 bits, two numbers of 16 in each: as floats a NaN would get other bits.
+# - ind_8936fe52: the draft token of each row: the first of the largest logits and the token that a table has for it, or -2 for a row with a logit that is not finite (src/torch_ops/named_largest.py).
+#
+# Dims: rows = the launch's rows; the widths and the sizes of the tables are compiled in. rows <= 65536: every index is counted in an i32.
+
+entry ind_94397b21
+dims rows
+grid ceil(rows/XBLOCK) 1 1
+block 512
+param in_ptr0 buf read i32 contiguous rows
+param in_ptr1 buf read bf16 contiguous 128256*4096
+param in_ptr2 buf read bf16 contiguous 4096
+param out_ptr1 buf write bf16 row_major rows*8192
+param xnumel i32 rows
+param r0_numel i32 4096
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+built WIDTH 4096
+built VOCAB 128256
+built EPS_NUM 1
+built EPS_DEN 100000
+built ROWS_MOST
+end
+
+entry ind_18337a41
+dims rows
+grid ceil(rows/XBLOCK) 1 1
+block 512
+param in_ptr0 buf read bf16 contiguous rows*4096
+param in_ptr1 buf read bf16 contiguous 4096
+param out_ptr1 buf write bf16 row_major rows*8192
+param xnumel i32 rows
+param r0_numel i32 4096
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+built WIDTH 4096
+built EPS_NUM 1
+built EPS_DEN 100000
+built ROWS_MOST
+end
+
+entry ind_02bb28e7
+dims rows
+grid ceil(rows*1024/XBLOCK) 1 1
+block 256
+param in_ptr0 buf read bf16 contiguous rows*2048
+param in_ptr1 buf read bf16 contiguous rows*128
+param in_ptr2 buf read bf16 contiguous rows*128
+param out_ptr0 buf write bf16 contiguous rows*1024
+param xnumel i32 rows*1024
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+rel Divides 16 rows*1024
+built KV_HEADS 8
+built HEAD 128
+built ROWS_MOST
+end
+
+entry ind_835fd1eb
+dims rows
+grid ceil(rows*512/XBLOCK) 1 1
+block 256
+param in_ptr0 buf read bf16 contiguous rows*1024
+param in_ptr1 buf read bf16 contiguous rows*128
+param in_ptr2 buf read bf16 contiguous rows*128
+param out_ptr0 buf write bf16 contiguous rows*512
+param xnumel i32 rows*512
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+rel Divides 16 rows*512
+built KV_HEADS 4
+built HEAD 128
+built ROWS_MOST
+end
+
+entry ind_f6b4122a
+dims rows
+grid ceil(rows*6144/XBLOCK) 1 1
+block 256
+param in_ptr0 buf read i32 contiguous rows*2048
+param in_ptr1 buf read i32 contiguous rows*2048
+param in_ptr2 buf read i32 contiguous rows*2048
+param out_ptr0 buf write i32 contiguous rows*6144
+param xnumel i32 rows*6144
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+rel Divides 16 rows*6144
+built WORDS 2048
+built ROWS_MOST
+end
+
+entry ind_8936fe52
+dims rows
+grid ceil(rows/XBLOCK) 1 1
+block 1024
+param in_out_ptr0 buf write i64 contiguous rows
+param in_ptr0 buf read bf16 contiguous rows*32000
+param in_ptr1 buf read i32 contiguous 32000
+param xnumel i32 rows
+param r0_numel i32 32000
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+built ROWS_OF_HEAD 32000
+built ROWS_MOST
+end

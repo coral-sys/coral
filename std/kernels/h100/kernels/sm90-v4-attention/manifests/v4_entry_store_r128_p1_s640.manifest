@@ -1,0 +1,47 @@
+coral-code-object 1
+entry v4_entry_store_r128_p1_s640
+symbol _finalize_norm_rope_quant_store_sparse_attn
+target cuda:sm_90:32
+code-sha256 cdaa6aaaff7401fa0d01b32b4d2ef791ae8e7c0eb9c4b9eca489aaee3cc844ba
+block 128
+shared 1024
+param scratch_ptr ptr 16
+param scratch_stride i32 16
+param positions_ptr ptr 16
+param slot_mapping_ptr ptr 16
+param rms_norm_weight_ptr ptr 16
+param rms_norm_eps f32 1
+param cos_sin_cache_ptr ptr 16
+param cos_sin_stride i32 16
+param k_cache_ptr ptr 16
+param kv_slot_mapping_ptr ptr 16
+param kv_cache_block_size i32 1
+param global_scratch null 1
+param profile_scratch null 1
+const COMPRESS_RATIO 128
+const FP8_MAX 448.0
+const HEAD_SIZE 512
+const KV_BLOCK_STRIDE 640
+const QUANT_BLOCK 64
+const ROPE_HEAD_DIM 64
+const SANITIZE_CACHE_NANS false
+const SCALE_DIM 8
+const TOKEN_STRIDE 576
+const TRITON_BLOCK_SIZE 512
+family shared-need 1024
+provenance source vllm.models.deepseek_v4.common.ops.fused_compress_quant_cache 853cee0aa1c27fc02cd17834c64eb28ee8b4f2f2762af317a816c42ba0b8168b
+provenance compiler triton 3.8.0 warps 4 stages 3 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 4
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 4
+abi 48 8
+abi 56 4
+abi 64 8
+abi 72 8
+abi 80 4
+abi 88 8
+abi 96 8

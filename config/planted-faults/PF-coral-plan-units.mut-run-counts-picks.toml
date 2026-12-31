@@ -1,0 +1,8 @@
+# Control: the parameter of the picks passes as a GPU's own count of rows.
+[planted_features.expect."PF-coral-plan-units.mut-run-counts-picks"]
+site = "plan/units/src/key_ranges.rs::find_per_gpu_count"
+[[planted_features.expect."PF-coral-plan-units.mut-run-counts-picks".edit]]
+file = "plan/units/src/key_ranges.rs"
+fn = "find_per_gpu_count"
+replace = ' && p != n.picks'
+with = ''

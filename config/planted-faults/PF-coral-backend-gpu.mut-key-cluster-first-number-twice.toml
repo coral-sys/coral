@@ -1,0 +1,9 @@
+# Control: the second number of a cluster is told as the first. kernel_key_of must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-key-cluster-first-number-twice"]
+site = "std/backends/gpu/src/key.rs::kernel_key_of"
+by = "proof"
+[[planted_features.expect."PF-coral-backend-gpu.mut-key-cluster-first-number-twice".edit]]
+file = "std/backends/gpu/src/key.rs"
+fn = "kernel_key_of"
+replace = 'k.put_nat(cluster[1] as u64);'
+with = 'k.put_nat(cluster[0] as u64);'

@@ -1,0 +1,82 @@
+# Raw bytes (`Seq<u8>`) in spec fn signatures only where bytes are the subject. Two whole layers: a policy compares input
+# rows as bytes (std/policies) and a weight format reads a file's bytes (std/formats). Everywhere else a home is one exact file: coral-spec's memory model, the kernel manifest parser, the digest,
+# the checkpoint reader, the check of the files a device opens, the tensors that cross the request seam,
+# the engine's lineage, which compares a request's rows as bytes and never decodes them, and the block table's updates, which
+# the engine itself writes as bytes, and what is known byte for byte of a record's inbox block,
+# and the proof that this block stays in memory as it was sent. Core, ops, laws, decode, models, frontends and the serving blocks otherwise speak of the
+# values those define. A new home is a change of this rule, in review; it comes with the code it is for, since an entry
+# that keeps out no finding is itself one. One function that must repeat another crate's signature keeps
+# `// verus-lint: allow(bytes): <reason>` on the line above it.
+[ast.rules.bytes]
+kind = "quarantined_syntax"
+spec_signature_types = ["Seq<u8>"]
+exclude = [
+  "core/spec/src/execution/memory.rs",
+  "std/kernels/manifest/src/digest.rs",
+  "std/kernels/manifest/src/lex.rs",
+  "std/kernels/manifest/src/lib.rs",
+  "std/backends/gpu/src/files.rs",
+  # What is hashed of a launch.
+  "std/backends/gpu/src/launch_digest.rs",
+  # The same of a kernel's file and of a pick's manifest.
+  "std/backends/gpu/src/table.rs",
+  "std/backends/gpu/src/pack.rs",
+  "std/backends/gpu/src/backend/vendor/code.rs",
+  # A struct passed by value: which byte of it is which argument's.
+  "std/backends/gpu/src/layout.rs",
+  "std/backends/gpu/src/layout/fields.rs",
+  # The lines of a struct's table, and those of a manifest's parameters.
+  "std/backends/gpu/src/layout/lines.rs",
+  "std/backends/gpu/src/layout/maps.rs",
+  "std/backends/gpu/src/layout/words.rs",
+  "std/backends/gpu/src/files/facts.rs",
+  "std/backends/gpu/src/files/need.rs",
+  "std/backends/gpu/src/files/params.rs",
+  "std/backends/gpu/src/files/rows.rs",
+  # A build that a contract's text names, by the bytes of its name; the digest of a launch.
+  "std/backends/gpu-init/src/tables.rs",
+  "std/backends/gpu/src/lt/lines.rs",
+  "std/kernels/manifest/src/target.rs",
+  # What the bytes of a shared object say.
+  "std/drivers/ffi/src/checks/elf.rs",
+  # What the bytes of an AMD code object say of a kernel.
+  "std/drivers/ffi/src/checks/code_object.rs",
+  # What the texts of the system say of what is loaded.
+  "std/drivers/ffi/src/checks/loaded.rs",
+  # The sizes of a kernel's parameters in an AMD code object.
+  "std/drivers/ffi/src/checks/meta.rs",
+  # What a GPU's name says, byte for byte.
+  "std/drivers/ffi/src/checks/read.rs",
+  # What a kernel gets for each argument.
+  "std/drivers/ffi/src/checks/args.rs",
+  "support/sha256/src/digest.rs",
+  "support/sha256/src/digest/compute.rs",
+  "runtime/plugin/src/plugin/checkpoint/file.rs",
+  "runtime/plugin/src/plugin/checkpoint/pieces.rs",
+  "runtime/plugin/src/plugin/pinned.rs",
+  "plan/devices/src/contract_bytes/key.rs",
+  "plan/ir/src/plugin/codec.rs",
+  "runtime/session-tables/src/lineage.rs",
+  "runtime/session-tables/src/lineage/history.rs",
+  "runtime/session-tables/src/lineage/record.rs",
+  "runtime/session-tables/src/lineage/says.rs",
+  "runtime/execution/src/session/block_stays.rs",
+  "runtime/execution/src/session/cache_slots.rs",
+  # The words before a mark of the prefix cache, as the lineage has them.
+  "runtime/execution/src/session/control/marks.rs",
+  "runtime/execution/src/session/control/prefix_cache.rs",
+  "runtime/execution/src/session/control/prefix_cache/calls.rs",
+  "runtime/execution/src/session/control/prefix_cache/tiered_marks.rs",
+  "runtime/table-checks/src/staged_facts/device_table.rs",
+  "runtime/table-checks/src/staged_facts/record_check.rs",
+  # The runner's record: what a host unit left in its slot and an upload staged from it, compared byte for byte.
+  "runtime/runner/src/runner/record.rs",
+  "runtime/plugin/src/plugin/checkpoint.rs",
+  "runtime/plugin/src/plugin/tensor.rs",
+  "std/formats/**",
+  "std/policies/**",
+]
+report_unused_exclude = true
+overridable = true
+reason = "outside the layers and files whose subject is bytes"
+help = "state the fact over the decoded value (a word, a row, a view), or move the byte statement into one of those homes"

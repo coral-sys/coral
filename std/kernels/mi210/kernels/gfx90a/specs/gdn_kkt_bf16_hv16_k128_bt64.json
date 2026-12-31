@@ -1,0 +1,29 @@
+{
+ "entry": "gdn_kkt_bf16_hv16_k128_bt64",
+ "compiler": "triton",
+ "reason": "vLLM's FLA beta K K^T per chunk (chunk_scaled_dot_kkt_fwd_kernel, BK 32); CAST_DOT_TO_K_DTYPE false (vLLM sets it only on gfx1x); launch 4 of gdn_prefill; verbatim from the ROCm image the MI250 baseline runs (vLLM a2bcb5657); vLLM's autotune pick on MI210 for this shape (the parity image's Triton cache, job 577762, autotune key at Qwen3.6 TP2: H 16 value heads, Hg 8 key heads, K = V = 128, BT 64, varlen), Triton 3.8.0; varlen over the lowering-derived chunk indices (padding entries name an always-empty trailing sequence, whose boundary-checked loads and stores touch nothing), so the grid is a size-term upper bound; chunk-index arrays 32-bit as vLLM's; every pointer under 2 GiB (S, tt.pointer_range 32) as vLLM's JIT marks it on AMD; T (the step's rows) unspecialized as vLLM's do_not_specialize; intermediates in the gdn_prefill declaration's workspace",
+ "path": "src/vllm_tree",
+ "module": "vllm.third_party.flash_linear_attention.ops.chunk_scaled_dot_kkt",
+ "source_sha256": "ae443be743a95b2b2fb8859d2ee8f9921887a50b1b33b5ede4058a8bb5438856",
+ "kernel": "chunk_scaled_dot_kkt_fwd_kernel",
+ "target": "hip:gfx90a:64",
+ "num_warps": 4,
+ "num_stages": 3,
+ "params": {
+  "k": "*bf16:16S",
+  "beta": "*fp32:16S",
+  "g": "*fp32:16S",
+  "A": "*fp32:16S",
+  "cu_seqlens": "*i32:16S",
+  "chunk_indices": "*i32:16S",
+  "T": "i32",
+  "H": 16,
+  "Hg": 8,
+  "K": 128,
+  "BT": 64,
+  "BK": 32,
+  "IS_VARLEN": true,
+  "USE_G": true,
+  "CAST_DOT_TO_K_DTYPE": false
+ }
+}

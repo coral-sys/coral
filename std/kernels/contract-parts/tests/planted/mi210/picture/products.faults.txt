@@ -1,0 +1,29 @@
+# Another width than the library's build has.
+fault matmul_picture
+- PLACES: 4096, K: 588, N: 1152,
++ PLACES: 4096, K: 588, N: 1153,
+says the build was compiled with another number than the contract says
+
+# A third half: card 2 would read behind the picture.
+fault matmul_picture_of_part
+- CARD: 0, PLACES: 2048,
++ CARD: 2, PLACES: 2048,
+says past the end of its buffer
+
+# More rows than the build is made for.
+fault matmul_picture_of_part
+- WORLD: 2, CARD: 0, PLACES: 2048,
++ WORLD: 2, CARD: 0, PLACES: 1_048_576,
+says a condition of constants is false, or is none of constants
+
+# The turned weight on a build that was made for the other place of a weight.
+fault matmul_picture_turned
+-         WEIGHT_TRANSPOSED: 0,
++         WEIGHT_TRANSPOSED: 1,
+says the build was compiled with another number than the contract says
+
+# What the encoder leaves of the picture is written, and the part does not say where.
+fault matmul_picture_turned
+in part picture
+-     writes![at l: d[size(F) * el][i < ROWS, _ < 1, el < PLACES * N]];
+says a launch is given a buffer, and no view says what it reads or writes there

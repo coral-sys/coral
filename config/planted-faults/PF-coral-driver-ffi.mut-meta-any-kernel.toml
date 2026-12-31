@@ -1,0 +1,8 @@
+# Control: the first kernel of the list is taken for the one that is asked for. Verus refuses kernel_is.
+[planted_features.expect."PF-coral-driver-ffi.mut-meta-any-kernel"]
+site = "std/drivers/ffi/src/checks/meta.rs::kernel_is"
+[[planted_features.expect."PF-coral-driver-ffi.mut-meta-any-kernel".edit]]
+file = "std/drivers/ffi/src/checks/meta.rs"
+fn = "kernel_is"
+replace = 'if text_is(b, v, name)'
+with = 'if true'

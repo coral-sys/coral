@@ -1,0 +1,9 @@
+# Control of a record's names of parents and pages: each batched request is given the parents of batched request 0 (expected
+# refusal: record_parts).
+[planted_features.expect."PF-coral-runtime-session.mut-part-first-row"]
+site = "runtime/session/src/execution_state/submit/parts.rs::record_parts"
+[[planted_features.expect."PF-coral-runtime-session.mut-part-first-row".edit]]
+file = "runtime/session/src/execution_state/submit/parts.rs"
+fn = "record_parts"
+replace = 'parents.span(i)'
+with = 'parents.span(0)'

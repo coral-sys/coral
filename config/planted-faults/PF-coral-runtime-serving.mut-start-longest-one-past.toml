@@ -1,0 +1,8 @@
+# Control: a longest request of one cached position more than a store has room for is taken, though the start promises that each store has room for it.
+[planted_features.expect."PF-coral-runtime-serving.mut-start-longest-one-past"]
+site = "runtime/serving/src/start.rs::stores_built"
+[[planted_features.expect."PF-coral-runtime-serving.mut-start-longest-one-past".edit]]
+file = "runtime/serving/src/start.rs"
+fn = "stores_built"
+replace = 's.steps_read.is_none() && c.max_request_tokens > rows'
+with = 's.steps_read.is_none() && c.max_request_tokens - 1 > rows'

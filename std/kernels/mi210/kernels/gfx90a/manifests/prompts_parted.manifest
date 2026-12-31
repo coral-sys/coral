@@ -1,0 +1,31 @@
+coral-code-object 1
+entry prompts_parted
+symbol coral_prompts_parted
+target hip:gfx90a:64
+code-sha256 44b8919d6e3a6c0914327f7056b45fe5360ad9c4cbecdabdc527cb43ff645bab
+block 256
+shared 0
+param starts ptr 4
+param lens ptr 4
+param few ptr 4
+param fast ptr 4
+param full ptr 4
+param places ptr 4
+param requests i32 1
+param rows i32 1
+param most i32 1
+param page i32 1
+param room i32 1
+provenance source src/prompts_parted.hip 9332629a2a2b12a77261ebbfb1fb216d09e3c664ab11c894248894d9ba39e220
+provenance compiler hipcc 7.1.25424-4179531dcd --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=prompts_parted -O3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 4
+abi 52 4
+abi 56 4
+abi 60 4
+abi 64 4

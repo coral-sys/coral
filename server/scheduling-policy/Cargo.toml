@@ -1,0 +1,24 @@
+[package]
+name = "coral-server-scheduling-policy"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Coral batching decisions: which requests go in the next record, which bucket, when to evict; pure plain Rust."
+
+[lib]
+name = "coral_server_scheduling_policy"
+path = "src/lib.rs"
+
+[dependencies]
+coral-runtime-requests = { path = "../../runtime/requests", version = "0.1.0" }
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false

@@ -1,0 +1,8 @@
+# Control: what a kernel gave is assumed of a deployment with any kernel. Verus refuses control_undeclared_says_nothing.
+[planted_features.expect."PF-coral-theorems.mut-gave-unguarded"]
+site = "core/theorems/src/end_to_end/controls/ran.rs::control_undeclared_says_nothing"
+[[planted_features.expect."PF-coral-theorems.mut-gave-unguarded".edit]]
+file = "core/spec/src/execution/item_isolation.rs"
+fn = "kernel_results_allowed"
+replace = 'contracts_declared(t.opened.d, t.opened.declared) ==>'
+with = 'true ==>'

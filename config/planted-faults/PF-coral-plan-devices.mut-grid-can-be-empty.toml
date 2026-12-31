@@ -1,0 +1,8 @@
+# Control: a grid whose least number is 0 is taken.
+[planted_features.expect."PF-coral-plan-devices.mut-grid-can-be-empty"]
+site = "plan/devices/src/clusters.rs::check_grid_full"
+[[planted_features.expect."PF-coral-plan-devices.mut-grid-can-be-empty".edit]]
+file = "plan/devices/src/clusters.rs"
+fn = "check_grid_full"
+replace = 'if least < 1 ||'
+with = 'if least < 0 ||'

@@ -1,0 +1,10 @@
+# Control of the plans' pages (session/opened_plans/pages.rs): a plan that writes pages is opened in a deployment where no plan reads any
+# (expected refusal: pages.rs::check_page_facts).
+# Planted control: a plan with cells is opened though no plan reads pages. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-cells-no-pool"]
+site = "runtime/execution/src/session/opened_plans/pages.rs::check_page_facts"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-cells-no-pool".edit]]
+file = "runtime/execution/src/session/opened_plans/pages.rs"
+fn = "check_page_facts"
+replace = 'let there = pool || t.cells.is_empty();'
+with = 'let there = true;'

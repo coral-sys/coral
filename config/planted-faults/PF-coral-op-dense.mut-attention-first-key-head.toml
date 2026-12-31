@@ -1,0 +1,16 @@
+# `attention` where every head reads the first key head.
+[planted_features.expect."PF-coral-op-dense.mut-attention-first-key-head"]
+site = "std/ops/dense/src/attention/examples.rs::control_attention_first_key_head"
+[[planted_features.expect."PF-coral-op-dense.mut-attention-first-key-head".edit]]
+file = "std/ops/dense/src/attention/examples.rs"
+after = "lemma_seen_one"
+with = '''
+/// All heads read the first key head.
+proof fn control_attention_first_key_head() {
+    example_attention_key_heads();
+    assert(Attend::exact(
+        seq![1, 2, 2, 1, 0, 0, 0, 0],
+        seq![seq![seq![0real, 0real]], seq![seq![5real, 7real]], seq![seq![2real, 6real]]],
+    ) == Some(seq![2real, 2real]));
+}
+'''

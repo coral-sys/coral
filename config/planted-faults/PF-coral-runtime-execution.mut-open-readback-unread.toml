@@ -1,0 +1,8 @@
+# Control: a served plan that brings a slot back which nobody reads opens as if it were a copy's.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-readback-unread"]
+site = "runtime/execution/src/session/opened_plans.rs::check_readbacks"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-readback-unread".edit]]
+file = "runtime/execution/src/session/opened_plans.rs"
+fn = "check_readbacks"
+replace = 'if copies { 0 } else { have }'
+with = 'if copies || reads.is_empty() { 0 } else { have }'

@@ -1,0 +1,27 @@
+coral-code-object 1
+entry gdn_guess_tables_h32_t9
+symbol coral_gdn_guess_tables
+target cuda:sm_90:32
+code-sha256 958e65926af547c4ffb2ecb3ed99a8bc43bee97b593b7fbb9c0dce6ee7e35981
+block 256
+shared 0
+param a_log ptr 2
+param from ptr 4
+param to ptr 4
+param wide ptr 4
+param places ptr 4
+param asked ptr 4
+param n i64 1
+const CORAL_HEADS 32
+const CORAL_STEP 9
+provenance source src/gdn_guess_tables.hip a9e2dcd27f62f31939e6948aa0768588f9f6ced49b76e51884d4a7a4e4543270
+provenance shim include/hip/hip_runtime.h 3a9adc4003bede132ae0ea2152ec8bc8e57848418758711efc598b4a69fe422a
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -Iinclude -DCORAL_HEADS=32 -DCORAL_STEP=9
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _a9e2dcd2_20_gdn_guess_tables_hip
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8

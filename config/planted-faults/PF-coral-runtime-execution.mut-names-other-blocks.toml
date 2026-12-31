@@ -1,0 +1,8 @@
+# Control: a port may name its members by the ends of other blocks than its facts count.
+[planted_features.expect."PF-coral-runtime-execution.mut-names-other-blocks"]
+site = "runtime/execution/src/session/names/words.rs::blocks_are_read"
+[[planted_features.expect."PF-coral-runtime-execution.mut-names-other-blocks".edit]]
+file = "runtime/execution/src/session/names/words.rs"
+fn = "blocks_are_read"
+replace = 'Some(w) => w.block as i128 == block as i128,'
+with = 'Some(_) => true,'

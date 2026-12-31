@@ -1,0 +1,9 @@
+# Control: to an engine the running session says that any value is the close of its devices, which
+# is what a trait's default says; lemma_engine_says must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-seam-closed-default"]
+site = "runtime/serving/src/seam.rs::lemma_engine_says"
+[[planted_features.expect."PF-coral-runtime-serving.mut-seam-closed-default".edit]]
+file = "runtime/serving/src/seam.rs"
+fn = "closed_by"
+replace = 'self.ended_by(c)'
+with = 'true'

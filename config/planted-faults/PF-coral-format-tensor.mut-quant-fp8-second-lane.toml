@@ -1,0 +1,16 @@
+# A second element read from the cell of one FP8 code: refused.
+[planted_features.expect."PF-coral-format-tensor.mut-quant-fp8-second-lane"]
+site = "std/formats/tensor/src/quant.rs::control_fp8_second_lane"
+[[planted_features.expect."PF-coral-format-tensor.mut-quant-fp8-second-lane".edit]]
+file = "std/formats/tensor/src/quant.rs"
+after = "example_nan_scale_of_zero"
+with = '''
+/// `mut-quant-fp8-second-lane`: a second element read from the cell of one FP8 code.
+proof fn control_fp8_second_lane(w: Seq<nat>, code: Seq<u8>, scale: Seq<u8>)
+    requires
+        Fp8E4m3Blk::decode(w, 0, seq![code, scale]) is Finite,
+    ensures
+        Fp8E4m3Blk::decode(w, 1, seq![code, scale]) is Finite,
+{
+}
+'''

@@ -1,0 +1,8 @@
+# Control: a count is taken for one of closed blocks whatever it counts, so a kernel may write the length table (find_blocks_counted_lengths).
+[planted_features.expect."PF-coral-plan-units.mut-counts-any-name"]
+site = "plan/units/src/unit_port.rs::find_blocks_counted_lengths"
+[[planted_features.expect."PF-coral-plan-units.mut-counts-any-name".edit]]
+file = "plan/units/src/unit_port.rs"
+fn = "find_blocks_counted_lengths"
+replace = 'x.ends.is_some() && check_named_as_counted(&x.ends, &b.inputs[p].index)'
+with = 'true'

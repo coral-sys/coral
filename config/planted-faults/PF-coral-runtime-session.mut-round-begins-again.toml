@@ -1,0 +1,8 @@
+# Control: a request that has a round gets another slot, where it begins again from masks; `try_admit_request` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-round-begins-again"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests.rs::CheckedExecution::try_admit_request"
+[[planted_features.expect."PF-coral-runtime-session.mut-round-begins-again".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests.rs"
+fn = "CheckedExecution::try_admit_request"
+replace = 'self.state.has_an_output(root, &t)'
+with = 'false'

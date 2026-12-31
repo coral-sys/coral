@@ -1,0 +1,8 @@
+# Control: a record whose batched request reads what another batched request writes is taken: no value of the second family is looked up.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-apart-not-compared"]
+site = "runtime/table-checks/src/staged_facts/two_families.rs::apart_holds"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-apart-not-compared".edit]]
+file = "runtime/table-checks/src/staged_facts/two_families.rs"
+fn = "apart_holds"
+replace = 'if y >= 0 && (y as u64) < seen.len() as u64 && seen[y as usize] {'
+with = 'if y < 0 {'

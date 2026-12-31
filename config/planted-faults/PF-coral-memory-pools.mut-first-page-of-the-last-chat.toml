@@ -1,0 +1,9 @@
+# Control: the next request of a request slot begins with the count of the one before it.
+[planted_features.expect."PF-coral-memory-pools.mut-first-page-of-the-last-chat"]
+site = "std/memory/pools/src/request_slots/store.rs::RequestSlotStore::leave"
+[[planted_features.expect."PF-coral-memory-pools.mut-first-page-of-the-last-chat".edit]]
+file = "std/memory/pools/src/request_slots/store.rs"
+replace = '''
+        self.released_front_pages[q] = 0;
+'''
+with = ''

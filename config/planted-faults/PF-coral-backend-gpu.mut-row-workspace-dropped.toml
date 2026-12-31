@@ -1,0 +1,8 @@
+# Control: a product's workspace is said to be nothing.
+[planted_features.expect."PF-coral-backend-gpu.mut-row-workspace-dropped"]
+site = "std/backends/gpu/src/files/rows.rs::consts_of_product"
+[[planted_features.expect."PF-coral-backend-gpu.mut-row-workspace-dropped".edit]]
+file = "std/backends/gpu/src/files/rows.rs"
+fn = "consts_of_product"
+replace = 'Named::WorkspaceMax, c.workspace_max'
+with = 'Named::WorkspaceMax, 0'

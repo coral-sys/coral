@@ -1,0 +1,8 @@
+# Control: the assumption about kernels is made of a deployment with any kernel. That it says nothing of an undeclared one must not verify.
+[planted_features.expect."PF-coral-theorems.mut-kernel-assumption-unguarded"]
+site = "core/theorems/src/end_to_end/controls/ran.rs::control_undeclared_says_nothing"
+[[planted_features.expect."PF-coral-theorems.mut-kernel-assumption-unguarded".edit]]
+file = "core/spec/src/execution/session.rs"
+fn = "kernel_assumption"
+replace = 'contracts_declared(t.opened.d, t.opened.declared)'
+with = 'true'

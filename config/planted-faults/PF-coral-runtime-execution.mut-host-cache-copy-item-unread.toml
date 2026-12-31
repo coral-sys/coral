@@ -1,0 +1,8 @@
+# Control: the copies of a work list are not compared with the slots that the caller named.
+[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-copy-item-unread"]
+site = "runtime/execution/src/session/path/host_cache_slot_changes.rs::copy_fits"
+[[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-copy-item-unread".edit]]
+file = "runtime/execution/src/session/path/host_cache_slot_changes.rs"
+fn = "copy_fits"
+replace = 'Doing::Keep { dst, .. } => f.last_fill.is_none() && dst.same(at),'
+with = 'Doing::Keep { .. } => f.last_fill.is_none(),'

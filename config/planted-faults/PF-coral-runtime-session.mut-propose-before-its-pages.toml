@@ -1,0 +1,8 @@
+# Control: a pass adds a position that lies before the first page which the last submitted step lists for its request, so the block names the first listed page for it (expected refusal: propose.rs::check_stages).
+[planted_features.expect."PF-coral-runtime-session.mut-propose-before-its-pages"]
+site = "runtime/session/src/execution_state/propose.rs::ExecutionState::check_stages"
+[[planted_features.expect."PF-coral-runtime-session.mut-propose-before-its-pages".edit]]
+file = "runtime/session/src/execution_state/propose.rs"
+fn = "ExecutionState::check_stages"
+replace = 'if past || before {'
+with = 'if past {'

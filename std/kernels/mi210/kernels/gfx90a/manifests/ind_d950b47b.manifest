@@ -1,0 +1,21 @@
+coral-code-object 1
+entry ind_d950b47b
+symbol triton_poi_fused__to_copy__unsafe_view_clone_div_mul_permute_sub_view_0
+target hip:gfx90a:64
+code-sha256 7fb5d7fc60836b4d706480216fd4f851720ff7ec0a035c037afcd3ea5737cb86
+block 512
+shared 0
+param in_ptr0 ptr 16 range32
+param out_ptr0 ptr 16 range32
+param xnumel i32 16
+param global_scratch null 1
+param profile_scratch null 1
+const XBLOCK 2048
+provenance source k_d950b47b d950b47b48afcc46003ee5a79aa1e1480331264272051abd650005a0f7ede634
+provenance compiler triton 3.8.0 warps 8 stages 2 line-info off
+provenance triton-files-sha256 cf673875be70b48ca0815c00878a9351c6c802d01a85932c150681577c8cffda
+abi 0 8
+abi 8 8
+abi 16 4
+abi 24 8
+abi 32 8

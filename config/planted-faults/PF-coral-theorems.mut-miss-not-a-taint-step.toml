@@ -1,0 +1,9 @@
+# Control: an item that missed is not counted as tainted, so at the unit step an item that is not tainted need not be
+# right; lemma_mok_item must not verify.
+[planted_features.expect."PF-coral-theorems.mut-miss-not-a-taint-step"]
+site = "core/theorems/src/execution/kernel_contract/unit_step_proof/facts.rs::lemma_mok_item"
+[[planted_features.expect."PF-coral-theorems.mut-miss-not-a-taint-step".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "item_tainted"
+replace = 'let missed = item_missed(sem, k, ev, i);'
+with = 'let missed = false;'

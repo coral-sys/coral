@@ -1,0 +1,86 @@
+{
+ "entry": "v4_unpack_rows_bf16",
+ "compiler": "nvcc",
+ "reason": "This project's kernel, no vendor's: in front of each layer's attention in a step of prompts it unpacks the kept rows that the step reads, FP8 codes and scales of a byte, into 512 numbers of 16 bits a row, page by page. vLLM's kernel for it (dequantize_and_gather_k_cache) takes whole texts by their own tables and compiles when it runs.",
+ "file": "src/coral/v4_unpack_rows.cu",
+ "source_sha256": "bed1265ba9eca995e7a8b190ca16d1c85fe73cb099d97c87e9a6f7b3833801fb",
+ "kernel": "coral_v4_unpack_rows",
+ "target": "cuda:90:32",
+ "block": 128,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "pool",
+   "ptr",
+   16
+  ],
+  [
+   "pages",
+   "ptr",
+   4
+  ],
+  [
+   "count",
+   "ptr",
+   4
+  ],
+  [
+   "starts",
+   "ptr",
+   4
+  ],
+  [
+   "closed",
+   "ptr",
+   4
+  ],
+  [
+   "out",
+   "ptr",
+   16
+  ],
+  [
+   "requests",
+   "i32",
+   1
+  ],
+  [
+   "rows",
+   "i32",
+   1
+  ],
+  [
+   "each",
+   "i32",
+   1
+  ],
+  [
+   "behind",
+   "i32",
+   1
+  ],
+  [
+   "page_bytes",
+   "i64",
+   1
+  ]
+ ],
+ "family": [
+  "dims requests rows page_bytes",
+  "grid div_ceil(rows,16) 1 1",
+  "launch_bounds 128",
+  "param pool buf read u8 row_major page_bytes",
+  "param pages buf read i32 contiguous rows",
+  "param count buf read i32 contiguous 1",
+  "param starts buf read i32 contiguous requests",
+  "param closed buf read i32 contiguous rows",
+  "param out buf write bf16 row_major 512",
+  "param requests i32 requests",
+  "param rows i32 rows",
+  "param each i32",
+  "param behind i32",
+  "param page_bytes i64 page_bytes"
+ ]
+}

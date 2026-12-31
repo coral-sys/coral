@@ -1,0 +1,8 @@
+# Control: a pick's numbers are all 1, whatever the target says that its library asks.
+[planted_features.expect."PF-coral-backend-gpu.mut-pick-numbers-dropped"]
+site = "std/backends/gpu/src/files.rs::pick_asks_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-pick-numbers-dropped".edit]]
+file = "std/backends/gpu/src/files.rs"
+fn = "pick_asks_of"
+replace = 'multiple_of: takes[s]'
+with = 'multiple_of: 1'

@@ -1,0 +1,12 @@
+# Control: a unit may write the tile that holds its own index words.
+[planted_features.expect."PF-coral-plan-units.mut-plan-words-own-tile"]
+site = "plan/units/src/words.rs::check_write_apart"
+[[planted_features.expect."PF-coral-plan-units.mut-plan-words-own-tile".edit]]
+file = "plan/units/src/words.rs"
+fn = "check_write_apart"
+replace = '''
+if !check_tiles_apart(f, u, b) {
+            return false;
+        }
+'''
+with = ''

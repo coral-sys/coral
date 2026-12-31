@@ -1,0 +1,8 @@
+# Control: the claim takes a graph that has some launch of an event for one that has each. That a call left out breaks the claim must not verify.
+[planted_features.expect."PF-coral-theorems.mut-sent-graph-one-short"]
+site = "core/theorems/src/end_to_end/controls/came.rs::control_call_left_out"
+[[planted_features.expect."PF-coral-theorems.mut-sent-graph-one-short".edit]]
+file = "core/spec/src/execution/session.rs"
+fn = "launch_sent"
+replace = '#[trigger] at[j] == (e, l as nat)'
+with = '(#[trigger] at[j]).0 == e'

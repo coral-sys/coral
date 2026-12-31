@@ -1,0 +1,9 @@
+# Control: the theorem of the session that a caller has asks nothing of verified startup.
+# Planted control: verified startup's facts are not asked for, so its theorem has no premise about the plans.
+[planted_features.expect."PF-coral-runtime-session.mut-serves-no-opening"]
+site = "runtime/session/src/execution_state/theorem.rs::CheckedExecution::serves"
+[[planted_features.expect."PF-coral-runtime-session.mut-serves-no-opening".edit]]
+file = "runtime/session/src/execution_state/theorem.rs"
+fn = "serves"
+replace = 'state.path.startup_ref().facts();'
+with = ''

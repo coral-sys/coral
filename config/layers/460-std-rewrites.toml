@@ -1,0 +1,25 @@
+# std/rewrites/ (plugin kind `rewrites`): rewrite checkers (LawSpec): may use formats and ops. One layer for every crate of the
+# kind, first- or third-party, so an outside plugin gets the same rule. The kind edges are fixed (the unified
+# architecture's plugin kinds):
+#   formats, ops  <-  rewrites, decode  <-  models, kernels (and backends)      frontends      coral-runtime-execution  <-  policy
+# Every kind may use coral-runtime-plugin, coral-plan-verifier and the vendor-free core crates; no plugin depends on another of
+# its own kind (the layer does not list itself). The list is a rule, not an inventory of edges in use (report_unused =
+# false). The laws for quantized operators and for whole experts have a layer each (462-std-rewrites-quant.toml, 464-std-rewrites-experts.toml). Controls: tools/lint_tests/test_tiers.py (PluginKinds).
+[[layer]]
+name = "std/rewrites"
+dir = "std/rewrites"
+exclude_dirs = ["std/rewrites/deepseek4", "std/rewrites/experts", "std/rewrites/quant"]
+allow_empty = true
+report_unused = false
+may_depend_on = [
+  "core/spec",
+  "graph/ir",
+  "runtime/plugin",
+  "std/formats",
+  "std/kernels/manifest",
+  "std/ops",
+  "support/collections",
+  "support/math",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

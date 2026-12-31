@@ -1,0 +1,49 @@
+coral-code-object 1
+entry fla_gdn_decode_bf16_h8_hv16_k128
+symbol fused_recurrent_gated_delta_rule_packed_decode_kernel
+target hip:gfx90a:64
+code-sha256 ebe40e542a9f1748fb06f2c8c2b3e5d2b4e9f95a50f43320104ec2e2fd86d3ea
+block 64
+shared 128
+param mixed_qkv ptr 16
+param a ptr 16
+param b ptr 16
+param A_log ptr 16
+param dt_bias ptr 16
+param o ptr 16
+param h0 ptr 16
+param ht ptr 16
+param ssm_state_indices ptr 16
+param scale f32 1
+param global_scratch null 1
+param profile_scratch null 1
+const BK 128
+const BV 32
+const H 8
+const HV 16
+const K 128
+const SOFTPLUS_THRESHOLD 20.0
+const SPLIT_BATCH_HEAD_GRID false
+const USE_QK_L2NORM_IN_KERNEL true
+const V 128
+const stride_a_tok 6176
+const stride_b_tok 6176
+const stride_final_state_token 262144
+const stride_indices_seq 1
+const stride_init_state_token 262144
+const stride_mixed_qkv_tok 4096
+provenance source vllm.third_party.flash_linear_attention.ops.fused_recurrent 9915fb0fe69f3b1205eff1532cb51c4cb640badd4e1bdf8dddced89de6e2ed69
+provenance compiler triton 3.8.0 warps 1 stages 3 line-info off
+provenance triton-record-sha256 4e00f645d11604d989a17d5f6e73302511648792c3216dfd147f57bb8a2b746d
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 4
+abi 80 8
+abi 88 8

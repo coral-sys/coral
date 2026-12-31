@@ -1,0 +1,31 @@
+# A number stored last byte first, claimed to have the same value: refused.
+[planted_features.expect."PF-coral-format-tensor.mut-numeric-big-endian"]
+site = "std/formats/tensor/src/numeric.rs::control_big_endian"
+[[planted_features.expect."PF-coral-format-tensor.mut-numeric-big-endian".edit]]
+file = "std/formats/tensor/src/numeric.rs"
+replace = '''
+        whole_cells(bytes, 8, Ghost(|c: Seq<u8>| Self::decode(attr_words(w@), 0, seq![c])))
+    }
+}
+
+} // verus!
+'''
+with = '''
+        whole_cells(bytes, 8, Ghost(|c: Seq<u8>| Self::decode(attr_words(w@), 0, seq![c])))
+    }
+}
+
+/// Planted control `mut-numeric-big-endian`: the bytes of `1.0` in the other order are not `1.0`.
+proof fn control_big_endian()
+    ensures
+        Bf16::decode(Seq::empty(), 0, seq![seq![0x3Fu8, 0x80]]) == Scalar::Finite(1real),
+{
+    let b = seq![0x3Fu8, 0x80];
+    assert(b.len() == 2);
+    lemma_two_bytes(b);
+    lemma2_to64();
+    lemma_field_digits(bf16_layout(), 0x803F, 1, 0, 63);
+    assert(seq![b][0] == b);
+}
+} // verus!
+'''

@@ -1,0 +1,8 @@
+# Control: two kept values lie apart though the pages of one are longer than those of the other (check_values_apart).
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-two-sizes"]
+site = "plan/dataflow/src/kept_cells_places.rs::check_values_apart"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-two-sizes".edit]]
+file = "plan/dataflow/src/kept_cells_places.rs"
+fn = "check_values_apart"
+replace = 'c.layout.page_bytes != e.layout.page_bytes'
+with = 'false'

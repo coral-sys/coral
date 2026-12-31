@@ -1,0 +1,8 @@
+# Control: the end of another copy, told late or twice, counts for the one that is on its way; copy_place, which looks the copy up for transfer_ended, must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-trip-takes-an-old-end"]
+site = "runtime/table-checks/src/request_cells/host_transfers.rs::RequestSlotPages::copy_place"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-trip-takes-an-old-end".edit]]
+file = "runtime/table-checks/src/request_cells/host_transfers.rs"
+fn = "copy_place"
+replace = 'if copies[i] == copy {'
+with = 'if copies[i] >= copy {'

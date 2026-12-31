@@ -1,0 +1,8 @@
+# Control: a range that touches none before it is not kept, so a later one may lie over it.
+[planted_features.expect."PF-coral-runtime-plugin.mut-slot-in-no-span"]
+site = "runtime/plugin/src/plugin/spans.rs::JoinedSpans::join"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-slot-in-no-span".edit]]
+file = "runtime/plugin/src/plugin/spans.rs"
+fn = "JoinedSpans::join"
+replace = 'self.spans.push((row, base, end));'
+with = 'self.spans.push((row, end, end));'

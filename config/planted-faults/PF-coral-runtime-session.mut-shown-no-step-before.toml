@@ -1,0 +1,10 @@
+# Control: a look at a live step says that it has no step before it, whatever the engine keeps
+# (expected refusal: ExecutionState::shown_step).
+# Planted control: the look says that every step is the first of its chain. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-shown-no-step-before"]
+site = "runtime/session/src/execution_state/built_of/shown.rs::ExecutionState::shown_step"
+[[planted_features.expect."PF-coral-runtime-session.mut-shown-no-step-before".edit]]
+file = "runtime/session/src/execution_state/built_of/shown.rs"
+fn = "ExecutionState::shown_step"
+replace = 'let before = self.handle.input_parent_number(&t)?;'
+with = 'let before: Option<usize> = None;'

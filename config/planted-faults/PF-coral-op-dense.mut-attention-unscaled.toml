@@ -1,0 +1,22 @@
+# `attention` with scores not divided by the root of the head's size.
+[planted_features.expect."PF-coral-op-dense.mut-attention-unscaled"]
+site = "std/ops/dense/src/attention/examples.rs::control_attention_unscaled"
+[[planted_features.expect."PF-coral-op-dense.mut-attention-unscaled".edit]]
+file = "std/ops/dense/src/attention/examples.rs"
+after = "lemma_seen_one"
+with = '''
+/// The dot product is not divided by the root of the head's size.
+proof fn control_attention_unscaled() {
+    let changed = Seq::new(4, |e: int| exp(2real) / (exp(2real) + exp(0real)));
+    example_attention_scale();
+    assert(changed[0] == exp(2real) / (exp(2real) + exp(0real)));
+    assert(Attend::exact(
+        seq![1, 1, 1, 4, 0, 0, 0, 0],
+        seq![
+            seq![seq![1real, 0real, 0real, 0real]],
+            seq![seq![2real, 0real, 0real, 0real], seq![0real, 0real, 0real, 0real]],
+            seq![seq![1real, 1real, 1real, 1real], seq![0real, 0real, 0real, 0real]],
+        ],
+    ) == Some(changed));
+}
+'''

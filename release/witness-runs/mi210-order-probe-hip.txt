@@ -1,0 +1,51 @@
+coral witness record v1
+witness: mi210-order-probe
+vendor: hip
+commit: 6165f3bead9f2576ab4118d9be77f558f922fed4
+harness: coral/tests/hardware/simt-capture git 96d27f259e869baac9d1379e9ca4c8482e9bc05a
+code: order_probe sha256:a64b8414590e4c1b1fc46d426d6f1860e42f91bb97199c58035107576380b0ac
+code: ind_86034d73.hsaco sha256:e39640e28d5781a06cd8cccf5a60a551b1f4bb31fb2e294cf26a7875d7b19d76
+code: librccl.so.1 sha256:807affd27507b36ef46be64d523c9e27af9f8582bfb2b52f025403d8c5c17fe4
+command: order_probe --case <one|two|args> --trials <40|24|20> --repo <repo> --objects <objects> --rocm-root <root> --lt-root <hipBLASLt> --rccl librccl.so.1 --rccl-sha256 <pin> --tuner <tuner>, one process a case
+result: 16048 runs, no order broken
+result: one GPU, statement 1: two entries of one stream run in the order of the calls: PASS held 2000/2000 in 50 cells, earlier work still running 2000
+result: one GPU, statement 2: a replay runs its graph's calls in order: PASS held 40/40 in 1 cells, earlier work still running 40
+result: one GPU, statement 3: an entry that waits on a ticket starts after the ticket's entry finished: PASS held 2400/2400 in 60 cells, earlier work still running 2400
+result: one GPU, statement 4: a ticket is done only after everything before it on its stream: PASS held 1440/1440 in 36 cells, earlier work still running 1440
+result: one GPU, statement 5: a drain covers entries without a ticket: PASS held 1920/1920 in 48 cells, earlier work still running 1920
+result: one GPU, statement 7: a replay reads what the upload before it wrote, the read-back gives the replay's: PASS held 40/40 in 1 cells, earlier work still running 40
+result: one GPU, statement 9: an event recorded again answers for its new record: PASS held 240/240 in 6 cells, earlier work still running 240
+result: one GPU, statement 11: after a read-back's ticket every byte of its full slot is the copy's: PASS held 80/80 in 2 cells, earlier work still running 80
+result: one GPU, statement 3: in 0 of 60 cells the order held without the wait too
+result: one GPU, statement 10: a call's arguments are taken when the call is made: PASS held 40/40 in 2 cells, earlier work still running 40
+result: two GPUs, statement 1: two entries of one stream run in the order of the calls: PASS held 2304/2304 in 96 cells, earlier work still running 2304
+result: two GPUs, statement 2: a replay runs its graph's calls in order: PASS held 24/24 in 1 cells, earlier work still running 24
+result: two GPUs, statement 3: an entry that waits on a ticket starts after the ticket's entry finished: PASS held 2016/2016 in 84 cells, earlier work still running 2016
+result: two GPUs, statement 3: the same between two GPUs, by the host's wait: PASS held 168/168 in 7 cells, earlier work still running 168
+result: two GPUs, statement 4: a ticket is done only after everything before it on its stream: PASS held 1536/1536 in 64 cells, earlier work still running 1536
+result: two GPUs, statement 5: a drain covers entries without a ticket: PASS held 1536/1536 in 64 cells, earlier work still running 1536
+result: two GPUs, statement 7: a replay reads what the upload before it wrote, the read-back gives the replay's: PASS held 24/24 in 1 cells, earlier work still running 24
+result: two GPUs, statement 9: an event recorded again answers for its new record: PASS held 192/192 in 8 cells, earlier work still running 192
+result: two GPUs, statement 11: after a read-back's ticket every byte of its full slot is the copy's: PASS held 48/48 in 2 cells, earlier work still running 48
+result: two GPUs, statement 3: in 4 of 84 cells the order held without the wait too, so there the wait is untested: Launch then Replay (reads it), from stream 1 to 0; Copy then Replay (reads it), from stream 1 to 0; Launch then Replay (overwrites it), from stream 1 to 0; Copy then Replay (overwrites it), from stream 1 to 0
+control: one GPU, statement 1, the two calls swapped: 2000 of 2000 CAUGHT
+control: one GPU, statement 2, a graph with two neighbours swapped: 40 of 40 CAUGHT
+control: one GPU, statement 3, the two calls swapped: 2400 of 2400 CAUGHT
+control: one GPU, statement 4, bytes read without waiting: 1440 of 1440 CAUGHT
+control: one GPU, statement 5, bytes read with no drain: 1920 of 1920 CAUGHT
+control: one GPU, statement 7, the replay before the upload: 40 of 40 CAUGHT
+control: one GPU, statement 9, bytes read at once: 240 of 240 CAUGHT
+control: one GPU, statement 11, the slot read without waiting: 80 of 80 CAUGHT
+control: one GPU, statement 10, the block changed before the call: 40 of 40 CAUGHT
+control: two GPUs, statement 1, the two calls swapped: 2304 of 2304 CAUGHT
+control: two GPUs, statement 2, a graph with two neighbours swapped: 24 of 24 CAUGHT
+control: two GPUs, statement 3, the two calls swapped: 2016 of 2016 CAUGHT
+control: two GPUs, statement 3, the host does not wait: 168 of 168 CAUGHT
+control: two GPUs, statement 4, bytes read without waiting: 1536 of 1536 CAUGHT
+control: two GPUs, statement 5, bytes read with no drain: 1536 of 1536 CAUGHT
+control: two GPUs, statement 7, the replay before the upload: 24 of 24 CAUGHT
+control: two GPUs, statement 9, bytes read at once: 192 of 192 CAUGHT
+control: two GPUs, statement 11, the slot read without waiting: 48 of 48 CAUGHT
+verdict: VERDICT PASS end 2026-12-24T13:21:56Z
+exit: 0
+source: log sha256:2e9b56a5899c7a84ad0c7624ce4027625e9531723732900799905a5cc465c0de

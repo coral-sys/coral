@@ -1,0 +1,167 @@
+# Provenance of the vendored FlashInfer files under flashinfer/. Never edited; sha256 is of our bytes. They are
+# the closure of include/flashinfer/norm.cuh (its own includes, resolved as the preprocessor does) plus the license,
+# and, under flashinfer/flashinfer/, the Python modules the two CuTe-DSL entries compile (the norm kernels, their
+# helpers and the cute_dsl utilities they import). The package inits under ../shim/ are this project's build shims.
+# fi_norm_nf.cu beside this file is a changed copy of the two CUDA norm kernels, with the error word.
+
+[[file]]
+path = "flashinfer/LICENSE"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+release = "flashinfer-python 0.7.3 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel flashinfer_python-0.7.3-py3-none-any.whl, sha256 548a3ea1f9057025ace0a21b298824f8de049eb4b6c5c458f763309509e2ae40)"
+upstream_path = "flashinfer_python-0.7.3.dist-info/licenses/LICENSE"
+license = "Apache-2.0"
+sha256 = "cb67c224f503e0a063908950b12f89a7280c6e527dcffac972aa114e4bf3c5de"
+
+[[file]]
+path = "flashinfer/include/flashinfer/exception.h"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+release = "flashinfer-python 0.7.3 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel flashinfer_python-0.7.3-py3-none-any.whl, sha256 548a3ea1f9057025ace0a21b298824f8de049eb4b6c5c458f763309509e2ae40)"
+upstream_path = "flashinfer/data/include/flashinfer/exception.h"
+license = "Apache-2.0"
+sha256 = "83126766f5b3ef24586eca68bcd3ebe45b1f8b1c5952fb55940421618175f271"
+
+[[file]]
+path = "flashinfer/include/flashinfer/math.cuh"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+release = "flashinfer-python 0.7.3 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel flashinfer_python-0.7.3-py3-none-any.whl, sha256 548a3ea1f9057025ace0a21b298824f8de049eb4b6c5c458f763309509e2ae40)"
+upstream_path = "flashinfer/data/include/flashinfer/math.cuh"
+license = "Apache-2.0"
+sha256 = "905bd156f57a1667e30be4a890906a628dbe414a650ce51c900c0bb1a65a135f"
+
+[[file]]
+path = "flashinfer/include/flashinfer/norm.cuh"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+release = "flashinfer-python 0.7.3 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel flashinfer_python-0.7.3-py3-none-any.whl, sha256 548a3ea1f9057025ace0a21b298824f8de049eb4b6c5c458f763309509e2ae40)"
+upstream_path = "flashinfer/data/include/flashinfer/norm.cuh"
+license = "Apache-2.0"
+sha256 = "68e3cfef3e91cb5e625cb0af39d04eda2a9b186f5e88af98ddff3795de307ce4"
+
+[[file]]
+path = "flashinfer/include/flashinfer/trtllm/common/cudaBf16Fallbacks.cuh"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+release = "flashinfer-python 0.7.3 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel flashinfer_python-0.7.3-py3-none-any.whl, sha256 548a3ea1f9057025ace0a21b298824f8de049eb4b6c5c458f763309509e2ae40)"
+upstream_path = "flashinfer/data/include/flashinfer/trtllm/common/cudaBf16Fallbacks.cuh"
+license = "Apache-2.0"
+sha256 = "88b663058b16a02869432c49c153eda1e871a7667321011ff30dbe0eb79842a5"
+
+[[file]]
+path = "flashinfer/include/flashinfer/trtllm/common/cudaBf16Wrapper.h"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+release = "flashinfer-python 0.7.3 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel flashinfer_python-0.7.3-py3-none-any.whl, sha256 548a3ea1f9057025ace0a21b298824f8de049eb4b6c5c458f763309509e2ae40)"
+upstream_path = "flashinfer/data/include/flashinfer/trtllm/common/cudaBf16Wrapper.h"
+license = "Apache-2.0"
+sha256 = "44075cca67013e32baaf5818699505039e2f8d22716db62c390cf5546ae0a7ee"
+
+[[file]]
+path = "flashinfer/include/flashinfer/trtllm/common/cudaFp8Utils.h"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+release = "flashinfer-python 0.7.3 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel flashinfer_python-0.7.3-py3-none-any.whl, sha256 548a3ea1f9057025ace0a21b298824f8de049eb4b6c5c458f763309509e2ae40)"
+upstream_path = "flashinfer/data/include/flashinfer/trtllm/common/cudaFp8Utils.h"
+license = "Apache-2.0"
+sha256 = "4b56c231d1c5f7def7a66da0a65b2c3d52d15cbc475cd38aaccb255e1dc6a6f6"
+
+[[file]]
+path = "flashinfer/include/flashinfer/trtllm/common/cudaTypeUtils.cuh"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+release = "flashinfer-python 0.7.3 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel flashinfer_python-0.7.3-py3-none-any.whl, sha256 548a3ea1f9057025ace0a21b298824f8de049eb4b6c5c458f763309509e2ae40)"
+upstream_path = "flashinfer/data/include/flashinfer/trtllm/common/cudaTypeUtils.cuh"
+license = "Apache-2.0"
+sha256 = "bf30235ba6db574aa2d843217d0c55b719bd4876afb4ae64bcae2d1884ab4d62"
+
+[[file]]
+path = "flashinfer/include/flashinfer/trtllm/common/cudaUtils.h"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+release = "flashinfer-python 0.7.3 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel flashinfer_python-0.7.3-py3-none-any.whl, sha256 548a3ea1f9057025ace0a21b298824f8de049eb4b6c5c458f763309509e2ae40)"
+upstream_path = "flashinfer/data/include/flashinfer/trtllm/common/cudaUtils.h"
+license = "Apache-2.0"
+sha256 = "2573c9e7a34e72f709f7f156b7a3c46b70d34392d334f5da2b35b2e56eef3a17"
+
+[[file]]
+path = "flashinfer/include/flashinfer/trtllm/common/reduceKernelUtils.cuh"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+release = "flashinfer-python 0.7.3 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel flashinfer_python-0.7.3-py3-none-any.whl, sha256 548a3ea1f9057025ace0a21b298824f8de049eb4b6c5c458f763309509e2ae40)"
+upstream_path = "flashinfer/data/include/flashinfer/trtllm/common/reduceKernelUtils.cuh"
+license = "Apache-2.0"
+sha256 = "efb4a60ea4b4323d701959971e1bfd10a71a5d6d9fdc2e58d3e1978547d8c986"
+
+[[file]]
+path = "flashinfer/include/flashinfer/utils.cuh"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+release = "flashinfer-python 0.7.3 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel flashinfer_python-0.7.3-py3-none-any.whl, sha256 548a3ea1f9057025ace0a21b298824f8de049eb4b6c5c458f763309509e2ae40)"
+upstream_path = "flashinfer/data/include/flashinfer/utils.cuh"
+license = "Apache-2.0"
+sha256 = "7252218a8a7bd890213484a7b1567dbde47aa7f87641738e1c6d34b9e32205f6"
+
+[[file]]
+path = "flashinfer/include/flashinfer/vec_dtypes.cuh"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+release = "flashinfer-python 0.7.3 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel flashinfer_python-0.7.3-py3-none-any.whl, sha256 548a3ea1f9057025ace0a21b298824f8de049eb4b6c5c458f763309509e2ae40)"
+upstream_path = "flashinfer/data/include/flashinfer/vec_dtypes.cuh"
+license = "Apache-2.0"
+sha256 = "ced77dd54852bf097882e26d7c3db16554671b7fef6732e221640a007dfb10a0"
+
+[[file]]
+path = "flashinfer/flashinfer/cute_dsl/availability.py"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+release = "flashinfer-python 0.7.3 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel flashinfer_python-0.7.3-py3-none-any.whl, sha256 548a3ea1f9057025ace0a21b298824f8de049eb4b6c5c458f763309509e2ae40)"
+upstream_path = "flashinfer/cute_dsl/availability.py"
+license = "Apache-2.0"
+sha256 = "3de9ab0267f99e2a3d56159c47c44f6b935b8bbff6a010d2217a733cbb3a0a15"
+
+[[file]]
+path = "flashinfer/flashinfer/cute_dsl/utils.py"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+release = "flashinfer-python 0.7.3 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel flashinfer_python-0.7.3-py3-none-any.whl, sha256 548a3ea1f9057025ace0a21b298824f8de049eb4b6c5c458f763309509e2ae40)"
+upstream_path = "flashinfer/cute_dsl/utils.py"
+license = "Apache-2.0"
+sha256 = "df35130f8c8c867a440d7ff3392ac23b19c8628429a7b65177c80bd0410c75cf"
+
+[[file]]
+path = "flashinfer/flashinfer/norm/kernels/fused_add_rmsnorm.py"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+release = "flashinfer-python 0.7.3 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel flashinfer_python-0.7.3-py3-none-any.whl, sha256 548a3ea1f9057025ace0a21b298824f8de049eb4b6c5c458f763309509e2ae40)"
+upstream_path = "flashinfer/norm/kernels/fused_add_rmsnorm.py"
+license = "Apache-2.0"
+sha256 = "e2ed311cf8e4fe9fea3f6aa997ac220322acc6781524b129e9ffbeb8f19c2d5e"
+
+[[file]]
+path = "flashinfer/flashinfer/norm/kernels/rmsnorm.py"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+release = "flashinfer-python 0.7.3 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel flashinfer_python-0.7.3-py3-none-any.whl, sha256 548a3ea1f9057025ace0a21b298824f8de049eb4b6c5c458f763309509e2ae40)"
+upstream_path = "flashinfer/norm/kernels/rmsnorm.py"
+license = "Apache-2.0"
+sha256 = "7d42251b7a880af07799b26ddcfc768857d74c617755f1bcd35623cba241f114"
+
+[[file]]
+path = "flashinfer/flashinfer/norm/utils.py"
+kind = "verbatim"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+release = "flashinfer-python 0.7.3 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel flashinfer_python-0.7.3-py3-none-any.whl, sha256 548a3ea1f9057025ace0a21b298824f8de049eb4b6c5c458f763309509e2ae40)"
+upstream_path = "flashinfer/norm/utils.py"
+license = "Apache-2.0"
+sha256 = "bd8bdbf4b551a2f53f1344fd8516fa33898846b25d1042c5812c4f6fc5868073"
+
+[[file]]
+path = "fi_norm_nf.cu"
+kind = "ported"
+repo = "https://github.com/flashinfer-ai/flashinfer"
+release = "flashinfer-python 0.7.3 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel flashinfer_python-0.7.3-py3-none-any.whl, sha256 548a3ea1f9057025ace0a21b298824f8de049eb4b6c5c458f763309509e2ae40)"
+upstream_path = "flashinfer/data/include/flashinfer/norm.cuh"
+license = "Apache-2.0"
+changes = "Two kernels, each with one more pointer, by which a row whose sum of squares is not finite is reported. Every other line of them is theirs."

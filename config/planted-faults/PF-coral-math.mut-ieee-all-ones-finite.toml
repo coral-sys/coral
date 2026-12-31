@@ -1,0 +1,26 @@
+# Control: a BF16 (Ieee) all-ones exponent claimed finite. Refused at its claim.
+[planted_features.expect."PF-coral-math.mut-ieee-all-ones-finite"]
+site = "support/math/src/field.rs::control_ieee_all_ones_finite"
+[[planted_features.expect."PF-coral-math.mut-ieee-all-ones-finite".edit]]
+file = "support/math/src/field.rs"
+after = "lemma_field_val_normal"
+with = '''
+/// `mut-ieee-all-ones-finite`: under the BF16 layout (8 exponent bits, 7 mantissa bits, bias 127, `Ieee`), `0x3F80`
+/// (exponent 127, mantissa 0) decodes to 1 (proved) and `0x7F80` (exponent 255, all ones) is not finite; claiming it
+/// finite must be refused.
+proof fn control_ieee_all_ones_finite() {
+    let bf16 = FieldLayout { exp_bits: 8, man_bits: 7, bias: 127, special: Special::Ieee };
+    vstd::arithmetic::power2::lemma2_to64();
+    lemma_field_digits(bf16, 0x3F80, 0, 127, 0);
+    lemma_field_val_normal(bf16, 0x3F80, 0, 127, 0);
+    assert(pow2_real(-7) == 1real / 128real);
+    assert(((pow2(7) + 0) as real) * pow2_real(-7) == 1real) by (nonlinear_arith)
+        requires
+            pow2_real(-7) == 1real / 128real,
+            pow2(7) == 128,
+    ;
+    assert(field_val(bf16, 0x3F80) == Scalar::Finite(1real));
+    lemma_field_digits(bf16, 0x7F80, 0, 255, 0);
+    assert(field_val(bf16, 0x7F80) is Finite);
+}
+'''

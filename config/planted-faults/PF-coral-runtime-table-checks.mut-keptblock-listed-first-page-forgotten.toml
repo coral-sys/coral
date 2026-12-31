@@ -1,0 +1,8 @@
+# Control: a windowed batched request counts the pages that it has left.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-listed-first-page-forgotten"]
+site = "runtime/table-checks/src/staged_facts/kept_block/windows.rs::write_listed"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-listed-first-page-forgotten".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/windows.rs"
+fn = "write_listed"
+replace = '(old_steps + count) as i64 - left as i64'
+with = '(old_steps + count) as i64'

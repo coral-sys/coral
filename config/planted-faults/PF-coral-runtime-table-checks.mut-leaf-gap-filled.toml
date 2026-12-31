@@ -1,0 +1,8 @@
+# Control: the bytes between a leaf's items count as filled, so a kernel may read zeros that nobody wrote.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-leaf-gap-filled"]
+site = "runtime/table-checks/src/staged_facts/record_reads.rs::Filled::run_from"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-leaf-gap-filled".edit]]
+file = "runtime/table-checks/src/staged_facts/record_reads.rs"
+fn = "Filled::run_from"
+replace = 'if into >= self.len {'
+with = 'if into >= self.step {'

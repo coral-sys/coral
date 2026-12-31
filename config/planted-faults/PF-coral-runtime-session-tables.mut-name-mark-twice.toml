@@ -1,0 +1,9 @@
+# Control: A link may mark one step twice.
+# Two names of one step would be live. Verus refuses lemma_marks_rise: a later token names a later step.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-name-mark-twice"]
+site = "runtime/session-tables/src/lineage/one_name.rs::lemma_marks_rise"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-name-mark-twice".edit]]
+file = "runtime/session-tables/src/lineage.rs"
+fn = "shape_ok"
+replace = 'l.marks@[i - 1] < l.marks@[i]'
+with = 'l.marks@[i - 1] <= l.marks@[i]'

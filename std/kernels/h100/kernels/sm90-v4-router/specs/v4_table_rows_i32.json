@@ -1,0 +1,56 @@
+{
+ "entry": "v4_table_rows_i32",
+ "compiler": "nvcc",
+ "reason": "own: the six numbers of experts that the checkpoint's table has for each row's word, copied from 64 bits to 32 and each kept in 0 to 255, for the first three layers of DeepSeek-V4-Flash. vLLM's kernel behind it takes the place of a score from such a number and checks none, and no server can say of a weight's numbers how large they are. Grid (rows), 32 threads.",
+ "file": "src/coral/v4_table_rows.cu",
+ "source_sha256": "3aa4360fef6554b2baac0e663d33a45722ba719742c5261dc1f1dd3e8c9b7509",
+ "kernel": "coral_v4_table_rows",
+ "target": "cuda:90:32",
+ "block": 32,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "tok",
+   "ptr",
+   4
+  ],
+  [
+   "table",
+   "ptr",
+   8
+  ],
+  [
+   "chosen",
+   "ptr",
+   4
+  ],
+  [
+   "rows",
+   "ptr",
+   4
+  ],
+  [
+   "width",
+   "i32",
+   1
+  ],
+  [
+   "mask",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows width",
+  "grid rows 1 1",
+  "launch_bounds 32",
+  "param tok buf read i32 contiguous rows",
+  "param table buf read i64 row_major width",
+  "param chosen buf write i32 row_major width",
+  "param rows buf write i32 contiguous rows",
+  "param width i32 width",
+  "param mask i32"
+ ]
+}

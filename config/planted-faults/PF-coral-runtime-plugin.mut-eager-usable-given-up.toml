@@ -1,0 +1,10 @@
+# Control of `EagerBackend`: a close gives the device up, though nobody marked it unusable. The contract of `abandon` refuses that.
+# refused with: error: precondition not satisfied
+# refused with: !self.view().usable,
+[planted_features.expect."PF-coral-runtime-plugin.mut-eager-usable-given-up"]
+site = "runtime/plugin/src/plugin/eager.rs::EagerBackend::close"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-eager-usable-given-up".edit]]
+file = "runtime/plugin/src/plugin/eager.rs"
+fn = "EagerBackend::close"
+replace = 'self.device.close()'
+with = 'self.device.abandon(); Ok(())'

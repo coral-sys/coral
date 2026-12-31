@@ -1,0 +1,4 @@
+# Which vendor's GPU this target is, and the list of the vendor's runtime files that it opens (a path from coral/). tools/replay_sources.py leaves
+# the driver and the list out of what another vendor's compared replays rest on; std/devices/mi210/tests/pins.rs holds both to what is opened.
+vendor = "hip"
+runtime_files = "std/kernels/mi210/kernels/rocm/closure-files"

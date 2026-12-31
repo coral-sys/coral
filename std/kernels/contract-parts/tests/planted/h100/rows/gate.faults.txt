@@ -1,0 +1,27 @@
+fault attention_gate
+- gate_ptr: &io.gate,
++ gate_ptr: &io.x,
+none at 0 of ROWS
+says no launch is given a buffer, and no fact speaks of it
+
+fault shared_expert_add
+- shared: &io.x,
++ shared: &io.plain,
+none at 0 of ROWS
+says no launch is given a buffer, and no fact speaks of it
+
+fault recurrent_norm
+- FLA_GNORM_ROWS_BF16_V128_RPB1, V_HEADS: 32, V: 128,
++ FLA_GNORM_ROWS_BF16_V128_RPB1, V_HEADS: 64, V: 64,
+says the build was compiled with another number than the contract says
+
+fault recurrent_norm
+- FLA_GNORM_ROWS_BF16_V128_RPB1, V_HEADS: 32, V: 128, FUSED: 12_288,
++ FLA_GNORM_ROWS_BF16_V128_RPB1, V_HEADS: 32, V: 128, FUSED: 8192,
+says the build was compiled with another number than the contract says
+
+# The rows of half of the heads.
+fault gated_norm
+- BF16_HV32_V128_Z12288_RPB1, V_HEADS: 32, V: 128, FUSED: 12_288,
++ BF16_HV32_V128_Z12288_RPB1, V_HEADS: 32, V: 128, FUSED: 6144,
+says the build was compiled with another number than the contract says

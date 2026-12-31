@@ -1,0 +1,18 @@
+# Control: two checkpoint files change places. check_files must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-open-weights-swapped"]
+site = "runtime/serving/src/opened.rs::check_files"
+[[planted_features.expect."PF-coral-runtime-serving.mut-open-weights-swapped".edit]]
+file = "runtime/serving/src/opened.rs"
+fn = "check_files"
+replace = '''
+    proof {
+        reveal(weights_are);
+'''
+with = '''
+    if out.len() == 2 {
+        let first = out.remove(0);
+        out.push(first);
+    }
+    proof {
+        reveal(weights_are);
+'''

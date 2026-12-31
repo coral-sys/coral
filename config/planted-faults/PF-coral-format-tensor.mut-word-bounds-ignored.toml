@@ -1,0 +1,8 @@
+# Eight bytes with bounds: the bounds are not looked at, so 256 of 256 experts is read as a number. The lemma of two halves, which the edges are read by, refuses it.
+[planted_features.expect."PF-coral-format-tensor.mut-word-bounds-ignored"]
+site = "std/formats/tensor/src/bounded_words.rs::lemma_expert"
+[[planted_features.expect."PF-coral-format-tensor.mut-word-bounds-ignored".edit]]
+file = "std/formats/tensor/src/bounded_words.rs"
+fn = "decode"
+replace = 'i64_within(w[0], w[1], cells[0])'
+with = 'Scalar::Finite(decode_word(WordKind::I64, cells[0]) as real)'

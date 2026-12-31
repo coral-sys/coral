@@ -1,0 +1,35 @@
+[package]
+name = "rwkv7-run"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+rwkv7-kernels = { path = "../kernels" }
+rwkv7-library = { path = "../library" }
+rwkv7-model = { path = "../model" }
+coral-simulated-backend = { path = "CORAL_ROOT/tests/simulated-backend" }
+coral-server-scheduling-policy = { path = "CORAL_ROOT/server/scheduling-policy" }
+coral-cpu-kernels = { path = "CORAL_ROOT/tests/cpu-kernels" }
+coral-simulated-driver = { path = "CORAL_ROOT/tests/simulated-driver" }
+coral-runtime-execution = { path = "CORAL_ROOT/runtime/execution" }
+coral-runtime-table-checks = { path = "CORAL_ROOT/runtime/table-checks" }
+coral-format-tensor = { path = "CORAL_ROOT/std/formats/tensor" }
+coral-runtime-session = { path = "CORAL_ROOT/runtime/session" }
+coral-kernel-host = { path = "CORAL_ROOT/std/kernels/host" }
+coral-plan-ir = { path = "CORAL_ROOT/plan/ir" }
+coral-plan-dataflow = { path = "CORAL_ROOT/plan/dataflow" }
+coral-plan-devices = { path = "CORAL_ROOT/plan/devices" }
+coral-plan-schema = { path = "CORAL_ROOT/plan/schema" }
+coral-plan-verifier = { path = "CORAL_ROOT/plan/verifier" }
+coral-planner-lm = { path = "CORAL_ROOT/std/planners/lm" }
+coral-policy-prefix-cache = { path = "CORAL_ROOT/std/policies/prefix-cache" }
+coral-server-worker = { path = "CORAL_ROOT/server/worker" }
+coral-runtime-serving = { path = "CORAL_ROOT/runtime/serving" }
+coral-runtime-plugin = { path = "CORAL_ROOT/runtime/plugin" }
+coral-tcb = { path = "CORAL_ROOT/support/sha256" }
+# Made-up kernels, and a checkpoint in memory.
+coral-test-plans = { path = "CORAL_ROOT/tests/plans" }
+coral-spec = { path = "CORAL_ROOT/core/spec" }
+serde_json = "1"
+vstd = { workspace = true }

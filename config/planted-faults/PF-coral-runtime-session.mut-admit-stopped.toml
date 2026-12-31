@@ -1,0 +1,14 @@
+# Control: a session that stopped lets clients in.
+# Planted control: a session that stopped lets clients in. Verus refuses `ExecutionState::admit_waiting`.
+[planted_features.expect."PF-coral-runtime-session.mut-admit-stopped"]
+site = "runtime/session/src/execution_state/clients.rs::ExecutionState::admit_waiting"
+[[planted_features.expect."PF-coral-runtime-session.mut-admit-stopped".edit]]
+file = "runtime/session/src/execution_state/clients.rs"
+fn = "admit_waiting"
+replace = '''
+        if stopped {
+'''
+with = '''
+        let stopped = false;
+        if stopped {
+'''

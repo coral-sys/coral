@@ -1,0 +1,8 @@
+# Control: a copy whose store stands out of its turn is taken. Verus refuses rows_at_head.
+[planted_features.expect."PF-coral-driver-ffi.mut-rows-stores-swapped"]
+site = "std/drivers/ffi/src/checks/rows.rs::rows_at_head"
+[[planted_features.expect."PF-coral-driver-ffi.mut-rows-stores-swapped".edit]]
+file = "std/drivers/ffi/src/checks/rows.rs"
+fn = "rows_at_head"
+replace = 'a != to || '
+with = ''

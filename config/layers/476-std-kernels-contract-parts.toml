@@ -1,0 +1,17 @@
+# std/kernels/contract-parts (coral-kernel-contract-parts): what kernels compute, written once for every device; the plain device crates share it.
+# Plain Rust above the serving boundary: it may use Layer 1 (runtime/requests) and the contract attributes, and no other checked or
+# trusted crate, on every kind of dependency; never a device crate.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+# Controls: tools/lint_tests/test_boundary_layers.py.
+[[layer]]
+name = "std/kernels/contract-parts"
+dir = "std/kernels/contract-parts"
+report_unused = false
+may_depend_on = [
+  "plan/contract-builders",
+  "plan/schema",
+  "runtime/requests",
+  "std/kernels/contract-forms",
+]
+external_allow = []
+external_build = true

@@ -1,0 +1,8 @@
+# Control: nobody is told which marks left.
+[planted_features.expect."PF-coral-runtime-execution.mut-prefix-cache-eviction-not-noted"]
+site = "runtime/execution/src/session/control/prefix_cache.rs::PrefixCacheCoordinator::apply_evictions"
+[[planted_features.expect."PF-coral-runtime-execution.mut-prefix-cache-eviction-not-noted".edit]]
+file = "runtime/execution/src/session/control/prefix_cache.rs"
+fn = "apply_evictions"
+replace = 'self.record_evicted_pages(Ghost(was.cached(0)), Ghost(now.cached(0)));'
+with = ''

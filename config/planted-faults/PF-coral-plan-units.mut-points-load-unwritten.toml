@@ -1,0 +1,12 @@
+# Control: a cell loads a word of which no fact says that it is written (`PointsWanted::loaded`).
+[planted_features.expect."PF-coral-plan-units.mut-points-load-unwritten"]
+site = "plan/units/src/find_points.rs::find_at_points"
+[[planted_features.expect."PF-coral-plan-units.mut-points-load-unwritten".edit]]
+file = "plan/units/src/find_points.rs"
+fn = "find_at_points"
+replace = '''
+if !surely_values(&mut p, w.loads, &own) {
+        return None;
+    }
+'''
+with = ''''''

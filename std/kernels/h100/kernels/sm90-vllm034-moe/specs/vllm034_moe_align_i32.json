@@ -1,0 +1,97 @@
+{
+ "entry": "vllm034_moe_align_i32",
+ "compiler": "nvcc",
+ "reason": "vLLM 0.34's moe_align_block_size_kernel<int32_t> (csrc/moe/moe_align_sum_kernels.cu), the first of the two launches moe_align_block_size makes when E > 64 or numel >= 1024 (Qwen3.6: 256 experts, so always): grid 2, block 1024, dynamic shared ceil(padded_num_experts / 32) * 32 * 4 bytes (1024 at E 256: padded_num_experts 256, experts_per_warp 32). Block 0 counts the picks per expert, pads each to block_size and scans (writes expert_ids, total_tokens_post_pad, cumsum); block 1 fills sorted_token_ids with numel. With has_expert_map (EP: vLLM passes expert_map when ignore_invalid_experts, as TritonExperts does under expert parallelism) each pick maps through expert_map and a non-local one (-1) is dropped. block_size is a launch word, so one object serves every tile. Padded rows past total_tokens_post_pad are filled with numel and never fault. Flags: vLLM 0.34's CUDA build of its stable-ABI extension (CMakeLists.txt: CUDA standard 20, Release -O3 -DNDEBUG; torch 2.14's COMMON_NVCC_FLAGS minus the four __CUDA_NO_* defines CUDA >= 12 drops (cmake/utils.cmake), -DENABLE_FP8, TORCH_TARGET_VERSION 2.11, USE_CUDA, TORCH_EXTENSION_NAME of its target); target sm_90 (vLLM's CUDA_SUPPORTED_ARCHS 9.0). The source and its includes are vLLM v0.34.0 62d4bc3c (src/vllm) and torch 2.14.0's own headers (src/torch/include, from the torch-2.14.0 wheel vLLM 0.34 pins), all verbatim: nothing is shimmed. Borrowed vLLM kernel: no error word.",
+ "file": "src/vllm/csrc/moe/moe_align_sum_kernels.cu",
+ "source_sha256": "bc362844967500ad76b5ad063664c3968e766debca1dd549514860f3ff3f0710",
+ "kernel": "_ZN4vllm3moe27moe_align_block_size_kernelIiEEvPKT_PiS5_S5_S5_iiiimS5_iib",
+ "target": "cuda:90:32",
+ "block": 1024,
+ "shared": 1024,
+ "shared_need": {"bytes": 0, "per": {"padded_num_experts": 4}, "lines": "src/vllm/csrc/moe/moe_align_sum_kernels.cu:144, src/vllm/csrc/moe/moe_align_sum_kernels.cu:168, src/vllm/csrc/moe/moe_align_sum_kernels.cu:184"},
+ "trees": [
+  "src/torch/include",
+  "src/vllm/csrc"
+ ],
+ "flags": [
+  "-std=c++20",
+  "-DNDEBUG",
+  "--expt-relaxed-constexpr",
+  "-DENABLE_FP8",
+  "-DTORCH_TARGET_VERSION=0x020B000000000000ULL",
+  "-DUSE_CUDA",
+  "-DTORCH_EXTENSION_NAME=_moe_C_stable_libtorch"
+ ],
+ "params": [
+  [
+   "topk_ids",
+   "ptr",
+   16
+  ],
+  [
+   "sorted_token_ids",
+   "ptr",
+   16
+  ],
+  [
+   "expert_ids",
+   "ptr",
+   16
+  ],
+  [
+   "total_tokens_post_pad",
+   "ptr",
+   4
+  ],
+  [
+   "expert_map",
+   "ptr",
+   4
+  ],
+  [
+   "num_experts",
+   "i32",
+   1
+  ],
+  [
+   "padded_num_experts",
+   "i32",
+   1
+  ],
+  [
+   "experts_per_warp",
+   "i32",
+   1
+  ],
+  [
+   "block_size",
+   "i32",
+   1
+  ],
+  [
+   "numel",
+   "u64",
+   1
+  ],
+  [
+   "cumsum",
+   "ptr",
+   4
+  ],
+  [
+   "max_num_tokens_padded",
+   "i32",
+   1
+  ],
+  [
+   "topk_num",
+   "i32",
+   1
+  ],
+  [
+   "has_expert_map",
+   "bool",
+   1
+  ]
+ ]
+}

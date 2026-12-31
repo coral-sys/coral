@@ -1,0 +1,15 @@
+# Control of a device without graphs and communicators: it leaves out their two traits. The compiler refuses to open it: a session's devices are `Backend`s, which have both.
+# refused with: error[E0277]: the trait bound `B: coral_runtime_plugin::plugin::backend::DeviceGraph` is not satisfied
+# refused with: required by a bound in `coral_runtime_plugin::plugin::open::OpenedDevices`
+[planted_features.expect."PF-external-simulator-client.mut-traits-left-out"]
+site = "simulator/client/src/lib.rs::control_left_out"
+by = "compiler"
+[[planted_features.expect."PF-external-simulator-client.mut-traits-left-out".edit]]
+file = "simulator/client/src/lib.rs"
+after = "settle"
+with = '''
+/// The devices of a session that have memory, streams and records, and neither graphs nor communicators.
+fn control_left_out<B: coral_runtime_plugin::plugin::backend::DeviceMemory + DeviceStream + coral_runtime_plugin::plugin::records::DeviceRecords>(b: B) {
+    let _none: Option<coral_runtime_plugin::plugin::open::OpenedDevices<B>> = None;
+}
+'''

@@ -1,0 +1,12 @@
+# Control: a point whose member is at or above the count is of no element that was asked for (`PointsWanted::asked_for`).
+[planted_features.expect."PF-coral-plan-units.mut-points-past-count"]
+site = "plan/units/src/find_points.rs::find_at_points"
+[[planted_features.expect."PF-coral-plan-units.mut-points-past-count".edit]]
+file = "plan/units/src/find_points.rs"
+fn = "find_at_points"
+replace = '''
+if !surely_all(&mut p, pre, &below) {
+        return None;
+    }
+'''
+with = ''''''

@@ -1,0 +1,121 @@
+{
+ "entry": "flashmla_v4_sparse_h64",
+ "compiler": "nvcc",
+ "reason": "vLLM's FlashMLA (vllm-project/FlashMLA at the commit vLLM v0.34.0 pins, 847ef308bb7a), built as vLLM builds _flashmla_C: sm_90a, C++20, -O3, torch's nvcc flags, no fast math. legacy::sm90::decode::sparse::flash_fwd_splitkv_mla_fp8_sparse_kernel<KernelTemplate<ModelType::V4, 64>, TmaParams<...>> (csrc/cuda_kernels/legacy/sm90/decode/sparse/splitkv_mla.cuh), the attention that vLLM runs on an H100 for DeepSeek-V4-Flash's steps of words (models/deepseek_v4/nvidia/flashmla.py, _forward_decode): 64 heads of 512 values attend over the entries that two lists name, one of the attention window's pages and one of the compressed entries' pages, and over one sink a head. An entry is 448 FP8 numbers and 64 of bf16, and eight scales a byte each, seven of them used, that stand behind all entries of its page. 16 heads of a GPU are filled up to 64. Grid (1, s_q, num_sm_parts), block 384 (three warpgroups), shared memory sizeof(SharedMemoryPlan). No wait for the launch before it: FlashMLA leaves it out on purpose. It gives its own trigger for the join behind it, which does nothing where no launch depends on it.",
+ "file": "src/v4/flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/instantiations/v4_persistent_h64.cu",
+ "source_sha256": "629b773878f7a973914c66fba543b10c0b7450c142fa86de51d62aebd331c138",
+ "kernel": "_ZN6legacy4sm906decode6sparse39flash_fwd_splitkv_mla_fp8_sparse_kernelINS2_14KernelTemplateIL9ModelType1ELi64EEENS6_9TmaParamsIN4cute5tupleIJiiiiEEENS8_9TiledCopyINS8_9Copy_AtomIJNS8_11Copy_TraitsINS8_13SM90_TMA_LOADEJNS8_1CILi65536EEENS8_12AuxTmaParamsINS9_IJNS8_11ScaledBasisINSF_ILi1EEEJLi1EEEENSI_ISJ_JLi0EEEENSI_ISJ_JLi2EEEENSI_ISJ_JLi3EEEEEEERKNS8_6LayoutINS9_IJNSF_ILi64EEESQ_SJ_SJ_EEESO_EERKNS8_7SwizzleILi3ELi4ELi3EEEEEEEEN7cutlass10bfloat16_tEEEENSP_INS9_IJSJ_NS9_IJNS9_IJNS9_IJSQ_SQ_EEENSF_ILi8EEEEEEEEEEEENS9_IJNSF_ILi0EEENS9_IJNS9_IJNS9_IJSQ_SJ_EEENSF_ILi4096EEEEEEEEEEEEEENS9_IJSQ_NSF_ILi512EEEEEEEEEEEEv22SparseAttnDecodeParamsT0_",
+ "target": "cuda:90a:32",
+ "block": 384,
+ "index64": {
+  "params.kv": "src/v4/flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/splitkv_mla.cuh:554",
+  "params.extra_kv": "src/v4/flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/splitkv_mla.cuh:554"
+ },
+ "multiple": {
+  "params.q": [
+   16,
+   "src/v4/flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/splitkv_mla.cuh:709"
+  ],
+  "params.kv": [
+   16,
+   "src/v4/flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/splitkv_mla.cuh:584"
+  ],
+  "params.extra_kv": [
+   16,
+   "src/v4/flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/splitkv_mla.cuh:584"
+  ],
+  "params.out": [
+   16,
+   "src/v4/flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/splitkv_mla.cuh:729"
+  ],
+  "params.indices": [
+   8,
+   "src/v4/flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/splitkv_mla.cuh:637"
+  ],
+  "params.extra_indices": [
+   8,
+   "src/v4/flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/splitkv_mla.cuh:637"
+  ],
+  "params.topk_length": [
+   4,
+   "src/v4/flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/splitkv_mla.cuh:170"
+  ],
+  "params.extra_topk_length": [
+   4,
+   "src/v4/flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/splitkv_mla.cuh:172"
+  ],
+  "params.attn_sink": [
+   4,
+   "src/v4/flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/splitkv_mla.cuh:203"
+  ],
+  "params.lse": [
+   4,
+   "src/v4/flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/splitkv_mla.cuh:333"
+  ],
+  "params.lse_accum": [
+   4,
+   "src/v4/flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/splitkv_mla.cuh:348"
+  ],
+  "params.o_accum": [
+   16,
+   "src/v4/flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/splitkv_mla.cuh:347, src/v4/flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/config.h:262"
+  ],
+  "params.tile_scheduler_metadata_ptr": [
+   32,
+   "src/flashmla/csrc/params.h:102, src/v4/flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/splitkv_mla.cuh:142"
+  ],
+  "params.num_splits_ptr": [
+   4,
+   "src/v4/flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/splitkv_mla.cuh:346"
+  ]
+ },
+ "shared": 208896,
+ "shared_need": {
+  "bytes": 208896,
+  "lines": "src/v4/flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/config.h:91, src/v4/flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/splitkv_mla.cuh:753"
+ },
+ "trees": [
+  "src/v4/flashmla/csrc",
+  "src/flashmla/csrc",
+  "src/flashmla/csrc/3rdparty/kerutils/include",
+  "src/v4/cutlass/include",
+  "src/cutlass/include"
+ ],
+ "flags": [
+  "-std=c++20",
+  "--expt-relaxed-constexpr",
+  "-DENABLE_FP8",
+  "-DFLASH_MLA_IS_BUILD_ON_CUDA",
+  "-DUSE_CUDA",
+  "-DNDEBUG"
+ ],
+ "params": [
+  [
+   "params",
+   "b304",
+   1
+  ],
+  [
+   "tma_params",
+   "b512",
+   1
+  ]
+ ],
+ "family": [
+  "dims hq sq b qhead qrow qbatch ohead orow obatch",
+  "param params blob 304",
+  "param tma_params blob 512",
+  "carry qbatch in params 152",
+  "carry qrow in params 156",
+  "carry qhead in params 160",
+  "carry obatch in params 188",
+  "carry orow in params 192",
+  "carry ohead in params 196",
+  "carry hq in tma_params 0",
+  "carry sq in tma_params 8",
+  "carry b in tma_params 12",
+  "tmap tma_params.tma_Q.tma_desc bf16 dims 512 hq sq b strides mul(qhead,2) mul(qrow,2) mul(qbatch,2) box 64 64 1 1 swizzle 128b l2 128b in tma_params 128 read",
+  "tmap tma_params.tensor_map_o bf16 dims 64 hq 8 sq b strides mul(ohead,2) 128 mul(orow,2) mul(obatch,2) box 64 64 8 1 1 swizzle 128b l2 256b in tma_params 384 write"
+ ],
+ "family_note": "The two by-value structs and their two maps as KernelTemplate::run builds them (splitkv_mla.cuh:703-748): the queries over [512, h_q, s_q, b] by cute::make_tma_copy, a box of 64 columns and 64 heads, L2 promotion 128 bytes; the result over [64, h_q, 8, s_q, b] by cuTensorMapEncodeTiled itself, so that one store has all 512 columns of 64 heads, L2 promotion 256 bytes. Each stride is the params struct's own."
+}

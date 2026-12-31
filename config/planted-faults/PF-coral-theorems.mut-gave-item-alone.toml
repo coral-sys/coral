@@ -1,0 +1,8 @@
+# Control: what a kernel gave is asked of each whole item, whatever became of those that it goes on from. A right run in which an earlier item of a request failed is then refused, and control_lost_before must not verify.
+[planted_features.expect."PF-coral-theorems.mut-gave-item-alone"]
+site = "core/theorems/src/serving/item_isolation/chain.rs::control_lost_before"
+[[planted_features.expect."PF-coral-theorems.mut-gave-item-alone".edit]]
+file = "core/spec/src/execution/item_isolation.rs"
+fn = "gave_at"
+replace = '&& item_chain_whole('
+with = '&& crate::serving::any_relation::item_whole('

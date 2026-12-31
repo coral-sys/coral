@@ -1,0 +1,8 @@
+# Control: a step whose token was read keeps the filler in its line (expected refusal: `lineage/requests/learned.rs::lemma_with_token`).
+[planted_features.expect."PF-coral-runtime-session-tables.mut-learn-keeps-filler"]
+site = "runtime/session-tables/src/lineage/requests/learned.rs::lemma_with_token"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-learn-keeps-filler".edit]]
+file = "runtime/session-tables/src/lineage/requests/learned.rs"
+fn = "with_token"
+replace = "token: Some(token_id)"
+with = "token: line(t.steps, s).token"

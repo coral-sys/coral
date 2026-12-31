@@ -1,0 +1,26 @@
+[package]
+name = "coral-token-compare"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Two servers' tokens for the same prompts, judged place by place against a float32 reference: the judge that the text and crowd comparisons of tests/hardware/bench call."
+
+[lib]
+name = "coral_token_compare"
+path = "src/lib.rs"
+
+[[bin]]
+name = "token-compare"
+path = "src/main.rs"
+
+[dependencies]
+serde_json.workspace = true
+
+[package.metadata.verus]
+verify = false
+
+[lints]
+workspace = true

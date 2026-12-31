@@ -1,0 +1,9 @@
+# Control: a window's page comes back by the plan of the whole texts' store, whose list names the plans out of that store alone.
+# Verus refuses plan_for_restore.
+[planted_features.expect."PF-coral-runtime-session.mut-back-by-the-first-stores-plan"]
+site = "runtime/session/src/execution_state/copies_restored.rs::ExecutionState::plan_for_restore"
+[[planted_features.expect."PF-coral-runtime-session.mut-back-by-the-first-stores-plan".edit]]
+file = "runtime/session/src/execution_state/copies_restored.rs"
+fn = "ExecutionState::plan_for_restore"
+replace = '(&t.pages[next.kind].restore, None)'
+with = '(&t.pages[0].restore, None)'

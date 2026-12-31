@@ -1,0 +1,9 @@
+# Control: a library call that stands beside another is passed over, so a matrix library may have two calls at one time. first_overlap must not verify: it says
+# that of any two library calls one comes before the other.
+[planted_features.expect."PF-coral-backend-gpu.mut-beside-a-library-call"]
+site = "std/backends/gpu/src/capture/apart.rs::first_overlap"
+[[planted_features.expect."PF-coral-backend-gpu.mut-beside-a-library-call".edit]]
+file = "std/backends/gpu/src/capture/apart.rs"
+fn = "first_overlap"
+replace = 'if lib && !order.is_before(p, j) {'
+with = 'if false {'

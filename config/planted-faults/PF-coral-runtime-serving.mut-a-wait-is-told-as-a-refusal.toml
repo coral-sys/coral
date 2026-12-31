@@ -1,0 +1,8 @@
+# Control: a border that never says Busy: a reason that a wait lifts is told as the engine's refusal while a record can still be waited for, so a server would end a healthy request. went_out must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-a-wait-is-told-as-a-refusal"]
+site = "runtime/serving/src/running/batch_session.rs::went_out"
+[[planted_features.expect."PF-coral-runtime-serving.mut-a-wait-is-told-as-a-refusal".edit]]
+file = "runtime/serving/src/running/batch_session.rs"
+fn = "went_out"
+replace = 'CallErr::Refused(why) => waits && is_lifted_by_a_wait(why),'
+with = 'CallErr::Refused(why) => false,'

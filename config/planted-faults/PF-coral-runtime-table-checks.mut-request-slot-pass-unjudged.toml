@@ -1,0 +1,8 @@
+# Control: the pages leave by the steps that went and not by the judged ones, so a rejected proposed token would read behind them; pass must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slot-pass-unjudged"]
+site = "runtime/table-checks/src/request_cells/fronts.rs::RequestSlotPages::pass"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slot-pass-unjudged".edit]]
+file = "runtime/table-checks/src/request_cells/fronts.rs"
+fn = "RequestSlotPages::pass"
+replace = 'self.pass_in(e, q, r.good);'
+with = 'self.pass_in(e, q, r.steps);'

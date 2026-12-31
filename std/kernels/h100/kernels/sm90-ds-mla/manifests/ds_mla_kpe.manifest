@@ -1,0 +1,16 @@
+coral-code-object 1
+entry ds_mla_kpe
+symbol ds_mla_kpe
+target cuda:sm_90:32
+code-sha256 eec6bfbf1b6dc9694d975c1bf5f9ba3b288a9aa74e53974d3d12704d3d40ff1b
+block 128
+shared 0
+param kv ptr 16
+param k ptr 16
+param heads i64 1
+provenance source src/ds_mla_kpe.cu eb8b89df89d0998707d9a4e3da30cd5e5b997a7db2df56850e46902d36c6ce86
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _eb8b89df_13_ds_mla_kpe_cu
+abi 0 8
+abi 8 8
+abi 16 8

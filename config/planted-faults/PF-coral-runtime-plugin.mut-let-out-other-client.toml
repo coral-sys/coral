@@ -1,0 +1,8 @@
+# Control: whoever makes a note does not say whose entries it brings, so they may be another client's; ReleasedToClient::of must not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-let-out-other-client"]
+site = "runtime/plugin/src/plugin/serving/gate.rs::ReleasedToClient::of"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-let-out-other-client".edit]]
+file = "runtime/plugin/src/plugin/serving/gate.rs"
+fn = "of"
+replace = 'entries_of(*m, gate, note.req(), items),'
+with = 'exists|r: ReqId| entries_of(*m, gate, r, items),'

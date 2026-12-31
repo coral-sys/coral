@@ -1,0 +1,16 @@
+# Control: admission answers `Busy` while there is room. Verus refuses admit's postcondition (`Busy` only
+# when full).
+[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-busy-with-room"]
+site = "runtime/output-streams/src/emit.rs::Emitter::admit"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-busy-with-room".edit]]
+file = "runtime/output-streams/src/emit.rs"
+fn = "admit"
+replace = '''
+        if self.live_requests.len_at_least(self.cap) || self.next == u64::MAX {
+'''
+with = '''
+        if !self.live_requests.len_at_least(self.cap) {
+            return Err(SubmitError::Busy);
+        }
+        if self.live_requests.len_at_least(self.cap) || self.next == u64::MAX {
+'''

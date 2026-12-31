@@ -1,0 +1,8 @@
+# Control: the server hears that a request goes on, though the engine has ended it: it would make batch tokens for it for ever. request_result_out must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-running-end-unreported"]
+site = "runtime/serving/src/seam.rs::request_result_out"
+[[planted_features.expect."PF-coral-runtime-serving.mut-running-end-unreported".edit]]
+file = "runtime/serving/src/seam.rs"
+fn = "request_result_out"
+replace = 'ended = Some(end_out(e));'
+with = 'let _untold = end_out(e);'

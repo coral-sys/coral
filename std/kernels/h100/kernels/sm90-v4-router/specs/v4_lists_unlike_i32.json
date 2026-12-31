@@ -1,0 +1,68 @@
+{
+ "entry": "v4_lists_unlike_i32",
+ "compiler": "nvcc",
+ "reason": "This project's kernel, no vendor's: counts the numbers of the other cards' lists of experts that are not the first card's, over all layers of a step and the rows that a request has. vLLM's cards never compare what they chose.",
+ "file": "src/coral/v4_lists_unlike.cu",
+ "source_sha256": "ebd97dc9af24707c463a75f86a3893436f3d00e9d658b3aceadcf2a1c1354598",
+ "kernel": "coral_v4_lists_unlike",
+ "target": "cuda:90:32",
+ "block": 1024,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "lists",
+   "ptr",
+   4
+  ],
+  [
+   "starts",
+   "ptr",
+   4
+  ],
+  [
+   "unlike",
+   "ptr",
+   4
+  ],
+  [
+   "requests",
+   "i32",
+   1
+  ],
+  [
+   "cards",
+   "i32",
+   1
+  ],
+  [
+   "layers",
+   "i32",
+   1
+  ],
+  [
+   "rows",
+   "i32",
+   1
+  ],
+  [
+   "top_k",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims requests cards layers rows top_k",
+  "grid 1 1 1",
+  "launch_bounds 1024",
+  "param lists buf read i32 contiguous mul(mul(mul(cards,layers),rows),top_k)",
+  "param starts buf read i32 contiguous requests",
+  "param unlike buf write i32 contiguous 1",
+  "param requests i32 requests",
+  "param cards i32 cards",
+  "param layers i32 layers",
+  "param rows i32 rows",
+  "param top_k i32 top_k"
+ ]
+}

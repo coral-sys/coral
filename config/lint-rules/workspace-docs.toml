@@ -1,0 +1,8 @@
+# Lock `missing_docs` (enabled at workspace level in coral/Cargo.toml) across all production crates so none
+# can bypass it with `#[allow(missing_docs)]`.
+[ast.rules.workspace-docs]
+level = "warn"  # style/hygiene, not soundness: reported, never blocks a merge
+kind = "lint_policy"
+include = ["std/kernels/**", "plan/kernel-declarations/**", "std/drafters/**", "std/models/**", "std/planners/**", "server/**", "engines/**", "cli/**", "tools/cli/**", "tools/offline/**"]
+locked_lints = ["missing_docs"]
+exempt_modules = ["enums"]

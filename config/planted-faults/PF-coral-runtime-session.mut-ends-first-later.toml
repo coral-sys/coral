@@ -1,0 +1,14 @@
+# Control: the first output step is called a later one.
+# Planted control: the first output step is called a later one, where the input's last row gives no output. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-ends-first-later"]
+site = "runtime/session/src/execution_state/submit/values.rs::ExecutionState::ends_of"
+[[planted_features.expect."PF-coral-runtime-session.mut-ends-first-later".edit]]
+file = "runtime/session/src/execution_state/submit/values.rs"
+fn = "ends_of"
+replace = '''
+let after_input = !g.rule.input_first && match d.step_stage(input) {
+                    Some(s) => s == g.rule.input_stage,
+                    None => false,
+                };
+'''
+with = 'let after_input = false;'

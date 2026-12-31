@@ -1,0 +1,6 @@
+# dgswab_n9216_k2048_b128x16_s8_c1: what fp8_gemm_kernel_swapAB does through problem_input's pointer (hand-written, from the source the manifest
+# pins: tensorrt_llm/deep_gemm/scheduler.cuh marks NormalSchedulerInputSwapAB::grouped_layout "no use" (l.64), and
+# NormalSchedulerSwapAB, the scheduler this build runs (l.164-222), has no such member, so the kernel never dereferences
+# it; runGemmSwapAB binds it to D, the launch's own output). Its declaration states it out:0, so the row claims that
+# write and no read.
+grouped_layout write

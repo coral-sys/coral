@@ -1,0 +1,16 @@
+# Control: of each page that goes out it is said that nobody writes it any more in the first store, whichever store it is of. A page behind the window could then go while its writer runs on another queue.
+# Verus refuses build_offload_list.
+[planted_features.expect."PF-coral-runtime-execution.mut-copy-out-settled-in-the-first-store"]
+site = "runtime/execution/src/session/control/prefix_cache/transfers/offload.rs::build_offload_list"
+[[planted_features.expect."PF-coral-runtime-execution.mut-copy-out-settled-in-the-first-store".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/transfers/whose.rs"
+fn = "offload_list_valid"
+replace = '''
+settled(
+            (#[trigger] g.pages@[i]).kind as int,
+            g.pages@[i].device_place as int,
+        )
+    &&&'''
+with = '''
+settled(0, (#[trigger] g.pages@[i]).device_place as int)
+    &&&'''

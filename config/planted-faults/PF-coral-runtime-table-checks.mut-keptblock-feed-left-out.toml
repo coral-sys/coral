@@ -1,0 +1,8 @@
+# Control: the feed table's two words are in no column, and nobody writes them.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-feed-left-out"]
+site = "runtime/table-checks/src/staged_facts/kept_block/tables.rs::tables_of"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-feed-left-out".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/tables.rs"
+fn = "tables_of"
+replace = 'add_feed(&mut ts, &w.feed_plan);'
+with = ''

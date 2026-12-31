@@ -1,0 +1,8 @@
+# Control: a plan that brings a page back may also read a page on the card by its record's numbers.
+[planted_features.expect."PF-coral-plan-dataflow.mut-back-numbers-card-page"]
+site = "plan/dataflow/src/restore_params.rs::entry_position_params_x"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-back-numbers-card-page".edit]]
+file = "plan/dataflow/src/restore_params.rs"
+fn = "entry_position_params_x"
+replace = 'if !position_by_param_only_x(&es[x]) {'
+with = 'if false {'

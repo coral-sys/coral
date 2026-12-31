@@ -1,0 +1,505 @@
+# Provenance of the vendored files under this directory. They are never edited; sha256 is of our bytes.
+#
+# tilelang/include: what the texts in inst/ read of TileLang 0.1.12's templates and of the CUTLASS in its wheel. A header that another set or
+# ../../../vendor has too is a link to its bytes.
+# deepgemm/include: DeepGEMM's projection for the hyper-connections and the headers it reads.
+# inst/*.cu: the C++ texts that TileLang 0.1.12 writes from vLLM v0.34.0's vllm/model_executor/kernels/mhc/tilelang_kernels.py (Apache-2.0), taken from
+# the cache of vLLM's own run on an H100, but for hc_prenorm_*, which that run did not use. tools/kbuild/tilelang_worker.py writes all of them
+# without a card, the same bytes. Never edited by hand.
+
+first_party = ["UPSTREAM.toml", "inst/sm90_tf32_hc_prenorm_gemm_n24_k16384.cu"]
+
+[[file]]
+path = "deepgemm/LICENSE"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/DeepGEMM"
+release = "commit 82ca617e5879d0efb0aba5b91b1c81852588af6f (the GIT_TAG vLLM v0.34.0 pins in cmake/external_projects/deepgemm.cmake)"
+upstream_path = "LICENSE"
+license = "MIT"
+sha256 = "6c73a30c14a2938abaa6afe98ebb19e6d81dac5bd4ace0cb05c61c20afa37b85"
+
+[[file]]
+path = "deepgemm/include/deep_gemm/common/compile.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/DeepGEMM"
+release = "commit 82ca617e5879d0efb0aba5b91b1c81852588af6f (the GIT_TAG vLLM v0.34.0 pins in cmake/external_projects/deepgemm.cmake)"
+upstream_path = "deep_gemm/include/deep_gemm/common/compile.cuh"
+license = "MIT"
+sha256 = "a13373053608b286c1ac39ce771cdd6ab133f44ec4f016bd6fcbc5032132a1a9"
+
+[[file]]
+path = "deepgemm/include/deep_gemm/common/exception.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/DeepGEMM"
+release = "commit 82ca617e5879d0efb0aba5b91b1c81852588af6f (the GIT_TAG vLLM v0.34.0 pins in cmake/external_projects/deepgemm.cmake)"
+upstream_path = "deep_gemm/include/deep_gemm/common/exception.cuh"
+license = "MIT"
+sha256 = "ab6b2bd75c06c054fbbe97d5897efa7909d380ad531620770c031b3debdf2123"
+
+[[file]]
+path = "deepgemm/include/deep_gemm/common/math.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/DeepGEMM"
+release = "commit 82ca617e5879d0efb0aba5b91b1c81852588af6f (the GIT_TAG vLLM v0.34.0 pins in cmake/external_projects/deepgemm.cmake)"
+upstream_path = "deep_gemm/include/deep_gemm/common/math.cuh"
+license = "MIT"
+sha256 = "576e9db1a1889087f77b3f74d74d011bf452f16c0e5c030bdd661e961c074ddc"
+
+[[file]]
+path = "deepgemm/include/deep_gemm/common/packing.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/DeepGEMM"
+release = "commit 82ca617e5879d0efb0aba5b91b1c81852588af6f (the GIT_TAG vLLM v0.34.0 pins in cmake/external_projects/deepgemm.cmake)"
+upstream_path = "deep_gemm/include/deep_gemm/common/packing.cuh"
+license = "MIT"
+sha256 = "7b216c4a4f94e6691e2f553b204f697257eac1312b71fd7d24e7b420815c67b8"
+
+[[file]]
+path = "deepgemm/include/deep_gemm/common/tma_copy.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/DeepGEMM"
+release = "commit 82ca617e5879d0efb0aba5b91b1c81852588af6f (the GIT_TAG vLLM v0.34.0 pins in cmake/external_projects/deepgemm.cmake)"
+upstream_path = "deep_gemm/include/deep_gemm/common/tma_copy.cuh"
+license = "MIT"
+sha256 = "fc70f7a6548720e9e3f04355f1c54184658685297a20270f3ff559fff9ece5d9"
+
+[[file]]
+path = "deepgemm/include/deep_gemm/common/types.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/DeepGEMM"
+release = "commit 82ca617e5879d0efb0aba5b91b1c81852588af6f (the GIT_TAG vLLM v0.34.0 pins in cmake/external_projects/deepgemm.cmake)"
+upstream_path = "deep_gemm/include/deep_gemm/common/types.cuh"
+license = "MIT"
+sha256 = "a7692d70c42405ed6d1cdeade53e22be3684d9a63b297a7fa171cae59f494f28"
+
+[[file]]
+path = "deepgemm/include/deep_gemm/common/utils.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/DeepGEMM"
+release = "commit 82ca617e5879d0efb0aba5b91b1c81852588af6f (the GIT_TAG vLLM v0.34.0 pins in cmake/external_projects/deepgemm.cmake)"
+upstream_path = "deep_gemm/include/deep_gemm/common/utils.cuh"
+license = "MIT"
+sha256 = "6791c5cc7bb4f94042bf2ef16d5249b49271746116c48f2c48845a90d4633032"
+
+[[file]]
+path = "deepgemm/include/deep_gemm/impls/sm90_tf32_hc_prenorm_gemm.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/DeepGEMM"
+release = "commit 82ca617e5879d0efb0aba5b91b1c81852588af6f (the GIT_TAG vLLM v0.34.0 pins in cmake/external_projects/deepgemm.cmake)"
+upstream_path = "deep_gemm/include/deep_gemm/impls/sm90_tf32_hc_prenorm_gemm.cuh"
+license = "MIT"
+sha256 = "57f8d0f19f421f5a98a679cc0b8fb09908297621044260814ae59a6e541e131b"
+
+[[file]]
+path = "deepgemm/include/deep_gemm/mma/sm90.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/DeepGEMM"
+release = "commit 82ca617e5879d0efb0aba5b91b1c81852588af6f (the GIT_TAG vLLM v0.34.0 pins in cmake/external_projects/deepgemm.cmake)"
+upstream_path = "deep_gemm/include/deep_gemm/mma/sm90.cuh"
+license = "MIT"
+sha256 = "548fe0c63d7f36527a3d2b87d5ee8f1330c6fb5cc98bec1bc4bd9e20735482ff"
+
+[[file]]
+path = "deepgemm/include/deep_gemm/ptx/ld_st.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/DeepGEMM"
+release = "commit 82ca617e5879d0efb0aba5b91b1c81852588af6f (the GIT_TAG vLLM v0.34.0 pins in cmake/external_projects/deepgemm.cmake)"
+upstream_path = "deep_gemm/include/deep_gemm/ptx/ld_st.cuh"
+license = "MIT"
+sha256 = "912e9f9a83d9c8fccebe1b9905487cb3ad3052fff84f63cff1da2834c84377ac"
+
+[[file]]
+path = "deepgemm/include/deep_gemm/ptx/utils.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/DeepGEMM"
+release = "commit 82ca617e5879d0efb0aba5b91b1c81852588af6f (the GIT_TAG vLLM v0.34.0 pins in cmake/external_projects/deepgemm.cmake)"
+upstream_path = "deep_gemm/include/deep_gemm/ptx/utils.cuh"
+license = "MIT"
+sha256 = "8a9d5e03afdeb20f53b1027e9f6f3a2ef45bb33152dba2b61d778684e1716412"
+
+[[file]]
+path = "deepgemm/include/deep_gemm/ptx/wgmma.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/DeepGEMM"
+release = "commit 82ca617e5879d0efb0aba5b91b1c81852588af6f (the GIT_TAG vLLM v0.34.0 pins in cmake/external_projects/deepgemm.cmake)"
+upstream_path = "deep_gemm/include/deep_gemm/ptx/wgmma.cuh"
+license = "MIT"
+sha256 = "dad341b3c4d2a1ea3a68c6028b454c72c6ce6105e86dfcdea6aaef243164ec1b"
+
+[[file]]
+path = "tilelang/LICENSE"
+kind = "verbatim"
+repo = "https://github.com/tile-ai/tilelang"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it)"
+upstream_path = "LICENSE"
+license = "MIT"
+sha256 = "f70e5cdc24c3797af741930440086f9a0ad36930b05a3dfc25b420936dc2cfa1"
+
+[[file]]
+path = "tilelang/LICENSE-cutlass.txt"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "v4.2.1"
+upstream_path = "LICENSE.txt"
+license = "BSD-3-Clause"
+sha256 = "80a7a18b73d41f64dd9ca881af35938f8de88b18c728703251f4c94d1299884d"
+
+[[file]]
+path = "tilelang/include/cute/config.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it), its copy of CUTLASS"
+upstream_path = "include/cute/config.hpp"
+license = "BSD-3-Clause"
+sha256 = "0abde1dda75c7f8e75f1661ba30815449590da23c7bf86f615d35de5ef86fc3d"
+
+[[file]]
+path = "tilelang/include/cute/numeric/int.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it), its copy of CUTLASS"
+upstream_path = "include/cute/numeric/int.hpp"
+license = "BSD-3-Clause"
+sha256 = "26853bc58995932ef47745c58bc8500101a16a1e49140a56b9cff99573e8566f"
+
+[[file]]
+path = "tilelang/include/cute/numeric/numeric_types.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it), its copy of CUTLASS"
+upstream_path = "include/cute/numeric/numeric_types.hpp"
+license = "BSD-3-Clause"
+sha256 = "6e69e574f97e0bd3480cc6547dfc642a5e7c5f5dabe6ae7f7a1e06c30b3161ff"
+
+[[file]]
+path = "tilelang/include/cute/util/debug.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it), its copy of CUTLASS"
+upstream_path = "include/cute/util/debug.hpp"
+license = "BSD-3-Clause"
+sha256 = "11960fcac4506a9ef06f25cc0cddc3a01c5a9f3a09b06e86fe837d6195093043"
+
+[[file]]
+path = "tilelang/include/cute/util/type_traits.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it), its copy of CUTLASS"
+upstream_path = "include/cute/util/type_traits.hpp"
+license = "BSD-3-Clause"
+sha256 = "f45583785a90f150c0cf753f7f44c746e52124baaa2746774575a83ab8135212"
+
+[[file]]
+path = "tilelang/include/cutlass/arch/config.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it), its copy of CUTLASS"
+upstream_path = "include/cutlass/arch/config.h"
+license = "BSD-3-Clause"
+sha256 = "fa43ab70628f699518e446dd528a0b4a4606432def639342b744ab22eafe07ab"
+
+[[file]]
+path = "tilelang/include/cutlass/bfloat16.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it), its copy of CUTLASS"
+upstream_path = "include/cutlass/bfloat16.h"
+license = "BSD-3-Clause"
+sha256 = "355024524c529f73ac8a8d7e406cad60e9cb1f4aac9ae5fa203216bf7a1dc86d"
+
+[[file]]
+path = "tilelang/include/cutlass/cutlass.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it), its copy of CUTLASS"
+upstream_path = "include/cutlass/cutlass.h"
+license = "BSD-3-Clause"
+sha256 = "b0983633d014d2d7955d6e4963fe3338e8f444ad3ae4ff7096041f4d87fcf82e"
+
+[[file]]
+path = "tilelang/include/cutlass/detail/helper_macros.hpp"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it), its copy of CUTLASS"
+upstream_path = "include/cutlass/detail/helper_macros.hpp"
+license = "BSD-3-Clause"
+sha256 = "f59a5e9fc0f822ce6411d1f6d0979ded68efdb1bf6755d322b93163f31e3b01a"
+
+[[file]]
+path = "tilelang/include/cutlass/exmy_base.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it), its copy of CUTLASS"
+upstream_path = "include/cutlass/exmy_base.h"
+license = "BSD-3-Clause"
+sha256 = "49bdc92fd4e2f2264ab777358b7a2810d697ef7069b484a5eaa9715def8db859"
+
+[[file]]
+path = "tilelang/include/cutlass/float8.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it), its copy of CUTLASS"
+upstream_path = "include/cutlass/float8.h"
+license = "BSD-3-Clause"
+sha256 = "6963b577695eecfb9c0ad1d56fed071b268c16cc247c08a356a7292f3d5ef268"
+
+[[file]]
+path = "tilelang/include/cutlass/float_subbyte.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it), its copy of CUTLASS"
+upstream_path = "include/cutlass/float_subbyte.h"
+license = "BSD-3-Clause"
+sha256 = "a55205c2c17e85651a049fc9825a08b92908ee52e82a5107b97a05b181f287e6"
+
+[[file]]
+path = "tilelang/include/cutlass/half.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it), its copy of CUTLASS"
+upstream_path = "include/cutlass/half.h"
+license = "BSD-3-Clause"
+sha256 = "1da1a1eba18a9fa62e7d3eabd5977af312cb589213f2188a48234d61bb15ed4d"
+
+[[file]]
+path = "tilelang/include/cutlass/integer_subbyte.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it), its copy of CUTLASS"
+upstream_path = "include/cutlass/integer_subbyte.h"
+license = "BSD-3-Clause"
+sha256 = "0100c6f35ffda1419fc5f06c2b8db129f4e31f0229d57c14eac65ef7e9b2a467"
+
+[[file]]
+path = "tilelang/include/cutlass/numeric_size.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it), its copy of CUTLASS"
+upstream_path = "include/cutlass/numeric_size.h"
+license = "BSD-3-Clause"
+sha256 = "8b6948eb7e6e2675e95b57f3c32e90fbfcd53a1c05043305b34ccbec1642bf26"
+
+[[file]]
+path = "tilelang/include/cutlass/numeric_types.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it), its copy of CUTLASS"
+upstream_path = "include/cutlass/numeric_types.h"
+license = "BSD-3-Clause"
+sha256 = "d0caaa13b790351b7052aef6f0811fd11a06814b56389680c4d32955dd77aaeb"
+
+[[file]]
+path = "tilelang/include/cutlass/platform/platform.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it), its copy of CUTLASS"
+upstream_path = "include/cutlass/platform/platform.h"
+license = "BSD-3-Clause"
+sha256 = "7e9d7491d543a582180bffd7078557b08e9508cd7a53259bf05dbf2e2b5eed56"
+
+[[file]]
+path = "tilelang/include/cutlass/tfloat32.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it), its copy of CUTLASS"
+upstream_path = "include/cutlass/tfloat32.h"
+license = "BSD-3-Clause"
+sha256 = "16a926b8caf6eef11d511f998fa51b922f6065a1fc4a5bde788dceaf241b2228"
+
+[[file]]
+path = "tilelang/include/cutlass/uint128.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it), its copy of CUTLASS"
+upstream_path = "include/cutlass/uint128.h"
+license = "BSD-3-Clause"
+sha256 = "f7ad2b619b69be1ea9caa2280d856a5c4ad07f57334b5f737dd5332805fe3c00"
+
+[[file]]
+path = "tilelang/include/cutlass/uint256.h"
+kind = "verbatim"
+repo = "https://github.com/NVIDIA/cutlass"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it), its copy of CUTLASS"
+upstream_path = "include/cutlass/uint256.h"
+license = "BSD-3-Clause"
+sha256 = "c3ab76ecc5fff8cc57bef0d7c4406521e1aae480e65a22f70c7c8138cf075578"
+
+[[file]]
+path = "tilelang/include/tl_templates/cuda/common.h"
+kind = "verbatim"
+repo = "https://github.com/tile-ai/tilelang"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it)"
+upstream_path = "src/tl_templates/cuda/common.h"
+license = "MIT"
+sha256 = "7f4d978800103ac1df95368412a9baa1f2f1d248d0edae9c72978268352409d3"
+
+[[file]]
+path = "tilelang/include/tl_templates/cuda/copy.h"
+kind = "verbatim"
+repo = "https://github.com/tile-ai/tilelang"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it)"
+upstream_path = "src/tl_templates/cuda/copy.h"
+license = "MIT"
+sha256 = "540e0b2dce35cde5cb59bd8eca1673a864248d23069d59d6ba7cbb79db730757"
+
+[[file]]
+path = "tilelang/include/tl_templates/cuda/cuda_bf16_fallbacks.cuh"
+kind = "verbatim"
+repo = "https://github.com/tile-ai/tilelang"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it)"
+upstream_path = "src/tl_templates/cuda/cuda_bf16_fallbacks.cuh"
+license = "MIT"
+sha256 = "27422c314147f4e9c1e4fa0e780748181492f00a86defab9a103677a0aecea47"
+
+[[file]]
+path = "tilelang/include/tl_templates/cuda/cuda_bf16_wrapper.h"
+kind = "verbatim"
+repo = "https://github.com/tile-ai/tilelang"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it)"
+upstream_path = "src/tl_templates/cuda/cuda_bf16_wrapper.h"
+license = "MIT"
+sha256 = "260cbebf4af60762c06f5bb29a374ae924ad9a34db5a465b2848a8febd325a61"
+
+[[file]]
+path = "tilelang/include/tl_templates/cuda/cuda_fp8.h"
+kind = "verbatim"
+repo = "https://github.com/tile-ai/tilelang"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it)"
+upstream_path = "src/tl_templates/cuda/cuda_fp8.h"
+license = "MIT"
+sha256 = "6cc65da245a88013a08476b484d546992a5b3dfda4b6f1445db8fed79879011e"
+
+[[file]]
+path = "tilelang/include/tl_templates/cuda/debug.h"
+kind = "verbatim"
+repo = "https://github.com/tile-ai/tilelang"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it)"
+upstream_path = "src/tl_templates/cuda/debug.h"
+license = "MIT"
+sha256 = "3b38da0ad0cfec52157e9cd67f898be5322a1ae6832b27cdf92e1646b797466e"
+
+[[file]]
+path = "tilelang/include/tl_templates/cuda/ldsm.h"
+kind = "verbatim"
+repo = "https://github.com/tile-ai/tilelang"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it)"
+upstream_path = "src/tl_templates/cuda/ldsm.h"
+license = "MIT"
+sha256 = "c9dae432a1ebb345a4028d6b402b2e2fc5fabd4bdb627c971945061ec42fe126"
+
+[[file]]
+path = "tilelang/include/tl_templates/cuda/reduce.h"
+kind = "verbatim"
+repo = "https://github.com/tile-ai/tilelang"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it)"
+upstream_path = "src/tl_templates/cuda/reduce.h"
+license = "MIT"
+sha256 = "d47d59137eb03b8f5076ec28e9767fd70885b354330badfd0e40bd4ff98c39bf"
+
+[[file]]
+path = "tilelang/include/tl_templates/cuda/scan.h"
+kind = "verbatim"
+repo = "https://github.com/tile-ai/tilelang"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it)"
+upstream_path = "src/tl_templates/cuda/scan.h"
+license = "MIT"
+sha256 = "283f061090e2c929969c2354a31fef2c87fe54847e383a58b421e901a68c7baf"
+
+[[file]]
+path = "tilelang/include/tl_templates/cuda/threadblock_swizzle.h"
+kind = "verbatim"
+repo = "https://github.com/tile-ai/tilelang"
+release = "TileLang 0.1.12, copied from the PyPI wheel tilelang-0.1.12-cp38-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl, sha256 bbeb5573cbe2544a51a5c9a6cc737c5e3b5c2d95411caa3687fd9b08eb9d5f97 (vLLM v0.34.0 runs with it)"
+upstream_path = "src/tl_templates/cuda/threadblock_swizzle.h"
+license = "MIT"
+sha256 = "37b8b17dda33204c494586eeabebc6d8d08cec808c67bac46e8d847fd1f9517a"
+
+[[file]]
+path = "inst/hc_head_bf16_h4096.cu"
+kind = "ported"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "vllm/model_executor/kernels/mhc/tilelang_kernels.py"
+license = "Apache-2.0"
+changes = "the C++ text that TileLang 0.1.12 writes from vLLM's Python kernel; tools/kbuild/tilelang_worker.py writes it again"
+
+[[file]]
+path = "inst/hc_prenorm_bf16_h4096_t4.cu"
+kind = "ported"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "vllm/model_executor/kernels/mhc/tilelang_kernels.py"
+license = "Apache-2.0"
+changes = "the C++ text that TileLang 0.1.12 writes from vLLM's Python kernel; tools/kbuild/tilelang_worker.py writes it again"
+
+[[file]]
+path = "inst/mhc_fused_bf16_h4096_t2.cu"
+kind = "ported"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "vllm/model_executor/kernels/mhc/tilelang_kernels.py"
+license = "Apache-2.0"
+changes = "the C++ text that TileLang 0.1.12 writes from vLLM's Python kernel; tools/kbuild/tilelang_worker.py writes it again"
+
+[[file]]
+path = "inst/mhc_fused_bf16_h4096_t6.cu"
+kind = "ported"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "vllm/model_executor/kernels/mhc/tilelang_kernels.py"
+license = "Apache-2.0"
+changes = "the C++ text that TileLang 0.1.12 writes from vLLM's Python kernel; tools/kbuild/tilelang_worker.py writes it again"
+
+[[file]]
+path = "inst/mhc_post_bf16_h4096.cu"
+kind = "ported"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "vllm/model_executor/kernels/mhc/tilelang_kernels.py"
+license = "Apache-2.0"
+changes = "the C++ text that TileLang 0.1.12 writes from vLLM's Python kernel; tools/kbuild/tilelang_worker.py writes it again"
+
+[[file]]
+path = "inst/mhc_pre_norm_bf16_h4096_s1.cu"
+kind = "ported"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "vllm/model_executor/kernels/mhc/tilelang_kernels.py"
+license = "Apache-2.0"
+changes = "the C++ text that TileLang 0.1.12 writes from vLLM's Python kernel; tools/kbuild/tilelang_worker.py writes it again"
+
+[[file]]
+path = "inst/mhc_pre_norm_bf16_h4096_s16.cu"
+kind = "ported"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "vllm/model_executor/kernels/mhc/tilelang_kernels.py"
+license = "Apache-2.0"
+changes = "the C++ text that TileLang 0.1.12 writes from vLLM's Python kernel; tools/kbuild/tilelang_worker.py writes it again"
+
+[[file]]
+path = "inst/mhc_pre_norm_bf16_h4096_s4.cu"
+kind = "ported"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "vllm/model_executor/kernels/mhc/tilelang_kernels.py"
+license = "Apache-2.0"
+changes = "the C++ text that TileLang 0.1.12 writes from vLLM's Python kernel; tools/kbuild/tilelang_worker.py writes it again"
+
+[[file]]
+path = "inst/mhc_pre_norm_bf16_h4096_s64.cu"
+kind = "ported"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "vllm/model_executor/kernels/mhc/tilelang_kernels.py"
+license = "Apache-2.0"
+changes = "the C++ text that TileLang 0.1.12 writes from vLLM's Python kernel; tools/kbuild/tilelang_worker.py writes it again"
+
+[[file]]
+path = "inst/mhc_pre_norm_bf16_h4096_s8.cu"
+kind = "ported"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "vllm/model_executor/kernels/mhc/tilelang_kernels.py"
+license = "Apache-2.0"
+changes = "the C++ text that TileLang 0.1.12 writes from vLLM's Python kernel; tools/kbuild/tilelang_worker.py writes it again"

@@ -1,0 +1,9 @@
+# Control: a copy leaves the host's memory, its place there is free for another page, and the mark still names it: a request would be brought the other page's cells.
+# Verus refuses TieredMarks::leave_host.
+[planted_features.expect."PF-coral-runtime-execution.mut-gone-copy-stays-on-its-mark"]
+site = "runtime/execution/src/session/control/prefix_cache/tiered_marks/moves.rs::TieredMarks::leave_host"
+[[planted_features.expect."PF-coral-runtime-execution.mut-gone-copy-stays-on-its-mark".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/tiered_marks/moves.rs"
+fn = "TieredMarks::leave_host"
+replace = 'self.entries[n].host_page = NONE;'
+with = 'self.entries[n].host_page = host_page;'

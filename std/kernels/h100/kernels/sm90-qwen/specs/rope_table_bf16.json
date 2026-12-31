@@ -1,0 +1,39 @@
+{
+ "entry": "rope_table_bf16",
+ "compiler": "nvcc",
+ "reason": "sm_90 build of the gfx90a entry of the same name: the same HIP C++ source compiled by nvcc unchanged (include/hip/hip_runtime.h maps the HIP header to cuda_runtime.h): own: the rotary cos/sin tables, materialized once at startup (Checker's Materialize ruling); vLLM builds them with PyTorch ops, no kernel to adopt; the f32 steps follow vLLM's RotaryEmbedding cache",
+ "file": "../../../mi210/kernels/gfx90a/src/rope_table.hip",
+ "source_sha256": "133d254a6c5f8c7cf3f26ce4308c0040f8ae233bfb205380efa7022de8f991e3",
+ "kernel": "coral_rope_table",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [
+  "include"
+ ],
+ "flags": [
+  "--fmad=false"
+ ],
+ "headers": [
+  "bf16_rne.h"
+ ],
+ "defines": {
+  "CORAL_HALF": 32
+ },
+ "params": [
+  [
+   "table",
+   "ptr",
+   2
+  ],
+  [
+   "positions",
+   "i64",
+   1
+  ],
+  [
+   "theta",
+   "f32",
+   1
+  ]
+ ]
+}

@@ -1,0 +1,8 @@
+# Control: a word that nobody read is in the list; lemma_words_sized must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-reads-unbacked"]
+site = "core/theorems/src/execution/run/read_back/step.rs::lemma_words_sized"
+[[planted_features.expect."PF-coral-theorems.mut-seen-reads-unbacked".edit]]
+file = "core/theorems/src/execution/run/read_back.rs"
+fn = "reads_backed"
+replace = '''forall|e: int| 0 <= e < rd.len() ==> emission_backed(sem.codecs, d, r, #[trigger] rd[e])'''
+with = '''true'''

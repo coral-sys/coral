@@ -1,0 +1,32 @@
+[package]
+name = "coral-runtime-executor"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "What a server asks of an engine, and what an engine asks of the one that decides what runs next: traits and plain data."
+
+[lib]
+name = "coral_runtime_executor"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-runtime-requests = { path = "../requests", version = "0.1.0" }
+
+[package.metadata.verus]
+verify = true
+
+[package.metadata.coral]
+# Asks for the checks of tools/api_safety.py beside the proofs, as plain Rust calls this crate: no function has a `requires`.
+check-api-safety = true
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false

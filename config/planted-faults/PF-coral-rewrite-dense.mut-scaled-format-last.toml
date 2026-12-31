@@ -1,0 +1,18 @@
+# The divisor of a scaled attention taken for its number format. Refused at the assertion.
+[planted_features.expect."PF-coral-rewrite-dense.mut-scaled-format-last"]
+site = "std/rewrites/dense/src/partition/law.rs::control_scaled_format_last"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-scaled-format-last".edit]]
+file = "std/rewrites/dense/src/partition/law.rs"
+after = "example_scaled_format"
+with = '''
+/// `mut-scaled-format-last`: the last word of a scaled attention taken for its format. It is the divisor.
+proof fn control_scaled_format_last(ops: Seq<RegisteredSpec>)
+    requires
+        ops.len() == 1,
+        ops[0].id@ == AttendScaled::id(),
+        ops[0].attributes@.len() == 9 && ops[0].attributes@[7] == 0 && ops[0].attributes@[8] == 168,
+{
+    example_scaled_format(ops);
+    assert(format_of(ops, 0) == Some(RowFormat::In(ops[0].attributes@.last())));
+}
+'''

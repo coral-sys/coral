@@ -1,0 +1,13 @@
+# Control: the runner is made without one host registered device id's side, which may have filled a slot since the freeze.
+[planted_features.expect."PF-coral-runtime-plugin.mut-arena-side-left-out"]
+site = "runtime/plugin/src/plugin/arena.rs::lemma_side_left_out"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-arena-side-left-out".edit]]
+file = "runtime/plugin/src/plugin/arena.rs"
+fn = "all_there"
+replace = '''
+    now == m
+'''
+with = '''
+    let m = Members { hosts: m.hosts.take(hosts.len() as int), ..m };
+    now == m
+'''

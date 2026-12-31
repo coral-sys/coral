@@ -1,0 +1,8 @@
+# Control: a store with pages of another size than the table was made for passes, so a length may be below zero.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-listed-below-zero"]
+site = "runtime/table-checks/src/staged_facts/kept_block/room.rs::table_has_room"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-listed-below-zero".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/room.rs"
+fn = "table_has_room"
+replace = 'n <= t.at.n && o.pages[e].cells == cells;'
+with = 'n <= t.at.n;'

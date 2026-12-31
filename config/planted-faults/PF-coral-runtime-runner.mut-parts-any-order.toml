@@ -1,0 +1,9 @@
+# Control: the proof over any number of logs does not use the order of the two occurrences. Verus refuses
+# lemma_one_log_path's precondition.
+[planted_features.expect."PF-coral-runtime-runner.mut-parts-any-order"]
+site = "runtime/runner/src/runner/order/parts.rs::lemma_parts_ordered"
+[[planted_features.expect."PF-coral-runtime-runner.mut-parts-any-order".edit]]
+file = "runtime/runner/src/runner/order/parts.rs"
+fn = "lemma_parts_ordered"
+replace = 'lemma_one_log_path(d, r, dev, n1, n2, a.0, b.0);'
+with = 'lemma_one_log_path(d, r, dev, n2, n1, b.0, a.0);'

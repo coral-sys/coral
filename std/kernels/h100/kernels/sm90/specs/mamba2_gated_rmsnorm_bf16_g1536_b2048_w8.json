@@ -1,0 +1,33 @@
+{
+ "entry": "mamba2_gated_rmsnorm_bf16_g1536_b2048_w8",
+ "compiler": "triton",
+ "reason": "vLLM 0.33.0 Mamba-2 gated RMS norm, rms_norm_gated (vllm/model_executor/layers/mamba/ops/layernorm_gated.py, _layer_norm_fwd_1pass_kernel) as Mixer2RMSNormGated.forward_cuda calls it for mamba2-130m (one group of 1536): y = rmsnorm(x * silu(z)) * w (norm_before_gate False, IS_RMS_NORM, no bias), x the SSD output [M, 1536], z the gate slice of the input projection row (row stride 3352), Rstd f32 [M] written; BLOCK_N 2048, 8 warps (the wrapper's heuristic). vLLM's default serving path runs this norm as forward_native through Inductor; per the lead's decision this entry adopts the eager path's verbatim source, whose end-to-end speed in vLLM matches the default within 0.6% (29,612 vs 29,794 tokens/s, litmus/h100-norm-bench-2026-12-12.log). Every value here is the one vLLM's JIT compiled for the eager call at M = 8 (the general variant; cubin 6db61f029da6924ee62e3f200162da8db01d4183f590ae0c7300e7172b48b578 in litmus/h100-capture-norm-2026-12-12.log).",
+ "path": "src/vllm_tree",
+ "module": "vllm.model_executor.layers.mamba.ops.layernorm_gated",
+ "source_sha256": "3433f2e3b87c2b2ccf8e9794ce40762c86a6da38a94ecee001f439ea0d0373dd",
+ "kernel": "_layer_norm_fwd_1pass_kernel",
+ "target": "cuda:90:32",
+ "num_warps": 8,
+ "num_stages": 3,
+ "triton": "3.8.0",
+ "params": {
+  "X": "*bf16:16",
+  "Y": "*bf16:16",
+  "W": "*bf16:16",
+  "B": null,
+  "Z": "*bf16:16",
+  "Mean": null,
+  "Rstd": "*fp32:16",
+  "stride_x_row": "i64:16",
+  "stride_y_row": "i64:16",
+  "stride_z_row": "i64",
+  "M": "i64",
+  "N": "i64:16",
+  "eps": "fp32",
+  "BLOCK_N": 2048,
+  "HAS_BIAS": false,
+  "HAS_Z": true,
+  "NORM_BEFORE_GATE": false,
+  "IS_RMS_NORM": true
+ }
+}

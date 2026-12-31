@@ -1,0 +1,9 @@
+# Control of the plans' pages (session/opened_plans/pages.rs): a plan that serves and says a page by its record's numbers is opened
+# (expected refusal: pages.rs::check_page_facts).
+[planted_features.expect."PF-coral-runtime-execution.mut-open-serves-by-number"]
+site = "runtime/execution/src/session/opened_plans/pages.rs::check_page_facts"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-serves-by-number".edit]]
+file = "runtime/execution/src/session/opened_plans/pages.rs"
+fn = "check_page_facts"
+replace = '!matches!(kind, InvocationKind::Copies) && any_number_x(d, p, &mut 0)'
+with = 'false'

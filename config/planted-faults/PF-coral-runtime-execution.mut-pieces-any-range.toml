@@ -1,0 +1,8 @@
+# Control: the pin of a port with the step before a piece may run over any parameter, not the batch tokens alone (expected refusal: check_store).
+[planted_features.expect."PF-coral-runtime-execution.mut-pieces-any-range"]
+site = "runtime/execution/src/session/names/pieces_read_by_tables.rs::check_store"
+[[planted_features.expect."PF-coral-runtime-execution.mut-pieces-any-range".edit]]
+file = "runtime/execution/src/session/names/pieces_read_by_tables.rs"
+fn = "check_store"
+replace = 'Some(x) if x == t.live => {},'
+with = 'Some(_) => {},'

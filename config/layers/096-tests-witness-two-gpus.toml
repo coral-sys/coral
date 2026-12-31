@@ -1,0 +1,22 @@
+# tests/witness/two-gpus (coral-witness-two-gpus): a two-GPU deployment and run whose proofs show that the core
+# theorems' premises hold together; never reached by a shipped build.
+[[layer]]
+name = "tests/witness/two-gpus"
+dir = "tests/witness/two-gpus"
+may_depend_on = [
+  "support/math",
+  "core/theorems",
+  "core/spec",
+  "std/decode",
+  "runtime/execution",
+  "runtime/runner",
+  "graph/ir",
+  "plan/ir",
+  "plan/verifier",
+  "runtime/plugin",
+  "std/formats",
+  "std/ops",
+  "tests/witness/two-gpus",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

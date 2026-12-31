@@ -1,0 +1,31 @@
+# What Verus is told of a type that a crate without Verus defines: only in the trusted crates of support/ and the paths listed here. In the
+# transparent form Verus reads the type's own public fields and nothing is believed. The opaque form also carries
+# external_body, which rule tcb-external-body refuses in the files listed here that are not trusted.
+# Controls: tools/lint_tests/test_trusted.py.
+[ast.rules.tcb-type-specs]
+kind = "tcb_boundary"
+forbid = ["external_type_specification"]
+exclude = [
+  "plan/verifier/src/from_wire.rs",  # not trusted: a builder's plan as plain data, transparent form only
+  "plan/verifier/src/model_wire.rs",  # not trusted: the reference model's plain data, transparent form only
+  "runtime/executor/src/wire_specs.rs",  # not trusted: the wire's plain data, transparent form only
+  "runtime/serving/src/wire_specs.rs",  # not trusted: a startup's plain data, transparent form only
+  "std/backends/cuda/src/vendor.rs",  # not trusted: a line of the list of driver builds, plain data, transparent form only
+  "std/backends/cuda/src/vendor/raw.rs",  # assumption cuda-open: the driver and what a group needs, opaque
+  "std/backends/gpu-init/src/wire_specs.rs",  # not trusted: the rows of a card's tables, plain data, transparent form only
+  "std/backends/gpu/src/backend/vendor.rs",  # not trusted: a rank's place, plain data, transparent form only
+  "std/backends/gpu/src/backend/vendor/checks.rs",  # not trusted: what a library is called with, plain data, transparent form only
+  "std/backends/gpu/src/backend/vendor/raw.rs",  # the names that the raw calls share (assumption simt-vendor-calls)
+  "std/backends/gpu/src/backend/vendor/raw/comm.rs",  # communicators (assumption simt-collectives)
+  "std/backends/gpu/src/backend/vendor/raw/launch.rs",  # launches, copies and the load of a kernel (assumption simt-launch)
+  "std/backends/gpu/src/backend/vendor/raw/mem.rs",  # device and slot memory (assumption simt-memory)
+  "std/backends/gpu/src/backend/vendor/raw/run.rs",  # graphs, waits and the end of a GPU (assumption simt-capture-replay)
+  "std/backends/gpu/src/files/format_spec.rs",  # assumption kernel-declarations: that a number format is a type, opaque
+  "std/backends/gpu/src/pack/tensormap.rs",  # not trusted: what the driver's encoder is asked, plain data, transparent form only
+  "std/backends/gpu/src/table.rs",  # not trusted: a library product in the driver's form, plain data, transparent form only
+  "std/backends/hip/src/vendor/raw.rs",  # assumption hip-open: the driver and a prepared group, opaque
+  "std/drivers/cuda/**",  # the CUDA driver (assumption std/drivers/cuda)
+  "std/drivers/hip/**",  # the HIP driver (assumption std/drivers/hip)
+]
+tests = true
+reason = "outside the trusted crates of support/ and the exact paths this rule's exclude lists"

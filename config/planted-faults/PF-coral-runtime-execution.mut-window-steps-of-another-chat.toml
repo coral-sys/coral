@@ -1,0 +1,9 @@
+# Control: a page behind the window comes for a mark on another chat's way; the request slot's batched request would read another text there.
+# Verus refuses EngineHandle::cache_had.
+[planted_features.expect."PF-coral-runtime-execution.mut-window-steps-of-another-chat"]
+site = "runtime/execution/src/session/control/prefix_cache/calls/restore/by_store.rs::EngineHandle::cache_had"
+[[planted_features.expect."PF-coral-runtime-execution.mut-window-steps-of-another-chat".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/calls/restore/by_store.rs"
+fn = "EngineHandle::cache_had"
+replace = 'if last != of[n - 1].mark_id.step {'
+with = 'if false {'

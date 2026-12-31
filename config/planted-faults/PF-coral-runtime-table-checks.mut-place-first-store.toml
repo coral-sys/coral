@@ -1,0 +1,8 @@
+# Control: every place is tied by the lengths and starts of the first store, whichever store the facts name.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-place-first-store"]
+site = "runtime/table-checks/src/staged_facts/written/plan_laws.rs::add_places"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-place-first-store".edit]]
+file = "runtime/table-checks/src/staged_facts/written/plan_laws.rs"
+fn = "add_places"
+replace = 'PlacePlan { s: &w.leaves_plan[v.leaf], k: k.cells[v.store] }'
+with = 'PlacePlan { s: &w.leaves_plan[v.leaf], k: k.cells[0] }'

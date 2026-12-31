@@ -1,0 +1,11 @@
+# Control: the card has another build's digest for this one.
+[planted_features.expect."PF-coral-backend-gpu-init.mut-tables-digest-unasked"]
+site = "std/backends/gpu-init/src/tables.rs::check_build"
+[[planted_features.expect."PF-coral-backend-gpu-init.mut-tables-digest-unasked".edit]]
+file = "std/backends/gpu-init/src/tables.rs"
+fn = "check_build"
+replace = '''
+    if !check_digest(codes, b.entry, &f.digest) {
+        return Err(TableField::Digest);
+    }'''
+with = ''

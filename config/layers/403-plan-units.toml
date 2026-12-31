@@ -1,0 +1,19 @@
+# plan/units (coral-plan-units): a part of the plan verifier, the checks of one unit against the graph it computes; the derived graph they read is graph/rewrites's. The same rule as
+# plan/verifier: core crates with no vendor binding, and the parts below it.
+[[layer]]
+name = "plan/units"
+dir = "plan/units"
+may_depend_on = [
+  "core/spec",
+  "core/theorems",
+  "graph/rewrites",
+  "graph/verifier",
+  "plan/analysis",
+  "graph/ir",
+  "plan/ir",
+  "plan/units",
+  "support/collections",
+  "support/math",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

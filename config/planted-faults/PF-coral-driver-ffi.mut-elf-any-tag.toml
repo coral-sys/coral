@@ -1,0 +1,8 @@
+# Control: every tag of the dynamic section passes, so a file may name another library to load in its place. Verus refuses entries.
+[planted_features.expect."PF-coral-driver-ffi.mut-elf-any-tag"]
+site = "std/drivers/ffi/src/checks/elf.rs::entries"
+[[planted_features.expect."PF-coral-driver-ffi.mut-elf-any-tag".edit]]
+file = "std/drivers/ffi/src/checks/elf.rs"
+fn = "entries"
+replace = 'if !known(tag)'
+with = 'if false'

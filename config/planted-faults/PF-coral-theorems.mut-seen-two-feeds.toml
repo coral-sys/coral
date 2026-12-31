@@ -1,0 +1,8 @@
+# Control: a step may take two words, one of them unread; lemma_no_feed_dropped must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-two-feeds"]
+site = "core/theorems/src/execution/run/read_back.rs::lemma_no_feed_dropped"
+[[planted_features.expect."PF-coral-theorems.mut-seen-two-feeds".edit]]
+file = "core/theorems/src/execution/run/read_back.rs"
+fn = "one_feed"
+replace = '''==> i == j'''
+with = '''==> true'''

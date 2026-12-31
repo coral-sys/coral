@@ -1,0 +1,8 @@
+# Control: a plan takes a store with more units than it was made for, so the unit of a state on the way may lie behind its last one.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-give-ways-of-a-larger-store"]
+site = "runtime/table-checks/src/staged_facts/written/rows_give.rs::way_give"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-give-ways-of-a-larger-store".edit]]
+file = "runtime/table-checks/src/staged_facts/written/rows_give.rs"
+fn = "way_give"
+replace = ' || units - 1 > s.most as usize'
+with = ''

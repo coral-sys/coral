@@ -1,0 +1,16 @@
+# Control of the log of inbox names (session/inbox_names.rs): a record may have an earlier record's name (expected
+# refusal: inbox_log.rs::lemma_own_entry).
+# Planted control: a record may have an earlier record's name. Verus refuses
+# inbox_log.rs::lemma_own_entry.
+[planted_features.expect."PF-coral-runtime-execution.mut-inboxlog-any-entry"]
+site = "runtime/execution/src/session/inbox_log.rs::lemma_own_entry"
+[[planted_features.expect."PF-coral-runtime-execution.mut-inboxlog-any-entry".edit]]
+file = "runtime/execution/src/session/inbox_names.rs"
+fn = "own_entry"
+replace = '''
+    let ok = lo <= c;
+'''
+with = '''
+    let ok = lo <= c;
+    let ok = true;
+'''

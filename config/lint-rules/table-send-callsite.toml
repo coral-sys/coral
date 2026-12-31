@@ -1,0 +1,15 @@
+# A step's records go out in one place (runtime/table-checks/src/staged_facts/record_group.rs): `TableState::send_checked` gives the bytes
+# of a checked step, and `TablesInFlight::settle` is told how their submission went. The types stop a second `send_checked` before `settle`, and
+# any after a failed one. They do not stop code that says `Ok` of records it never submitted, so only the session's submission may call the
+# two: `PathParts::submit` in path/submit.rs, beside record_group.rs itself (the definitions and their planted controls). By bare name, so
+# that a method call is found too: the crates here are those that can hold a `TableState`.
+# coral-runtime-output-streams does not depend on coral-runtime-table-checks, and its step has a method `settle`. In control/deliver.rs `settle` is that
+# file's own method; a `TablesInFlight` comes only from `send_checked`, which stays refused there. Control: tools/lint_tests/test_table_send.py.
+[ast.rules.table-send-callsite]
+kind = "restricted_constructors"
+include = ["plan/**", "graph/**", "runtime/**", "std/memory/**", "core/spec/src/model/value.rs", "core/spec/src/serving/links.rs", "core/spec/src/serving/request.rs", "core/spec/src/execution/communicators.rs"]
+exclude = ["runtime/output-streams/**"]
+constructors = [
+  { name = "TableState::send_checked", function = "send_checked", allow = ["runtime/table-checks/src/staged_facts/record_group.rs", "runtime/execution/src/session/path/submit.rs"] },
+  { name = "TablesInFlight::settle", function = "settle", allow = ["runtime/table-checks/src/staged_facts/record_group.rs", "runtime/execution/src/session/control/deliver.rs", "runtime/execution/src/session/path/submit.rs"] },
+]

@@ -1,0 +1,10 @@
+# Control: the library is not asked at the last row count of the bucket. Verus refuses admit.
+[planted_features.expect."PF-coral-driver-ffi.mut-lt-last-row-not-asked"]
+site = "std/drivers/ffi/src/checks/lt.rs::LtTemplate::admit"
+[[planted_features.expect."PF-coral-driver-ffi.mut-lt-last-row-not-asked".edit]]
+file = "std/drivers/ffi/src/checks/lt.rs"
+fn = "LtTemplate::admit"
+replace = '''while at < hi
+'''
+with = '''while at < hi - 1
+'''

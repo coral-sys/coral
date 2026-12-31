@@ -1,0 +1,15 @@
+# Control: a pass goes over cached positions behind the pages that its request has in the last submitted step, which may be another request's old ones (expected refusal: propose.rs::check_stages).
+[planted_features.expect."PF-coral-runtime-session.mut-propose-past-its-pages"]
+site = "runtime/session/src/execution_state/propose.rs::ExecutionState::check_stages"
+[[planted_features.expect."PF-coral-runtime-session.mut-propose-past-its-pages".edit]]
+file = "runtime/session/src/execution_state/propose.rs"
+fn = "ExecutionState::check_stages"
+replace = '''
+past = requests[s].old as u64 + requests[s].count as u64 > self.room_of_row(
+                    c,
+                    s,
+                );
+                let before'''
+with = '''
+past = false;
+                let before'''

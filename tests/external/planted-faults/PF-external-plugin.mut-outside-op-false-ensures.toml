@@ -1,0 +1,12 @@
+# Control of a third party's operator: its `check` accepts words that its own `wf` refuses. An op list calls `check` through a type parameter and
+# believes the trait's `ensures`, so Verus has to refuse the impl.
+# Verus names the clause that fails, which stands in Coral's trait. Only this crate is verified, so only its impl can fail it.
+# refused with: error: postcondition not satisfied
+# refused with: r is Some ==> Self::wf(
+[planted_features.expect."PF-external-plugin.mut-outside-op-false-ensures"]
+site = "CORAL_ROOT/graph/ir/src/plugin/op.rs::OpSpec::check"
+[[planted_features.expect."PF-external-plugin.mut-outside-op-false-ensures".edit]]
+file = "plugin/src/leaky_relu.rs"
+fn = "LeakyRelu::check"
+replace = 'w[1] != w[2]'
+with = 'true'

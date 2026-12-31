@@ -1,0 +1,14 @@
+# Control: a batched request of the input takes in the input's first batch tokens (expected refusal: step_inputs_of_link).
+# Planted control: a row of the input takes in the input's first rows, wherever its own begin. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-taken-from-first"]
+site = "runtime/session/src/execution_state/submit/values.rs::step_inputs_of_link"
+[[planted_features.expect."PF-coral-runtime-session.mut-taken-from-first".edit]]
+file = "runtime/session/src/execution_state/submit/values.rs"
+fn = "step_inputs_of_link"
+replace = '''
+    let step_inputs = StepInputs { form, bytes, from, count };
+'''
+with = '''
+    let from: usize = 0;
+    let step_inputs = StepInputs { form, bytes, from, count };
+'''

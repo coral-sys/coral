@@ -1,0 +1,34 @@
+# Control: the bytes of a host read, handed in as the next record's.
+[planted_features.expect."PF-coral-runtime-plugin.mut-read-for-next-record"]
+site = "runtime/plugin/src/plugin/host.rs::control_read_for_next_record"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-read-for-next-record".edit]]
+file = "runtime/plugin/src/plugin/host.rs"
+before = "read_sent"
+with = '''
+/// What a caller that owes the read `owed` asks of the bytes it takes.
+proof fn lemma_owed_read(b: HostReadBytes, owed: EventRef)
+    requires
+        b.of().at == owed,
+{
+}
+/// `mut-read-for-next-record`: the bytes read for one record are handed in as the read that the next record owes. They are taken for
+/// their own record; for the next one Verus refuses them, here at `control_read_for_next_record`.
+fn control_read_for_next_record<B: Backend>(side: &mut HostSide, b: &B, c: HostRead, src: B::Slot)
+    requires
+        old(side).wf(),
+        old(side).sid() == b.view().sid,
+        B::slot(&src).on == (b.view().sid, b.view().device, b.view().number),
+        B::slot(&src).range.device() == old(side).host(),
+        b.view().hosts.contains(old(side).host()),
+        forall|i: int| 0 <= i < c.dones@.len() ==> (#[trigger] c.dones@[i]).sid() == old(side).sid(),
+{
+    let ghost at = c.at@;
+    let Ok((_done, (bytes, _slot))) = side.run_host_read(b, c, src) else {
+        return;
+    };
+    proof {
+        lemma_owed_read(bytes, at);
+        lemma_owed_read(bytes, EventRef { step: at.step + 1, ..at });
+    }
+}
+'''

@@ -1,0 +1,8 @@
+# Control: a number's bytes are read from the wrong end. Verus refuses add_low.
+[planted_features.expect."PF-coral-driver-ffi.mut-args-bytes-turned"]
+site = "std/drivers/ffi/src/checks/args.rs::add_low"
+[[planted_features.expect."PF-coral-driver-ffi.mut-args-bytes-turned".edit]]
+file = "std/drivers/ffi/src/checks/args.rs"
+fn = "add_low"
+replace = '(word >> ((8 * j) as u64)) as u8'
+with = '(word >> ((8 * (size - 1 - j)) as u64)) as u8'

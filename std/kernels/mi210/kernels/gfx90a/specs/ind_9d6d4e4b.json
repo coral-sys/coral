@@ -1,0 +1,21 @@
+{
+ "entry": "ind_9d6d4e4b",
+ "compiler": "triton",
+ "reason": "vLLM's generated kernel triton_poi_fused_add_all_reduce_bitwise_and_bitwise_not_bitwise_or_embedding_ge_lt_masked_fill_mul_sub_unsqueeze_0 (Inductor, parity run k003-008.hpcfund-p0 compile cache 474d814bc3eb), verbatim; fuses [ge, lt, and_, ge_1, lt_1, and__1, or_, invert, unsqueeze, masked_fill_, mul, mul_1, add, sub, mul_2, embedding, all_reduce]; block sizes, warps and stages as vLLM's run chose them",
+ "path": "src/inductor",
+ "module": "k_9d6d4e4b",
+ "source_sha256": "9d6d4e4b75dc6e956f9e00b393afdcc0a73a11b78048ea40a7bbef1d521da720",
+ "kernel": "triton_poi_fused_add_all_reduce_bitwise_and_bitwise_not_bitwise_or_embedding_ge_lt_masked_fill_mul_sub_unsqueeze_0",
+ "target": "hip:gfx90a:64",
+ "num_warps": 4,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*i32:16",
+  "in_ptr1": "*bf16:16S",
+  "out_ptr0": "*bf16:16",
+  "xnumel": "i32:16",
+  "XBLOCK": 8192
+ },
+ "waves_per_eu": 2,
+ "vllm_object_sha256": "94f0c47bdf1bacf737d394aaa93f3e2a7539ab3fc110c3154459a34e01451369"
+}

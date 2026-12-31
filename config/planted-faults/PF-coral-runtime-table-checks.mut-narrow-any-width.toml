@@ -1,0 +1,8 @@
+# Control: a store that every plan writes once a batched request serves a rule of several steps; first_narrow must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-narrow-any-width"]
+site = "runtime/table-checks/src/store_driver/stores_with_histories.rs::StoresWithHistories::first_narrow"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-narrow-any-width".edit]]
+file = "runtime/table-checks/src/store_driver/stores_with_histories.rs"
+fn = "StoresWithHistories::first_narrow"
+replace = 'keeps[g].is_some() && !self.some_keeps(width, g)'
+with = 'keeps[g].is_some() && !self.some_keeps(1, g)'

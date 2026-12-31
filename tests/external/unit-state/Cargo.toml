@@ -1,0 +1,26 @@
+[package]
+name = "external-unit-state"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+vstd = { workspace = true }
+coral-spec = { path = "CORAL_ROOT/core/spec" }
+coral-collections = { path = "CORAL_ROOT/support/collections" }
+coral-runtime-table-checks = { path = "CORAL_ROOT/runtime/table-checks" }
+coral-runtime-session-tables = { path = "CORAL_ROOT/runtime/session-tables" }
+coral-graph-ir = { path = "CORAL_ROOT/graph/ir" }
+coral-plan-ir = { path = "CORAL_ROOT/plan/ir" }
+coral-plan-dataflow = { path = "CORAL_ROOT/plan/dataflow" }
+coral-plan-units = { path = "CORAL_ROOT/plan/units" }
+
+[features]
+# On only while a planted control runs.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_keep_ghost)", "cfg(verus_keep_ghost_body)"] }

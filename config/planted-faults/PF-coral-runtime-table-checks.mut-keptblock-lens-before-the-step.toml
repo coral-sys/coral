@@ -1,0 +1,8 @@
+# Control: a batched request's length is written as it was before the record.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-lens-before-the-step"]
+site = "runtime/table-checks/src/staged_facts/kept_block/cells.rs::write_lens"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-lens-before-the-step".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/cells.rs"
+fn = "write_lens"
+replace = '(before + count) as i64'
+with = 'before as i64'

@@ -1,0 +1,5 @@
+# A width that leaves values unwritten.
+fault gated_gelu
+- WIDTH: 10_752,
++ WIDTH: 10_748,
+says a division in a size of the contract leaves a rest

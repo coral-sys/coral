@@ -1,0 +1,15 @@
+# `mla-attend-latent` with the gain not squared.
+[planted_features.expect."PF-coral-op-dense.mut-attend-latent-gain-once"]
+site = "std/ops/dense/src/mla/examples.rs::control_attend_latent_gain_once"
+[[planted_features.expect."PF-coral-op-dense.mut-attend-latent-gain-once".edit]]
+file = "std/ops/dense/src/mla/examples.rs"
+after = "example_two_heads"
+with = '''
+/// The gain is not squared: the score is then one half.
+proof fn control_attend_latent_gain_once() {
+    let x = exp(1real / 2real);
+    let b = x / (x + exp(0real));
+    example_two_heads();
+    assert(AttendLatent::exact(two_heads_words(), two_heads_inputs()) == Some(seq![b, 3real * b]));
+}
+'''

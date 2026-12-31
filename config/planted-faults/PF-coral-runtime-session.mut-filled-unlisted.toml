@@ -1,0 +1,8 @@
+# Control: a host cache place may name a record that is not on the list.
+[planted_features.expect."PF-coral-runtime-session.mut-filled-unlisted"]
+site = "runtime/session/src/execution_state/copies_filled.rs::lemma_unlisted_refused"
+[[planted_features.expect."PF-coral-runtime-session.mut-filled-unlisted".edit]]
+file = "runtime/session/src/execution_state/copies_filled.rs"
+fn = "filled_by_copy"
+replace = '&&& j < z.kinds.len() && j < z.records.len() && 0 <= s.plan'
+with = '&&& 0 <= s.plan'

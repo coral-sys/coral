@@ -1,0 +1,28 @@
+coral-code-object 1
+entry moe_topk_bf16_e256_k8
+symbol coral_moe_topk
+target hip:gfx90a:64
+code-sha256 b3bfe1506faa1c84a4fe954272489fbae217acd3395c4286a898641e5b851289
+block 64
+shared 0
+param r ptr 16
+param idx ptr 16
+param wt ptr 16
+param err ptr 16
+param stride_r i64 1
+param global_scratch null 1
+param profile_scratch null 1
+const CHECK 1
+const E 256
+const R_BYTES 2
+const TOPK 8
+provenance source src/moe.py 48ae8d88c2ed2dd4da477aef543a63df8436d3442daccce6eeb04113ac3c7ae5
+provenance compiler triton 3.6.0 warps 1 stages 2 line-info off
+provenance triton-record-sha256 2a4a45dcedbfaeba76afe15986ea120d9d2eef2ad513de3ba3ed1cf68b964226
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8

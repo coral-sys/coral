@@ -1,0 +1,26 @@
+coral-code-object 1
+entry sample_bf16
+symbol coral_sample_bf16
+target hip:gfx90a:64
+code-sha256 a10768297cfe9bc6401db6c2d2ebb03cad8713ba52f02157c64fe752806632ba
+block 1024x1x1
+shared 0
+family dims rows vocab
+family grid rows 1 1
+family launch_bounds 1024
+family param logits buf read bf16 contiguous mul(rows,vocab)
+family param words buf read u32 contiguous mul(rows,7)
+family param pos buf read i64 contiguous rows
+family param out buf write i64 contiguous rows
+family param rows i64 rows
+family param vocab i64 vocab
+family rel AtLeast rows 1
+family rel AtLeast vocab 1
+family rel AtMost rows 4194303
+family end
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8

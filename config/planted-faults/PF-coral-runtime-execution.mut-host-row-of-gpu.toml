@@ -1,0 +1,25 @@
+# Control of the lookup of a host: the host is looked up in the map of the GPUs, whose entry names a GPU's place and no host's.
+# What the lookup says of the hosts' map is refused of that one.
+[planted_features.expect."PF-coral-runtime-execution.mut-host-row-of-gpu"]
+site = "runtime/execution/src/session/path/rows.rs::control_host_row_of_gpu"
+[[planted_features.expect."PF-coral-runtime-execution.mut-host-row-of-gpu".edit]]
+file = "runtime/execution/src/session/path/rows.rs"
+before = "lemma_swapped_handle_refused"
+with = '''
+/// `mut-host-device-of-gpu`: the device is looked up in the map of the GPUs, so a GPU's index would be
+/// returned as that of a host side. Refused here, since that entry names a GPU.
+proof fn control_host_row_of_gpu<B: Backend, K: HostKernel<B>>(p: PathView<B, K>, d: Deployment, device: u64)
+    requires
+        path_state(p, d),
+        device < p.side_indices.devices@.len(),
+    ensures
+        p.side_indices.devices@[device as int] matches Some(j) ==> j < p.sides.hosts().len() && p.sides.hosts()[j as int].host() == DeviceId(device as nat),
+{
+    lemma_host_row(p, d, device);
+    lemma_state(p, d);
+    reveal(path_state);
+    reveal(sides_match_deployment);
+    reveal(side_indices::indices_right);
+    reveal(side_indices::ids_mapped);
+}
+'''

@@ -1,0 +1,8 @@
+# Control: an explanation is a part of the shared valuation though it has another number. That two clients with two numbers for one value are refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-answer-two-numbers"]
+site = "core/theorems/src/serving/response/client_output_controls.rs::control_two_numbers_for_one_value"
+[[planted_features.expect."PF-coral-theorems.mut-answer-two-numbers".edit]]
+file = "core/spec/src/model/explanation.rs"
+fn = "part_of"
+replace = 'all.env.contains_key(v) && x.env[v] == all.env[v]'
+with = 'all.env.contains_key(v)'

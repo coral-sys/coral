@@ -1,0 +1,8 @@
+# Control: the theorem says that what was read is the first part of the output only where it was answered.
+[planted_features.expect."PF-coral-theorems.mut-client-first-part-behind-answered"]
+site = "core/theorems/src/serving/response/untainted_controls.rs::lemma_held_whatever_is_tainted"
+[[planted_features.expect."PF-coral-theorems.mut-client-first-part-behind-answered".edit]]
+file = "core/theorems/src/serving/response/untainted.rs"
+fn = "theorem_response_untainted_witness_allowed"
+replace = '&&& first_of(items, t.client_outputs[q])'
+with = '&&& was_answered(items) ==> first_of(items, t.client_outputs[q])'

@@ -1,0 +1,8 @@
+# Control: a name may begin behind the table of names. Verus refuses name.
+[planted_features.expect."PF-coral-driver-ffi.mut-elf-name-behind-the-table"]
+site = "std/drivers/ffi/src/checks/elf.rs::name"
+[[planted_features.expect."PF-coral-driver-ffi.mut-elf-name-behind-the-table".edit]]
+file = "std/drivers/ffi/src/checks/elf.rs"
+fn = "name"
+replace = 'if o >= size'
+with = 'if false'

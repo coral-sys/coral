@@ -1,0 +1,13 @@
+# `conv-step` with its weights read from the newest input back.
+[planted_features.expect."PF-coral-op-dense.mut-conv-step-newest-first"]
+site = "std/ops/dense/src/recurrent/examples.rs::control_conv_step_newest_first"
+[[planted_features.expect."PF-coral-op-dense.mut-conv-step-newest-first".edit]]
+file = "std/ops/dense/src/recurrent/examples.rs"
+after = "example_conv_step"
+with = '''
+/// Planted control `mut-conv-step-newest-first`: the weights read from the newest input back.
+proof fn control_conv_step_newest_first() {
+    example_conv_step();
+    assert(ConvStep::exact(seq![1, 1, 0], seq![seq![seq![1real]], seq![seq![10real]], seq![seq![2real, 3real]]]) == Some(seq![silu(23real)]));
+}
+'''

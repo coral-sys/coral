@@ -1,0 +1,112 @@
+# What a part is given: counts, and buffers of the format and shape that it says.
+text counts with ids, copy
+#[part]
+pub fn full<const K: usize, n: Live<N, 1>>(ids: In![i32; K]) { facts![0 <= ids[0]]; }
+#[part]
+pub fn low<const K: usize, n: Live<N>>(ids: In![i32; K]) { facts![forall |t < n| 0 <= ids[t]]; }
+#[part]
+pub fn both_up<const K: usize, a: Live<N>, b: Live<N>>(ids: In![i32; K]) { facts![forall |t < a| 0 <= ids[t], forall |t < b| ids[t] <= 7]; }
+#[part]
+pub fn some<const W: usize, n: Live<ROWS, 1>>(x: In![f32; n, W], y: Out![f32; n, W]) {
+    items![n];
+    let [x] = ports![x];
+    y = op("o/f", [W], [x]);
+}
+#[kernel_contract({ binary: ONE, W: 8, on: DRAFT },)]
+pub fn c<const W: usize, rows: Live<ROWS, 1>, few: Also<ROWS>, others: Live<MORE>, slots: Param>(io: copy::Buffers<W, rows>, ids: In![i32; 16]) {
+    let l = launch([1], binary { x: &io.x, ids: &ids, y: &mut io.y });
+    requires![at l: full::<16, rows>(ids), low::<16, few>(ids), both_up::<16, rows, few>(ids)];
+    copy(io);
+    in_ranges![];
+}
+end
+asks c 0 4 5
+fault part/32f817 of counts
+- rows: Live<ROWS, 1>
++ rows: Live<ROWS>
+says is at least 1
+text counts_of_a_part of counts
+- io: copy::Buffers
++ io: some::Buffers
+-     copy(io);
++     some(io);
+- full::<16, rows>(ids), 
++
+fault part/54cdc9 of counts_of_a_part
+- rows: Live<ROWS, 1>
++ rows: Live<ROWS>
+says is at least 1
+fault part/94b773 of counts
+- both_up::<16, rows, few>
++ both_up::<16, rows, others>
+says of two sizes
+fault part/dbd6a9 of counts
+- low::<16, few>(ids)
++ low::<16, slots>(ids)
+says a live count
+text formats with ids_and_pool
+#[part]
+pub fn held<n: Live<ROWS>>(ids: In![i32; n]) { facts![forall |t < n| 0 <= ids[t]]; }
+#[part]
+pub fn kept<F: Format, G: Format, const W: usize, n: Live<ROWS>, pages: Live<PAGES, 1>>(l: Launch, x: In![F; n, W], ids: Facts![i32; n], kv: Pool![G; pages], y: Out![F; n, W]) {
+    items![n];
+    reads![at l: kv[size(G) * (W * j + el)][t < n, j < W, el < W]];
+    let [x] = ports![x];
+    y = op("o/f", [W], [x]);
+}
+#[kernel_contract({ binary: ONE, W: 8, on: DRAFT },)]
+pub fn c<const W: usize, rows: Live<ROWS>, pages: Live<PAGES, 1>>(io: kept::Buffers<bf16, bf16, W, rows, pages>, long: In![i32; rows]) {
+    let l = launch([1], binary { x: &io.x, ids: &long, kv: io.kv, y: &mut io.y });
+    requires![at l: held::<rows>(long)];
+    kept(l, io);
+    in_ranges![];
+}
+end
+asks c 0 4 8
+fault part/2c8ad5 of formats
+- long: In![i32; rows]
++ long: In![u32; rows]
+says a part is given a buffer of another shape or format than it says
+cannot part/3a6159 there is no part of cells that says a format of its own: a view has the format of its buffer, or the one that `holds` names
+fault part/d317d5 of formats
+- long: In![i32; rows]
++ long: In![i32; rows, W; stride 64]
+says a part is given a buffer of another shape or format than it says
+fault part/e74159 of formats
+- held::<rows>(long)
++ held::<rows>(io.x)
+says a part is given a buffer of another shape or format than it says
+fault part/ea9875 of formats
+- long: In![i32; rows]
++ long: In![i64; rows]
+says a part is given a buffer of another shape or format than it says
+cannot part/3690fe there is no part of cells: a view is written out where it stands, and names its buffer there
+cannot part/88e4a5 there is no part of cells: a view is written out where it stands, and names its buffer there
+cannot part/f5b7ae there is no part of cells: a view is written out where it stands, and names its buffer there
+text facts_alone of formats
+- facts![forall |t < n| 0 <= ids[t]]; }
++ facts![0 <= ids[0]]; }
+fault part/002851 of facts_alone
+- facts![0 <= ids[0]]; }
++ facts![0 <= ids[0]]; let v = output![rows(ids, n)]; }
+says form 
+fault part/053cf6 of facts_alone
+- facts![0 <= ids[0]]; }
++ facts![0 <= ids[0]]; reads![rows(ids, n)]; }
+says form 
+fault part/866d8d of facts_alone
+- facts![0 <= ids[0]]; }
++ facts![0 <= ids[0]]; if n { keyed![ids]; } }
+says form 
+fault part/873e1c of formats
+- held::<rows>(long)
++ held::<rows>(long[0])
+says form 
+fault part/8c372b of facts_alone
+- facts![0 <= ids[0]]; }
++ facts![0 <= ids[0]]; facts![0 <= ids[0]]; }
+says form 
+fault part/e78cf2 of facts_alone
+- facts![0 <= ids[0]]; }
++ facts![0 <= ids[0]]; requires![0 <= ids[0]]; }
+says form 

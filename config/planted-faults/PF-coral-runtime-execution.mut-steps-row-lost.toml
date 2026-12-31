@@ -1,0 +1,15 @@
+# Control: a record's first step takes in no batched request (expected refusal:
+# session/steps_took.rs::lemma_took).
+# Planted control: a record's first step takes in no row. Verus refuses `lemma_took`.
+[planted_features.expect."PF-coral-runtime-execution.mut-steps-row-lost"]
+site = "runtime/execution/src/session/steps_took.rs::lemma_took"
+[[planted_features.expect."PF-coral-runtime-execution.mut-steps-row-lost".edit]]
+file = "runtime/execution/src/session/steps_took.rs"
+fn = "rows_from"
+replace = '''
+    IMap::new(
+'''
+with = '''
+    let n0 = n0 + 1;
+    IMap::new(
+'''

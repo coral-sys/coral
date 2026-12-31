@@ -1,0 +1,39 @@
+{
+ "entry": "argmax_pick_u64",
+ "compiler": "nvcc",
+ "reason": "sm_90 build of the gfx90a entry of the same name: the same HIP C++ source compiled by nvcc unchanged (include/hip/hip_runtime.h maps the HIP header to cuda_runtime.h): custom: decodes the larger of two ranks' argmax keys (argmax_pack_f32) to a token id",
+ "file": "../../../mi210/kernels/gfx90a/src/argmax.hip",
+ "source_sha256": "0ee03aa0af6a57f26f98b2d2e5f780dc2511a0a39ecbab0df3082f44e94867d8",
+ "kernel": "coral_argmax_pick",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "defines": {
+  "CORAL_ENTRY": 2
+ },
+ "params": [
+  [
+   "a",
+   "ptr",
+   8
+  ],
+  [
+   "b",
+   "ptr",
+   8
+  ],
+  [
+   "out",
+   "ptr",
+   8
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

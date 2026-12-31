@@ -1,0 +1,20 @@
+{
+ "entry": "ind_b344cc49",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "a bias of 1,152 numbers added to each row of a product: the queries, the keys and the values of a SigLIP layer: what TorchInductor makes of PyTorch's own operations (src/torch_ops/add_bias.py); the recipe: src/inductor/k_b344cc49.recipe.json, run by tools/kbuild/inductor_op.py in vLLM's pinned ROCm image on one MI210. Block, warps and stages are the ones that Inductor launched there.",
+ "path": "src/inductor",
+ "module": "k_b344cc49",
+ "source_sha256": "b344cc492378831380a18cf9c212a8e4c1229d90c8c8810776b05fee5de9e8f0",
+ "kernel": "triton_poi_fused_add_0",
+ "target": "hip:gfx90a:64",
+ "num_warps": 4,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "in_ptr1": "*bf16:16S",
+  "out_ptr0": "*bf16:16",
+  "xnumel": "i32:16",
+  "XBLOCK": 4096
+ }
+}

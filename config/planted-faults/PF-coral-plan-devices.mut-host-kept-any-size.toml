@@ -1,0 +1,9 @@
+# Control: a slot that goes back to a card need not have been filled whole (kept_source); check_kept_source_filled
+# must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-host-kept-any-size"]
+site = "plan/devices/src/host_static/uses.rs::check_kept_source_filled"
+[[planted_features.expect."PF-coral-plan-devices.mut-host-kept-any-size".edit]]
+file = "plan/devices/src/host_static/uses.rs"
+fn = "check_kept_source_filled"
+replace = ' && y.size == x.size'
+with = ''

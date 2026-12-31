@@ -1,0 +1,18 @@
+# Control: the last kernel is not loaded. SimtOpener::open must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-open-last-kernel-skipped"]
+site = "std/backends/gpu/src/backend/open.rs::open"
+[[planted_features.expect."PF-coral-backend-gpu.mut-open-last-kernel-skipped".edit]]
+file = "std/backends/gpu/src/backend/open.rs"
+fn = "open"
+replace = '''
+if let Err(code) = b.load_kernel(&kernels[i]) {
+                return Err(refused_open(b, code, Some(kernels[i].manifest.clone())));
+            }
+'''
+with = '''
+if i + 1 < kernels.len() {
+                if let Err(code) = b.load_kernel(&kernels[i]) {
+                    return Err(refused_open(b, code, None));
+                }
+            }
+'''

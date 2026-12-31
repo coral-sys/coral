@@ -1,0 +1,9 @@
+# Control: A state counts as the cache's before a page leads to it.
+# Verus refuses offer_last_state.
+[planted_features.expect."PF-coral-memory-pools.mut-units-hold-is-claimed-at-once"]
+site = "std/memory/pools/src/units.rs::RecurrentStatePool::offer_last_state"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-hold-is-claimed-at-once".edit]]
+file = "std/memory/pools/src/units.rs"
+fn = "RecurrentStatePool::offer_last_state"
+replace = 'gone: false, left_by_slot: Some(s) }'
+with = 'gone: false, left_by_slot: None }'

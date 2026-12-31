@@ -1,0 +1,146 @@
+# Provenance of the vendored files under vllm034/. Never edited; sha256 is of our bytes. They are vLLM's CuTe-DSL kernel of the index's queries and what it imports of vLLM and of quack-kernels.
+# The package inits and the two modules of vLLM's warm-up under ../shim/ are this project's build shims.
+
+[[file]]
+path = "vllm034/vllm/LICENSE"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0 (PyPI wheel vllm-0.34.0-cp38-abi3-manylinux_2_28_x86_64.whl, sha256 79ca4b3cd74aec08c4bf476bdf0cb15735b605ae5368526a2faae1e30f044ca2)"
+upstream_path = "vllm-0.34.0.dist-info/licenses/LICENSE"
+license = "Apache-2.0"
+sha256 = "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+
+[[file]]
+path = "vllm034/vllm/models/deepseek_v4/nvidia/ops/fused_indexer_q_cutedsl.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0 (PyPI wheel vllm-0.34.0-cp38-abi3-manylinux_2_28_x86_64.whl, sha256 79ca4b3cd74aec08c4bf476bdf0cb15735b605ae5368526a2faae1e30f044ca2)"
+upstream_path = "vllm/models/deepseek_v4/nvidia/ops/fused_indexer_q_cutedsl.py"
+license = "Apache-2.0"
+sha256 = "261185b18d900e8468e14676d842edce148281c33a503f418f8d594d787c194d"
+
+[[file]]
+path = "vllm034/vllm/cute_utils/__init__.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0 (PyPI wheel vllm-0.34.0-cp38-abi3-manylinux_2_28_x86_64.whl, sha256 79ca4b3cd74aec08c4bf476bdf0cb15735b605ae5368526a2faae1e30f044ca2)"
+upstream_path = "vllm/cute_utils/__init__.py"
+license = "Apache-2.0"
+sha256 = "14b849b04f5ef0b84311f1e71dded738afda2ac0e0d37f27ae07cd73529a2828"
+
+[[file]]
+path = "vllm034/vllm/cute_utils/cvt.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0 (PyPI wheel vllm-0.34.0-cp38-abi3-manylinux_2_28_x86_64.whl, sha256 79ca4b3cd74aec08c4bf476bdf0cb15735b605ae5368526a2faae1e30f044ca2)"
+upstream_path = "vllm/cute_utils/cvt.py"
+license = "Apache-2.0"
+sha256 = "dce52c43868475dbf02d572cd8675f359ad6baaa992fa99d48d6751dda927dd2"
+
+[[file]]
+path = "vllm034/vllm/cute_utils/mbarrier.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0 (PyPI wheel vllm-0.34.0-cp38-abi3-manylinux_2_28_x86_64.whl, sha256 79ca4b3cd74aec08c4bf476bdf0cb15735b605ae5368526a2faae1e30f044ca2)"
+upstream_path = "vllm/cute_utils/mbarrier.py"
+license = "Apache-2.0"
+sha256 = "96dcc11c7468cfc0964ebfc478a2aec4cbd9a0c19f5a34472e2c72bf755e2000"
+
+[[file]]
+path = "vllm034/vllm/cute_utils/_tcgen05.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0 (PyPI wheel vllm-0.34.0-cp38-abi3-manylinux_2_28_x86_64.whl, sha256 79ca4b3cd74aec08c4bf476bdf0cb15735b605ae5368526a2faae1e30f044ca2)"
+upstream_path = "vllm/cute_utils/_tcgen05.py"
+license = "Apache-2.0"
+sha256 = "aff413f9f9d11fe49af7f38ee1ab7651c3d1b8bdbf0217af2570618377b09d8f"
+
+[[file]]
+path = "vllm034/vllm/vllm_flash_attn/cute/utils.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0 (PyPI wheel vllm-0.34.0-cp38-abi3-manylinux_2_28_x86_64.whl, sha256 79ca4b3cd74aec08c4bf476bdf0cb15735b605ae5368526a2faae1e30f044ca2)"
+upstream_path = "vllm/vllm_flash_attn/cute/utils.py"
+license = "BSD-3-Clause"
+sha256 = "2115599e1eefed2f8504f7d1d48088bb7bf3286cf2ea2fa98eb093876267099f"
+
+[[file]]
+path = "vllm034/quack/LICENSE"
+kind = "verbatim"
+repo = "https://github.com/Dao-AILab/quack"
+release = "quack-kernels 0.6.5 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel quack_kernels-0.6.5-py3-none-any.whl, sha256 df1ddd31366c82eb9692fe087c671209189dcbde53c909c81a865d4ee66b158d)"
+upstream_path = "quack_kernels-0.6.5.dist-info/licenses/LICENSE"
+license = "Apache-2.0"
+sha256 = "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+
+[[file]]
+path = "vllm034/quack/compile_utils.py"
+kind = "verbatim"
+repo = "https://github.com/Dao-AILab/quack"
+release = "quack-kernels 0.6.5 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel quack_kernels-0.6.5-py3-none-any.whl, sha256 df1ddd31366c82eb9692fe087c671209189dcbde53c909c81a865d4ee66b158d)"
+upstream_path = "quack/compile_utils.py"
+license = "Apache-2.0"
+sha256 = "9d708639188592d22ab1fc98370d66ebd9ebf08cba88b6673fcfb1d07b214321"
+
+[[file]]
+path = "vllm034/quack/dsl/__init__.py"
+kind = "verbatim"
+repo = "https://github.com/Dao-AILab/quack"
+release = "quack-kernels 0.6.5 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel quack_kernels-0.6.5-py3-none-any.whl, sha256 df1ddd31366c82eb9692fe087c671209189dcbde53c909c81a865d4ee66b158d)"
+upstream_path = "quack/dsl/__init__.py"
+license = "Apache-2.0"
+sha256 = "d7703f7c338ff342e19c996938f87a54e359d0d62de7a671890ff0a692fce602"
+
+[[file]]
+path = "vllm034/quack/dsl/cute_dsl_ptxas.py"
+kind = "verbatim"
+repo = "https://github.com/Dao-AILab/quack"
+release = "quack-kernels 0.6.5 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel quack_kernels-0.6.5-py3-none-any.whl, sha256 df1ddd31366c82eb9692fe087c671209189dcbde53c909c81a865d4ee66b158d)"
+upstream_path = "quack/dsl/cute_dsl_ptxas.py"
+license = "Apache-2.0"
+sha256 = "8db6a6e9f530ce6e17e4265cdbd2debe5597040cdb79d5aede3ea12bfda51260"
+
+[[file]]
+path = "vllm034/quack/dsl/cute_tensor.py"
+kind = "verbatim"
+repo = "https://github.com/Dao-AILab/quack"
+release = "quack-kernels 0.6.5 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel quack_kernels-0.6.5-py3-none-any.whl, sha256 df1ddd31366c82eb9692fe087c671209189dcbde53c909c81a865d4ee66b158d)"
+upstream_path = "quack/dsl/cute_tensor.py"
+license = "Apache-2.0"
+sha256 = "97567c5cdcc1490b87c11291ea05f9f927b50d1dfd368551fc9115d8825bbdea"
+
+[[file]]
+path = "vllm034/quack/dsl/cute_tensor_indexing.py"
+kind = "verbatim"
+repo = "https://github.com/Dao-AILab/quack"
+release = "quack-kernels 0.6.5 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel quack_kernels-0.6.5-py3-none-any.whl, sha256 df1ddd31366c82eb9692fe087c671209189dcbde53c909c81a865d4ee66b158d)"
+upstream_path = "quack/dsl/cute_tensor_indexing.py"
+license = "Apache-2.0"
+sha256 = "d509cfae77a49040979201c2e4d598e89c720e64d37f99200a5088630c4c7c6d"
+
+[[file]]
+path = "vllm034/quack/dsl/mixed_constexpr_if.py"
+kind = "verbatim"
+repo = "https://github.com/Dao-AILab/quack"
+release = "quack-kernels 0.6.5 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel quack_kernels-0.6.5-py3-none-any.whl, sha256 df1ddd31366c82eb9692fe087c671209189dcbde53c909c81a865d4ee66b158d)"
+upstream_path = "quack/dsl/mixed_constexpr_if.py"
+license = "Apache-2.0"
+sha256 = "b3933a07ab187691ce28db2941dab8f7093abd1199df7cace3ef2d95acf4a000"
+
+[[file]]
+path = "vllm034/quack/dsl/smem_struct.py"
+kind = "verbatim"
+repo = "https://github.com/Dao-AILab/quack"
+release = "quack-kernels 0.6.5 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel quack_kernels-0.6.5-py3-none-any.whl, sha256 df1ddd31366c82eb9692fe087c671209189dcbde53c909c81a865d4ee66b158d)"
+upstream_path = "quack/dsl/smem_struct.py"
+license = "Apache-2.0"
+sha256 = "a623233ccfb0cbcc3f220e88648fc03a856978ab0a4847acef13f16367a25822"
+
+[[file]]
+path = "vllm034/quack/dsl/torch_library_op.py"
+kind = "verbatim"
+repo = "https://github.com/Dao-AILab/quack"
+release = "quack-kernels 0.6.5 (the version vLLM v0.34.0 pins in requirements/cuda.txt; PyPI wheel quack_kernels-0.6.5-py3-none-any.whl, sha256 df1ddd31366c82eb9692fe087c671209189dcbde53c909c81a865d4ee66b158d)"
+upstream_path = "quack/dsl/torch_library_op.py"
+license = "Apache-2.0"
+sha256 = "7e7185f34c795cead71a84b36958df925bb49ce065d2e2621955b7cfbd9a478b"

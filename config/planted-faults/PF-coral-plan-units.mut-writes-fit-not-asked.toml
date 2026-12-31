@@ -1,0 +1,12 @@
+# Control: that a unit's writes fit their buffers counts as found, for all its terms, though nobody asked (expected refusal: check_unwritten).
+[planted_features.expect."PF-coral-plan-units.mut-writes-fit-not-asked"]
+site = "plan/units/src/words.rs::check_unwritten"
+[[planted_features.expect."PF-coral-plan-units.mut-writes-fit-not-asked".edit]]
+file = "plan/units/src/words.rs"
+fn = "check_unwritten"
+replace = '''
+if !check_writes_fit(f, es, steps) {
+            return false;
+        }
+'''
+with = ''

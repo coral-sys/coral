@@ -1,0 +1,18 @@
+coral witness record v1
+witness: common-ffi-hip
+vendor: hip
+commit: 84657ab372d159f05b3d540192ce96385dbbd68d
+harness: coral/tests/hardware/ffi-contract/src/blaslt/pinned.rs git 7ad3db3836987d90f9cd2b6d5d4769844c94b47d
+harness: coral/tests/hardware/ffi-contract/src/blaslt.rs git ab3416278096e20a138249431565f260e8114321
+harness: coral/tests/hardware/ffi-contract/shim/hipblaslt_algo.c git ea7b5426e8f9272cd0e9bb1ce5456abbf540b297
+code: ffi-contract sha256:51c197f3ed6eda1d2b39cc5d977144866650d8d91348593746f53abd19dc45b7
+code: hipblaslt_algo sha256:0fcc4147a835ab9bbe15a5e4a82019320cd1eb5aedc4a533db6c4c064e213bbb
+code: libhipblaslt.so.1 sha256:723a5cd897af5ced5a5bf4783f79c5606e5bc54f4a09ba217736e8eedb2e8873
+command: ffi-contract blaslt-pinned --vendor hip --devices 0 --seed 1 --cases 40 --lib libhipblaslt.so.1 --tree lib --library-files std/kernels/mi210/kernels/hipblaslt/library-files --helper hipblaslt_algo
+control: pin-mismatch REFUSED
+control: loader-variable REFUSED
+control: tree-byte-flip REFUSED
+control: wrong-result CAUGHT
+result: pinned tree 8c4e3458e04d5cc14c7ddcb80200d70422c4647f25e410799928b9bc8e265ec7: 6 of 6 cases ran through the pinned matmul
+verdict: PASS: pinned path, 7 checks
+exit: 0

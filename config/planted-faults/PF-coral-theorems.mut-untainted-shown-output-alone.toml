@@ -1,0 +1,8 @@
+# Control: the condition asks the last output alone, the one that a block model's client is shown, and none before it.
+[planted_features.expect."PF-coral-theorems.mut-untainted-shown-output-alone"]
+site = "core/theorems/src/serving/response/untainted_controls.rs::control_hidden_output_tainted"
+[[planted_features.expect."PF-coral-theorems.mut-untainted-shown-output-alone".edit]]
+file = "core/spec/src/serving/response.rs"
+fn = "outputs_untainted"
+replace = 'i < y.len() ==>'
+with = 'i + 1 == y.len() ==>'

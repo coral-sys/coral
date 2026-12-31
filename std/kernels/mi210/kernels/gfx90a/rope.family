@@ -1,0 +1,108 @@
+# rope.family: the MI210 (gfx90a) rotary-embedding (RoPE) entries onboarded verbatim from the Inductor kernels vLLM
+# 0.35's compiled graph launches on ROCm (custom ops off, vLLM's default there), as own kernels: what each parameter of
+# each code object means. Read by tools/kbuild/family.py --triton with the onboarding build's manifests
+# (kernels/gfx90a/manifests/<entry>.manifest: the signature, in the kernel's argument order, and the integer constants
+# XBLOCK and R0_BLOCK) and each entry's code object (<entry>.hsaco); it writes own/rope/<entry>.manifest.
+#
+# - ind_e15bcaed (one GPU: 32 query, 8 KV heads; QKV rows of 6144) and ind_e0025047 (two GPUs: 16 and 4; rows of
+#   3072): Llama's q/k apply, one combo kernel of two parts (k first, then q): from the fused QKV row ([q | k | v], 128
+#   per head) each head's x[d] cos[d] + rot(x)[d] sin[d], rot(x)[d] = -x[d + 64] for d < 64 and x[d - 64] after, in
+#   f32, stored bf16 into separate rotated k [rows][kvh*128] and q [rows][qh*128] rows. v is not read.
+# - ind_8694c5e8: Gemma 3's q/k RMS norm then rotary (two GPUs: 16 query, 8 KV heads; QKV rows of 4096), a combo
+#   kernel of two parts (q, then k): each head's x rsqrt(sum(x^2) / 128 + 1e-6) (1 + w) over its 128 values, w the
+#   q_norm or k_norm weight, kept in f32, then rotate-half with row positions[t] of cos_sin_cache (cos in the first 64
+#   columns, sin in the last 64), stored bf16. It reads only rows positions[t], so one object serves both of Gemma's
+#   tables at every position below 131072 (the model's native context): the local layers' cache is [131072][128] and
+#   vLLM's linear-scaled global cache is [1048576][128], whose first 131072 rows the launch binds. vLLM's own global
+#   twin (ind_09d7c1f2) differs only in the negative-position wrap constant, 1048576.
+#
+# Dims: rows = the launch's token rows (all requests' new tokens, in QKV-row order).
+#
+# Conventions:
+# - The QKV row width, the head counts and the cache's row count are compiled into each object (Inductor specializes
+#   on them); every buffer's size is rows times its row, and every count Triton takes is an expression of rows: each
+#   part's xnumel is its output's element count (Gemma: its head rows), ks0 is rows (Inductor's size symbol; the
+#   apply's body never reads it).
+# - A Triton argument whose build specialization assumes divisibility by 16 carries that assumption as a relation
+#   (rel Divides 16 ...).
+# - rows <= 65536 on every entry: the build compiled some pointers with 32-bit offsets (range32), so each such
+#   buffer must span under 2^31 bytes; family.py checks every range32 span at this bound (the largest, q out of the
+#   TP2 apply and Gemma, is 65536 * 2048 bf16 = 256 MiB), and the binder checks the relation at every launch.
+#   Guarantor: a prefill pass is refused unless 1 <= rows <= PREFILL_MAX = 4096 (mi210::nodes::prefill_pass, before
+#   any launch; mi210::rank::PREFILL_MAX), and a decode class runs kernel_batch(nb) rows, at most 32 (the largest of
+#   mi210::rank::KERNEL_BATCHES); so rows <= 4096.
+# - Triton's global and profile scratch are null (the compiled kernels read neither).
+# - Grids: one block per XBLOCK elements of each part, the parts' blocks summed (Inductor's sequential combo grid).
+# - positions are i64 token positions. Gemma's object reads cos_sin_cache row positions[t] (a negative position wraps
+#   by 131072, as Inductor's index code); its compiled device_assert is off in this build, so it needs positions[t] in
+#   [-131072, 131072); the declaration's precondition is pos_in_table, 0 <= positions[t] < 131072 (the bound table
+#   rows). Its guarantor is the session program's position bound (a lane position is never negative and below the
+#   model's 131072 positions); no other cap applies.
+# - Dynamic LDS: every manifest's `shared` is 0 (these objects use no LDS beyond the static part, also 0).
+
+entry ind_e15bcaed
+dims rows
+grid ceil(rows*1024/XBLOCK)+ceil(rows*4096/XBLOCK) 1 1
+block 512
+param in_ptr0 buf read bf16 contiguous rows*6144
+param in_ptr1 buf read bf16 contiguous rows*128
+param in_ptr2 buf read bf16 contiguous rows*128
+param out_ptr1 buf write bf16 contiguous rows*1024
+param out_ptr3 buf write bf16 contiguous rows*4096
+param ks0 i64 rows
+param xnumel_0 i32 rows*1024
+param xnumel_1 i32 rows*4096
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+rel Divides 16 rows*1024
+rel Divides 16 rows*4096
+end
+
+entry ind_e0025047
+dims rows
+grid ceil(rows*512/XBLOCK)+ceil(rows*2048/XBLOCK) 1 1
+block 256
+param in_ptr0 buf read bf16 contiguous rows*3072
+param in_ptr1 buf read bf16 contiguous rows*128
+param in_ptr2 buf read bf16 contiguous rows*128
+param out_ptr1 buf write bf16 contiguous rows*512
+param out_ptr3 buf write bf16 contiguous rows*2048
+param ks0 i64 rows
+param xnumel_0 i32 rows*512
+param xnumel_1 i32 rows*2048
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+rel Divides 16 rows*512
+rel Divides 16 rows*2048
+end
+
+entry ind_8694c5e8
+dims rows
+grid ceil(rows*16/XBLOCK)+ceil(rows*8/XBLOCK) 1 1
+block 512
+param in_ptr0 buf read bf16 contiguous rows*4096
+param in_ptr1 buf read bf16 contiguous 128
+param in_ptr2 buf read i64 contiguous rows
+param in_ptr3 buf read bf16 contiguous 131072*128
+param in_ptr4 buf read bf16 contiguous 128
+param out_ptr1 buf write bf16 contiguous rows*2048
+param out_ptr3 buf write bf16 contiguous rows*1024
+param xnumel_0 i32 rows*16
+param xnumel_1 i32 rows*8
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+rel Divides 16 rows*16
+built HEADS 16
+built KV_HEADS 8
+built HEAD 128
+built TABLE_ROWS 131072
+built EPS_NUM 1
+built EPS_DEN 1000000
+built ROWS_MOST
+end

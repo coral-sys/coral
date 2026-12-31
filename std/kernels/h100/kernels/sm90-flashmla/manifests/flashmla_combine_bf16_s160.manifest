@@ -1,0 +1,16 @@
+coral-code-object 1
+entry flashmla_combine_bf16_s160
+symbol _ZN6legacy4smxx6decode28flash_fwd_mla_combine_kernelIN7cutlass10bfloat16_tELi512ELi8ELi160ELi256EEEv13CombineParams
+target cuda:sm_90a:32
+code-sha256 cd301c17d354b53265a7eb3499a219fc35ac060b05ef4ddadfc729925df7e575
+block 256
+shared 0
+pdl wait-first-after params.num_splits_ptr
+param params b136 1
+provenance source src/flashmla/csrc/cuda_kernels/legacy/smxx/decode/combine/combine.cu f3c9a4e6eb3ab7f425b75fe9bc4064d13c65f38227c2d99b62ab56a365964f04
+provenance tree src/flashmla/csrc 7a8519b1aec1af9ef6727a5516d92edf9f39179fd392584ef5bc326c58bc565b
+provenance tree src/flashmla/csrc/3rdparty/kerutils/include 283f04ffe45ef82694ea41b40c9b6c2c991c44439f1ef23018fb13228e3992ae
+provenance tree src/cutlass/include 411f2244ccbbc0a2cdd5d18b71ee46758769783c1a24710c6805f15cdde7b575
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3 -std=c++20 --expt-relaxed-constexpr -DENABLE_FP8 -DFLASH_MLA_IS_BUILD_ON_CUDA -DUSE_CUDA -DNDEBUG -Isrc/flashmla/csrc -Isrc/flashmla/csrc/3rdparty/kerutils/include -Isrc/cutlass/include
+provenance image nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1 module-id _f3c9a4e6_10_combine_cu
+abi 0 136

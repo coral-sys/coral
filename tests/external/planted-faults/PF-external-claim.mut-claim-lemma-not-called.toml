@@ -1,0 +1,10 @@
+# Control of a third party's proof: it no longer asks Coral's lemma about one of its two pins. What `pinned` holds is closed, so Verus has to refuse it.
+# refused with: error: postcondition not satisfied
+# refused with: a == b
+[planted_features.expect."PF-external-claim.mut-claim-lemma-not-called"]
+site = "claim/src/lib.rs::lemma_held_alike"
+[[planted_features.expect."PF-external-claim.mut-claim-lemma-not-called".edit]]
+file = "claim/src/lib.rs"
+fn = "lemma_held_alike"
+replace = 'lemma_pinned(a);'
+with = 'lemma_pinned(b);'

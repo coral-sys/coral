@@ -1,0 +1,74 @@
+{
+ "entry": "last_pages",
+ "compiler": "hipcc",
+ "hipcc": "7.1.25424-4179531dcd",
+ "reason": "own: the last pages of each request, from a given position on, as a table and lengths of their own, in front of vLLM's split attention, which takes no first position, and zeros as the result where nothing is left; a launch of the contract split_kv_last",
+ "file": "src/last_pages.hip",
+ "source_sha256": "5edf9eb129216b58d43097cce1075cc93590c9086b18277f21512b034daf9940",
+ "kernel": "coral_last_pages",
+ "target": "hip:gfx90a:64",
+ "block": 128,
+ "defines": {},
+ "params": [
+  [
+   "table",
+   "ptr",
+   4
+  ],
+  [
+   "lens",
+   "ptr",
+   4
+  ],
+  [
+   "first",
+   "ptr",
+   4
+  ],
+  [
+   "starts",
+   "ptr",
+   4
+  ],
+  [
+   "view",
+   "ptr",
+   4
+  ],
+  [
+   "seen",
+   "ptr",
+   4
+  ],
+  [
+   "out",
+   "ptr",
+   2
+  ],
+  [
+   "requests",
+   "i32",
+   1
+  ],
+  [
+   "table_row",
+   "i32",
+   1
+  ],
+  [
+   "row",
+   "i32",
+   1
+  ],
+  [
+   "page",
+   "i32",
+   1
+  ],
+  [
+   "width",
+   "i32",
+   1
+  ]
+ ]
+}

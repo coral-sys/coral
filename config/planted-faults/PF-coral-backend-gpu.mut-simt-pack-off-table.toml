@@ -1,0 +1,17 @@
+# Control: pack makes a call of an entry that the handle's table does not hold. pack must not verify.
+# Planted negative control `mut-simt-pack-off-table`: a call is made of an entry the table does not hold.
+[planted_features.expect."PF-coral-backend-gpu.mut-simt-pack-off-table"]
+site = "std/backends/gpu/src/backend.rs::SimtCore::calls_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-simt-pack-off-table".edit]]
+file = "std/backends/gpu/src/backend.rs"
+fn = "calls_of"
+replace = 'let made = vendor::call_of(&self.kernels[k], r);'
+with = '''
+let made = match &self.coll {
+                Some(c) => match vendor::coll_entry(c, 0, 0, 1) {
+                    Ok(e) => vendor::call_of(&e, r),
+                    Err(_) => return Err(not_written()),
+                },
+                None => vendor::call_of(&self.kernels[k], r),
+            };
+'''

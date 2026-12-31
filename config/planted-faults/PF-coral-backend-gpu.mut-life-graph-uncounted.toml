@@ -1,0 +1,8 @@
+# Control: a live graph that captured on a communicator is not counted against it. count must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-life-graph-uncounted"]
+site = "std/backends/gpu/src/device/life/graphs.rs::count"
+[[planted_features.expect."PF-coral-backend-gpu.mut-life-graph-uncounted".edit]]
+file = "std/backends/gpu/src/device/life/graphs.rs"
+fn = "count"
+replace = 'count_in(&self.pinned, comm).saturating_add(count_in(&self.comms, comm))'
+with = 'count_in(&self.pinned, comm)'

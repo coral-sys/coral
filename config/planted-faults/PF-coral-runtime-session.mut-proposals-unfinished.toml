@@ -1,0 +1,8 @@
+# Control: the words of a pass are given out before it has finished.
+[planted_features.expect."PF-coral-runtime-session.mut-proposals-unfinished"]
+site = "runtime/session/src/execution_state/passes.rs::ExecutionState::proposals"
+[[planted_features.expect."PF-coral-runtime-session.mut-proposals-unfinished".edit]]
+file = "runtime/session/src/execution_state/passes.rs"
+fn = "ExecutionState::proposals"
+replace = 'if !self.is_complete(invocation) {'
+with = 'if false {'

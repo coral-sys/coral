@@ -1,0 +1,8 @@
+# Control: a gather is said to write one rank's part, so live memory is asked for too little. Verus refuses coll_spans.
+[planted_features.expect."PF-coral-driver-ffi.mut-coll-one-part"]
+site = "std/drivers/ffi/src/checks/coll.rs::coll_spans"
+[[planted_features.expect."PF-coral-driver-ffi.mut-coll-one-part".edit]]
+file = "std/drivers/ffi/src/checks/coll.rs"
+fn = "coll_spans"
+replace = '''Some(all) => (bytes, all),'''
+with = '''Some(_) => (bytes, bytes),'''

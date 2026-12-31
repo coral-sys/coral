@@ -1,0 +1,87 @@
+{
+ "entry": "vllm_moe_align_e257_i32",
+ "compiler": "nvcc",
+ "reason": "sm_90 build of the gfx90a entry of the same name from vLLM's CUDA original of the same lines: src/vllm_moe_align.cu, generated from the vendored csrc/moe/moe_align_sum_kernels.cu and csrc/core/cuda_compat.h ranges the gfx90a excerpt takes (no USE_ROCM: WARP_SIZE 32, VLLM_LDG __ldg, CUB from the CUDA toolkit); the declaration's launch words (padded_num_experts 320, experts_per_warp 64, block 1024, dynamic shared 1280) partition the per-expert counters the same way at a 32-lane warp: warps 0..4 zero and own experts 0..319; vLLM's CUDA launcher would pass 288 and 32. vLLM's moe_align_block_size_kernel<int32_t> (csrc/moe/moe_align_sum_kernels.cu, a2bcb5657, device code copied verbatim by aot/vllm_moe_align_excerpt.py), as moe_align_block_size's launcher runs it for num_experts 257 (the 256 routed experts plus the shared expert as slot 256; the small-batch kernel needs E <= 64, so it is never selected): grid 2, block 1024, dynamic LDS num_warps * experts_per_warp * 4 = 5 * 64 * 4 bytes (padded_num_experts 320, warp 64); block 0 counts, pads and scans per expert, block 1 fills sorted_token_ids with numel; int32 ids, no expert map. One object for both tile classes (block_size is an argument). Built in the ROCm 6.4.1 -complete image (rocm_image): the crate's dev-image hipcc 6.4.43483 plus the hipCUB/rocPRIM headers the copied BlockScan needs; not the ROCm 7.1 image of the other vendored vLLM entries (f55ecea6), which has no hipCUB/rocPRIM headers; rebuilt byte for byte by gfx90a_rebuild.py with the cluster login node's ROCm 6.4.1 install (hipcc 6.4.43483, which ships the hipCUB and rocPRIM headers)",
+ "file": "src/vllm_moe_align.cu",
+ "source_sha256": "789679328ca40fc941749c8c87c5debc6659afb609140786c7692d6afd574e39",
+ "kernel": "_ZN4vllm3moe27moe_align_block_size_kernelIiEEvPKT_PiS5_S5_S5_iiiimS5_iib",
+ "target": "cuda:90:32",
+ "block": 1024,
+ "shared": 1280,
+ "shared_need": {"bytes": 0, "per": {"padded_num_experts": 4}, "lines": "src/vllm_moe_align.cu:82, src/vllm_moe_align.cu:106, src/vllm_moe_align.cu:122"},
+ "defines": {
+  "VM_KERNEL": 1
+ },
+ "params": [
+  [
+   "topk_ids",
+   "ptr",
+   16
+  ],
+  [
+   "sorted_token_ids",
+   "ptr",
+   16
+  ],
+  [
+   "expert_ids",
+   "ptr",
+   16
+  ],
+  [
+   "total_tokens_post_pad",
+   "ptr",
+   4
+  ],
+  [
+   "expert_map",
+   "ptr",
+   1
+  ],
+  [
+   "num_experts",
+   "i32",
+   1
+  ],
+  [
+   "padded_num_experts",
+   "i32",
+   1
+  ],
+  [
+   "experts_per_warp",
+   "i32",
+   1
+  ],
+  [
+   "block_size",
+   "i32",
+   1
+  ],
+  [
+   "numel",
+   "u64",
+   1
+  ],
+  [
+   "cumsum",
+   "ptr",
+   4
+  ],
+  [
+   "max_num_tokens_padded",
+   "i32",
+   1
+  ],
+  [
+   "topk_num",
+   "i32",
+   1
+  ],
+  [
+   "has_expert_map",
+   "bool",
+   1
+  ]
+ ]
+}

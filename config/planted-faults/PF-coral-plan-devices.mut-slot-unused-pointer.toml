@@ -1,0 +1,8 @@
+# Control: an argument may stand where the kernel reads nothing.
+[planted_features.expect."PF-coral-plan-devices.mut-slot-unused-pointer"]
+site = "plan/devices/src/slot_asks.rs::check_argument_kind"
+[[planted_features.expect."PF-coral-plan-devices.mut-slot-unused-pointer".edit]]
+file = "plan/devices/src/slot_asks.rs"
+fn = "check_argument_kind"
+replace = 'if !matches!(a, ArgData::Null) {'
+with = 'if false {'

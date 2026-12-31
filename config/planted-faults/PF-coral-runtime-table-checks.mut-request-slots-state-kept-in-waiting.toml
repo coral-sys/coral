@@ -1,0 +1,9 @@
+# Control: The state of a request slot is kept while its steps wait for their verdict.
+# Verus refuses keep_state.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slots-state-kept-in-waiting"]
+site = "runtime/table-checks/src/request_cells/tied.rs::RequestSlotPages::keep_state"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slots-state-kept-in-waiting".edit]]
+file = "runtime/table-checks/src/request_cells/tied.rs"
+fn = "RequestSlotPages::keep_state"
+replace = 'r.steps == 0 || r.waits > 0'
+with = 'r.steps == 0'

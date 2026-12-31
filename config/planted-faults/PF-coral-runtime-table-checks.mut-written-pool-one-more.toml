@@ -1,0 +1,8 @@
+# Control: the law says that a cell lies one below the pool's last one, which the last cell does not.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-written-pool-one-more"]
+site = "runtime/table-checks/src/staged_facts/written/cell_laws.rs::cell_most_law"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-written-pool-one-more".edit]]
+file = "runtime/table-checks/src/staged_facts/written/cell_laws.rs"
+fn = "cell_most_law"
+replace = 'times(-1, k.w.cells as i64, k.pool)'
+with = 'times(-2, k.w.cells as i64, k.pool)'

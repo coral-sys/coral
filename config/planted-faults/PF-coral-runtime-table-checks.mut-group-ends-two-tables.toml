@@ -1,0 +1,8 @@
+# Control: two ports end their groups by two tables, and the plan has one of them (expected refusal: record_open_aux_inputs.rs::open_aux_inputs).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-group-ends-two-tables"]
+site = "runtime/table-checks/src/staged_facts/record_open_aux_inputs.rs::open_aux_inputs"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-group-ends-two-tables".edit]]
+file = "runtime/table-checks/src/staged_facts/record_open_aux_inputs.rs"
+fn = "open_aux_inputs"
+replace = 'if !same_table(&a.has, &b.has) {'
+with = 'if false {'

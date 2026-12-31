@@ -1,0 +1,8 @@
+# Control: a second file with the name is passed over.
+[planted_features.expect."PF-coral-runtime-runner.mut-names-second-hit-passed"]
+site = "runtime/runner/src/loader/weights.rs::find_tensor"
+[[planted_features.expect."PF-coral-runtime-runner.mut-names-second-hit-passed".edit]]
+file = "runtime/runner/src/loader/weights.rs"
+fn = "find_tensor"
+replace = 'if let Some((first, _)) = before {'
+with = 'if let Some((first, _)) = None::<(usize, usize)> {'

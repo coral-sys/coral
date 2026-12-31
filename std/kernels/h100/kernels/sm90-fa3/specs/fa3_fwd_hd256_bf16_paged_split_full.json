@@ -1,0 +1,86 @@
+{
+ "entry": "fa3_fwd_hd256_bf16_paged_split_full",
+ "compiler": "nvcc",
+ "reason": "vLLM's FlashAttention-3 (vllm-project/flash-attention at the commit vLLM v0.34.0 pins, built as vLLM builds _vllm_fa3_C: sm_90a, C++20, its defines and fast-math), varlen paged forward for Qwen3.6's full-attention layers, bf16, head dim 256, not causal, split KV (Split, PagedKVNonTMA and PackGQA on, kBlockH 1; tile 128 x 80), the file flash_fwd_hdim256_bf16_paged_split_sm90.cu. The kernel vLLM runs for a pure-decode step (max_seqlen_q == 1) of at most max_cudagraph_capture_size tokens: FA3's mha_fwd turns causal off when seqlen_q == 1 and the head dim is above 128 (hopper/flash_api.cpp, 'causal=true is the same as causal=false in this case'), and vLLM passes num_splits = 32; the prepare kernel picks each run's split count. Pages of 16 positions are read without TMA (page size 16 is not a multiple of kBlockN). One by-value argument, FA3's Params (2688 bytes); block 384 (two MMA warpgroups and one producer), grid num_SMs (the varlen dynamic persistent scheduler), dynamic shared memory AttnKernel::SharedStorageSize.",
+ "file": "src/flash-attention/hopper/instantiations/flash_fwd_hdim256_bf16_paged_split_sm90.cu",
+ "source_sha256": "990ffc7aa5813606af6f23d6a077b233b66a530e316dd837ec8775bf1989b3dc",
+ "kernel": "_ZN7cutlass13device_kernelIN5flash20enable_sm90_or_laterINS1_16FlashAttnFwdSm90INS1_25CollectiveMainloopFwdSm90ILi2EN4cute5tupleIJNS5_1CILi1EEES8_S8_EEENS6_IJNS7_ILi128EEENS7_ILi80EEENS7_ILi256EEEEEELi256ENS_10bfloat16_tEfNS_4arch4Sm90ELb0ELb0ELb0ELb1ELb1ELb0ELb0ELb0ELb1ELb1ELb1ELb1ELb0ESE_Li1EEENS1_21CollectiveEpilogueFwdINS6_IJSA_SC_SB_EEES9_SE_SG_Li256ELb1ELb1ELb1ELb0ELi1EEENS1_36VarlenDynamicPersistentTileSchedulerILi128ELi80ELi256ELi128ELb1ELb1ELb1ELb0ELb0ELb1EEEEEEEEEvNT_6ParamsE",
+ "target": "cuda:90a:32",
+ "block": 384,
+ "index64": {
+  "mainloop.ptr_K": "src/flash-attention/hopper/paged_kv.h:56, src/flash-attention/hopper/paged_kv.h:117, src/flash-attention/hopper/paged_kv.h:193, src/cutlass/include/cute/stride.hpp:119",
+  "mainloop.ptr_V": "src/flash-attention/hopper/paged_kv.h:56, src/flash-attention/hopper/paged_kv.h:119, src/flash-attention/hopper/paged_kv.h:203, src/cutlass/include/cute/stride.hpp:119"
+ },
+ "multiple": {
+  "mainloop.ptr_Q": [16, "src/flash-attention/hopper/pack_gqa.h:33"],
+  "mainloop.ptr_K": [16, "src/flash-attention/hopper/paged_kv.h:43"],
+  "mainloop.ptr_V": [16, "src/flash-attention/hopper/paged_kv.h:43"],
+  "epilogue.ptr_O": [16, "src/flash-attention/hopper/epilogue_fwd.hpp:369, src/flash-attention/hopper/pack_gqa.h:51"],
+  "mainloop.ptr_S_aux": [2, "src/flash-attention/hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:482, src/flash-attention/hopper/flash_fwd_kernel_sm90.h:303"],
+  "mainloop.ptr_K_new": [2, "src/flash-attention/hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:441"],
+  "mainloop.ptr_V_new": [2, "src/flash-attention/hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:444"],
+  "mainloop.ptr_Qv": [2, "src/flash-attention/hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:446"],
+  "mainloop.ptr_rotary_cos": [2, "src/flash-attention/hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:450"],
+  "mainloop.ptr_rotary_sin": [2, "src/flash-attention/hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:453"],
+  "mainloop.ptr_pagetable": [4, "src/flash-attention/hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:456"],
+  "mainloop.ptr_q_descale": [4, "src/flash-attention/hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:469"],
+  "mainloop.ptr_k_descale": [4, "src/flash-attention/hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:469"],
+  "mainloop.ptr_v_descale": [4, "src/flash-attention/hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:469"],
+  "mainloop.kv_batch_idx": [4, "src/flash-attention/hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:474"],
+  "mainloop.cu_seqlens_q": [4, "src/flash-attention/hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:475"],
+  "mainloop.cu_seqlens_k": [4, "src/flash-attention/hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:476"],
+  "mainloop.cu_seqlens_k_new": [4, "src/flash-attention/hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:477"],
+  "mainloop.seqused_q": [4, "src/flash-attention/hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:478"],
+  "mainloop.seqused_k": [4, "src/flash-attention/hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:479"],
+  "mainloop.leftpad_k": [4, "src/flash-attention/hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:480"],
+  "mainloop.seqlens_rotary": [4, "src/flash-attention/hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:481"],
+  "mainloop.cp_tot_seqused_k": [4, "src/flash-attention/hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:485"],
+  "epilogue.ptr_O_partial": [16, "src/flash-attention/hopper/epilogue_fwd.hpp:405, src/flash-attention/hopper/pack_gqa.h:211"],
+  "epilogue.ptr_LSE": [4, "src/flash-attention/hopper/epilogue_fwd.hpp:151"],
+  "epilogue.ptr_LSE_partial": [4, "src/flash-attention/hopper/epilogue_fwd.hpp:155"],
+  "epilogue.cu_seqlens": [4, "src/flash-attention/hopper/epilogue_fwd.hpp:160"],
+  "epilogue.seqused": [4, "src/flash-attention/hopper/epilogue_fwd.hpp:161"],
+  "scheduler.tile_count_semaphore": [4, "src/flash-attention/hopper/tile_scheduler.hpp:390"],
+  "scheduler.cu_seqlens": [4, "src/flash-attention/hopper/tile_scheduler.hpp:391"],
+  "scheduler.seqused": [4, "src/flash-attention/hopper/tile_scheduler.hpp:392"],
+  "scheduler.num_splits_dynamic_ptr": [4, "src/flash-attention/hopper/tile_scheduler.hpp:393"],
+  "scheduler.prepare_seqlen_q_ptr": [4, "src/flash-attention/hopper/tile_scheduler.hpp:394"],
+  "scheduler.varlen_batch_idx_ptr": [4, "src/flash-attention/hopper/tile_scheduler.hpp:395"],
+  "scheduler.num_nheads_in_l2_ptr": [4, "src/flash-attention/hopper/tile_scheduler.hpp:397"]
+ },
+ "shared": 232448,
+ "includes": [
+  "include"
+ ],
+ "trees": [
+  "src/flash-attention/hopper",
+  "src/cutlass/include"
+ ],
+ "flags": [
+  "-std=c++20",
+  "--expt-relaxed-constexpr",
+  "--expt-extended-lambda",
+  "--use_fast_math",
+  "-DFLASHATTENTION_DISABLE_BACKWARD",
+  "-DFLASHATTENTION_DISABLE_DROPOUT",
+  "-DFLASHATTENTION_DISABLE_UNEVEN_K",
+  "-DFLASHATTENTION_DISABLE_PYBIND",
+  "-DFLASHATTENTION_VARLEN_ONLY",
+  "-DFLASHATTENTION_PACKGQA_ONLY",
+  "-DFLASHATTENTION_DISABLE_CLUSTER",
+  "-DFLASHATTENTION_DISABLE_SM8x",
+  "-DFLASHATTENTION_DISABLE_APPENDKV",
+  "-DCUTE_SM90_EXTENDED_MMA_SHAPES_ENABLED",
+  "-DCUTLASS_ENABLE_GDC_FOR_SM90",
+  "-DCUTLASS_ENABLE_DIRECT_CUDA_DRIVER_CALL=1",
+  "-DENABLE_FP8",
+  "-DNDEBUG"
+ ],
+ "params": [
+  [
+   "params",
+   "b2688",
+   1
+  ]
+ ]
+}

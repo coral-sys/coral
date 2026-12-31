@@ -1,0 +1,11 @@
+# Control of the plans' pages (session/opened_plans/pages.rs): a plan is opened that writes a cache by a page table no integer entry fact of it
+# reads (expected refusal: pages.rs::check_cache_tables).
+# Planted control: a plan is opened that writes a cache by a table no fact of its
+# entry speaks of. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-cache-table-unstated"]
+site = "runtime/execution/src/session/opened_plans/pages.rs::check_cache_tables"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-cache-table-unstated".edit]]
+file = "runtime/execution/src/session/opened_plans/pages.rs"
+fn = "check_cache_tables"
+replace = 'let stated = check_cache_stated(d, p, &fs[i]);'
+with = 'let stated = true;'

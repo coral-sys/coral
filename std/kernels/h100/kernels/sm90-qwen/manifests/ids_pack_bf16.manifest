@@ -1,0 +1,22 @@
+coral-code-object 1
+entry ids_pack_bf16
+symbol ids_pack
+target cuda:sm_90:32
+code-sha256 5f4fe2e9a561168f4b13168e05fc2020bac37b7e4a0110e55416253ddfaa53d2
+block 320
+shared 0
+param ids ptr 4
+param out ptr 2
+param rows i64 1
+param rank i32 1
+const CORAL_K 8
+const CORAL_PER 320
+const CORAL_WORLD 2
+provenance source ../../../mi210/kernels/gfx90a/src/ids_pack.hip ba1bc8662b634b494280aee2a01a92e6aad6de230c4ad3ee236ebe243b7b8ac0
+provenance shim include/hip/hip_runtime.h 3a9adc4003bede132ae0ea2152ec8bc8e57848418758711efc598b4a69fe422a
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -Iinclude -DCORAL_K=8 -DCORAL_PER=320 -DCORAL_WORLD=2
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _ba1bc866_12_ids_pack_hip
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 4

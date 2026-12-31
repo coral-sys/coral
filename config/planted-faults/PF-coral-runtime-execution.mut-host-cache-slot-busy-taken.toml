@@ -1,0 +1,8 @@
+# Control: a copy takes a host cache slot that another copy on its way still holds.
+[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-slot-busy-taken"]
+site = "runtime/execution/src/session/path/host_cache_slot_table.rs::HostCacheSlots::find_usable_slot"
+[[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-slot-busy-taken".edit]]
+file = "runtime/execution/src/session/path/host_cache_slot_table.rs"
+fn = "find_usable_slot"
+replace = 'if p == SLOT_NOT_FREE {'
+with = 'if false && p == SLOT_NOT_FREE {'

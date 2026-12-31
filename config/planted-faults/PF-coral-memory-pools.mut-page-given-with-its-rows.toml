@@ -1,0 +1,9 @@
+# Control: a page that is given out keeps the run of cached positions that passes made for the request before, so a pass of the next one reads them.
+# Verus refuses take.
+[planted_features.expect."PF-coral-memory-pools.mut-page-given-with-its-rows"]
+site = "std/memory/pools/src/pool.rs::PagePool::take"
+[[planted_features.expect."PF-coral-memory-pools.mut-page-given-with-its-rows".edit]]
+file = "std/memory/pools/src/pool.rs"
+fn = "PagePool::take"
+replace = 'self.runs.set(p as usize, PassPositionRun { lo: 0, hi: 0 });'
+with = ''

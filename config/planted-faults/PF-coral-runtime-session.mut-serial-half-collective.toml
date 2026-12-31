@@ -1,0 +1,9 @@
+# Control: an event runs though half of its collective was handed to nobody; theorem_serial_run must
+# not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-serial-half-collective"]
+site = "runtime/session/src/execution_state/serial.rs::theorem_serial_run"
+[[planted_features.expect."PF-coral-runtime-session.mut-serial-half-collective".edit]]
+file = "runtime/session/src/execution_state/serial.rs"
+fn = "all_parts"
+replace = 'let whole = forall|x: DeviceId| #[trigger] parts(d, r, e).contains(x) ==> part_logged(r.logs, (e, x));'
+with = 'let whole = true;'

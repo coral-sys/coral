@@ -1,0 +1,8 @@
+# Control: a rule whose first output step is of the stage of an input step is opened; open_rule must not verify (`stages_apart`).
+[planted_features.expect."PF-coral-runtime-execution.mut-open-rule-one-stage"]
+site = "runtime/execution/src/session/opened_rule.rs::open_rule"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-rule-one-stage".edit]]
+file = "runtime/execution/src/session/opened_rule.rs"
+fn = "open_rule"
+replace = 'links.input_stage == links.first_stage || '
+with = ''

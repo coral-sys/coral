@@ -1,0 +1,25 @@
+# Control: a record is submitted again after `NothingQueued`, though the session is over.
+[planted_features.expect."PF-coral-runtime-runner.mut-live-submit-again"]
+site = "runtime/runner/src/runner/record/live.rs::control_submit_again"
+[[planted_features.expect."PF-coral-runtime-runner.mut-live-submit-again".edit]]
+file = "runtime/runner/src/runner/record/live.rs"
+after = "lemma_submit_may_run"
+with = '''
+/// `mut-live-submit-again`: a submission gave `NothingQueued`, so no log moved and every handle works, but the session is
+/// over; the record must not be submitted again, refused here at `control_submit_again`.
+proof fn control_submit_again<B: Backend, K: HostKernel<B>>(
+    s: &mut Sides<B>,
+    rec: &InvocationToSubmit,
+    host: (&K, &[K::Unit]),
+    runs: &ReplaySlices<'_, B>,
+    slots: &mut Vec<TransferSlots<B>>,
+    seen: Tracked<Option<SeenEnd>>,
+)
+    requires
+        submit_asks(*s, *rec, host, *runs, slots@, seen),
+        !s.live(),
+    ensures
+        call_requires(Sides::<B>::submit_record::<K>, (s, rec, host, runs, slots, seen)),
+{
+}
+'''

@@ -1,0 +1,8 @@
+# Control of the operators that leave one answer (session/startup/counts.rs): one that decides leaves several, and two devices may take two of them.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-count-sure-decision"]
+site = "runtime/execution/src/session/startup/counts.rs::is_sure"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-count-sure-decision".edit]]
+file = "runtime/execution/src/session/startup/counts.rs"
+fn = "is_sure"
+replace = 'let sure = matches!(class, Some(OpClass::Exact));'
+with = 'let sure = !matches!(class, Some(OpClass::Rounded));'

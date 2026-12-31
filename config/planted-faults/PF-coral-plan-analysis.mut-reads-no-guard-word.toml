@@ -1,0 +1,8 @@
+# Control: the words of a value's guards are left out of what is read: a write there could turn a row on that was off.
+[planted_features.expect."PF-coral-plan-analysis.mut-reads-no-guard-word"]
+site = "plan/analysis/src/read_places.rs::reads_of_value"
+[[planted_features.expect."PF-coral-plan-analysis.mut-reads-no-guard-word".edit]]
+file = "plan/analysis/src/read_places.rs"
+fn = "reads_of_value"
+replace = 'list_guards(&v.guards, bounds, &mut rs);'
+with = ''

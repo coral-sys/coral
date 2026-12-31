@@ -1,0 +1,14 @@
+# Control: an event between the source and its reader in one unit may overwrite the fact
+# (int_facts_sourced); check_source_unit_quiet must not verify.
+[planted_features.expect."PF-coral-plan-analysis.mut-post-overwrite-between"]
+site = "plan/analysis/src/int_pass.rs::check_source_unit_quiet"
+[[planted_features.expect."PF-coral-plan-analysis.mut-post-overwrite-between".edit]]
+file = "plan/analysis/src/int_pass.rs"
+fn = "check_source_unit_quiet"
+replace = '''
+        if !free && !lists.check_quiet((s, j2), ts, steps, Ghost(of.0), Ghost(of.1)) {
+'''
+with = '''
+        let free = free || (e < j2 && reader.is_some() && j2 < reader.unwrap());
+        if !free && !lists.check_quiet((s, j2), ts, steps, Ghost(of.0), Ghost(of.1)) {
+'''

@@ -1,0 +1,8 @@
+# The counter of session numbers goes past its last number, and starts again at 0.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-session-number-past-last"]
+site = "runtime/session-tables/src/ids.rs::draw"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-session-number-past-last".edit]]
+file = "runtime/session-tables/src/ids.rs"
+fn = "draw"
+replace = 'if n == u64::MAX {'
+with = 'if false {'

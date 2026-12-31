@@ -1,0 +1,8 @@
+# Control: a batched request whose list has a number counts as sent, whichever list the table was sent for (expected refusal: block_table/front.rs::front).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-table-number-not-read"]
+site = "runtime/table-checks/src/staged_facts/block_table/front.rs::BlockTable::front"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-table-number-not-read".edit]]
+file = "runtime/table-checks/src/staged_facts/block_table/front.rs"
+fn = "BlockTable::front"
+replace = 'if now == 0 || was != now {'
+with = 'if now == 0 || was == 0 {'

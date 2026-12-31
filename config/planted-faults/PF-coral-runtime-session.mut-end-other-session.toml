@@ -1,0 +1,14 @@
+# Control: a name of another session ends the request here that has its number.
+# Planted control: a name of another session ends the request here that has its number. Verus refuses `ExecutionState::end_request`.
+[planted_features.expect."PF-coral-runtime-session.mut-end-other-session"]
+site = "runtime/session/src/execution_state/clients.rs::ExecutionState::end_request"
+[[planted_features.expect."PF-coral-runtime-session.mut-end-other-session".edit]]
+file = "runtime/session/src/execution_state/clients.rs"
+fn = "end_request"
+replace = '''
+        if other {
+'''
+with = '''
+        let other = false;
+        if other {
+'''

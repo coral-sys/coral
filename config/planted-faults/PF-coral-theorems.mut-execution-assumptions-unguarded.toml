@@ -1,0 +1,8 @@
+# Control: the assumptions about devices and host are assumed of a deployment with any kernel. That they say nothing of an undeclared one must not verify.
+[planted_features.expect."PF-coral-theorems.mut-execution-assumptions-unguarded"]
+site = "core/theorems/src/end_to_end/controls/ran.rs::control_undeclared_says_nothing"
+[[planted_features.expect."PF-coral-theorems.mut-execution-assumptions-unguarded".edit]]
+file = "core/spec/src/execution/session.rs"
+fn = "execution_assumptions"
+replace = 'contracts_declared(d, t.opened.declared)'
+with = 'true'

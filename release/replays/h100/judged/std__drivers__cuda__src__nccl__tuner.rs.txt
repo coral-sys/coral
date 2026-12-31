@@ -1,0 +1,2 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+owed coral/std/drivers/cuda/src/nccl/tuner.rs as e505e740ba0858907002afde5df6844752ba9db5f97094396129c06986705548 since 33c8327e6cb735d52011ae802ec6106a43c1f6dc: #26632: it is as the program of the list for four GPUs had it; since the program of the list for one GPU it changed, and no graph of that list has a collective

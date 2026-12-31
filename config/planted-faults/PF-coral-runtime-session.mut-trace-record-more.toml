@@ -1,0 +1,9 @@
+# Control: the trace has one record more than the session submitted.
+# Verus refuses lemma_trace_runs.
+[planted_features.expect."PF-coral-runtime-session.mut-trace-record-more"]
+site = "runtime/session/src/execution_state/released.rs::lemma_trace_runs"
+[[planted_features.expect."PF-coral-runtime-session.mut-trace-record-more".edit]]
+file = "runtime/session/src/execution_state/released.rs"
+fn = "trace_from"
+replace = 'submitted_invocations: h.lists.2,'
+with = 'submitted_invocations: h.lists.2.push(arbitrary()),'

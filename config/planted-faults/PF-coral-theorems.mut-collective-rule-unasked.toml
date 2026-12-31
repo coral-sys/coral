@@ -1,0 +1,8 @@
+# Control: the engine owes nothing of a graph in which a launch may run beside a sum over the GPUs. That such a graph breaks a duty must not verify.
+[planted_features.expect."PF-coral-theorems.mut-collective-rule-unasked"]
+site = "core/theorems/src/execution/run/submit/graph_controls.rs::lemma_beside_a_collective_refused"
+[[planted_features.expect."PF-coral-theorems.mut-collective-rule-unasked".edit]]
+file = "core/spec/src/execution/run/submit.rs"
+fn = "replay_ok"
+replace = '&&& nothing_beside_a_collective(c)'
+with = ''

@@ -1,0 +1,33 @@
+coral-code-object 1
+entry flashmla_v4_sparse_h64
+symbol _ZN6legacy4sm906decode6sparse39flash_fwd_splitkv_mla_fp8_sparse_kernelINS2_14KernelTemplateIL9ModelType1ELi64EEENS6_9TmaParamsIN4cute5tupleIJiiiiEEENS8_9TiledCopyINS8_9Copy_AtomIJNS8_11Copy_TraitsINS8_13SM90_TMA_LOADEJNS8_1CILi65536EEENS8_12AuxTmaParamsINS9_IJNS8_11ScaledBasisINSF_ILi1EEEJLi1EEEENSI_ISJ_JLi0EEEENSI_ISJ_JLi2EEEENSI_ISJ_JLi3EEEEEEERKNS8_6LayoutINS9_IJNSF_ILi64EEESQ_SJ_SJ_EEESO_EERKNS8_7SwizzleILi3ELi4ELi3EEEEEEEEN7cutlass10bfloat16_tEEEENSP_INS9_IJSJ_NS9_IJNS9_IJNS9_IJSQ_SQ_EEENSF_ILi8EEEEEEEEEEEENS9_IJNSF_ILi0EEENS9_IJNS9_IJNS9_IJSQ_SJ_EEENSF_ILi4096EEEEEEEEEEEEEENS9_IJSQ_NSF_ILi512EEEEEEEEEEEEv22SparseAttnDecodeParamsT0_
+target cuda:sm_90a:32
+code-sha256 17fb4220379771030e095f8c6c373f64f7d80a97642ee468bd916de8e307a311
+block 384
+shared 208896
+param params b304 1
+param tma_params b512 1
+family dims hq sq b qhead qrow qbatch ohead orow obatch
+family carry qbatch in params 152
+family carry qrow in params 156
+family carry qhead in params 160
+family carry obatch in params 188
+family carry orow in params 192
+family carry ohead in params 196
+family carry hq in tma_params 0
+family carry sq in tma_params 8
+family carry b in tma_params 12
+family tmap tma_params.tma_Q.tma_desc bf16 dims 512 hq sq b strides mul(qhead,2) mul(qrow,2) mul(qbatch,2) box 64 64 1 1 swizzle 128b l2 128b in tma_params 128 read
+family tmap tma_params.tensor_map_o bf16 dims 64 hq 8 sq b strides mul(ohead,2) 128 mul(orow,2) mul(obatch,2) box 64 64 8 1 1 swizzle 128b l2 256b in tma_params 384 write
+family shared-need 208896
+family end
+provenance source src/v4/flashmla/csrc/cuda_kernels/legacy/sm90/decode/sparse/instantiations/v4_persistent_h64.cu 629b773878f7a973914c66fba543b10c0b7450c142fa86de51d62aebd331c138
+provenance tree src/v4/flashmla/csrc 7dd9c515c0c19448b5c28040aae488f297a7a159be8d5c44cb0c46a1857978b1
+provenance tree src/flashmla/csrc 7a8519b1aec1af9ef6727a5516d92edf9f39179fd392584ef5bc326c58bc565b
+provenance tree src/flashmla/csrc/3rdparty/kerutils/include 283f04ffe45ef82694ea41b40c9b6c2c991c44439f1ef23018fb13228e3992ae
+provenance tree src/v4/cutlass/include c9aa63921fd222fb45f3cbc1ad90f07ced58c6edc60167d6e5853b768bce63d6
+provenance tree src/cutlass/include 411f2244ccbbc0a2cdd5d18b71ee46758769783c1a24710c6805f15cdde7b575
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3 -std=c++20 --expt-relaxed-constexpr -DENABLE_FP8 -DFLASH_MLA_IS_BUILD_ON_CUDA -DUSE_CUDA -DNDEBUG -Isrc/v4/flashmla/csrc -Isrc/flashmla/csrc -Isrc/flashmla/csrc/3rdparty/kerutils/include -Isrc/v4/cutlass/include -Isrc/cutlass/include
+provenance image nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1 module-id _629b7738_20_v4_persistent_h64_cu
+abi 0 304
+abi 368 512

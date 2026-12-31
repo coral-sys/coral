@@ -1,0 +1,10 @@
+# Control: A state left the list, the last one took its place, and the place is not told.
+# Verus refuses take_kept.
+[planted_features.expect."PF-coral-memory-pools.mut-units-moved-place-not-noted"]
+site = "std/memory/pools/src/units/entries.rs::RecurrentStatePool::take_kept"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-moved-place-not-noted".edit]]
+file = "std/memory/pools/src/units/entries.rs"
+fn = "RecurrentStatePool::take_kept"
+replace = '''
+            self.place.set(moved, i);'''
+with = ''

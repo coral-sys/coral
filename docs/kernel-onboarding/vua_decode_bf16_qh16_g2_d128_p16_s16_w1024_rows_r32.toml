@@ -1,0 +1,31 @@
+# Read from the times of the commits and logs, without the waits for the pool and for a card.
+entry = "vua_decode_bf16_qh16_g2_d128_p16_s16_w1024_rows_r32"
+contracts = ["attention_slid::split_kv_rows_slid"]
+device = "hip:gfx90a"
+date = 2026-12-28
+case = "build"
+agent = "gemma-step"
+
+[minutes]
+source = 0
+build = 3
+contract = 6
+checks = 20
+oracle = 0
+hardware = 5
+land = 0
+
+[lines]
+contract = 97
+part = 0
+oracle = 0
+other = 150
+
+[scaffold]
+slots = 0
+filled = 0
+corrected = 0
+
+[[fault]]
+what = "the test of the steps' own builds names the window's kernel, and was not run with the change"
+caught = "check"

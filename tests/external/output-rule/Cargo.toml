@@ -1,0 +1,26 @@
+[package]
+name = "external-output-rule"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+external-plugin = { path = "../plugin" }
+external-session = { path = "../session" }
+external-session-run = { path = "../session/run" }
+vstd = { workspace = true }
+coral-server-scheduling-policy = { path = "CORAL_ROOT/server/scheduling-policy" }
+coral-runtime-execution = { path = "CORAL_ROOT/runtime/execution" }
+coral-format-tensor = { path = "CORAL_ROOT/std/formats/tensor" }
+coral-graph-ir = { path = "CORAL_ROOT/graph/ir" }
+coral-kernel-host = { path = "CORAL_ROOT/std/kernels/host" }
+coral-plan-ir = { path = "CORAL_ROOT/plan/ir" }
+coral-plan-dataflow = { path = "CORAL_ROOT/plan/dataflow" }
+coral-plan-schema = { path = "CORAL_ROOT/plan/schema" }
+coral-server-worker = { path = "CORAL_ROOT/server/worker" }
+coral-runtime-serving = { path = "CORAL_ROOT/runtime/serving" }
+coral-runtime-plugin = { path = "CORAL_ROOT/runtime/plugin" }
+coral-spec = { path = "CORAL_ROOT/core/spec" }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_keep_ghost)", "cfg(verus_keep_ghost_body)"] }

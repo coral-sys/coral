@@ -1,0 +1,8 @@
+# Control: the record check does not compare the parameter by which the kernels run a store's actions; lives_count must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-live-uncounted"]
+site = "runtime/table-checks/src/staged_facts/record_states.rs::lives_count"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-live-uncounted".edit]]
+file = "runtime/table-checks/src/staged_facts/record_states.rs"
+fn = "lives_count"
+replace = 'if v < 0 || v as u64 != n as u64 {'
+with = 'if false {'

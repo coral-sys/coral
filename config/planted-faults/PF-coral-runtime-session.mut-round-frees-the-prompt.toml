@@ -1,0 +1,8 @@
+# Control: the prompt's last step is the next round's to let go, though every round follows it; `note_one` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-round-frees-the-prompt"]
+site = "runtime/session/src/execution_state/checked_execution/go.rs::note_one"
+[[planted_features.expect."PF-coral-runtime-session.mut-round-frees-the-prompt".edit]]
+file = "runtime/session/src/execution_state/checked_execution/go.rs"
+fn = "note_one"
+replace = 'x.own = !last_of_prompt;'
+with = 'x.own = true;'

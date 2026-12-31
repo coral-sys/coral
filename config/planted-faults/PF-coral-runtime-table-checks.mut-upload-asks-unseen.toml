@@ -1,0 +1,13 @@
+# Control of the startup check of a record's uploads (staged_facts/record_uploads.rs): a copy to a GPU that asks for a fact before
+# it passes (expected refusal: record_uploads.rs::check_copies).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-upload-asks-unseen"]
+site = "runtime/table-checks/src/staged_facts/record_uploads.rs::check_copies"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-upload-asks-unseen".edit]]
+file = "runtime/table-checks/src/staged_facts/record_uploads.rs"
+fn = "check_copies"
+replace = '''
+if !events.is_empty() && !events[0].launches.is_empty() && events[0].launches[0].peer.is_some() && !events[0].int_pre.is_empty() && !check_unit_copies_to_host(d, q, u) {
+            return Err(PlanPlacesFault::UploadAsks { unit: u });
+        }
+'''
+with = ''

@@ -1,0 +1,8 @@
+# Control: the longest text of a step is told a token short.
+[planted_features.expect."PF-coral-runtime-session.mut-block-text-short"]
+site = "runtime/session/src/execution_state/submit/block.rs::batch_ahead"
+[[planted_features.expect."PF-coral-runtime-session.mut-block-text-short".edit]]
+file = "runtime/session/src/execution_state/submit/block.rs"
+fn = "batch_ahead"
+replace = 'most.add(&request, Ghost(requests@));'
+with = 'most.add(&request, Ghost(requests@)); if most.end > 0 { most.end = most.end - 1; }'

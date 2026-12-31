@@ -1,0 +1,56 @@
+{
+ "entry": "v4_copies_mean_bf16",
+ "compiler": "nvcc",
+ "reason": "This project's kernel, no vendor's: the mean of a row's copies behind three layers, joined to one row, from which DeepSeek-V4-Flash's drafter starts. vLLM takes torch's mean three times and a copy for each.",
+ "file": "src/coral/v4_copies_mean.cu",
+ "source_sha256": "aaf9b0994a67b37e5de4876b9e02e69c4cc902b0576edb71b0b4cbae10f52efe",
+ "kernel": "coral_v4_copies_mean",
+ "target": "cuda:90:32",
+ "block": 128,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "x0",
+   "ptr",
+   4
+  ],
+  [
+   "x1",
+   "ptr",
+   4
+  ],
+  [
+   "x2",
+   "ptr",
+   4
+  ],
+  [
+   "means",
+   "ptr",
+   4
+  ],
+  [
+   "width",
+   "i32",
+   2
+  ],
+  [
+   "count",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows width",
+  "grid rows 3 1",
+  "launch_bounds 128",
+  "param x0 buf read bf16 row_major width",
+  "param x1 buf read bf16 row_major width",
+  "param x2 buf read bf16 row_major width",
+  "param means buf write bf16 row_major width",
+  "param width i32 width",
+  "param count i32"
+ ]
+}

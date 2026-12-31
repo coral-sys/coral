@@ -1,0 +1,8 @@
+# Control: of several tensors, only the first one's file is compared with its pin.
+[planted_features.expect."PF-coral-runtime-plugin.mut-join-first-pin-only"]
+site = "runtime/plugin/src/plugin/checkpoint/file.rs::StoredWeight::with_made"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-join-first-pin-only".edit]]
+file = "runtime/plugin/src/plugin/checkpoint/file.rs"
+fn = "with_made"
+replace = 'files[f].piece(t, &pins[f])?'
+with = 'files[f].piece(t, &if i == 0 { pins[f] } else { files[f].digest() })?'

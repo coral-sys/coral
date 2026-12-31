@@ -1,0 +1,11 @@
+# Control: the stage of a first output step that takes in the last batch token is not looked at; check_input_token_look_back must not verify.
+[planted_features.expect."PF-coral-plan-ir.mut-links-rows-first-stage"]
+site = "plan/ir/src/plugin/links/input_tokens.rs::check_input_token_look_back"
+[[planted_features.expect."PF-coral-plan-ir.mut-links-rows-first-stage".edit]]
+file = "plan/ir/src/plugin/links/input_tokens.rs"
+fn = "check_input_token_look_back"
+replace = '''    if l.input_first {
+        check_stage_rows(g, l, l.first_stage as usize)?;
+    }
+'''
+with = ''''''

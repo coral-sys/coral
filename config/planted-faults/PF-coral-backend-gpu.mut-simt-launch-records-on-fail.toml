@@ -1,0 +1,14 @@
+# Control: launch_op records a launch the vendor refused. launch_op must not verify.
+# Planted negative control `mut-simt-launch-records-on-fail`: a failed launch is recorded too.
+[planted_features.expect."PF-coral-backend-gpu.mut-simt-launch-records-on-fail"]
+site = "std/backends/gpu/src/backend/vendor.rs::launch_op"
+[[planted_features.expect."PF-coral-backend-gpu.mut-simt-launch-records-on-fail".edit]]
+file = "std/backends/gpu/src/backend/vendor.rs"
+fn = "launch_op"
+replace = 'Err(f) => { Err(f) },'
+with = '''
+Err(f) => {
+            let _ = record_op(log, c.at, c.stream, Ghost(calls_sent(calls@)), Ghost(None), held, c.record);
+            Err(f)
+        },
+'''

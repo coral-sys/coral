@@ -1,0 +1,8 @@
+# Control: a store that offers its units beside one that manages its own opens as if both managed theirs, and each batch of the first is refused; assign_units_to_request_slots must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-open-mix-store-managed"]
+site = "runtime/session/src/execution_state/open/own_units.rs::assign_units_to_request_slots"
+[[planted_features.expect."PF-coral-runtime-session.mut-open-mix-store-managed".edit]]
+file = "runtime/session/src/execution_state/open/own_units.rs"
+fn = "assign_units_to_request_slots"
+replace = 'let offered = own.does_some_offer_units();'
+with = 'let offered = units.is_some();'

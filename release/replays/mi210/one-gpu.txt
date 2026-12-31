@@ -1,0 +1,15 @@
+# The step plan of Llama 3.1 8B on one MI210 for 32 requests at 64 rows (21,056 pages of 16 rows), one of the seven plans with the most launches there, by coral_plan_schema::steps::lines: <requests> <steps> <launches>
+# <SHA-256>, then `compared <job> <commit>`.
+# compared: the launches of the step's one graph on each GPU, in order; the plan's waits, streams and preds are in the hash and were not compared.
+# Each round compared the record's storage, the words read back, and K and V of the step's pages in every layer with those of the same launches made one at a time, in turn for two sets of requests of other lengths, and no byte differed.
+# round: 2026-12-30 from 20:33 to 20:36 (UTC), by the program of 7a228541; 50 of 50 kinds of planted faults were seen in every round of theirs; the GPUs' firmware: MEC 0x60
+# The plan was played two ways: with draft tokens alone (10 requests), and with draft tokens of 5 requests beside one prompt of 34 tokens; so no step filled its room for 32 requests. Each way: 400 rounds of the graph queued by four, 133 one at a time, and 136 of its launches with no wait between them.
+# A second program compared saved copies too, after it had seen a planted change in them.
+# The pages of other requests were looked at behind the graph with draft tokens alone, and stood unchanged; behind the other nobody looked.
+# The plan for 32 requests at 384 rows was played beside it, with 32 prompts of 12 tokens, and no byte differed; for that it has no line.
+# What was not looked at (the weights, the pool and the block table as a whole, buffers that hold no value after the step) is in the trust assumption graph-faithful-replay.
+# The hash is of the plan. How its graph is captured, instantiated and launched, and the ROCm runtime that does it, are not in it, but in programs.txt.
+# A card's comparison shows the replay for the longest plan of each number of GPUs (README.md): a plan that was not compared has no line, and a server starts with it all the same.
+# Earlier comparisons are in this file's history.
+gpus 1
+32 64 362 186c03171fe9b314327998b00a3a69645a18fa2dd91db103de744d8f5aad7322 compared 639407 7a228541e7c51ccf383b3100fab5a0cd2c6bd488

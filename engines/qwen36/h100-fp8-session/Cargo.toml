@@ -1,0 +1,41 @@
+[package]
+name = "coral-qwen36-h100-fp8-session"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "One H100 serving a language model with 8-bit weights, as plain Rust may call it."
+
+[lib]
+name = "coral_qwen36_h100_fp8_session"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-decode-rules = { path = "../../../std/decode/rules", version = "0.1.0" }
+coral-format-tensor = { path = "../../../std/formats/tensor", version = "0.1.0" }
+coral-kernel-host = { path = "../../../std/kernels/host", version = "0.1.0" }
+coral-rewrite-quant = { path = "../../../std/rewrites/quant", version = "0.1.0" }
+coral-rewrite-dense = { path = "../../../std/rewrites/dense", version = "0.1.0" }
+coral-op-dense = { path = "../../../std/ops/dense", version = "0.1.0" }
+coral-device-h100 = { path = "../../../std/devices/h100", version = "0.1.0" }
+coral-plan-dataflow = { path = "../../../plan/dataflow", version = "0.1.0" }
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+coral-qwen36-h100-fp8-pins = { path = "../h100-fp8-pins", version = "0.1.0" }
+coral-policy-prefix-cache = { path = "../../../std/policies/prefix-cache", version = "0.1.0" }
+coral-runtime-root-session = { path = "../../../runtime/root-session", version = "0.1.0" }
+coral-runtime-serving = { path = "../../../runtime/serving", version = "0.1.0" }
+
+[package.metadata.verus]
+verify = true
+
+[package.metadata.coral]
+# Asks for the checks of tools/api_safety.py beside the proofs, as plain Rust calls this crate.
+check-api-safety = true
+# tests/refusals.rs gives startup the kernel tree's manifests.
+reads = ["../../../std/kernels/h100"]
+
+[lints]
+workspace = true

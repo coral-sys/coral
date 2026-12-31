@@ -1,0 +1,34 @@
+# An uninterpreted spec function is a fact the verifier knows nothing about. It has two forms, and the rule refuses both:
+# `uninterp spec fn`, and `external_body` on a `spec fn`, whose body Verus does not read. A premise stated over one can
+# look satisfiable (the solver may pick any meaning for it, `true` included) while it contradicts another premise, so it
+# hides vacuity. One belongs only in the trusted code (support/sha256 or support/real-axioms, with a trust assumption and its pinned keys). Everywhere else
+# no new one may be written: a placeholder becomes a spec trait or a definition with a concrete model in the same
+# change. `allow` names each function that a trust assumption states outside the excluded folders, with its file; an entry that
+# keeps out no finding is itself a finding (delete the entry with the function).
+# Controls: tools/lint_tests/test_uninterp_outside_tcb.py.
+[ast.rules.uninterp-outside-tcb]
+kind = "quarantined_syntax"
+unseen_spec_items = true
+exclude = [
+  "std/drivers/hip/**",
+  "std/drivers/cuda/**",
+  "std/drivers/ffi/**",
+  "support/sha256/**",
+  "support/real-axioms/**",
+]
+reason = "outside the trusted code (support/sha256, support/real-axioms)"
+help = "define the function, or make it a spec trait with a concrete model; a genuine trusted fact goes in a trusted crate of support/ with a trust assumption"
+allow = [
+  # The SIMT backend's vendor layer: each is named by its trust assumption (rule tcb-uninterp-assumptions reads the file).
+  { file = "std/backends/gpu/src/backend/vendor/raw/mem.rs", item = "host_bytes" },  # assumption simt-memory
+  { file = "std/backends/gpu/src/backend/vendor/raw/mem.rs", item = "for_one_copy" },  # assumption simt-memory
+  { file = "std/backends/gpu/src/backend/vendor/raw/run.rs", item = "target_of" },  # assumption simt-vendor-calls
+  # What a card's declarations answered.
+  { file = "std/kernels/h100-declarations/src/lib.rs", item = "answered" },  # assumption kernel-declarations
+  { file = "std/kernels/mi210-declarations/src/lib.rs", item = "answered" },  # assumption kernel-declarations
+  # The builds of a card's contracts as data, which a start holds against their files.
+  { file = "std/kernels/h100-declarations/src/lib.rs", item = "the_card" },  # assumption kernel-declarations
+  { file = "std/kernels/mi210-declarations/src/lib.rs", item = "the_card" },  # assumption kernel-declarations
+  # What the pinned code of a kernel gives, of which both halves of item isolation speak: the claim's crate states them, and support/sha256 is built on it.
+  { file = "core/spec/src/execution/item_isolation.rs", item = "pinned_gives" },  # assumption kernel-contracts
+]

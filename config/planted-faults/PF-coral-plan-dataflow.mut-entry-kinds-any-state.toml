@@ -1,0 +1,8 @@
+# Control: a stored entry fact may pass as kept state though no kind of the list is about it.
+[planted_features.expect."PF-coral-plan-dataflow.mut-entry-kinds-any-state"]
+site = "plan/dataflow/src/entry_kinds.rs::check_kind_known"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-entry-kinds-any-state".edit]]
+file = "plan/dataflow/src/entry_kinds.rs"
+fn = "check_kind_known"
+replace = 'return S::knows_x(a, steps) && '
+with = 'return '

@@ -1,0 +1,8 @@
+# Control: what a kernel gave is asked of no item that goes on from another. A kernel that lets another request's number into such an item then passes, and lemma_run_stays, by which it is refused, must not verify.
+[planted_features.expect."PF-coral-theorems.mut-gave-chain-not-asked"]
+site = "core/theorems/src/serving/item_isolation.rs::lemma_run_stays"
+[[planted_features.expect."PF-coral-theorems.mut-gave-chain-not-asked".edit]]
+file = "core/spec/src/execution/item_isolation.rs"
+fn = "gave_at"
+replace = '&& item_chain_whole('
+with = '&& first_item_of_chain(c, ev.args, entry(ev), i) == i && item_chain_whole('

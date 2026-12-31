@@ -1,0 +1,16 @@
+# plan/kernel-declarations (coral-plan-kernel-declarations): what a card's texts declare of a kernel (plan/schema), turned into what the verified startup takes (plan/ir), through the plan verifier's proved
+# reader of a contract. One for every card, so it uses no card's catalog, in its tests neither: each card's own crate (std/kernels/<card>-declarations) asks its catalog and calls this.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+# Controls: tools/lint_tests/test_card_support.py (OneCard).
+[[layer]]
+name = "plan/kernel-declarations"
+dir = "plan/kernel-declarations"
+report_unused = false
+may_depend_on = [
+  "graph/ir",
+  "plan/ir",
+  "plan/schema",
+  "plan/verifier",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

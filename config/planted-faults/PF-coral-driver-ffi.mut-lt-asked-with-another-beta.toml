@@ -1,0 +1,8 @@
+# Control: the library is asked about the product with beta 0, whatever its own is. Verus refuses admit.
+[planted_features.expect."PF-coral-driver-ffi.mut-lt-asked-with-another-beta"]
+site = "std/drivers/ffi/src/checks/lt.rs::LtTemplate::admit"
+[[planted_features.expect."PF-coral-driver-ffi.mut-lt-asked-with-another-beta".edit]]
+file = "std/drivers/ffi/src/checks/lt.rs"
+fn = "LtTemplate::admit"
+replace = 'match library(*self, m, *algo) {'
+with = 'match library(LtTemplate { beta: 0, ..*self }, m, *algo) {'

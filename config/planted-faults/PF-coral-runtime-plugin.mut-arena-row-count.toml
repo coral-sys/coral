@@ -1,0 +1,13 @@
+# Control: a handle or side of a device id that the session did not register, accepted.
+[planted_features.expect."PF-coral-runtime-plugin.mut-arena-row-count"]
+site = "runtime/plugin/src/plugin/arena.rs::registered_ids_refusal"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-arena-row-count".edit]]
+file = "runtime/plugin/src/plugin/arena.rs"
+fn = "registered_ids_refusal"
+replace = '''
+    if other_count {
+'''
+with = '''
+    let other_count = false;
+    if other_count {
+'''

@@ -1,0 +1,19 @@
+# The proofs of submissions_at_most_once and submitted_launches_ok use no trusted statement that asks for them first.
+# host_thread_logged and host_memory_truthful (runtime/plugin, plugin/host.rs) hold for a log in which each occurrence
+# stands once and a host row's entry names an event of that row alone; both come from these two rules, so a proof of one of
+# them that uses either is circular. device_trace_logged's last part asks both rules too. What the two give is refused by
+# name too, and so is the session's list that holds both (ran_physical, session/producer.rs).
+# device_trace_logged's last part also asks replays_match and comm_ordered, so the files that prove those are held to it too.
+# Not seen: a lemma of another file that rests on one of them; the file's header names such a premise. Comments are not
+# judged. The device rows are refused in the whole folder above (rules-before-device-rows).
+# Controls: tools/lint_tests/test_zone_rules.py (RulesBeforeHostWork).
+[ast.rules.rules-before-host-work]
+level = "deny"
+kind = "crate_hygiene"
+include = [
+    "runtime/execution/src/session/rules/first/**",
+    "runtime/execution/src/session/rules/replays_match.rs",
+    "runtime/runner/src/runner/record/comm_calls.rs",
+]
+tests = true
+forbid_identifiers = { pattern = '^(host_thread_logged|host_memory_truthful|host_order_ok|host_waits_ran|host_back_to_back|host_work_did|host_works_did|device_trace_logged|ran_physical)$', strings = false, help = "this name asks for the rules that this folder proves, so using it here is circular: use the logs, the session's record of what it submitted, and the plan verifier's facts (see session/rules/first/mod.rs)" }

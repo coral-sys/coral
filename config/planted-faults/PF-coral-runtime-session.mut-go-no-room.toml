@@ -1,0 +1,8 @@
+# Control: a batched request goes though its client has no room for its token; first_no must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-go-no-room"]
+site = "runtime/session/src/execution_state/checked_execution/go.rs::first_no"
+[[planted_features.expect."PF-coral-runtime-session.mut-go-no-room".edit]]
+file = "runtime/session/src/execution_state/checked_execution/go.rs"
+fn = "first_no"
+replace = '(end < r.prompt || s.room > 0)'
+with = 'true'

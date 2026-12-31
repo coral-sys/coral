@@ -1,0 +1,26 @@
+# engines/deepseek4/h100-session (coral-deepseek4-h100-session): the root of four H100s serving DeepSeek-V4. A layer of its own beside the other roots: it may link the library of that model
+# (std/rewrites/deepseek4), and the roots of other models may not. Its target is in engines/deepseek4/h100.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+# Controls: tools/lint_tests/test_tiers.py (PluginKinds).
+[[layer]]
+name = "engines/deepseek4/h100-session"
+dir = "engines/deepseek4/h100-session"
+report_unused = false
+may_depend_on = [
+  "engines/deepseek4/h100-pins",
+  "plan/dataflow",
+  "plan/schema",
+  "runtime/executor",
+  "runtime/requests",
+  "runtime/root-session",
+  "runtime/serving",
+  "std/decode",
+  "std/devices/h100",
+  "std/formats",
+  "std/kernels",
+  "std/policies",
+  "std/rewrites",
+  "std/rewrites/deepseek4",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

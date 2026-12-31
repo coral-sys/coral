@@ -1,0 +1,2 @@
+add_rms_bf16_h_n2048 sum_ptr: ADMISSIBLE at class f32_acc; max ulp err 0.500, max rel err 3.205e-3, worst share 0.311; planted numeric defect REFUSED
+add_rms_bf16_h_n2048 out_ptr: ADMISSIBLE at class f32_acc; max ulp err 0.500, max rel err 3.149e-3, worst share 0.276; planted numeric defect REFUSED

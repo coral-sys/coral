@@ -1,0 +1,108 @@
+coral-code-object 1
+entry q36_fp8_up_k9_m16_n64_k128_g1_w4_s3_swap_tma
+symbol fused_moe_kernel
+target cuda:sm_90:32
+code-sha256 6f40ee661ca609484f9658dd431b4a79d553e5b0f7821925d72df351c59a0ee7
+block 128
+shared 30744
+param a_ptr ptr 16
+param b_ptr ptr 16
+param b_desc tmap 16
+param b_desc_shape_0 i32 1
+param b_desc_shape_1 i32 1
+param b_desc_shape_2 i32 1
+param b_desc_stride_0 i64 1
+param b_desc_stride_1 i64 1
+param b_desc_stride_2 i64 1
+param c_ptr ptr 16
+param a_scale_ptr ptr 16
+param b_scale_ptr ptr 16
+param topk_weights_ptr ptr 16
+param sorted_token_ids_ptr ptr 16
+param expert_ids_ptr ptr 16
+param num_tokens_post_padded_ptr ptr 16
+param N i32 16
+param K i32 16
+param EM i32 16
+param num_valid_tokens i32 1
+param stride_am i32 16
+param stride_be i32 16
+param stride_bn i32 16
+param stride_cm i32 16
+param stride_asm i32 16
+param stride_bse i32 16
+param stride_bsn i32 16
+param stride_bbe i32 16
+param stride_bbn i32 16
+param global_scratch null 1
+param profile_scratch null 1
+const BLOCK_SIZE_K 128
+const BLOCK_SIZE_M 16
+const BLOCK_SIZE_N 64
+const C_IS_SORTED false
+const GROUP_SIZE_M 1
+const HAS_BIAS false
+const MUL_ROUTED_WEIGHT false
+const SPLIT_K 1
+const SWAP_AB true
+const USE_TD false
+const USE_TMA_A false
+const USE_TMA_B true
+const a_desc null
+const b_bias_ptr null
+const compute_type bf16
+const group_k 128
+const group_n 128
+const naive_block_assignment false
+const per_channel_quant false
+const stride_ak 1
+const stride_ask 1
+const stride_bk 1
+const stride_bsk 1
+const stride_cn 1
+const top_k 9
+const use_fp8_w8a8 true
+const use_int8_w8a16 false
+const use_int8_w8a8 false
+family dims P EM E
+family grid mul(ceil(EM,16),16) 1 1
+family launch_bounds 128
+family rel Divides 16 EM
+family carry E in b_desc_shape_0 0
+family tmap b_desc u8 dims 2048 1024 E strides packed box 128 64 1 swizzle 128b l2 128b oob zero read
+family shared-need 30744
+family end
+provenance source vllm.model_executor.layers.fused_moe.fused_moe 31b3d0b8eec45f1efc6555dfde354279187aefd45afbd509853a85f3ae2a5c8c
+provenance compiler triton 3.8.0 warps 4 stages 3 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 8
+abi 48 128
+abi 176 4
+abi 180 4
+abi 184 4
+abi 192 8
+abi 200 8
+abi 208 8
+abi 216 8
+abi 224 8
+abi 232 8
+abi 240 8
+abi 248 8
+abi 256 8
+abi 264 8
+abi 272 4
+abi 276 4
+abi 280 4
+abi 284 4
+abi 288 4
+abi 292 4
+abi 296 4
+abi 300 4
+abi 304 4
+abi 308 4
+abi 312 4
+abi 316 4
+abi 320 4
+abi 328 8
+abi 336 8

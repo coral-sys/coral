@@ -1,0 +1,21 @@
+# The step rule accepts any fed word: its append lemma must fail.
+[planted_features.expect."PF-coral-skeleton.mut-feed-any"]
+site = "tests/skeleton/src/chain.rs::lemma_next_link"
+[[planted_features.expect."PF-coral-skeleton.mut-feed-any".edit]]
+file = "tests/skeleton/src/chain.rs"
+replace = '''
+pub open spec fn last_is_fed(last: Seq<Option<TensorDataV>>, fed: Seq<TensorDataV>) -> bool {
+    last.len() == 1 && fed.len() == 1 && last[0] == Some(fed[0])
+}
+'''
+with = ''
+[[planted_features.expect."PF-coral-skeleton.mut-feed-any".edit]]
+file = "tests/skeleton/src/chain.rs"
+after = "last_is_fed"
+with = '''
+/// Planted control: any word may be fed.
+// verus-lint: allow(no-new-open-spec): a planted control
+pub open spec fn last_is_fed(last: Seq<Option<TensorDataV>>, fed: Seq<TensorDataV>) -> bool {
+    true
+}
+'''

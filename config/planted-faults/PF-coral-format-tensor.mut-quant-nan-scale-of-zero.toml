@@ -1,0 +1,14 @@
+# A code of 0 beside a NaN scale claimed to be a number: refused.
+[planted_features.expect."PF-coral-format-tensor.mut-quant-nan-scale-of-zero"]
+site = "std/formats/tensor/src/quant.rs::control_nan_scale_of_zero"
+[[planted_features.expect."PF-coral-format-tensor.mut-quant-nan-scale-of-zero".edit]]
+file = "std/formats/tensor/src/quant.rs"
+after = "example_nan_scale_of_zero"
+with = '''
+/// `mut-quant-nan-scale-of-zero`: a code of 0 beside a NaN scale taken for a number.
+proof fn control_nan_scale_of_zero()
+    ensures
+        MxFp4::decode(Seq::empty(), 0, seq![seq![0u8], seq![255u8]]) is Finite,
+{
+}
+'''

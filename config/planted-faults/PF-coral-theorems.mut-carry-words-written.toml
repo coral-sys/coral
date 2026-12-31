@@ -1,0 +1,8 @@
+# Control: the unit may write the words that say where its items go on (lemma_goes_on_kept).
+[planted_features.expect."PF-coral-theorems.mut-carry-words-written"]
+site = "core/theorems/src/execution/kernel_contract/piece.rs::lemma_goes_on_kept"
+[[planted_features.expect."PF-coral-theorems.mut-carry-words-written".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "operand_words"
+replace = 'pin_reads(args, k.inputs[init as int].pin, i, cont)'
+with = 'ISet::empty()'

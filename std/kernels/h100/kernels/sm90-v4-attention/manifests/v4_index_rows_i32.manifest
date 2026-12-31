@@ -1,0 +1,42 @@
+coral-code-object 1
+entry v4_index_rows_i32
+symbol coral_v4_index_rows
+target cuda:sm_90:32
+code-sha256 d0d9e7c8149b075adcd3cd8be1d0456f926cafea904b9e8ff5ce5ca3e7c0ef9e
+block 128
+shared 0
+param starts ptr 4
+param lens ptr 4
+param table ptr 4
+param closed ptr 4
+param counts ptr 4
+param pages ptr 4
+param requests i32 1
+param table_row i32 1
+param every i32 1
+param columns i32 1
+param each i32 1
+param parts i32 1
+param part i32 1
+param least i32 1
+family dims rows requests table_row mine
+family grid rows 1 1
+family launch_bounds 128
+family end
+provenance source src/coral/v4_index_rows.cu e2d98eba8494bb6bff7a6304788e285d9618ffca67140d5f73df2590894657c8
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _e2d98eba_16_v4_index_rows_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 4
+abi 52 4
+abi 56 4
+abi 60 4
+abi 64 4
+abi 68 4
+abi 72 4
+abi 76 4

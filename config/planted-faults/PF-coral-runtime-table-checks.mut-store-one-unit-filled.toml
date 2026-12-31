@@ -1,0 +1,8 @@
+# Control: the walk counts one written unit a batched request, where the writer fills one for each state that the plan keeps; push_state must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-store-one-unit-filled"]
+site = "runtime/table-checks/src/staged_facts/record_reads.rs::push_state"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-store-one-unit-filled".edit]]
+file = "runtime/table-checks/src/staged_facts/record_reads.rs"
+fn = "push_state"
+replace = 'push_span(spans, s.to_at, units, s.kind)'
+with = 'push_span(spans, s.to_at, requests, s.kind)'

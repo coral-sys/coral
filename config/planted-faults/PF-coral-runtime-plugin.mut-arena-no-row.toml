@@ -1,0 +1,13 @@
+# Control: a session that registered no registered device id, accepted.
+[planted_features.expect."PF-coral-runtime-plugin.mut-arena-no-row"]
+site = "runtime/plugin/src/plugin/arena.rs::registered_ids_refusal"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-arena-no-row".edit]]
+file = "runtime/plugin/src/plugin/arena.rs"
+fn = "registered_ids_refusal"
+replace = '''
+    if none {
+'''
+with = '''
+    let none = false;
+    if none {
+'''

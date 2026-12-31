@@ -1,0 +1,3 @@
+h100-qwen36-fp8-mtp: 72 plans for 1 GPUs, 19456 pages of 64 rows
+h100-qwen36-fp8-mtp: up to 5 draft tokens a request from its own text behind those of the drafter, and of all of them as many as are worth the longer step by this server's own times
+host cache for offloaded requests: 72000 pages, 1000 states

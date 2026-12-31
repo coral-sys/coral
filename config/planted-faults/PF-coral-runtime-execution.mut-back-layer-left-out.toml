@@ -1,0 +1,8 @@
+# Control: a plan that brings a page back may leave a cache out, so one layer of the page would stay behind.
+[planted_features.expect."PF-coral-runtime-execution.mut-back-layer-left-out"]
+site = "runtime/execution/src/session/path/open/offload_layout.rs::check_caches_left"
+[[planted_features.expect."PF-coral-runtime-execution.mut-back-layer-left-out".edit]]
+file = "runtime/execution/src/session/path/open/offload_layout.rs"
+fn = "check_caches_left"
+replace = 'Some(None) => !its,'
+with = 'Some(None) => true,'

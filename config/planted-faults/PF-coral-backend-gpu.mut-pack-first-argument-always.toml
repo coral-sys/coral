@@ -1,0 +1,9 @@
+# Control: every parameter gets the first argument. launch_words must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-pack-first-argument-always"]
+site = "std/backends/gpu/src/pack.rs::launch_words"
+by = "proof"
+[[planted_features.expect."PF-coral-backend-gpu.mut-pack-first-argument-always".edit]]
+file = "std/backends/gpu/src/pack.rs"
+fn = "launch_words"
+replace = 'out.push(Passed::Plain(slots[next]));'
+with = 'out.push(Passed::Plain(slots[0]));'

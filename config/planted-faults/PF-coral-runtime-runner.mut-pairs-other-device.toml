@@ -1,0 +1,14 @@
+# Control of where a use stands (runner/record/last_use/pairs.rs, used_at): a use on one GPU's log passes for one at the
+# same place of another GPU's.
+[planted_features.expect."PF-coral-runtime-runner.mut-pairs-other-device"]
+site = "runtime/runner/src/runner/record/last_use/pairs.rs::lemma_used_stands"
+[[planted_features.expect."PF-coral-runtime-runner.mut-pairs-other-device".edit]]
+file = "runtime/runner/src/runner/record/last_use/pairs.rs"
+fn = "used_at"
+replace = '''
+            uses(l.0, at, u) && here && e == occ_of(l.0, u)
+'''
+with = '''
+            let here = p.1 == place_of(s, l.0, u).1;
+            uses(l.0, at, u) && here && e == occ_of(l.0, u)
+'''

@@ -1,0 +1,9 @@
+# Control: the first stage's cached positions count up to its end, also those that a later stage writes over behind a rejected draft token.
+# Verus refuses rows_left.
+[planted_features.expect."PF-coral-runtime-execution.mut-rows-behind-a-rejected-token"]
+site = "runtime/execution/src/session/control/pass_positions.rs::rows_left"
+[[planted_features.expect."PF-coral-runtime-execution.mut-rows-behind-a-rejected-token".edit]]
+file = "runtime/execution/src/session/control/pass_positions.rs"
+fn = "rows_left"
+replace = 'if r.old < at.1 { r.old } else { at.1 }'
+with = 'at.1'

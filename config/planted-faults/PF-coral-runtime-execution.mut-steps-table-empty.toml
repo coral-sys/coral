@@ -1,0 +1,20 @@
+# Control: no request ever comes into the table (expected refusal:
+# session/request_table.rs::lemma_table_next).
+# Planted control: no request ever enters, and the empty table stays empty, which `table_right`
+# allows. Verus refuses `lemma_table_next`.
+[planted_features.expect."PF-coral-runtime-execution.mut-steps-table-empty"]
+site = "runtime/execution/src/session/request_table.rs::lemma_table_next"
+[[planted_features.expect."PF-coral-runtime-execution.mut-steps-table-empty".edit]]
+file = "runtime/execution/src/session/request_table.rs"
+fn = "table_next"
+replace = '''
+: LinksV) -> RequestMap {
+    let comes = |q: ReqId| has_first(t, d, lk, q);
+    Map::new(
+        t.reqs.dom().filter(|q: ReqId| m.contains_key(q)'''
+with = '''
+: LinksV) -> RequestMap {
+    let comes = |q: ReqId| has_first(t, d, lk, q);
+    let comes = |q: ReqId| false;
+    Map::new(
+        t.reqs.dom().filter(|q: ReqId| m.contains_key(q)'''

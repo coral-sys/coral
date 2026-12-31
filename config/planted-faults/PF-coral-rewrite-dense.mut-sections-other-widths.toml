@@ -1,0 +1,20 @@
+# Slices that name other sections taken for the row's. Refused at the call.
+[planted_features.expect."PF-coral-rewrite-dense.mut-sections-other-widths"]
+site = "std/rewrites/dense/src/partition/section_rows.rs::control_sections_other_widths"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-sections-other-widths".edit]]
+file = "std/rewrites/dense/src/partition/section_rows.rs"
+after = "lemma_section_slices_take"
+with = '''
+/// `mut-sections-other-widths`: slices with the runs of other sections, as the plain half of a row `[q | k | v]` has, taken for `z`'s.
+proof fn control_sections_other_widths<O: At<SectionSlice, S>, S>(x: SplitAxis, list: Seq<u64>, z: Sections, y: Sections)
+    requires
+        ids_distinct::<O>(),
+        z.wf() && z.at().n() == x.parts@.len(),
+        y.rows == z.rows && y.b == z.b && y.at().width() == z.at().width(),
+        section_slices_are(x, list, y),
+    ensures
+        takes_parts(operator_semantics_of::<O>(x.ops@), ops_den(list), by_sections(z)),
+{
+    lemma_section_slices_take::<O, S>(x, list, z);
+}
+'''

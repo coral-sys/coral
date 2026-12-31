@@ -1,0 +1,8 @@
+# Control: an input that reads the ends of blocks counts as one of its own step alone.
+[planted_features.expect."PF-coral-plan-ir.mut-links-now-any-pick"]
+site = "plan/ir/src/plugin/links.rs::input_looks_back"
+[[planted_features.expect."PF-coral-plan-ir.mut-links-now-any-pick".edit]]
+file = "plan/ir/src/plugin/links.rs"
+fn = "input_looks_back"
+replace = '!one || !i.pick.is_each()'
+with = '!one'

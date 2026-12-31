@@ -1,0 +1,36 @@
+# Verus checks a `requires` only at the calls it verifies. A call from code Verus does not check is checked by nobody:
+# plain cargo erases the clause, and the callee's proof then rests on something no one shows. This finds each call (or
+# use as a value) of a verified function whose `requires` says something, made by
+#
+# - a function, `const` or `static` outside `verus!`, in any module of any crate;
+# - an `external_body` or `external` function, or code kept only for builds without Verus (`not(verus_keep_ghost)`);
+# - any executable function of a crate whose manifest does not set verify = true.
+#
+# `requires true` says nothing, and neither does a type's own `#[verifier::type_invariant]`: every value has it. A trait
+# method's clause holds for its impls. Paths are followed through imports, re-exports and crates, a receiver by the types
+# that are written. A call the rule cannot settle is a finding too, with the functions it may be, and a last line counts
+# them: write the receiver's type (`let x: T = ..`) to settle one.
+# A finding says that nobody checks the condition there, not that it is false.
+# Fix: check the condition inside `verus!` and return a refusal by name, so that plain code calls a function without a
+# `requires`. An invariant of a type goes into the type (`#[verifier::type_invariant]`).
+#
+# `classes`: a crate's class comes from crate-classes.toml, the one list. `callers`: a call from a crate of these classes
+# is refused, and so is one from a crate with no single class. A call from a trusted crate is a note,
+# so std/backends/gpu, which has some, is not in `pending`.
+# `pending`: the crates that still have such calls; theirs are notes. A crate whose last call goes must leave the list (an
+# entry that keeps no call back is a finding), and from then on it refuses. Against its base a pull request may only
+# tighten this file: cap_delta.py (plain_ratchet) refuses a new `pending` or `exclude` entry, a class that leaves
+# `callers` and any other key changed, and a crate that becomes trusted without a signed change of its trust assumption.
+# One line gives the number of calls by the class of the calling crate. tools/cap_delta.py shows a pull request the notes
+# it adds; without a base it prints them all, and so does `tools/lint.sh --rule no-plain-calls-requires`.
+# A `macro_rules!` body counts once, however often it is expanded: a new use of the macro adds no line.
+# Not seen: a callee whose name is not in the source (a macro assembles it), and a `requires` that a crate outside the
+# workspace or an `assume_specification` states. Not judged: test code.
+# The opposite case, plain Rust that implements a trait method with an `ensures`, is ghost-trait-impls'.
+# uw-syfi/verus-lint `unchecked_requires`. Controls: tools/lint_tests/test_no_plain_calls_requires.py.
+[ast.rules.no-plain-calls-requires]
+kind = "unchecked_requires"
+level = "deny"
+classes = "config/lint-rules/crate-classes.toml"
+callers = ["verified", "proposer", "shell"]
+pending = []

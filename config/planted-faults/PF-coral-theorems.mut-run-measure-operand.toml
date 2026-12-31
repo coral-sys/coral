@@ -1,0 +1,8 @@
+# Control: a call vouches for a result whose inputs its record does not have. That it is no witness must not verify.
+[planted_features.expect."PF-coral-theorems.mut-run-measure-operand"]
+site = "core/theorems/src/serving/run_measure.rs::control_operand_missing"
+[[planted_features.expect."PF-coral-theorems.mut-run-measure-operand".edit]]
+file = "core/spec/src/serving/any_relation.rs"
+fn = "computation"
+replace = 'item_chain_whole(cx, c, ev, i) && there {'
+with = 'item_chain_whole(cx, c, ev, i) {'

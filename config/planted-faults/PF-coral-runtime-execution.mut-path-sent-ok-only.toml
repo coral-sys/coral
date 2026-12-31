@@ -1,0 +1,11 @@
+# Control: a group's step is said only of a record that went out whole, so nothing keeps the group after an
+# error (lemma_state_sent).
+# Planted control `mut-path-sent-ok-only`: the step is stated only of a completely submitted
+# record (lemma_state_sent must not verify).
+[planted_features.expect."PF-coral-runtime-execution.mut-path-sent-ok-only"]
+site = "runtime/execution/src/session/path/send/hands.rs::lemma_state_sent"
+[[planted_features.expect."PF-coral-runtime-execution.mut-path-sent-ok-only".edit]]
+file = "runtime/execution/src/session/path/send.rs"
+fn = "send_preserves_finished_records"
+replace = 'let said = |w: Option<SubmittedInvocationStep<B, K>>| true;'
+with = 'let said = |w: Option<SubmittedInvocationStep<B, K>>| w matches Some(y) && y.runner_call.tickets is Some;'

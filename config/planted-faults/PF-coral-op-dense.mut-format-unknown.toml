@@ -1,0 +1,13 @@
+# An op row with a number format nobody defined.
+[planted_features.expect."PF-coral-op-dense.mut-format-unknown"]
+site = "std/ops/dense/src/linear.rs::control_format_unknown"
+[[planted_features.expect."PF-coral-op-dense.mut-format-unknown".edit]]
+file = "std/ops/dense/src/linear.rs"
+after = "matmul_exact"
+with = '''
+/// Planted control `mut-format-unknown`: format word 2 names no format.
+proof fn control_format_unknown() {
+    assert(Matmul::wf(seq![1, 1, 1, 1]));
+    assert(Matmul::wf(seq![1, 1, 1, 2]));
+}
+'''

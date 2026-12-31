@@ -1,0 +1,9 @@
+# support/sha256 (coral-tcb): the trusted modules, each with an assumption in trust/assumptions; its directory also holds the receipt codec's layer,
+# so it names its one crate.
+[[layer]]
+name = "support/sha256"
+dir = "support/sha256"
+crates = ["coral-tcb"]
+may_depend_on = ["support/sha256"]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

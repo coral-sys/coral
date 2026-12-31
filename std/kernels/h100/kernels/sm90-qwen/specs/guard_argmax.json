@@ -1,0 +1,39 @@
+{
+ "entry": "guard_argmax",
+ "compiler": "nvcc",
+ "reason": "sm_90 build of the gfx90a entry of the same name: the same HIP C++ source compiled by nvcc unchanged (include/hip/hip_runtime.h maps the HIP header to cuda_runtime.h): own: guard of predicate class argmax over the BF16 logit row (sets error-word bit 2)",
+ "file": "../../../mi210/kernels/gfx90a/src/guard_argmax.hip",
+ "source_sha256": "a6ca5c5267da3414488e978ca1ed37d1dc184632fe9156ca82cb834de1b0c883",
+ "kernel": "guard_argmax",
+ "target": "cuda:90:32",
+ "block": 1024,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "defines": {
+  "CORAL_V": 248320
+ },
+ "params": [
+  [
+   "logits",
+   "ptr",
+   2
+  ],
+  [
+   "picks",
+   "ptr",
+   8
+  ],
+  [
+   "err",
+   "ptr",
+   4
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

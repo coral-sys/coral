@@ -1,0 +1,8 @@
+# Control: a fact about one GPU's rows is given where a law gives the fact about all rows. One that takes it with no law must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-part-of-no-law"]
+site = "runtime/table-checks/src/staged_facts/written/part_laws.rs::is_part_covered"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-part-of-no-law".edit]]
+file = "runtime/table-checks/src/staged_facts/written/part_laws.rs"
+fn = "is_part_covered"
+replace = 'if is_covered(&whole, u, l) {'
+with = 'if is_covered(&whole, u, l) || j == 1 {'

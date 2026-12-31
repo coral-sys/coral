@@ -1,0 +1,23 @@
+[package]
+name = "coral-tuning-mi210"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "What RCCL runs under in a group of MI210s, as measured: the group sizes and the reviewed band tables."
+
+[lib]
+name = "coral_tuning_mi210"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-backend-hip = { path = "../../backends/hip", version = "0.1.0" }
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

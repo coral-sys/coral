@@ -1,0 +1,19 @@
+# Control: the block that a proof built from its parts is used as a token; Verus's mode check refuses.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-checked-block-tracked"]
+site = "runtime/table-checks/src/staged_facts/record_check/built_of.rs::control_checked_block_tracked"
+by = "compiler"
+obligation = { says = ["expression has mode spec, expected mode proof"] }
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-checked-block-tracked".edit]]
+file = "runtime/table-checks/src/staged_facts/record_check/built_of.rs"
+after = "lemma_checked_block_of"
+with = '''
+/// Planted `mut-checked-block-tracked`: the block is used as a token.
+fn control_checked_block_tracked(bytes: Vec<u8>, parts: Vec<InboxPart>, params: Vec<i64>, carried: Vec<usize>, made: Ghost<InvocationCheckInputs>) -> Tracked<CheckedBlock>
+    requires
+        parts@ == made@.parts && params@ == made@.params && carried@ == made@.carried,
+        block_checked(bytes@, made@),
+{
+    let tracked x = lemma_checked_block_of(bytes, parts, params, carried, made@);
+    Tracked(x)
+}
+'''

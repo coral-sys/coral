@@ -1,0 +1,16 @@
+# `gelu-tanh` without the factor `x`.
+[planted_features.expect."PF-coral-op-dense.mut-gelu-tanh-half"]
+site = "std/ops/dense/src/gelu.rs::control_gelu_tanh_half"
+[[planted_features.expect."PF-coral-op-dense.mut-gelu-tanh-half".edit]]
+file = "std/ops/dense/src/gelu.rs"
+after = "example_gelu_tanh"
+with = '''
+/// Planted control `mut-gelu-tanh-half`: `gelu-tanh` without the factor `x`.
+proof fn control_gelu_tanh_half() {
+    let d = 1real + exp(-(2real * gelu_inner(0real)));
+    axiom_exp_pos(-(2real * gelu_inner(0real)));
+    lemma_quotient_zero(1real, d);
+    example_gelu_tanh();
+    assert(GeluTanh::exact(seq![1, 0], seq![seq![seq![0real]]]) == Some(seq![1real / d]));
+}
+'''

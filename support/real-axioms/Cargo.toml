@@ -1,0 +1,28 @@
+[package]
+name = "coral-real-axioms"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Coral's trusted real functions: the exponential, sine, cosine and pi that operator meanings name, uninterpreted, with the three facts assumed of them."
+
+[lib]
+name = "coral_real_axioms"
+path = "src/lib.rs"
+
+# A trusted leaf crate: it depends on vstd alone.
+[dependencies]
+vstd.workspace = true
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false

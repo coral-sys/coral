@@ -1,0 +1,8 @@
+# Control: a launch names a digest whose build no contract of the card names, and is taken.
+[planted_features.expect."PF-coral-backend-gpu-init.mut-tables-contract-unasked"]
+site = "std/backends/gpu-init/src/tables.rs::check_plan"
+[[planted_features.expect."PF-coral-backend-gpu-init.mut-tables-contract-unasked".edit]]
+file = "std/backends/gpu-init/src/tables.rs"
+fn = "check_plan"
+replace = 'check_launched(card, all.as_slice(), Ghost(*d))?;'
+with = ''

@@ -1,0 +1,43 @@
+coral/add 16 2 0: rules 51754c30390d664ed036fa3c867bce6d, admitted 5dc1dd3cb740aa6478e4bf559c8f7b02, steps 1172
+coral/affine 16 2 255 255 0: rules 57040981cf0228b21b93372b3c81ff18, admitted 32d57e9db984308eb1ed336ff035f7fe, steps 282
+coral/attention 1 4 2 8 1 0 0 0: rules 682463d4b8f0d4c83e4b764212e17ee1, admitted 96fb6dc75c52ee11d42496551a371290, steps 1553
+coral/attention-rows 1 4 4 2 8 0: rules 96d81bf0ce9f4b96dee2c391645838e1, admitted 73eb998997ab7892363bd40c25e45682, steps 117871
+coral/attention-scaled 1 4 2 8 2 3 0 0 5: rules 8e36c4d34955fb06c037b02efd1f096a, admitted 7dfd28d002471d520ed7f223f0bb7be5, steps 59449
+coral/block-entry 4 1 8 0: rules 9eccd8885ce37de5bb2afd245cfa8a8b, admitted 4ab7a026daff64b8fc3ed3e36cd04c56, steps 214
+coral/conv-step 16 3 0: rules 22c5a411f213b88a06b4b74c22cd1268, admitted 8c1b25781fc74946fad7d84817cbef06, steps 204705
+coral/cut-gated-silu 16 3 2 0: rules 9deb452d8c8c738164db82443ecab1b2, admitted 082440c7e45997c920bc6bdecb96a07e, steps 479374
+coral/expert-product 8 2 4 16 0 0 8 1 0: rules 99229aba92fedb1201d54d71cbb80767, admitted aefe4d40d65ad90c53da2b22dca41083, steps 128857
+coral/expert-sum 2 16 0: rules a7cbf3a4a47d13dccf868e80d0310d07, admitted 3b5e6f8ef7c7c9acb61d300d0994197a, steps 605839
+coral/expert-weights 8 2 0 1 1 2 1: rules ebdab0e2099bc217b8d12a12ddc5ca5c, admitted 3d6024f3339ae80a423194352e00a0dc, steps 13869477326
+coral/gated-delta 1 2 4 4 1 1000000: rules 130ca66aa772d78091ea891b8b5d62c2, admitted 8a0e74cab05859b493bd1765154da749, steps 367398729
+coral/gated-delta-read 2 4 4 4 1 1000000 0: rules c79198d35e66b281d4247c686b30d3f6, admitted 9fd2c17087a730f26b2880362dad9240, steps 365902
+coral/gated-gelu-tanh 16 0: rules 9cdfdf8d8df1288049bdd4ba055e0dfc, admitted fedbf6d4e7dc2659f41c3f962a4734b5, steps 2536515
+coral/gated-sigmoid 16 1 0: rules f0d2e0f40e90752ff4e9fb669a601560, admitted e27ea88ba91ebe29d08e8534e8f4e702, steps 406195
+coral/gated-sigmoid 4 4 0: rules f0d2e0f40e90752ff4e9fb669a601560, admitted 8cc85e45e3f99e092dc10b573a4d419f, steps 304249
+coral/gated-silu 16 0: rules 93f3653814a1cbb8fc400e4107a8ff1f, admitted 66b361c0f527ff4da72777f76ace46c8, steps 431791
+coral/gelu-tanh 16 0: rules 8250e55ad2f0f526e31a4fb5955aacfb, admitted 231789c6ff600e388c36975e9bccd54f, steps 2224413
+coral/hyper-in 4 8 0: rules 29fe7eb5efdfc999bb76bfde7d247667, admitted 82206c2fbc48937518a905ee1084c2a0, steps 191
+coral/hyper-in 4 8 1: rules 29fe7eb5efdfc999bb76bfde7d247667, admitted 4b670023ab29dd4a28774a049cbc0bf6, steps 2176864007
+coral/hyper-last 4 8 1 1000000 1 1000000 1: rules 5a564fecaa83ae30300a58ae810a14cd, admitted b73ef57b9fe6952a2a31db22d6d5e9bc, steps 151499
+coral/hyper-out 4 8 0: rules 595aabfcfbfc47379f104852cd5ac22e, admitted fc7fb9cafe4839eca0825d219b8cc0b3, steps 95284
+coral/hyper-weights 4 8 20 1 1000000 1 1000000 1: rules 272fe7dc877965bab63a97c5aafef1da, admitted 2f87dd72b7be66ba1089c6da643e0f0b, steps 1425635
+coral/layer-norm 1 16 1 1000000 0: rules ab16e730c4c4cd66da2e33d7614a942e, admitted 49988ca16175f12c2116846d4b805af1, steps 34990
+coral/lookup-or-auxiliary 64 16 147 2 2 0: rules ecfffcba386c40e49760205d8639479c, admitted 13f5c59df5e53d380c5f85d3026b0df9, steps 373
+coral/matmul 1 16 8 0: rules e3a96fbddd01f510cd72683bbb749ac3, admitted 253fcce5deb6ac511678f43f974004d8, steps 72657
+coral/mean-rows 1 4 16 0: rules e670d86b32ea70c7f9c5bc0778e27c1f, admitted 69b2bf10b169742ddb5d92dc5a0ac82a, steps 464782
+coral/mla-attend-latent 1 2 4 2 6 4 3 2 0: rules 7841dc3ca9f6b8eab394f4c321db5825, admitted 75a556a47fe787dcb67936a0b8cb4345, steps 367421
+coral/rms-norm 1 16 1 100000 0: rules c5405484bcf513e41e6efb330b08c535, admitted 90775309f0da56a3415032a27e29b50d, steps 62470
+coral/rms-norm 1 2048 1 1000000 0: rules 2961b5bc0c0405664ec3a3f670b8448b, admitted 836cb48ce44165fc199c634379dc8edc, steps 801
+coral/rms-norm-plus-one 1 16 1 1000000 0: rules dc0889b4954b61590949364236590579, admitted 43599c2ac738925f9e628746769b6827, steps 313500
+coral/rms-scale 1 16 1 100000 0: rules 2c19f0a6536618fb16b2bd5ef136e12c, admitted be3138829abbf0c63148a70785ea6f9d, steps 1273
+coral/rope-cos 1 16 10000 0 0 0 0 0 0: rules e357525447a64221bf8231006b87403f, admitted ed1be4a48b877058768e60ff9e7db508, steps 1194
+coral/rope-sin 1 16 500000 1 8 1 4 8192 1: rules b2168d420bb644190ef2ec28d2065fb7, admitted 708160848a42b268f967490629252f5d, steps 99859877950
+coral/rotate 1 2 8 0: rules f882a5f22d608e4ab4259e8e0c454a6c, admitted cc0c7fd1055f3612ab420d8a4696c9ee, steps 1034
+coral/rotate-pairs 1 2 8 0: rules 54760e32e7582792b7b3234df0e33017, admitted ebbf32bd5308845fddf3080c8ea135f4, steps 644324
+coral/rounded-experts 4 2 64 64 10 1 32 33 32 1 2 0 0 117: rules c951d978bd8e72eaf4e0faa6b8b18147, admitted 3726886c386c3ecc9b1ec5412330a222, steps 824583
+coral/rounded-experts-and-product 4 2 64 64 10 1 32 33 32 1 2 0 1 117 32: rules 9e23ef9c3fd2b9c1f5649491f4670908, admitted d569aa0c9e62471731dfd4d6b014178e, steps 250226
+coral/routed-weights 16 2 3 2 1: rules 70af976d03d31e3857bc5fcff0b2c28b, admitted b24f561e19a61ed70b35d83f0935113c, steps 14041314693
+coral/scale 16 147 2 0: rules 6b44f8b814e2ddfab2b12a0958941cdd, admitted 10b4506cc20c05a52d4e44575184571c, steps 340
+coral/turn-cos 1 16 1: rules 4860a6c402ff1bc7d57ab6aa48bd907c, admitted 9b05e054e3b15ee4e280b01db570ab14, steps 71231599
+coral/turn-sin 1 16 1: rules e917fe2838039a9139a7edfd81e998bf, admitted 191854d044fac9eaa747b50fe54ecd7b, steps 67433712
+coral/unrotate-pairs 2 8 0: rules 320c6952dfd3c39ddd0e7de70101c6de, admitted f67296bbe5055820af496b60ae15ac0b, steps 425975

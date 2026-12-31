@@ -1,0 +1,8 @@
+# Control: a plan with one table for the unit that a batched request reads and the one that it writes opens, though its batched requests are not asked that the two are one.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-written-still-unasked"]
+site = "runtime/table-checks/src/staged_facts/written/plan_laws.rs::check_stills"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-written-still-unasked".edit]]
+file = "runtime/table-checks/src/staged_facts/written/plan_laws.rs"
+fn = "check_stills"
+replace = 'if w.states_plan[i].in_one_table() && j == k.units.len() {'
+with = 'if false {'

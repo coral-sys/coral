@@ -1,0 +1,8 @@
+# Control: the scales may stand in another buffer than the codes.
+[planted_features.expect."PF-coral-runtime-runner.mut-entry-scales-other-buffer"]
+site = "runtime/runner/src/loader/entry_pairs.rs::whole_pairs"
+[[planted_features.expect."PF-coral-runtime-runner.mut-entry-scales-other-buffer".edit]]
+file = "runtime/runner/src/loader/entry_pairs.rs"
+fn = "whole_pairs"
+replace = 'row < 0 || code.buffer.0 != scale.buffer.0 ||'
+with = 'row < 0 ||'

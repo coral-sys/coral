@@ -1,0 +1,11 @@
+# One output too many: no whole number of the kernel's groups of 128.
+fault few_rows1_by_input
+- K: 2048, N0: 5376, PARTS: 2,
++ K: 2048, N0: 5377, PARTS: 2,
+says a condition of constants is false, or is none of constants
+
+# More numbers than a launch may have threads along one axis.
+fault store1_by_input
+- K: 12288, N0: 4096, THREADS: 4_294_967_295,
++ K: 12288, N0: 4096, THREADS: 4_294_967,
+says a condition of constants is false, or is none of constants

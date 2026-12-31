@@ -1,0 +1,66 @@
+# Control: the exact corollary with the reference on other weights (control_exact_other_weights).
+[planted_features.expect."PF-coral-runtime-execution.mut-exact-other-weights"]
+site = "runtime/execution/src/session/exact.rs::control_exact_other_weights"
+[[planted_features.expect."PF-coral-runtime-execution.mut-exact-other-weights".edit]]
+file = "runtime/execution/src/session/exact.rs"
+after = "base_value"
+with = '''
+/// Planted control: the same proof with the reference taken on other weights (`other`, any map) does not give the
+/// equality; Verus must refuse it. (An empty map would not do: a reference on no weights names only values that read
+/// no weight, and those agree whatever the weights.)
+proof fn control_exact_other_weights<P: PageReusePolicy, O: OpList, R: StepRule<O>, F: CheckpointFormat, C: CodecList>(
+    pe: SemanticsEnv,
+    w: Served,
+    k: nat,
+    j: int,
+    ref_env: Env,
+    other: IMap<GraphNodeId, Tensor>,
+)
+    requires
+        e2e_serving(pe, w.sem, w.d, w.r, k),
+        e2e_reference(pe, w.d),
+        exact_policy(pe.policy),
+        0 <= j < cut(w.r, k).emitted.len(),
+        clean(evaluation_context_of(w.sem, w.d, cut(w.r, k)), run_faults(w.sem.codecs, w.d, cut(w.r, k)), cut(w.r, k).emitted[j].value),
+        clean(evaluation_context_of(w.sem, w.d, cut(w.r, k)), run_misses(w.sem, w.d, cut(w.r, k)), cut(w.r, k).emitted[j].value),
+        full_node(w.d.cert, cut(w.r, k).emitted[j].value.node),
+        reference_env(pe.policy, w.d.reference_graph, cut(w.r, k).step_graph, cut(w.r, k).ingress, other, ref_env),
+        ref_env.contains_key(base_value(cut(w.r, k).emitted[j].value)),
+    ensures
+        ref_env[base_value(cut(w.r, k).emitted[j].value)] == Outcome::Ok(cut(w.r, k).emitted[j].out),
+{
+    // The step rule and the checkpoint speak only of conclusions this proof does not read.
+    let (rule, ck) = (arbitrary::<R>(), arbitrary::<Checkpoint<F>>());
+    theorem_e2e::<P, O, R, F, C>(pe, w, rule, ck, k);
+    let c = cut(w.r, k);
+    let v = c.emitted[j].value;
+    lemma_clean_taint(w.sem, w.d, c);
+    assert(clean(evaluation_context_of(w.sem, w.d, c), run_taint(w.sem, w.d, c), v));
+    let p = exact_only_policy(pe.policy);
+    // The serving half: one valuation of the run's world, equal to the emission where it is clean.
+    reveal(serve_holds);
+    let env = choose|env: Env|
+        #[trigger] explains(evaluation_context_of(w.sem, w.d, c), run_taint(w.sem, w.d, c), env) && forall|k2: int|
+            #![trigger c.emitted[k2]]
+            0 <= k2 < c.emitted.len() ==> {
+                &&& env.contains_key(c.emitted[k2].value)
+                &&& clean(evaluation_context_of(w.sem, w.d, c), run_taint(w.sem, w.d, c), c.emitted[k2].value) ==> env[c.emitted[k2].value]
+                    == Outcome::Ok(c.emitted[k2].out)
+            };
+    assert(env.contains_key(v) && env[v] == Outcome::Ok(c.emitted[j].out));
+    // The two halves read one world: the run's policy is the exact reading of the deployment's.
+    reveal(e2e_serving);
+    assert(w.sem.policy == pe.policy);
+    assert(p.rel =~= pe.policy.rel);
+    assert(p == pe.policy);
+    let wd = optimized_graph_world(p, w.d.reference_graph, w.d.cert, c.step_graph, w.sem.codecs, c.ingress, c.weights);
+    assert(evaluation_context_of(w.sem, w.d, c) == wd);
+    assert(reference_env(p, w.d.reference_graph, c.step_graph, c.ingress, c.weights, ref_env));
+    // The reference half, at this valuation, this reference and this value.
+    lemma_no_choice(pe.policy, w.d.reference_graph, w.d.cert);
+    reveal(rewrites_keep_exact);
+    assert(explains(wd, run_taint(w.sem, w.d, c), env));
+    assert(clean(wd, run_taint(w.sem, w.d, c), v));
+    assert(env[v] == ref_env[base_value(v)]);
+}
+'''

@@ -1,0 +1,11 @@
+# Control: an operator is told that the plan does not have. other_operators must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-open-operator-invented"]
+site = "runtime/serving/src/opened.rs::other_operators"
+[[planted_features.expect."PF-coral-runtime-serving.mut-open-operator-invented".edit]]
+file = "runtime/serving/src/opened.rs"
+fn = "other_operators"
+replace = 'let mut out: Vec<OtherOperator> = Vec::new();'
+with = '''
+let mut out: Vec<OtherOperator> = Vec::new();
+    out.push(OtherOperator { id: "nobody/op".to_owned(), words: Vec::new(), id_in_model: false });
+'''

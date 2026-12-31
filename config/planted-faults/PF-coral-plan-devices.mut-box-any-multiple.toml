@@ -1,0 +1,8 @@
+# Control: the address of a box may be a multiple of less than 16.
+[planted_features.expect."PF-coral-plan-devices.mut-box-any-multiple"]
+site = "plan/devices/src/slot_asks.rs::check_arguments"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-any-multiple".edit]]
+file = "plan/devices/src/slot_asks.rs"
+fn = "check_arguments"
+replace = 'if k.multiple_of % 16 != 0 {'
+with = 'if false {'

@@ -1,0 +1,8 @@
+# Control: nobody shows that the two streams are of two requests, so both clients could hold the tokens of one.
+[planted_features.expect."PF-coral-witness-root-caller.mut-reach-not-apart"]
+site = "tests/witness/root-caller/src/calls.rs::reach"
+[[planted_features.expect."PF-coral-witness-root-caller.mut-reach-not-apart".edit]]
+file = "tests/witness/root-caller/src/calls.rs"
+fn = "reach"
+replace = 'x.apart(&y);'
+with = ''

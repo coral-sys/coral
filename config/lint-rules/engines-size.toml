@@ -1,0 +1,12 @@
+# An application and the binary stay thin: at most 660 lines of non-test code per crate under engines/ and in cli/ (lines as rustfmt lays them
+# out, as for `size`). A root that needs more is doing a block's or a plugin's job: move that code to runtime/ or
+# std/<kind>/, where it is proved once and reused. Level deny and absolute (no root is over it, so no base count is
+# kept: tools/cap_delta.py diff-scopes only the size and size-hard instances).
+# Controls: tools/lint_tests/test_tiers.py (EngineRoots).
+[ast.rules.engines-size]
+level = "deny"
+kind = "crate_hygiene"
+include = ["engines/**", "cli/**"]
+exclude = ["engines/shared/**", "engines/*/*-session/**"]  # the checked roots
+tests = false
+max_crate_lines = 660

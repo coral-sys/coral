@@ -1,0 +1,13 @@
+# Control: a page goes out from a place where the chat has another page.
+[planted_features.expect."PF-coral-runtime-session.mut-chat-page-elsewhere"]
+site = "runtime/session/src/execution_state/proved/copies_fit.rs::lemma_page_fits"
+[[planted_features.expect."PF-coral-runtime-session.mut-chat-page-elsewhere".edit]]
+file = "runtime/session/src/execution_state/proved/copies_fit.rs"
+fn = "copied_request_there"
+replace = '''
+==> (#[trigger] pages[i]).device_place == (t.unit)(
+                    g,
+                    0,
+                    pages[i].page as int,
+                ) &&'''
+with = '==> #[trigger] pages[i] == pages[i] &&'

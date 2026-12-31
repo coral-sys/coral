@@ -1,0 +1,17 @@
+# Control of the path's close: it is called, and begins the aborts, while a submission of a path that goes on is still on its way.
+[planted_features.expect."PF-coral-runtime-execution.mut-close-record-unread"]
+site = "runtime/execution/src/session/path/close.rs::control_record_unread"
+[[planted_features.expect."PF-coral-runtime-execution.mut-close-record-unread".edit]]
+file = "runtime/execution/src/session/path/close.rs"
+after = "lemma_nothing_unread"
+with = '''
+/// `mut-close-record-unread`: a path that goes on is closed, so its aborts begin, with a submission still on its way; refused here.
+proof fn control_record_unread<'a, L: SessionLibrary, R: StepRule<L::Ops>, F: CheckpointFormat, B: Backend, K: HostKernel<B>>(p: PathParts<'a, L, R, F, B, K>)
+    requires
+        p.inv(),
+        p.view().sides.live() && p.view().in_flight.len() == 1 && p.view().landed.len() == 0,
+    ensures
+        call_requires(PathParts::<'a, L, R, F, B, K>::close, (p,)),
+{
+}
+'''

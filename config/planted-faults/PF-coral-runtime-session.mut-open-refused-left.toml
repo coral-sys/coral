@@ -1,0 +1,27 @@
+# Control: a refused open drops its devices and tells the close of no device as their close;
+# close_refused_devices must not verify.
+# Planted control: the close of no device at all is told as the close of these, which are dropped. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-open-refused-left"]
+site = "runtime/session/src/execution_state/open.rs::close_refused_devices"
+[[planted_features.expect."PF-coral-runtime-session.mut-open-refused-left".edit]]
+file = "runtime/session/src/execution_state/open.rs"
+replace = '''
+use coral_runtime_plugin::plugin::close::Closed;
+'''
+with = '''
+use coral_runtime_plugin::plugin::close::close_devices;
+use coral_runtime_plugin::plugin::close::Closed;
+'''
+[[planted_features.expect."PF-coral-runtime-session.mut-open-refused-left".edit]]
+file = "runtime/session/src/execution_state/open.rs"
+fn = "close_refused_devices"
+replace = 'let ended = devices.into_parts().close(d);'
+with = '''
+let ended = {
+        let _left = devices;
+        proof {
+            reveal(coral_runtime_plugin::plugin::open::tokens_right);
+        }
+        close_devices(Vec::<B>::new(), coral_runtime_plugin::plugin::joined::SealedCommunicators::none())
+    };
+'''

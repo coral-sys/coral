@@ -1,0 +1,4 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+moved coral/std/backends/simt/src/device.rs coral/std/backends/gpu/src/device.rs 329896648cfe09a5345706a456811ebd0e2a5dada94fc745ba9cd51ee23dafc9
+owed coral/std/backends/gpu/src/device.rs as 329896648cfe09a5345706a456811ebd0e2a5dada94fc745ba9cd51ee23dafc9 since c063b3a9de8f19d030e206c46cadb40e1ff9311d: #25486: names only, coral_ffi_common Runtime is DriverRuntime; no launch, graph or plan changes
+owed coral/std/backends/gpu/src/device.rs as 3e67183c9245f5787f0fc029c73173857b0dca7d328733683ce97237083434d6 since b4eb059eac6b3bb261693d6f3b806c2929f1578c: #26883 the trait VendorDriver, which has no method, stands in the backend and no longer in the driver's crate; the import of its users changes and no code that runs

@@ -1,0 +1,8 @@
+# Control: the number of a batch token's closed blocks may be below 0 (check_ends_facts).
+[planted_features.expect."PF-coral-plan-units.mut-read-closed-below-zero"]
+site = "plan/units/src/read_check.rs::check_ends_facts"
+[[planted_features.expect."PF-coral-plan-units.mut-read-closed-below-zero".edit]]
+file = "plan/units/src/read_check.rs"
+fn = "check_ends_facts"
+replace = 'return Err(READ_CLOSED_LOW);'
+with = ''

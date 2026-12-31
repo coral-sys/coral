@@ -1,0 +1,14 @@
+# Control: a stored entry fact about an output kept for the next record is taken as a value in a request's buffer part (expected refusal: session/others_join.rs::lemma_others_sourced).
+# Planted control: a fact about an output kept for the next record is taken as a value in a buffer part. Verus refuses this lemma's assert.
+[planted_features.expect."PF-coral-runtime-execution.mut-kept-output-at-request-slot"]
+site = "runtime/execution/src/session/others_join.rs::lemma_others_sourced"
+[[planted_features.expect."PF-coral-runtime-execution.mut-kept-output-at-request-slot".edit]]
+file = "runtime/execution/src/session/others_join.rs"
+fn = "lemma_others_sourced"
+replace = '''
+            if request_word(dx, q, a) && names_own_items(dx, q, a) && !paged(a) {
+'''
+with = '''
+            let kept = false;
+            if request_word(dx, q, a) && names_own_items(dx, q, a) && !paged(a) {
+'''

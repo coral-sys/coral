@@ -1,0 +1,18 @@
+# Control: evidence for a borrowed ticket with a log of another session.
+[planted_features.expect."PF-coral-runtime-submission.mut-observe-done-other-session"]
+site = "runtime/submission/src/tokens.rs::control_done_other_session"
+[[planted_features.expect."PF-coral-runtime-submission.mut-observe-done-other-session".edit]]
+file = "runtime/submission/src/tokens.rs"
+after = "observe_done"
+with = '''
+/// `mut-observe-done-other-session`: evidence for a ticket that names no occurrence (a replay of no launch, which may
+/// still run), asked for with a log of another session. It must be refused at `observe_done`'s precondition.
+fn control_done_other_session(log: &Log, t: Tracked<&Submitted>) -> (d: Tracked<Done>)
+    requires
+        t@.refs() == ISet::<EventRef>::empty(),
+        t@.dev() == log.dev(),
+        t@.sid() != log.sid(),
+{
+    observe_done(log, t)
+}
+'''

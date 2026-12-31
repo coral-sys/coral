@@ -1,0 +1,9 @@
+# Control: a table's byte in its buffer passes for its byte in the block (expected refusal:
+# record_writer.rs::place).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-writer-part-start-left-out"]
+site = "runtime/table-checks/src/staged_facts/record_writer.rs::place"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-writer-part-start-left-out".edit]]
+file = "runtime/table-checks/src/staged_facts/record_writer.rs"
+fn = "place"
+replace = 'let from = p.start + off as usize;'
+with = 'let from = off as usize;'

@@ -1,0 +1,5 @@
+# Rewrite rules parked outside v1: in the standard rule set, claiming nothing
+# (each reports Law::KernelContract), and used by no deployed plan. No check refuses a plan that
+# names one: a deployment that starts using a parked rule un-parks it first, which restores its release
+# blocker row and burndown entry.
+rules = ["lora_merge", "residual_rotate", "hadamard_rotate"]

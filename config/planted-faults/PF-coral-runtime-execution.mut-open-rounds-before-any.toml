@@ -1,0 +1,8 @@
+# Control: a plan of rounds may read the step before at a step of the input, whose stage does not hold a round's answer.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-rounds-before-any"]
+site = "runtime/execution/src/session/names/served.rs::check_stage"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-rounds-before-any".edit]]
+file = "runtime/execution/src/session/names/served.rs"
+fn = "check_stage"
+replace = 'if before && !e.back {'
+with = 'if before && !apart && !e.back {'

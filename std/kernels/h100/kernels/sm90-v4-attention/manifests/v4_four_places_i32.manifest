@@ -1,0 +1,42 @@
+coral-code-object 1
+entry v4_four_places_i32
+symbol coral_v4_four_places
+target cuda:sm_90:32
+code-sha256 bdde587c544333e5866f41178d8f91b9dc7a4cef71c4acf65394ce4096526a33
+block 128
+shared 0
+param starts ptr 4
+param lens ptr 4
+param from ptr 4
+param from_2 ptr 4
+param list ptr 4
+param lengths ptr 4
+param requests i32 1
+param window i32 1
+param page i32 1
+param behind i32 1
+param every i32 1
+param page_2 i32 1
+param rows_2 i32 1
+param columns i32 1
+family dims blocks requests columns
+family grid blocks 1 1
+family launch_bounds 128
+family end
+provenance source src/coral/v4_four_places.cu 1e44b62b998baf875ad6d88a1a3bcf80388d66b4a5b76d0b0a8fb92d9cc74432
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _1e44b62b_17_v4_four_places_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 4
+abi 52 4
+abi 56 4
+abi 60 4
+abi 64 4
+abi 68 4
+abi 72 4
+abi 76 4

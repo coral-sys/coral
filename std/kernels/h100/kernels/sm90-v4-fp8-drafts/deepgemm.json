@@ -1,0 +1,47 @@
+{
+ "upstream": "vllm-project/DeepGEMM 82ca617e5879d0efb0aba5b91b1c81852588af6f (vLLM v0.34.0's cmake/external_projects/deepgemm.cmake)",
+ "num_sms": 132,
+ "shared_need_lines": {
+  "1d2d": "src/deepgemm/include/deep_gemm/impls/sm90_fp8_gemm_1d2d.cuh:119, src/deepgemm/include/deep_gemm/impls/sm90_fp8_gemm_1d2d.cuh:122, src/deepgemm/include/deep_gemm/impls/sm90_fp8_gemm_1d2d.cuh:124"
+ },
+ "buckets": [
+  48,
+  192
+ ],
+ "shapes": [
+  {
+   "n": 1536,
+   "k": 4096,
+   "sites": "DeepSeek-V4-Flash attention, whole on each GPU: the query's first product (1024) then key and value (512), stacked"
+  },
+  {
+   "n": 8192,
+   "k": 1024,
+   "sites": "DeepSeek-V4-Flash TP4 attention, the query's second product (16 of 64 heads of 512); the index's query (64 heads of 128), whole on each GPU"
+  },
+  {
+   "n": 4096,
+   "k": 2048,
+   "sites": "DeepSeek-V4-Flash TP4 attention, the output's last product (2 of 8 groups of 1024 in)"
+  },
+  {
+   "n": 1024,
+   "k": 4096,
+   "sites": "DeepSeek-V4-Flash TP4 shared expert, gate then up, stacked (a quarter of the width, 512 each)"
+  },
+  {
+   "n": 4096,
+   "k": 512,
+   "sites": "DeepSeek-V4-Flash TP4 shared expert, down (a quarter of the width in)"
+  },
+  {
+   "n": 1024,
+   "k": 4096,
+   "groups": 2,
+   "buckets": [
+    192
+   ],
+   "sites": "DeepSeek-V4-Flash TP4 attention, the output's first product: 2 of the 8 groups of 8 heads"
+  }
+ ]
+}

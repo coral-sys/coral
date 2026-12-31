@@ -1,0 +1,8 @@
+# Control: two texts of one length are taken for the same. Verus refuses same.
+[planted_features.expect."PF-coral-driver-ffi.mut-text-by-its-length"]
+site = "std/drivers/ffi/src/checks/text.rs::RawText::same"
+[[planted_features.expect."PF-coral-driver-ffi.mut-text-by-its-length".edit]]
+file = "std/drivers/ffi/src/checks/text.rs"
+fn = "RawText::same"
+replace = 'if self.0[i] != other.0[i]'
+with = 'if false'

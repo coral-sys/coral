@@ -1,0 +1,8 @@
+# Control: an auxiliary input of a request passes in host memory, where a buffer may have another address in the next record (expected refusal: kept_values_check.rs::value_reads).
+[planted_features.expect."PF-coral-plan-dataflow.mut-value-on-host"]
+site = "plan/dataflow/src/kept_values_check.rs::value_reads"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-value-on-host".edit]]
+file = "plan/dataflow/src/kept_values_check.rs"
+fn = "value_reads"
+replace = 'if !off_host_x(d, q, a, steps) {'
+with = 'if false {'

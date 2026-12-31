@@ -1,0 +1,8 @@
+# Control: two sums over GPUs that share one pass in no order, if the check can name them, so one card may begin with the second. check_plan_joints must not verify.
+[planted_features.expect."PF-coral-plan-verifier.mut-joints-order-unasked"]
+site = "plan/verifier/src/joints_ordered.rs::check_plan_joints"
+[[planted_features.expect."PF-coral-plan-verifier.mut-joints-order-unasked".edit]]
+file = "plan/verifier/src/joints_ordered.rs"
+fn = "check_plan_joints"
+replace = 'if !ok {'
+with = 'if !ok && clash.is_none() {'

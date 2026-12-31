@@ -1,0 +1,9 @@
+# Control: a page that a copy brings back keeps its run, though nobody says that the copy carries the draft network's cached positions.
+# Verus refuses note_page_restored.
+[planted_features.expect."PF-coral-memory-pools.mut-page-back-with-its-rows"]
+site = "std/memory/pools/src/pool.rs::PagePool::note_page_restored"
+[[planted_features.expect."PF-coral-memory-pools.mut-page-back-with-its-rows".edit]]
+file = "std/memory/pools/src/pool.rs"
+fn = "PagePool::note_page_restored"
+replace = 'self.runs.set(p as usize, PassPositionRun { lo: 0, hi: 0 });'
+with = ''

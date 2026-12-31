@@ -1,0 +1,15 @@
+# Control: a record on the list may run any steps, as after an Err that says only that the list grew (expected refusal:
+# session/steps_took.rs::lemma_ran).
+# Planted control: a record on the list may run any steps, as after an Err that says only that the list grew. Verus refuses `lemma_ran`.
+[planted_features.expect."PF-coral-runtime-execution.mut-steps-listed-any"]
+site = "runtime/execution/src/session/steps_took.rs::lemma_ran"
+[[planted_features.expect."PF-coral-runtime-execution.mut-steps-listed-any".edit]]
+file = "runtime/execution/src/session/steps_took.rs"
+fn = "listed_of"
+replace = '''
+    l0.is_prefix_of(l1) && l1.len() <= l0.len() + u + 1 && right
+'''
+with = '''
+    let right = true;
+    l0.is_prefix_of(l1) && l1.len() <= l0.len() + u + 1 && right
+'''

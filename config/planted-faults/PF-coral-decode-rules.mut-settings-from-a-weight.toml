@@ -1,0 +1,8 @@
+# Control: verified startup no longer looks whether the settings leaf comes in from outside, so a weight could be called the settings; samples_own_check must not verify.
+[planted_features.expect."PF-coral-decode-rules.mut-settings-from-a-weight"]
+site = "std/decode/rules/src/token/rule.rs::samples_own_check"
+[[planted_features.expect."PF-coral-decode-rules.mut-settings-from-a-weight".edit]]
+file = "std/decode/rules/src/token/rule.rs"
+fn = "samples_own_check"
+replace = 'if !comes_in_check(d, settings) {'
+with = 'if false {'

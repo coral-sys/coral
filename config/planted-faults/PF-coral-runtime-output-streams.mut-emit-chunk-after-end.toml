@@ -1,0 +1,21 @@
+# Control: a request's stream gets a chunk after its End (expected refusal: emit.rs::Emitter::retire).
+# The End is kept back as an ordinary item and the request goes back into the table, so a later
+# delivery could put a chunk behind it. Verus refuses the call: an End is only ever the last item of a list.
+[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-chunk-after-end"]
+site = "runtime/output-streams/src/emit.rs::Emitter::retire"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-chunk-after-end".edit]]
+file = "runtime/output-streams/src/emit.rs"
+fn = "retire"
+replace = 'let m = self.mark(q, Ghost(StreamItem::End(ge)));'
+with = '''
+let key = q.0;
+        let m = self.mark(q, Ghost(StreamItem::End(ge)));
+'''
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-chunk-after-end".edit]]
+file = "runtime/output-streams/src/emit.rs"
+fn = "retire"
+replace = 'self.out.push_last(delivery_state.place, StreamItem::End(e), m);'
+with = '''
+self.out.push(delivery_state.place, StreamItem::End(e), m);
+        self.live_requests.insert(key, Box::new(delivery_state));
+'''

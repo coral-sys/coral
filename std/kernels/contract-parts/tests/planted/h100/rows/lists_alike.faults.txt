@@ -1,0 +1,16 @@
+# Half of the threads that the first kernel gives a list: the grid would be of twice as many blocks.
+fault lists_alike
+- LISTS: 8, EXPERTS: 256, TOP_K: 6, LANES: 32, on: UNSERVED
++ LISTS: 8, EXPERTS: 256, TOP_K: 6, LANES: 16, on: UNSERVED
+says a condition of constants is false, or is none of constants
+
+# One GPU's lists never brought to the first.
+fault lists_alike
+in part joint
+-     for q in 0..WORLD {
+-         requires![at each_counted.nth(q): starts.on(q)[REQS] == n];
+-         ensures![at each_counted.nth(q): 0 <= unlike.on(q)[0]];
++     for q in 1..WORLD {
++         requires![at each_counted.nth(q): starts.on(q)[REQS] == n];
++         ensures![at each_counted.nth(q): 0 <= unlike.on(q)[0]];
+says a buffer is no value on some GPU, and nothing says so

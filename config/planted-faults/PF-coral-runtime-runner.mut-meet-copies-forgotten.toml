@@ -1,0 +1,8 @@
+# Control: a unit with a peer is not listed, so no later unit is held against it.
+[planted_features.expect."PF-coral-runtime-runner.mut-meet-copies-forgotten"]
+site = "runtime/runner/src/runner/plan_meet.rs::check_meet_cases"
+[[planted_features.expect."PF-coral-runtime-runner.mut-meet-copies-forgotten".edit]]
+file = "runtime/runner/src/runner/plan_meet.rs"
+fn = "check_meet_cases"
+replace = 'if !own {'
+with = 'if false {'

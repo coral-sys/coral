@@ -1,0 +1,19 @@
+# tools/coral-oracle (coral-oracle): the exact value of each operator in 64-bit numbers, one table of tolerances and the plain mistakes, for the tools that
+# test kernels. It reads the dense operators' tables and the quantizer's words (std/ops) and the checkout's one SHA-256 (support/sha256), and takes from tools/operator-values where a card has the codes of FP4 weights; a test of its pinned
+# meanings runs cargo-coral's computation (tools/cli, a dev-dependency). It walks a contract's views over a
+# memory of bytes (plan/ir, plan/analysis, tools/tester-facts; core/spec in a test). It knows no launch and no receipt, and serving never links it.
+[[layer]]
+name = "tools/coral-oracle"
+dir = "tools/coral-oracle"
+may_depend_on = [
+  "core/spec",
+  "plan/analysis",
+  "graph/ir",
+  "plan/ir",
+  "std/ops",
+  "std/ops/quant",
+  "support/sha256",
+  "tools/cli",
+  "tools/operator-values",
+  "tools/tester-facts",
+]

@@ -1,0 +1,15 @@
+# Experts: every taken expert reads the first row.
+[planted_features.expect."PF-coral-op-dense.mut-expert-product-first-row"]
+site = "std/ops/dense/src/experts/examples.rs::control_expert_product_first_row"
+[[planted_features.expect."PF-coral-op-dense.mut-expert-product-first-row".edit]]
+file = "std/ops/dense/src/experts/examples.rs"
+after = "example_expert_product_own"
+with = '''
+/// Planted control `mut-expert-product-first-row`: every taken expert reads the first row.
+proof fn control_expert_product_first_row() {
+    example_expert_product_own();
+    let changed = seq![0real, 3real];
+    assert(changed[1] == 3real);
+    assert(ExpertProduct::exact(seq![3, 2, 2, 1, 1, 1, 2, 2, 0], own_rows()) == Some(changed));
+}
+'''

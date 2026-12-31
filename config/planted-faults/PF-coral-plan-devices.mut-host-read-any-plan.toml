@@ -1,0 +1,13 @@
+# Control: a plan that states values reads a block that no fact of it names; check_launches must not
+# verify.
+[planted_features.expect."PF-coral-plan-devices.mut-host-read-any-plan"]
+site = "plan/devices/src/host_reads.rs::check_launches"
+[[planted_features.expect."PF-coral-plan-devices.mut-host-read-any-plan".edit]]
+file = "plan/devices/src/host_reads.rs"
+fn = "check_launches"
+replace = '''
+    let alone = if mute {
+'''
+with = '''
+    let alone = if true {
+'''

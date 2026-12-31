@@ -1,0 +1,8 @@
+# Control: a fact's words are asked for only where its guards hold in the memory of the write, though the fact is read in another.
+[planted_features.expect."PF-coral-plan-analysis.mut-reads-guarded-at-any-time"]
+site = "plan/analysis/src/read_places.rs::list_family"
+[[planted_features.expect."PF-coral-plan-analysis.mut-reads-guarded-at-any-time".edit]]
+file = "plan/analysis/src/read_places.rs"
+fn = "list_family"
+replace = 'let held = if whole {'
+with = 'let held = if false {'

@@ -1,0 +1,35 @@
+# geglu.family: the MI210 (gfx90a) GELU-tanh-and-mul of Gemma 3 27B on two ranks: vLLM's gelu_tanh_and_mul custom op,
+# act_and_mul_kernel<bf16, bf16x2, gelu_tanh_kernel, packed_gelu_tanh_kernel, act_first, use_vec> (csrc/
+# activation_kernels.cu at a2bcb5657 as vLLM's ROCm build hipifies it, src/vllm_rocm), onboarded as an own kernel:
+# what each parameter of the pinned build means. Read by tools/kbuild/family.py --triton with the build's manifest
+# (kernels/gfx90a/manifests/<entry>.manifest) and its code object (<entry>.hsaco); it writes own/geglu/<entry>.manifest.
+#
+# - vllm_gelu_tanh_mul_bf16_v8: out[t, i] = gelu_tanh(input[t, i]) * input[t, 10752 + i] over each 21504-wide gate/up
+#   row (one rank's gate then up halves), stored bf16 into a 10752-wide row.
+#
+# Not vLLM's compiled-graph GeGLU: with custom ops off (vLLM's ROCm default) GeluAndMul.forward_native replaces tanh by
+# erf on ROCm, which is not Gemma 3's gelu_pytorch_tanh; the custom op computes the reference's activation.
+#
+# Dims: rows = the launch's token rows.
+#
+# Conventions:
+# - d is the half width vLLM's launcher passes (10752); the build's 16-byte vectors need d % 8 == 0, which holds.
+# - limit, alpha and beta are read only by the clamped variants (HAS_CLAMP false here): given floats, any value; vLLM
+#   passes 0, 1, 0.
+# - Grid: one block per row; block min(d / 8, 1024) = 1024, vLLM's launcher's; no shared memory.
+# - rows <= 65536, as the norm entries of the same layer (rows * 21504 bf16 stays below 2^31 bytes).
+
+entry vllm_gelu_tanh_mul_bf16_v8
+dims rows
+grid rows 1 1
+block 1024
+param out buf write bf16 contiguous rows*10752
+param input buf read bf16 contiguous rows*21504
+param d i32 10752
+param limit given32
+param alpha given32
+param beta given32
+rel AtLeast rows 1
+rel AtMost rows 65536
+built ROWS_MOST
+end

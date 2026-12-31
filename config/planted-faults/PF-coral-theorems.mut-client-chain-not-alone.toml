@@ -1,0 +1,8 @@
+# Control: the claim does not ask that a client's chain computed on nothing outside it. That an answer in one segment is one chain which reads nothing but itself, on which the control of a refused cell stands, must not verify.
+[planted_features.expect."PF-coral-theorems.mut-client-chain-not-alone"]
+site = "core/theorems/src/serving/segments.rs::lemma_one_segment"
+[[planted_features.expect."PF-coral-theorems.mut-client-chain-not-alone".edit]]
+file = "core/spec/src/serving/session.rs"
+fn = "segment_ok"
+replace = '&& output_chain_reads_own_only(w, rule.links, p, c)'
+with = ''

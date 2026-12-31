@@ -1,0 +1,79 @@
+{
+ "what": "The public files that Coral's kernel objects are built with. For an MI210: compilers, by the name that an object's manifest has, and headers. For an H100: Triton, proot, and what is left out of NVIDIA's images; the images themselves and the other wheels are pinned by each folder of kernels, in its toolchains.json. The build tools hold each compiler against the toolchains.json of its kernels, and the headers that they read and each object against its manifest. `file ..`: libraries of NVIDIA's that a server opens on an H100, whose own sums deployments/ has.",
+ "triton 3.6.0": {
+  "wheel": "triton==3.6.0"
+ },
+ "triton 3.8.0": {
+  "wheel": "triton==3.8.0"
+ },
+ "hipcc 6.4.43483-a187df25c": {
+  "image": "rocm/dev-ubuntu-22.04@sha256:82539fba7ae3e9c50e7c82bbb8e24d4ee1c07f1b55bea81b64f982757e5b6695",
+  "path": "opt/rocm-6.4.1",
+  "linker_libraries": [
+   "libxml2.so.2",
+   "libicuuc.so.70",
+   "libicudata.so.70",
+   "liblzma.so.5",
+   "libelf.so.1",
+   "libtinfo.so.6",
+   "libzstd.so.1"
+  ]
+ },
+ "hipcc 7.1.25424-4179531dcd": {
+  "image": "rocm/dev-ubuntu-22.04@sha256:f55ecea640588a014b9a0fcaba596ed9f79656bffea23644e73f9928280103a5",
+  "path": "opt/rocm-7.1.0",
+  "linker_libraries": [
+   "libxml2.so.2",
+   "libicuuc.so.70",
+   "libicudata.so.70",
+   "liblzma.so.5",
+   "libelf.so.1",
+   "libtinfo.so.6",
+   "libzstd.so.1"
+  ],
+  "packages": {
+   "https://repo.radeon.com/rocm/apt/7.1/pool/main/r/rocthrust-dev7.1.0/rocthrust-dev7.1.0_4.1.0.70100-20~22.04_amd64.deb": "43554e94bc82360aba04022035cc5f3f338cdd36f3e1cb1dfcaea1c5e58db6a2",
+   "https://repo.radeon.com/rocm/apt/7.1/pool/main/r/rocprim-dev7.1.0/rocprim-dev7.1.0_4.1.0.70100-20~22.04_amd64.deb": "ddea914a317eb5bcfa741fb482bd561617202eb2ecf38867596c0bfe502c1339",
+   "https://repo.radeon.com/rocm/apt/7.1/pool/main/h/hipblas-dev7.1.0/hipblas-dev7.1.0_3.1.0.70100-20~22.04_amd64.deb": "32d2401d6461218337ea783f460b1d064b9afdc0e21f6382f5103516b2919122",
+   "https://repo.radeon.com/rocm/apt/7.1/pool/main/h/hipblas-common-dev7.1.0/hipblas-common-dev7.1.0_1.3.0.70100-20~22.04_amd64.deb": "9facd721c1687d838c247b77ad00c7f1cfdfdf22f36b8d6efaf6e96032ca5d8f"
+  }
+ },
+ "headers torch": {
+  "image": "vllm/vllm-openai-rocm@sha256:3cb773d23f063afa86291ef75773cdd486154ddea94c213300f4ed7cc42b7af1",
+  "layer": "sha256:51ea24c42a2fd1e8bddb185e888a7d13e4c03f649e9f08015151c4321701a886",
+  "path": "usr/local/lib/python3.12/dist-packages/torch/include",
+  "python": "zstandard==0.25.0"
+ },
+ "headers composable_kernel": {
+  "archive": "https://github.com/ROCm/composable_kernel/archive/f8d3f0dae030d2eb8ca0b61df5ec4e1f46beed90.tar.gz",
+  "path": "composable_kernel-f8d3f0dae030d2eb8ca0b61df5ec4e1f46beed90/include"
+ },
+ "proot": {
+  "file": "https://github.com/proot-me/proot/releases/download/v5.5.0/proot",
+  "sha256": "db185300a9daabbce86aca7632d8c7fdc4249f6f153171954013b70c5f491ec0"
+ },
+ "nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107": {
+  "leave_out": [
+   "usr/local/cuda-*/targets/x86_64-linux/lib/*",
+   "*nsight*"
+  ]
+ },
+ "nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1": {
+  "leave_out": [
+   "usr/local/cuda-*/targets/x86_64-linux/lib/*",
+   "*nsight*"
+  ]
+ },
+ "file libcudart.so.13": {
+  "file": "https://files.pythonhosted.org/packages/70/c6/8f8c5e893d183082ea78f973aebc7ebc845ee219d68bddac73b0f62490fe/nvidia_cuda_runtime-13.2.86-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+  "sha256": "3498247680dfddce31bad102af7e3e26fc795342a3cac64722bb0fa95e7f60f0"
+ },
+ "file libcublasLt.so.13": {
+  "file": "https://files.pythonhosted.org/packages/05/10/df4c17cf3df313c80951f5f9410e178b653dd70b885092b357b461166ae3/nvidia_cublas-13.2.0.9-py3-none-manylinux_2_27_x86_64.whl",
+  "sha256": "9c46d723b9a34bd69a453594be9b3ca6fd68db6e1da99095e15106d4134be0c3"
+ },
+ "file libnccl.so.2": {
+  "file": "https://files.pythonhosted.org/packages/3f/34/c500f90c7ae641b8e0f98965b36b8a7ac79cc8b296e8d251fe3eb592ee54/nvidia_nccl_cu13-2.30.7-py3-none-manylinux_2_18_x86_64.whl",
+  "sha256": "cefa7fdb9710efd0f39c5f1be1d61ff6fc9a996c451265bd7fbdcf9455ed4b50"
+ }
+}

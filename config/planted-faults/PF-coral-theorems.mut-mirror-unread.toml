@@ -1,0 +1,8 @@
+# Control: a mirror is let in whether a node rests on the copied port or not. That one of no leaf's value is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-mirror-unread"]
+site = "core/theorems/src/execution/kernel_contract.rs::control_unread_mirror_refused"
+[[planted_features.expect."PF-coral-theorems.mut-mirror-unread".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "mirror_ok"
+replace = '&&& names_leaf(ns, kinds, b.inputs[p]) || forall|bi: int| 0 <= bi < k.body.len() ==> #[trigger] body_reads(k, bi, q)'
+with = ''

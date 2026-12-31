@@ -1,0 +1,8 @@
+# Control: a path may go up by `..`.
+[planted_features.expect."PF-coral-driver-ffi.mut-loaded-parent-folder"]
+site = "std/drivers/ffi/src/checks/loaded.rs::plain_name"
+[[planted_features.expect."PF-coral-driver-ffi.mut-loaded-parent-folder".edit]]
+file = "std/drivers/ffi/src/checks/loaded.rs"
+fn = "plain_name"
+replace = '(e - a == 1 || (e - a == 2 && p[a + 1] == 46))'
+with = 'e - a == 1'

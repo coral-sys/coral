@@ -1,0 +1,8 @@
+# Control: a size that was not measured is taken. Verus refuses measured.
+[planted_features.expect."PF-coral-backend-gpu.mut-bands-any-size"]
+site = "std/backends/gpu/src/backend/comms/bands.rs::measured"
+[[planted_features.expect."PF-coral-backend-gpu.mut-bands-any-size".edit]]
+file = "std/backends/gpu/src/backend/comms/bands.rs"
+fn = "measured"
+replace = '''if among(tuned, world) && banded(world, bands) {'''
+with = '''if banded(world, bands) {'''

@@ -1,0 +1,8 @@
+# Control: a note that is no whole value is read. Verus refuses read_sizes.
+[planted_features.expect."PF-coral-driver-ffi.mut-meta-cut-note"]
+site = "std/drivers/ffi/src/checks/meta.rs::read_sizes"
+[[planted_features.expect."PF-coral-driver-ffi.mut-meta-cut-note".edit]]
+file = "std/drivers/ffi/src/checks/meta.rs"
+fn = "read_sizes"
+replace = 'if end(b, 0, DEEPEST).is_none()'
+with = 'if false'

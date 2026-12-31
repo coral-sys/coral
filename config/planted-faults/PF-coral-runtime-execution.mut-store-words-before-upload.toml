@@ -1,0 +1,18 @@
+# Control: the GPU's copy is said to hold the record's words at every event, also before the upload, where it still has the record before; lemma_words_from_upload must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-store-words-before-upload"]
+site = "runtime/execution/src/session/stores_there.rs::lemma_words_from_upload"
+[[planted_features.expect."PF-coral-runtime-execution.mut-store-words-before-upload".edit]]
+file = "runtime/execution/src/session/stores_there.rs"
+fn = "lemma_words_from_upload"
+replace = '''
+&& from_event(
+            by,
+            u,
+            e,
+        ) implies words_there(st.units[u].events[e].m1, st.args, y.at, made.words[g]'''
+with = '''
+implies words_there(
+        st.units[u].events[e].m1,
+        st.args,
+        y.at,
+        made.words[g],'''

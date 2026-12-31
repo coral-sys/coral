@@ -1,0 +1,8 @@
+# Control: a plan for values is taken whose last fact is of a node that no plan reads, so it makes none, and the session notes its unit as filled.
+[planted_features.expect."PF-coral-runtime-execution.mut-value-made-by-none"]
+site = "runtime/execution/src/session/opened_plans/value_unit.rs::kind_made"
+[[planted_features.expect."PF-coral-runtime-execution.mut-value-made-by-none".edit]]
+file = "runtime/execution/src/session/opened_plans/value_unit.rs"
+fn = "kind_made"
+replace = 'k.is_some() == matches!(kind, InvocationKind::TakesValue)'
+with = 'k.is_none() || matches!(kind, InvocationKind::TakesValue)'

@@ -1,0 +1,8 @@
+# Control: a node of the driver's is left out of what the check is shown. Verus refuses read_back.
+[planted_features.expect."PF-coral-backend-gpu.mut-capture-said-node-dropped"]
+site = "std/backends/gpu/src/capture/read_back.rs::read_back"
+[[planted_features.expect."PF-coral-backend-gpu.mut-capture-said-node-dropped".edit]]
+file = "std/backends/gpu/src/capture/read_back.rs"
+fn = "read_back"
+replace = 'out.push(shown_node(calls, every, n));'
+with = 'let _ = shown_node(calls, every, n);'

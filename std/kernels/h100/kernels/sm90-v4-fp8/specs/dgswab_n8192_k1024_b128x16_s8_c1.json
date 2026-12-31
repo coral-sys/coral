@@ -1,0 +1,92 @@
+{
+ "entry": "dgswab_n8192_k1024_b128x16_s8_c1",
+ "compiler": "nvcc",
+ "reason": "TensorRT-LLM's DeepGEMM fork fp8_gemm_kernel_swapAB (flashinfer-ai/flashinfer v0.7.3 (775207deb34055667df89ed618fb4b06fc84de74), csrc/nv_internal/tensorrt_llm/deep_gemm (vLLM v0.34.0's requirements/cuda.txt pins flashinfer-python==0.7.3)), the block-FP8 GEMM vLLM v0.34.0 runs on H100 for M < 32 (FlashInferFp8DeepGEMMDynamicBlockScaledKernel, FlashInfer fp8_blockscale_gemm_sm90, gemm_dispatch's swapAB branch) at N = 8192, K = 1024 (DeepSeek-V4-Flash TP4 attention, the query's second product (16 of 64 heads of 512); the index's query (64 heads of 128), whole on each GPU): the weight is the GEMM's A (block_m over N) and the activations its B (block_n over M). D[M, N] bf16 = sum over 128-wide K blocks of (act E4M3 . weight E4M3) times the activation scale [kb][m] and the weight scale [n / 128][kb]. The config get_best_gemm_config(N, M, K, 1, 132, false, true) picks for M in 1..31: block 128 x 16 x 128, 8 stages, TMA multicast 1. Persistent grid of 132 blocks of 384 threads. M is run-time (problem_input.shape_n); the weight, activations, activation scales and D go through four by-value TMA descriptors runGemmSwapAB encodes per launch; the weight scales are a plain pointer.",
+ "file": "src/inst/fp8_gemm_kernel_swapAB_n8192_k1024.cu",
+ "source_sha256": "3e074ba04eadf4eb56622b28a3805c82a5685fd4e8c0818ff18c4a35763cd464",
+ "kernel": "_ZN9deep_gemm22fp8_gemm_kernel_swapABILj8192ELj1024ELj128ELj16ELj128ELj1ELj8ELj128ELj128ELj1ENS_21NormalSchedulerSwapABILj8192ELj128ELj16ELj1ELj1ELj64ELj16EEENS_26NormalSchedulerInputSwapABEEEvP13__nv_bfloat16PfT10_14CUtensorMap_stS8_S8_S8_",
+ "target": "cuda:90a:32",
+ "block": 384,
+ "index64": {},
+ "multiple": {
+  "grouped_layout": [
+   4,
+   "src/flashinfer/nv_internal/tensorrt_llm/deep_gemm/scheduler.cuh:64"
+  ]
+ },
+ "shared": 152736,
+ "shared_need": {
+  "bytes": 152736,
+  "lines": "src/flashinfer/nv_internal/tensorrt_llm/deep_gemm/fp8_gemm_impl.cuh:521, src/flashinfer/nv_internal/tensorrt_llm/deep_gemm/fp8_gemm_impl.cuh:527, src/flashinfer/nv_internal/tensorrt_llm/deep_gemm/fp8_gemm_impl.cuh:532"
+ },
+ "includes": [],
+ "trees": [
+  "src/flashinfer/nv_internal/tensorrt_llm"
+ ],
+ "flags": [
+  "-std=c++17",
+  "--ptxas-options=-allow-expensive-optimizations=true",
+  "--ptxas-options=--register-usage-level=10",
+  "--diag-suppress=161,174,177,940",
+  "-D__FORCE_INCLUDE_CUDA_FP16_HPP_FROM_FP16_H__=1",
+  "-D__FORCE_INCLUDE_CUDA_BF16_HPP_FROM_BF16_H__=1",
+  "--expt-relaxed-constexpr",
+  "--expt-extended-lambda",
+  "--compiler-options=-fPIC,-O3,-Wno-deprecated-declarations,-Wno-abi"
+ ],
+ "params": [
+  [
+   "gmem_d",
+   "ptr",
+   16
+  ],
+  [
+   "scales_a",
+   "ptr",
+   16
+  ],
+  [
+   "problem_input",
+   "b16",
+   1
+  ],
+  [
+   "tensor_map_a",
+   "b128",
+   1
+  ],
+  [
+   "tensor_map_b",
+   "b128",
+   1
+  ],
+  [
+   "tensor_map_scales_b",
+   "b128",
+   1
+  ],
+  [
+   "tensor_map_d",
+   "b128",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows",
+  "grid 132 1 1",
+  "launch_bounds 384",
+  "param gmem_d buf write bf16 row_major mul(rows,8192)",
+  "param scales_a buf read f32 row_major 512",
+  "param problem_input blob 16",
+  "param tensor_map_a tmap read fp8e4m3 row_major 8388608",
+  "param tensor_map_b tmap read fp8e4m3 row_major mul(rows,1024)",
+  "param tensor_map_scales_b tmap read f32 row_major mul(mul(ceil(rows,4),4),8)",
+  "param tensor_map_d tmap write bf16 row_major mul(rows,8192)",
+  "tmap tensor_map_a u8 dims 1024 8192 strides packed box 128 128 swizzle 128b l2 256b",
+  "tmap tensor_map_b u8 dims 1024 rows strides packed box 128 16 swizzle 128b l2 256b",
+  "tmap tensor_map_scales_b f32 dims mul(ceil(rows,4),4) 8 strides packed box 16 1 swizzle none l2 256b",
+  "tmap tensor_map_d bf16 dims 8192 rows strides packed box 128 min(16,rows) swizzle none l2 256b",
+  "carry rows in problem_input 0",
+  "end"
+ ]
+}

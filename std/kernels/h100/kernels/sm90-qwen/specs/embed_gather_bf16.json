@@ -1,0 +1,51 @@
+{
+ "entry": "embed_gather_bf16",
+ "compiler": "nvcc",
+ "reason": "sm_90 build of the gfx90a entry of the same name: the same HIP C++ source compiled by nvcc unchanged (include/hip/hip_runtime.h maps the HIP header to cuda_runtime.h): custom: row gather with an in-bounds read footprint for any token value (zero row and sticky error word); int32 token ids, as vLLM's model runner holds them; no AOT vendor gather in the pinned image",
+ "file": "../../../mi210/kernels/gfx90a/src/embed.hip",
+ "source_sha256": "ffb9dec834e655383bbf655863a5c8d351e1f5b82d6f884c47c8031076fb1126",
+ "kernel": "coral_embed_gather",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "params": [
+  [
+   "tok",
+   "ptr",
+   4
+  ],
+  [
+   "table",
+   "ptr",
+   16
+  ],
+  [
+   "out",
+   "ptr",
+   16
+  ],
+  [
+   "err",
+   "ptr",
+   4
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "n",
+   "i64",
+   1
+  ],
+  [
+   "vocab",
+   "i64",
+   1
+  ]
+ ]
+}

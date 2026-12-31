@@ -1,0 +1,13 @@
+# Control: a body operand passes at any window; check_operand must not verify.
+[planted_features.expect."PF-coral-plan-units.mut-plan-bind-any-window"]
+site = "plan/units/src/bind_graph.rs::check_operand"
+[[planted_features.expect."PF-coral-plan-units.mut-plan-bind-any-window".edit]]
+file = "plan/units/src/bind_graph.rs"
+fn = "check_operand"
+replace = '''
+let now = gi.lo == 0 && (match gi.hi {
+                Some(h) => h == 1,
+                None => false,
+            });
+'''
+with = 'let now = true;'

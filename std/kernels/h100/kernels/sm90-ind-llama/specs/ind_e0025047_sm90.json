@@ -1,0 +1,24 @@
+{
+ "entry": "ind_e0025047_sm90",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "The sm_90 build of the MI210's rotary for Llama 3.1 8B, one of two ranks: q (16 heads) and k (4 heads) from the fused QKV row with the step's ready cos and sin rows, one launch for both. The source is the gfx90a one, unchanged: vLLM v0.35.0's generated kernel triton_poi_fused_2 (Inductor), the spec ind_e0025047. num_warps, num_stages and XBLOCK are the ones captured on the MI210; nobody has tuned them for the H100. A deviation from vLLM on CUDA, which runs two launches that read a table by position: the same bits in every value, in less time (README.md). The gfx90a spec gives out_ptr3 the hint 16S: S tells the AMD compiler that every offset from that pointer fits in 32 bits (tools/kbuild/README.md). The CUDA backend has no such hint, so this spec says 16; the hint stands in the spec alone, not in the source.",
+ "path": "../../../mi210/kernels/gfx90a/src/inductor",
+ "module": "k_e0025047",
+ "source_sha256": "e0025047f508f5eb23c41ac1862cfff63bb02d55e2aa0113f771b69347ae5130",
+ "kernel": "triton_poi_fused_2",
+ "target": "cuda:90:32",
+ "num_warps": 4,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "in_ptr1": "*bf16:16",
+  "in_ptr2": "*bf16:16",
+  "out_ptr1": "*bf16:16",
+  "out_ptr3": "*bf16:16",
+  "ks0": "i64",
+  "xnumel_0": "i32:16",
+  "xnumel_1": "i32:16",
+  "XBLOCK": 1024
+ }
+}

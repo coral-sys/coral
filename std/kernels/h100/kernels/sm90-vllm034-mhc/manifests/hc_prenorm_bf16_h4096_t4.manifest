@@ -1,0 +1,26 @@
+coral-code-object 1
+entry hc_prenorm_bf16_h4096_t4
+symbol hc_prenorm_gemm_tilelang_kernel
+target cuda:sm_90a:32
+code-sha256 a98d3e7d5aea1518841e906d9727a2c8cb28341a4e2316ee4bb52eaac1f60a88
+block 1024
+shared 640
+param fn ptr 4
+param out ptr 4
+param sqrsum ptr 4
+param x ptr 2
+param num_tokens i32 1
+family dims rows
+family grid rows 6 1
+family launch_bounds 1024
+family shared-need 640
+family end
+provenance source src/inst/hc_prenorm_bf16_h4096_t4.cu cf723c739e05df3730d1f1680cc7202477ba6d1d175b8d76b9e1c21b7d96f5ef
+provenance tree src/tilelang/include cb9819e8ae3fa685954fb215e82edece2fe0f0e3f59cc795f50462009c2db39c
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3 -std=c++20 --ptxas-options=--register-usage-level=10 -Isrc/tilelang/include
+provenance image nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1 module-id _cf723c73_27_hc_prenorm_bf16_h4096_t4_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 4

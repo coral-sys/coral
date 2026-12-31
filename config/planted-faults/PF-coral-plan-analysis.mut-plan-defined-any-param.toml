@@ -1,0 +1,8 @@
+# Control: a parameter that the frame does not list passes; check_linear_known must not verify.
+[planted_features.expect."PF-coral-plan-analysis.mut-plan-defined-any-param"]
+site = "plan/analysis/src/defined.rs::check_linear_known"
+[[planted_features.expect."PF-coral-plan-analysis.mut-plan-defined-any-param".edit]]
+file = "plan/analysis/src/defined.rs"
+fn = "check_linear_known"
+replace = 'VarData::Param(p) => p.0 < np,'
+with = 'VarData::Param(_) => true,'

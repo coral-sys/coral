@@ -1,0 +1,21 @@
+coral-code-object 1
+entry moe_shared_gate_add_bf16_h2048
+symbol coral_moe_shared_gate_add
+target cuda:sm_90:32
+code-sha256 fe2d8b98c4af6586721ac549f21f6a5a79ec87e2856e1ef2a7104b7af1ea44b1
+block 256
+shared 0
+param routed ptr 2
+param shared ptr 2
+param logits ptr 4
+param out ptr 2
+param rows i64 1
+const CORAL_HIDDEN 2048
+provenance source src/coral/moe_shared_gate_add.cu 7ddaf14f17808011e568ec05bdf456b37ed6495c43ea46e63d599990ecfd5a6f
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -DCORAL_HIDDEN=2048
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _7ddaf14f_22_moe_shared_gate_add_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8

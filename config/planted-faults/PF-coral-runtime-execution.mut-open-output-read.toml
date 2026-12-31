@@ -1,0 +1,10 @@
+# Control: a plan whose host read is another unit than its output fact's is taken.
+# Planted control: a plan whose host read is another unit than its output fact's is accepted.
+# Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-output-read"]
+site = "runtime/execution/src/session/startup/step_facts.rs::check_only_host_read"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-output-read".edit]]
+file = "runtime/execution/src/session/startup/step_facts.rs"
+fn = "check_only_host_read"
+replace = 'let same = reads[0].0 as u64 == f.unit;'
+with = 'let same = true;'

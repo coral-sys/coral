@@ -1,0 +1,15 @@
+# Control: a port that reads the step one back passes with any member count, so a count that no record states is taken for the batch token's flag.
+[planted_features.expect."PF-coral-plan-units.mut-plan-keys-back-any-count"]
+site = "plan/units/src/key_forms.rs::check_previous_step_key"
+[[planted_features.expect."PF-coral-plan-units.mut-plan-keys-back-any-count".edit]]
+file = "plan/units/src/key_forms.rs"
+fn = "check_previous_step_key"
+replace = '''
+::Param(ParamIx(n.back.count)))
+        || token_flag_x(&port.members);
+    check_is_constant(&t.group, -3) && affine_eq(&t.index, &b.item_index'''
+with = '''
+::Param(ParamIx(n.back.count)))
+        || token_flag_x(&port.members);
+    let counted = true;
+    check_is_constant(&t.group, -3) && affine_eq(&t.index, &b.item_index'''

@@ -1,0 +1,8 @@
+# Control: behind the last block stands 0 and not what the plan says.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-list-zero-behind"]
+site = "runtime/table-checks/src/staged_facts/kept_block/lists.rs::write_list"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-list-zero-behind".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/lists.rs"
+fn = "write_list"
+replace = '_ => fill(b, c, k, c.n, rest_word),'
+with = '_ => fill(b, c, k, c.n, 0),'

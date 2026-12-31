@@ -1,0 +1,8 @@
+# Control: the empty block names cell 0 at every place.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-empty-slots-zero"]
+site = "runtime/table-checks/src/staged_facts/kept_block/kept.rs::empty_word"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-empty-slots-zero".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/kept.rs"
+fn = "empty_word"
+replace = 'ColumnContent::Slots(_, _) => -1,'
+with = 'ColumnContent::Slots(_, _) => 0,'

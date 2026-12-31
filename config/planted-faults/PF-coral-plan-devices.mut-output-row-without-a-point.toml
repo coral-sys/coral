@@ -1,0 +1,8 @@
+# Control: rows count as written where another coordinate of the write has no value.
+[planted_features.expect."PF-coral-plan-devices.mut-output-row-without-a-point"]
+site = "plan/devices/src/outputs/places.rs::find_byte_run"
+[[planted_features.expect."PF-coral-plan-devices.mut-output-row-without-a-point".edit]]
+file = "plan/devices/src/outputs/places.rs"
+fn = "find_byte_run"
+replace = '!check_never_less(ns, &least, &w.bounds[d])'
+with = 'false'

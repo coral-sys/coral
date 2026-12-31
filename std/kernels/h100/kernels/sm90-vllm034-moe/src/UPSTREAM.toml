@@ -1,0 +1,607 @@
+# Provenance of the vendored files under this directory. Never edited; sha256 is of our bytes.
+# vllm/: vLLM v0.34.0 (62d4bc3c) csrc, the two kernel sources and their include closure. torch/include/: torch 2.14.0's
+# headers (the version vLLM v0.34.0 pins in requirements/cuda.txt), copied from the PyPI wheel
+# torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl: the include closure of the vLLM files, nothing else.
+
+[[file]]
+path = "torch/LICENSE"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch-2.14.0.dist-info/licenses/LICENSE"
+license = "BSD-3-Clause"
+sha256 = "bd018feef8825e88181c84eb7e3aa4eafb8f08a20d9fd6ef948569610c4a3e43"
+
+[[file]]
+path = "torch/include/torch/csrc/inductor/aoti_torch/c/macros.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/csrc/inductor/aoti_torch/c/macros.h"
+license = "BSD-3-Clause"
+sha256 = "75b0f6b3367ccc40873d8b0a08e0bc953e16263ec29db90abe51abb01994979c"
+
+[[file]]
+path = "torch/include/torch/csrc/inductor/aoti_torch/c/shim.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/csrc/inductor/aoti_torch/c/shim.h"
+license = "BSD-3-Clause"
+sha256 = "b940331ac167523d553c229054ab2c8e93c39ec1f1a40f8632b381d84b781d86"
+
+[[file]]
+path = "torch/include/torch/csrc/inductor/aoti_torch/c/shim_deprecated.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/csrc/inductor/aoti_torch/c/shim_deprecated.h"
+license = "BSD-3-Clause"
+sha256 = "f387d347aa83d1454d5d8f5a9a69fb2b5169e518fd9af2878c2916b483849828"
+
+[[file]]
+path = "torch/include/torch/csrc/inductor/aoti_torch/c/shim_mps.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/csrc/inductor/aoti_torch/c/shim_mps.h"
+license = "BSD-3-Clause"
+sha256 = "1a5b7a52325f1d8e0159742627ebd8c5f0a7bfa5fb891bdc6f1b08b0b4041382"
+
+[[file]]
+path = "torch/include/torch/csrc/inductor/aoti_torch/generated/c_shim_aten.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/csrc/inductor/aoti_torch/generated/c_shim_aten.h"
+license = "BSD-3-Clause"
+sha256 = "98f90d037ab5fcbafda60ddaa1e64fa8817d31e8b068ab4abaf85faec6dda269"
+
+[[file]]
+path = "torch/include/torch/csrc/stable/accelerator.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/csrc/stable/accelerator.h"
+license = "BSD-3-Clause"
+sha256 = "734c3696938f1f67730d417683d5f7b0e286bc8b18b9709f742c4333771e1269"
+
+[[file]]
+path = "torch/include/torch/csrc/stable/c/shim.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/csrc/stable/c/shim.h"
+license = "BSD-3-Clause"
+sha256 = "2656298b5c3adfce29633108ca69895959848259e9ffacd51a0d00a4df702292"
+
+[[file]]
+path = "torch/include/torch/csrc/stable/device_struct.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/csrc/stable/device_struct.h"
+license = "BSD-3-Clause"
+sha256 = "22d0eff988317d23730e8fc865ff6fbc0ebfbe56c2e667ea0c9d9869f0e28b9c"
+
+[[file]]
+path = "torch/include/torch/csrc/stable/generator_struct.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/csrc/stable/generator_struct.h"
+license = "BSD-3-Clause"
+sha256 = "045a9a2d869f7c960c392b31264174cfd8393744fcceb68b0f39097db374de57"
+
+[[file]]
+path = "torch/include/torch/csrc/stable/macros.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/csrc/stable/macros.h"
+license = "BSD-3-Clause"
+sha256 = "92ef1796cc2a5da46234ce4339df01bbadf54493b1cb1c74c146d9a7a1c553d1"
+
+[[file]]
+path = "torch/include/torch/csrc/stable/ops.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/csrc/stable/ops.h"
+license = "BSD-3-Clause"
+sha256 = "9b0770381764361cd6d1584f3527a9f07d7c06f2730dad9461d28129eacb921f"
+
+[[file]]
+path = "torch/include/torch/csrc/stable/stableivalue_conversions.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/csrc/stable/stableivalue_conversions.h"
+license = "BSD-3-Clause"
+sha256 = "666e6c3bdb5dd9db379a5b35b058d01a35254f67165c4d8deff0d925eb506151"
+
+[[file]]
+path = "torch/include/torch/csrc/stable/tensor.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/csrc/stable/tensor.h"
+license = "BSD-3-Clause"
+sha256 = "308c1be8aabd1fd472ff087dba28fae52114a70f8961d749e1423d60532f7fa3"
+
+[[file]]
+path = "torch/include/torch/csrc/stable/tensor_inl.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/csrc/stable/tensor_inl.h"
+license = "BSD-3-Clause"
+sha256 = "a3736ac0d5ab127dbca472166f675501eae605b673d1ea5531401d05a20e32ab"
+
+[[file]]
+path = "torch/include/torch/csrc/stable/tensor_struct.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/csrc/stable/tensor_struct.h"
+license = "BSD-3-Clause"
+sha256 = "e2bd03ea15f5722e6148c0af5da43931f29825dfef94411927ff9f8a3617a60c"
+
+[[file]]
+path = "torch/include/torch/csrc/stable/version.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/csrc/stable/version.h"
+license = "BSD-3-Clause"
+sha256 = "3f200f419035a566e4c360ca76ba09e8bcba1735fda455c78be7ba155d0e3917"
+
+[[file]]
+path = "torch/include/torch/headeronly/core/DeviceType.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/core/DeviceType.h"
+license = "BSD-3-Clause"
+sha256 = "efe0fe2401df9cdd4d1559df22a6c0f747151a9c1506e64b36567a5a9bc64135"
+
+[[file]]
+path = "torch/include/torch/headeronly/core/Dispatch.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/core/Dispatch.h"
+license = "BSD-3-Clause"
+sha256 = "71d4ce6a198d302149ff5a8a33adac616611ce8a0a57bff79df518fd7c60277e"
+
+[[file]]
+path = "torch/include/torch/headeronly/core/Dispatch_v2.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/core/Dispatch_v2.h"
+license = "BSD-3-Clause"
+sha256 = "12fb8d3bca1476fc1819333aa4e61ed2ac5889dcf0bcad59b862ad754be15b7f"
+
+[[file]]
+path = "torch/include/torch/headeronly/core/Layout.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/core/Layout.h"
+license = "BSD-3-Clause"
+sha256 = "1c5a0d8abc5859561b01c3cefd4b675afde5840c18dfb44a733cc52a07f7c0ac"
+
+[[file]]
+path = "torch/include/torch/headeronly/core/MemoryFormat.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/core/MemoryFormat.h"
+license = "BSD-3-Clause"
+sha256 = "2bb43b5cb0a952729a16b2349390f58463902b95fba1b590010905edad4f547d"
+
+[[file]]
+path = "torch/include/torch/headeronly/core/ScalarType.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/core/ScalarType.h"
+license = "BSD-3-Clause"
+sha256 = "0361a037ae91cf72b21085fa06c92aacc276a07784328b00f8b9b83c278a57d2"
+
+[[file]]
+path = "torch/include/torch/headeronly/core/enum_tag.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/core/enum_tag.h"
+license = "BSD-3-Clause"
+sha256 = "80846b7f3e4bdd29e0737d10ac1841b2cd10fc6bc93587281140310a2be36747"
+
+[[file]]
+path = "torch/include/torch/headeronly/cpu/vec/intrinsics.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/cpu/vec/intrinsics.h"
+license = "BSD-3-Clause"
+sha256 = "3d5dbf5308e68da5532807353e33deac849e3f32674cb29fe62ca750d1669c73"
+
+[[file]]
+path = "torch/include/torch/headeronly/cpu/vec/vec_half.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/cpu/vec/vec_half.h"
+license = "BSD-3-Clause"
+sha256 = "9176b69ded637b5b969f079cdbbdf6671f2357580d16545aef2c359365f90fda"
+
+[[file]]
+path = "torch/include/torch/headeronly/macros/Export.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/macros/Export.h"
+license = "BSD-3-Clause"
+sha256 = "6c2dbf6f93ebce560141d9260617b6307da710e003b1c1ea74bba205505070ef"
+
+[[file]]
+path = "torch/include/torch/headeronly/macros/Macros.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/macros/Macros.h"
+license = "BSD-3-Clause"
+sha256 = "01931f2ea0848f35f8701687dd7cf880266c7cd59320996d98c6c36ae50e5c50"
+
+[[file]]
+path = "torch/include/torch/headeronly/macros/cmake_macros.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/macros/cmake_macros.h"
+license = "BSD-3-Clause"
+sha256 = "6fe4adb1aeb6181ff6903ff6ca6f585baca3093bd7a17e66d65889ff8637a6df"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/BFloat16.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/BFloat16.h"
+license = "BSD-3-Clause"
+sha256 = "cd57705b38b05660840228071eb0ee6dac46f350d1bdfa11496eca643790be69"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/Deprecated.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/Deprecated.h"
+license = "BSD-3-Clause"
+sha256 = "b7235cc049e385d1ecdcb6e02acb1d010a889e80c95cd860712835cf6b23de77"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/Exception.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/Exception.h"
+license = "BSD-3-Clause"
+sha256 = "0767af783636df8b1a3ccf11fcde13ace6fcdb00e0075e4e11982a06007dca2f"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/Float4_e2m1fn_x2.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/Float4_e2m1fn_x2.h"
+license = "BSD-3-Clause"
+sha256 = "1bbdf8c345b8a0e7b7e4a113f536a9ef8e845b24deec6e926cc9a8347bf2b748"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/Float8_e4m3fn.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/Float8_e4m3fn.h"
+license = "BSD-3-Clause"
+sha256 = "7570fe37c23b679eaa20eec895e20fa81fc482946d18a6bcd55e7fce450908b7"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/Float8_e4m3fnuz.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/Float8_e4m3fnuz.h"
+license = "BSD-3-Clause"
+sha256 = "8470fc9ff079655b64b4eaafea3c61b5d32d79a26dfb9255c8d7a111329c568e"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/Float8_e5m2.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/Float8_e5m2.h"
+license = "BSD-3-Clause"
+sha256 = "602101d6f81fe6b478daa61073a5685f3e3ac1e701b657c697945b5d246b05e3"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/Float8_e5m2fnuz.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/Float8_e5m2fnuz.h"
+license = "BSD-3-Clause"
+sha256 = "f3b3ed913de17ede4179d83048bdfdfb8280e3f2913ff74c156b39d571349e27"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/Float8_e8m0fnu.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/Float8_e8m0fnu.h"
+license = "BSD-3-Clause"
+sha256 = "52d17d7786d2d9f9d350503f5071caed8de91b58adf7d5caa37662680ebb3ac1"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/Float8_fnuz_cvt.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/Float8_fnuz_cvt.h"
+license = "BSD-3-Clause"
+sha256 = "6952629a80a66607da8419a4451e345121b57927809e0e61ce17256536b94c33"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/Half.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/Half.h"
+license = "BSD-3-Clause"
+sha256 = "6c02317b90c2d1265b7d8d29d3f1f39e28abf41b6d94afce4d91c297623a90c6"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/HeaderOnlyArrayRef.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/HeaderOnlyArrayRef.h"
+license = "BSD-3-Clause"
+sha256 = "dd5102e8ee69d1529998f8c2ab172a40deb8b9ae0ba40f02df3ce12b7bf1b374"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/TypeSafeSignMath.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/TypeSafeSignMath.h"
+license = "BSD-3-Clause"
+sha256 = "4c6f0732f949d3c605d521afdd0a0ba4d6c1cf90ef66f765803731488be7074a"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/bit_cast.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/bit_cast.h"
+license = "BSD-3-Clause"
+sha256 = "f9804d63b3d269d63222817723207efd1bd8d7d7af188561f99b7d562f25893f"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/bits.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/bits.h"
+license = "BSD-3-Clause"
+sha256 = "2b5490ba905396d931515007dbc2173bc550a8d7f578b918a8618c28a4fb8267"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/complex.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/complex.h"
+license = "BSD-3-Clause"
+sha256 = "7f7d82f1def3117bb95100d5710d388a9083cd676f995875d73a2f37b1c286d1"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/complex_utils.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/complex_utils.h"
+license = "BSD-3-Clause"
+sha256 = "14be042aeb2ab112bb366c6bcf30f5e411e2c29f52ef2295d1c8b2957642928f"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/floating_point_utils.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/floating_point_utils.h"
+license = "BSD-3-Clause"
+sha256 = "a37e889c098bcd4b783acad36cd78cd9d370093d316e39a43aa6307b04d9d61d"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/qint32.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/qint32.h"
+license = "BSD-3-Clause"
+sha256 = "3634017553154282354b134daed80438e49cbce2e98303eb4c720098894c4896"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/qint8.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/qint8.h"
+license = "BSD-3-Clause"
+sha256 = "24837e55aa3bf30231d37d3c513f7c51155065d9977d85f7a13bb3aa53a2fbea"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/quint2x4.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/quint2x4.h"
+license = "BSD-3-Clause"
+sha256 = "bd2a0eb2efab6936afd10225750594858a7d6d8f3c77f1c3dca9ff5577519bd3"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/quint4x2.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/quint4x2.h"
+license = "BSD-3-Clause"
+sha256 = "3eef366492aedb5c2a8b6df660cb809ad4d6b6aec329a21e939e8bafdbbe3757"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/quint8.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/quint8.h"
+license = "BSD-3-Clause"
+sha256 = "d96eedb0f03cf1efe86e913d4ea5807a9ac85e38d9932ab03aabd7e93946cfeb"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/shim_utils.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/shim_utils.h"
+license = "BSD-3-Clause"
+sha256 = "16e66b906e7537bb6a5e6e154d46e182bd2b9f340555b4c9228ab2e07f05a8a2"
+
+[[file]]
+path = "torch/include/torch/headeronly/util/win32-headers.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/util/win32-headers.h"
+license = "BSD-3-Clause"
+sha256 = "1f0c7a1de6f606f4d33037d660bdf24685eca8c77dc5dbb5fcb457cf69cccf0b"
+
+[[file]]
+path = "torch/include/torch/headeronly/version.h"
+kind = "verbatim"
+repo = "https://github.com/pytorch/pytorch"
+release = "torch 2.14.0 (PyPI wheel torch-2.14.0-cp312-cp312-manylinux_2_28_x86_64.whl)"
+upstream_path = "torch/include/torch/headeronly/version.h"
+license = "BSD-3-Clause"
+sha256 = "77b876fd74293ed7c23d1735a7cba44a602b99c6791eec5fa94e9b7e79b671bb"
+
+[[file]]
+path = "vllm/LICENSE"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
+upstream_path = "LICENSE"
+license = "Apache-2.0"
+sha256 = "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+
+[[file]]
+path = "vllm/csrc/activation_kernels.cu"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
+upstream_path = "csrc/activation_kernels.cu"
+license = "Apache-2.0"
+sha256 = "27ba079b069fab4fa633b0ed23aad7fee6428c2a31330013dc98a1e2a6ef1e08"
+
+[[file]]
+path = "vllm/csrc/async_util.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
+upstream_path = "csrc/async_util.cuh"
+license = "Apache-2.0"
+sha256 = "efb1a6666ab82174c8bd7ccf1d5dc7a42b56fd92e7915ccbb43ebadde2e7a55e"
+
+[[file]]
+path = "vllm/csrc/core/cuda_compat.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
+upstream_path = "csrc/core/cuda_compat.h"
+license = "Apache-2.0"
+sha256 = "e1d10ae748fe6d377ce216daf25a6a29cd989c1878e927a9b31aa045e5e0e96f"
+
+[[file]]
+path = "vllm/csrc/core/utils.hpp"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
+upstream_path = "csrc/core/utils.hpp"
+license = "Apache-2.0"
+sha256 = "8e019dd075720c001dde5f09c8d110b99758420c85ee8299d3faf5cd938013f8"
+
+[[file]]
+path = "vllm/csrc/cuda_vec_utils.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
+upstream_path = "csrc/cuda_vec_utils.cuh"
+license = "Apache-2.0"
+sha256 = "2e60942f56be0c8d19b244cd8c4b46fdef97af5b491bbe01c6bb80b924d0a7f4"
+
+[[file]]
+path = "vllm/csrc/dispatch_utils.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
+upstream_path = "csrc/dispatch_utils.h"
+license = "Apache-2.0"
+sha256 = "0397432fab9020f2b39f3053d019f8b4fee78d78f4ac41c72490dd1b84a41fed"
+
+[[file]]
+path = "vllm/csrc/moe/moe_align_sum_kernels.cu"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
+upstream_path = "csrc/moe/moe_align_sum_kernels.cu"
+license = "Apache-2.0"
+sha256 = "bc362844967500ad76b5ad063664c3968e766debca1dd549514860f3ff3f0710"
+
+[[file]]
+path = "vllm/csrc/quantization/vectorization.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
+upstream_path = "csrc/quantization/vectorization.cuh"
+license = "Apache-2.0"
+sha256 = "6b28cf0cfe9e948c989274adbfa46c6cdec393bf245efb49678213eca15171e7"
+
+[[file]]
+path = "vllm/csrc/torch_utils.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
+upstream_path = "csrc/torch_utils.h"
+license = "Apache-2.0"
+sha256 = "f619e1943039a67a3254f7e0679e1f3e0faa9d8fccae795f3b20df9e91a8a429"
+[[file]]
+path = "vllm/csrc/moe/topk_softmax_kernels.cu"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
+upstream_path = "csrc/moe/topk_softmax_kernels.cu"
+license = "Apache-2.0"
+sha256 = "08c1a2ab84b76e754fef570b2577273e311bc3614dee330869d3685516109a99"
+
+[[file]]
+path = "vllm/csrc/cub_helpers.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
+upstream_path = "csrc/cub_helpers.h"
+license = "Apache-2.0"
+sha256 = "91bd3c5f862387c475806a13245f0353369439a4e83962d2798e820314c48c31"
+

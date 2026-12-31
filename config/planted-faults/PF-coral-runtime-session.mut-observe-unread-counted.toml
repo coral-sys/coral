@@ -1,0 +1,14 @@
+# Control of the session's wait: a record counts as collected though the outputs that it owes were
+# not read; ExecutionState::collect_last must not verify.
+# Planted control: a record counts as collected though the outputs that it owes were not read. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-observe-unread-counted"]
+site = "runtime/session/src/execution_state/observe/read.rs::ExecutionState::collect_last"
+[[planted_features.expect."PF-coral-runtime-session.mut-observe-unread-counted".edit]]
+file = "runtime/session/src/execution_state/observe/read.rs"
+fn = "collect_last"
+replace = '''
+if back.is_none() && owes > 0 {
+            return Err(OwnStop::NoOutputs.why());
+        }
+'''
+with = ''

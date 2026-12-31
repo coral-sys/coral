@@ -1,0 +1,21 @@
+# Control: a handle's communicator token, taken as one of another communicator.
+[planted_features.expect."PF-coral-runtime-plugin.mut-open-token-other-comm"]
+site = "runtime/plugin/src/plugin/open.rs::control_token_other_comm"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-open-token-other-comm".edit]]
+file = "runtime/plugin/src/plugin/open.rs"
+after = "open_all"
+with = '''
+/// `mut-open-token-other-comm`: a handle's communicator token, taken as one of another communicator than it joined.
+fn control_token_other_comm<B: Backend>(x: OpenedDevices<B>, other: Ghost<coral_spec::execution::kernel_contract::CommId>) {
+    let p = x.into_parts();
+    proof {
+        reveal(OpenedParts::right);
+        reveal(tokens_right);
+        reveal(token_right);
+    }
+    if p.devs.len() == 1 {
+        assert(p.comms@[0]@.len() > 0 ==> p.devs@[0].view().joins.contains_key(B::comm_id(&p.comms@[0]@[0])));
+        assert(p.comms@[0]@.len() > 0 ==> B::comm_id(&p.comms@[0]@[0]) == other@);
+    }
+}
+'''

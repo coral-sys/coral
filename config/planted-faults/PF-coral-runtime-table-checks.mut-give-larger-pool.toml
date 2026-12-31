@@ -1,0 +1,8 @@
+# Control: a pool with more pages than the plan was made for passes, so a step writes behind the plan's cells.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-give-larger-pool"]
+site = "runtime/table-checks/src/staged_facts/written/rows_give.rs::store_gives"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-give-larger-pool".edit]]
+file = "runtime/table-checks/src/staged_facts/written/rows_give.rs"
+fn = "store_gives"
+replace = 'params[k.pool as usize] >= o.pages as i64'
+with = 'true'

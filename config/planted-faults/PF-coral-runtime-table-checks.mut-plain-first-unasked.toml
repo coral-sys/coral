@@ -1,0 +1,11 @@
+# Control: a plan that proposes and reads what earlier records left without a table of first first positions is opened (expected refusal: staged_facts/record_writer/plain.rs::open_plain_writer).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-first-unasked"]
+site = "runtime/table-checks/src/staged_facts/record_writer/plain.rs::open_plain_writer"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-first-unasked".edit]]
+file = "runtime/table-checks/src/staged_facts/record_writer/plain.rs"
+fn = "open_plain_writer"
+replace = '''
+Err(at) => return Err(
+            WriterFault::NoFirstPosition { unit: at.unit, event: at.event, read: at.read },
+        ),'''
+with = 'Err(_) => (Vec::new(), 0),'

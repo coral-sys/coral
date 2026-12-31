@@ -1,0 +1,8 @@
+# Control: a write may have another number of positions a page than its slots count.
+[planted_features.expect."PF-coral-plan-dataflow.mut-write-other-positions"]
+site = "plan/dataflow/src/values_kv_x.rs::check_wr_rows"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-write-other-positions".edit]]
+file = "plan/dataflow/src/values_kv_x.rs"
+fn = "check_wr_rows"
+replace = 'if n * r != k.positions_per_page {'
+with = 'if false {'

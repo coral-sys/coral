@@ -1,0 +1,29 @@
+coral-code-object 1
+entry v4_index_plan_r4096
+symbol _ZN9deep_gemm5sched30sm90_paged_mqa_logits_metadataILj4096ELj256ELj132ELb0EEEvjjbjPKjS3_Pj
+target cuda:sm_90a:32
+code-sha256 dd370c5981093d02c518b069c814acd56e89724ed7499f0e63e12c8baf4b4b0f
+block 32
+shared 16384
+param batch_size u32 1
+param next_n u32 1
+param is_context_lens_2d bool 1
+param num_next_n_atoms u32 1
+param context_lens ptr 4
+param indices null 1
+param schedule_metadata ptr 4
+family shared-need 16384
+provenance source src/inst/v4_index_plan_r4096.cu bb5c5e83aeab6e1f7c6e45eafa657971f34ca119161e49273d07a79d61bafd3a
+provenance tree src/index/deepgemm/include 2fd8477198874fcb9be1065ebcb04950e6918b8fec334da0aeb76b59a294fddc
+provenance tree src/index/cutlass/include 6533fbef6b20edab5b9d15b04829c6038515000640abb909e6af46141936cd45
+provenance tree src/deepgemm/include 62dc45e2a91969290243b7a0906b33584b26baadde15073b244541feabcd3c06
+provenance tree src/cutlass/include 2c11f7d62e60469516ce3daecbea072778b20f6a545ffc413a4d3515a5dd734f
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3 -std=c++20 --compiler-options=-O3 --ptxas-options=--register-usage-level=10 --compiler-options=-fPIC --compiler-options=-fconcepts --expt-relaxed-constexpr --expt-extended-lambda --diag-suppress=39,161,174,177,186,940 --compiler-options=-Wno-deprecated-declarations,-Wno-abi -Isrc/index/deepgemm/include -Isrc/index/cutlass/include -Isrc/deepgemm/include -Isrc/cutlass/include
+provenance image nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1 module-id _bb5c5e83_22_v4_index_plan_r4096_cu
+abi 0 4
+abi 4 4
+abi 8 1
+abi 12 4
+abi 16 8
+abi 24 8
+abi 32 8

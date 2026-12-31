@@ -1,0 +1,23 @@
+[package]
+name = "coral-kernel-h100-entries"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Contracts of the H100's kernels: DeepSeek-V4's attention over a window and over entries, and its drafter."
+
+[lib]
+name = "coral_kernel_h100_entries"
+path = "src/lib.rs"
+
+[dependencies]
+coral-plan-contract-builders = { path = "../../../plan/contract-builders", version = "0.1.0" }
+coral-kernel-contract-forms = { path = "../contract-forms", version = "0.1.0" }
+coral-kernel-h100-builds = { path = "../h100-builds", version = "0.1.0" }
+coral-kernel-contract-parts = { path = "../contract-parts", version = "0.1.0" }
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+
+[lints]
+workspace = true

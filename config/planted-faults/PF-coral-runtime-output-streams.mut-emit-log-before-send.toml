@@ -1,0 +1,14 @@
+# Control: a delivery is logged before its push, so a refused push would leave it logged. Verus refuses
+# the push's precondition (what was pushed no longer matches the log).
+[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-log-before-send"]
+site = "runtime/output-streams/src/emit/deliveries.rs::Emitter::run_delivery"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-log-before-send".edit]]
+file = "runtime/output-streams/src/emit/deliveries.rs"
+fn = "run_delivery"
+replace = '''
+        match self.push_chunk(rule, ReqId(q.0), delivery_state, piece) {
+'''
+with = '''
+        self.append(rule, ReqId(q.0), Ghost(s));
+        match self.push_chunk(rule, ReqId(q.0), delivery_state, piece) {
+'''

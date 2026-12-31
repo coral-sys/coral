@@ -1,0 +1,20 @@
+{
+ "entry": "ind_da55bf16",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "vLLM v0.35.0's generated kernel triton_poi_fused_mul_rocm_unquantized_gemm_silu_slice_view_1 (l31tp2, Inductor, the W3 12-13 MI210 compile dump), verbatim; Llama 3.1 8B two ranks: SiLU-and-mul of each gate_up row (14336 wide per rank), silu(gate) times up over its 7168-wide halves, stored bf16; block sizes, warps and stages as vLLM's autotuner chose them",
+ "path": "src/inductor",
+ "module": "k_da55bf16",
+ "source_sha256": "da55bf16a58bfdf720822554916784663efbea9ec482f69f378527800ffb2145",
+ "kernel": "triton_poi_fused_mul_rocm_unquantized_gemm_silu_slice_view_1",
+ "target": "hip:gfx90a:64",
+ "num_warps": 4,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "out_ptr0": "*bf16:16",
+  "xnumel": "i32:16",
+  "XBLOCK": 1024
+ },
+ "vllm_object_sha256": "59b5a893ef5684ce28a0b0b67eab4b7e67a4fb9484df5480f52b8b1ba08029e4"
+}

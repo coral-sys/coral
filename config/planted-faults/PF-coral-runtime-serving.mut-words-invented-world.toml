@@ -1,0 +1,9 @@
+# Control: the session claims its tokens of a trace whose world nobody saw.
+# With such a world every line of the claim about the GPUs is empty, and a server could make its tokens up. Refused where the last sentence is said.
+[planted_features.expect."PF-coral-runtime-serving.mut-words-invented-world"]
+site = "runtime/serving/src/running.rs::RunningSession::lemma_client_tokens_claimed"
+[[planted_features.expect."PF-coral-runtime-serving.mut-words-invented-world".edit]]
+file = "runtime/serving/src/running.rs"
+fn = "trace"
+replace = 'self.execution_state().trace(Gate::opened(&self.ghost_gate()).pins)'
+with = 'SessionTrace { world: arbitrary(), ..self.execution_state().trace(Gate::opened(&self.ghost_gate()).pins) }'

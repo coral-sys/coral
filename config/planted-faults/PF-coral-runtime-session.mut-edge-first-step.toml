@@ -1,0 +1,9 @@
+# Control of a record's names of parents and pages (execution_state/submit/parts.rs): each parent edge is laid to the step of the first one
+# (expected refusal: parts.rs::parent_edges).
+[planted_features.expect."PF-coral-runtime-session.mut-edge-first-step"]
+site = "runtime/session/src/execution_state/submit/parts.rs::parent_edges"
+[[planted_features.expect."PF-coral-runtime-session.mut-edge-first-step".edit]]
+file = "runtime/session/src/execution_state/submit/parts.rs"
+fn = "parent_edges"
+replace = 'steps[k].as_slice()'
+with = 'steps[0].as_slice()'

@@ -1,0 +1,489 @@
+# Crate layering of coral, checked by cargo-strata (uw-syfi/cargo-strata, pinned in tools/lint-tools.env;
+# tools/lint.sh runs it with the other gates):
+#
+#     cargo strata check --manifest-path coral/Cargo.toml --config coral/strata.toml
+#
+# Every crate belongs to exactly one layer, by directory, or by name where a layer lists `crates` (a facade layer whose
+# directory also holds other layers' crates: a new crate there needs a layer file of its own, never an edit here);
+# `may_depend_on` is each layer's full allowed set. Lists of crates or layers are one entry per line, sorted, so two
+# changes that each add an entry conflict only when the entries are neighbors.
+# Every dependency kind counts (normal, build, dev, optional). The verified layers (core/, std/ and engines/)
+# use no external crate but Verus's own, build dependencies included; the vendors' drivers may add libc.
+# Every `may_depend_on` entry other than the layer itself must be used by a dependency of one of the layer's crates
+# (report_unused_edges): an allowance no crate needs would let a new cross-layer dependency in without review.
+
+report_unused_edges = true
+check_dev = true
+check_build = true
+check_optional = true
+layer_dev = true
+require_layer = true
+# Every layer is one file in config/layers/, read in name order (the number prefix keeps the layer order).
+include = ["config/layers"]
+
+# The facade of the standard library (std/, coral-std) is linted with all its features, so that none hides a crate (tools/bar.sh turns on what
+# stands here), and no crate of this workspace turns one on.
+dev_only_features = ["coral-std/full"]
+
+# coral is closed: no path dependency leaves it.
+[[workspace]]
+dir = "."
+path_deps = []
+
+# Every other tracked file stands in one of these folders: in the folder itself, or with `/**` below it too. So a folder that a move left behind, or that the merge of an old
+# branch brings back, is refused (`error[place]`) until somebody names it here, and an entry whose folder is empty goes (`error[place-entry]`).
+# What lies in `std/` beside its crates is of the crate `coral-std` to this list, so tools/hygiene.py (crate-features) asks the same of it.
+# Control: tools/lint_tests/test_files_have_places.py.
+[files]
+places = [
+  ".",
+  ".devcontainer",
+  "LICENSES",
+  "config/consumers",
+  "config/layers",
+  "config/lint-rules",
+  "config/planted-faults",
+  "docs",
+  "docs/architecture.d",
+  "docs/assets",
+  "docs/designs",
+  "docs/guarantee",
+  "docs/kernel-onboarding",
+  "engines/shared",
+  "release",
+  "release/burndown",
+  "release/recorded-runs/**",
+  "release/replays/**",
+  "release/witness-runs",
+  "tests/external/**",
+  "tests/fixtures/**",
+  "tests/hardware/bench/**",
+  "tests/hardware/alike",
+  "tests/hardware/live-server",
+  "tests/hardware/pairs",
+  "tests/hardware/picture-encoder",
+  "tests/planted/**",
+  "tools",
+  "tools/bar_tests",
+  "tools/drafters",
+  "tools/hardware/**",
+  "tools/kbuild/**",
+  "tools/lint_tests",
+  "tools/offline/kernel-verifiers/**",
+  "tools/trace/**",
+  "trust",
+  "trust/assumptions/**",
+]
+
+# tests/skeleton (coral-skeleton: the skeleton's test plugin and its joint-premise control) and tests/fake-driver
+# (coral-fake-driver: the SIMT device on the fake vendor and its tests; lint rule tcb-unsafe excludes its `unsafe`) never
+# reach a build that ships, nor do tests/openai-goldens (the frontend against the files of the models' authors) and tests/h100-starts (coral-h100-starts: what the tests of the H100's applications share). tests/ffi-fakes (the FFI crates' test fakes, `unsafe` excluded the same way) is not in this
+# list because coral-fake-driver's library names it through a normal edge (its `fake_device` builds the device from the
+# recorder); nothing that ships can reach it all the same: coral-fake-driver is denied to every crate, the only other
+# layers that may name tests/ffi-fakes are std/drivers, whose crates reach exactly common-ffi through normal and
+# build edges (so their [dev-dependencies] alone name the fakes), and no other layer may name it (tools/test_lint.py
+# LayersVendorFfi.test_ffi_fakes_* and test_fake_driver_*).
+[[crate]]
+name = "*"
+deny_reach = [
+  "coral-control-evidence",
+  "coral-fake-driver",
+  "coral-h100-starts",
+  "coral-openai-goldens",
+  "coral-skeleton",
+  "coral-witness-block",
+  "coral-witness-miniature",
+  "coral-witness-chunk-arena",
+  "coral-witness-offload",
+  "coral-witness-one-gpu",
+  "coral-witness-one-layer",
+  "coral-witness-picture",
+  "coral-witness-root-caller",
+  "coral-witness-two-gpus",
+]
+
+# Only a policy plugin, a root (engines/shared, engines/<model>/<card>-session), and what calls it for a card (server/devices/mi210, server/devices/h100) may reach the engine (coral-runtime-execution): every other plugin kind under std/ talks to the serving blocks only, and never reaches coral-runtime-execution through normal dependencies, directly or through another crate. The rule names
+# a place, not crates, so a plugin added under any std/<kind>/ is judged with no edit here. Controls:
+# tools/lint_tests/test_tiers.py (Reach).
+[[crate]]
+name = "*"
+dir = "std/*"
+exclude_dirs = [
+  "std/policies",
+]
+deny_reach = ["coral-runtime-execution", "coral-runtime-session", "coral-runtime-session-tables", "coral-runtime-runner", "coral-runtime-output-streams", "coral-runtime-table-checks"]
+
+# The same of server/, but for what calls a root for a card.
+[[crate]]
+name = "*"
+dir = "server/*"
+exclude_dirs = ["server/devices", "server/scheduling-policy"]
+deny_reach = ["coral-runtime-execution", "coral-runtime-session", "coral-runtime-session-tables", "coral-runtime-runner", "coral-runtime-output-streams", "coral-runtime-table-checks"]
+
+# A shared server takes a model as data: no crate under server/ reaches a model crate through normal dependencies. The dev dependencies stay: the tests of
+# server/startup ask the start with two real models' configurations. A layer cannot say "dev alone", so server/startup's list names std/models and this
+# refuses the normal edge. Control: tools/lint_tests/test_boundary_layers.py.
+[[crate]]
+name = "*"
+dir = "server/*"
+deny_reach = ["coral-model-*"]
+
+# The contract scaffold writes files of the kernel crates (contracts/mod.rs, code.rs, launch_digests.rs), so it has to build while a new kernel's are not written yet: it reaches no kernel
+# crate through normal dependencies, by whatever crate. Its tests do. Control: tools/lint_tests/test_boundary_layers.py.
+[[crate]]
+name = "coral-contract-scaffold"
+deny_reach = ["coral-kernel-h100*", "coral-kernel-mi210*"]
+
+# What a server and an executor exchange reaches none of them either. Control: tools/lint_tests/test_tiers.py (Reach).
+[[crate]]
+name = "*"
+dir = "runtime/requests"
+deny_reach = ["coral-runtime-execution", "coral-runtime-session", "coral-runtime-session-tables", "coral-runtime-runner", "coral-runtime-output-streams", "coral-runtime-table-checks"]
+
+# An application is built on no other one, of its own model neither: what two of them share is a crate beside them (engines/qwen36/defaults, engines/qwen36/h100-kernels, engines/deepseek4/h100-kernels). The groups below keep the models apart, and
+# this the two of Qwen3.6, whose tests alone compare them. Control: tools/lint_tests/test_applications.py.
+[[crate]]
+name = "coral-qwen36-h100-fp8"
+deny_reach = ["coral-qwen36-h100"]
+
+[[crate]]
+name = "coral-qwen36-h100"
+deny_reach = ["coral-qwen36-h100-fp8"]
+
+# One card: what its kernels declare, what initializes it, what serves it and its applications reach no other card's code through normal dependencies, by whatever crate. By folder, so a new root or application
+# of a card is judged with no edit here. A direct edge of any kind is refused by the layer's list, where that lists one card.
+# Controls: tools/lint_tests/test_card_support.py (OneCard).
+[[crate]]
+name = "*"
+dir = "std/kernels/h100-declarations"
+deny_reach = [
+  "coral-backend-hip*",
+  "coral-kernel-mi210",
+  "coral-kernel-mi210-declarations",
+  "coral-mi210-*",
+  "coral-device-mi210",
+  "coral-tuning-mi210",
+  "coral-server-device-mi210",
+]
+
+[[crate]]
+name = "*"
+dir = "std/devices/h100"
+deny_reach = [
+  "coral-backend-hip*",
+  "coral-kernel-mi210",
+  "coral-kernel-mi210-declarations",
+  "coral-mi210-*",
+  "coral-device-mi210",
+  "coral-tuning-mi210",
+  "coral-server-device-mi210",
+]
+
+[[crate]]
+name = "*"
+dir = "std/tuning/h100"
+deny_reach = [
+  "coral-backend-hip*",
+  "coral-kernel-mi210",
+  "coral-kernel-mi210-declarations",
+  "coral-mi210-*",
+  "coral-device-mi210",
+  "coral-tuning-mi210",
+  "coral-server-device-mi210",
+]
+
+[[crate]]
+name = "*"
+dir = "server/devices/h100"
+deny_reach = [
+  "coral-backend-hip*",
+  "coral-kernel-mi210",
+  "coral-kernel-mi210-declarations",
+  "coral-mi210-*",
+  "coral-device-mi210",
+  "coral-tuning-mi210",
+  "coral-server-device-mi210",
+]
+
+[[crate]]
+name = "*"
+dir = "engines/*/h100*"
+deny_reach = [
+  "coral-backend-hip*",
+  "coral-kernel-mi210",
+  "coral-kernel-mi210-declarations",
+  "coral-mi210-*",
+  "coral-device-mi210",
+  "coral-tuning-mi210",
+  "coral-server-device-mi210",
+]
+
+[[crate]]
+name = "*"
+dir = "std/kernels/mi210-declarations"
+deny_reach = [
+  "coral-backend-cuda*",
+  "coral-h100-*",
+  "coral-kernel-h100*",
+  "coral-device-h100",
+  "coral-tuning-h100",
+  "coral-server-device-h100",
+]
+
+[[crate]]
+name = "*"
+dir = "std/devices/mi210"
+deny_reach = [
+  "coral-backend-cuda*",
+  "coral-h100-*",
+  "coral-kernel-h100*",
+  "coral-device-h100",
+  "coral-tuning-h100",
+  "coral-server-device-h100",
+]
+
+[[crate]]
+name = "*"
+dir = "std/tuning/mi210"
+deny_reach = [
+  "coral-backend-cuda*",
+  "coral-h100-*",
+  "coral-kernel-h100*",
+  "coral-device-h100",
+  "coral-tuning-h100",
+  "coral-server-device-h100",
+]
+
+[[crate]]
+name = "*"
+dir = "server/devices/mi210"
+deny_reach = [
+  "coral-backend-cuda*",
+  "coral-h100-*",
+  "coral-kernel-h100*",
+  "coral-device-h100",
+  "coral-tuning-h100",
+  "coral-server-device-h100",
+]
+
+[[crate]]
+name = "*"
+dir = "engines/*/mi210*"
+deny_reach = [
+  "coral-backend-cuda*",
+  "coral-h100-*",
+  "coral-kernel-h100*",
+  "coral-device-h100",
+  "coral-tuning-h100",
+  "coral-server-device-h100",
+]
+
+# The layers of these four list both vendors (std/backends, and the roots of dense models both cards' std/devices), so a build dependency on the other card's is refused here, over every kind of dependency.
+[[crate]]
+name = "coral-device-h100"
+deny_reach_dir = [
+  "std/backends/hip",
+  "std/drivers/hip",
+  "std/kernels/mi210",
+  "std/kernels/mi210-declarations",
+  "std/devices/mi210",
+  "std/tuning/mi210",
+]
+
+[[crate]]
+name = "coral-shared-h100"
+deny_reach_dir = [
+  "std/backends/hip",
+  "std/drivers/hip",
+  "std/kernels/mi210",
+  "std/kernels/mi210-declarations",
+  "std/devices/mi210",
+  "std/tuning/mi210",
+]
+
+[[crate]]
+name = "coral-device-mi210"
+deny_reach_dir = [
+  "std/backends/cuda",
+  "std/drivers/cuda",
+  "std/kernels/h100",
+  "std/kernels/h100-attention",
+  "std/kernels/h100-builds",
+  "std/kernels/h100-entries",
+  "std/kernels/h100-experts",
+  "std/kernels/h100-experts-fp8",
+  "std/kernels/h100-products",
+  "std/kernels/h100-recurrent",
+  "std/kernels/h100-rows",
+  "std/kernels/h100-declarations",
+  "engines/deepseek4/h100-kernels",
+  "engines/qwen36/h100-kernels",
+  "std/devices/h100",
+  "std/tuning/h100",
+  "engines/deepseek4/h100-pins",
+  "engines/qwen36/h100-fp8-pins",
+]
+
+[[crate]]
+name = "coral-shared-mi210"
+deny_reach_dir = [
+  "std/backends/cuda",
+  "std/drivers/cuda",
+  "std/kernels/h100",
+  "std/kernels/h100-attention",
+  "std/kernels/h100-builds",
+  "std/kernels/h100-entries",
+  "std/kernels/h100-experts",
+  "std/kernels/h100-experts-fp8",
+  "std/kernels/h100-products",
+  "std/kernels/h100-recurrent",
+  "std/kernels/h100-rows",
+  "std/kernels/h100-declarations",
+  "engines/deepseek4/h100-kernels",
+  "engines/qwen36/h100-kernels",
+  "std/devices/h100",
+  "std/tuning/h100",
+  "engines/deepseek4/h100-pins",
+  "engines/qwen36/h100-fp8-pins",
+]
+
+# The simulated device, its backend and the plugins of the small block-diffusion model are for tests alone: nothing that ships reaches one, by whatever way. They reach no engine themselves, as no plugin does. Controls: tools/lint_tests/test_tiers.py (Reach).
+[[crate]]
+name = "*"
+dir = "*"
+exclude_dirs = ["tests"]
+deny_reach = ["coral-simulated-backend", "coral-simulated-driver", "coral-block-diffusion-plugins"]
+
+# What an executor beside Coral's session (std/executors) gives out is outside the release claim, so no server, root or application reaches one, by whatever way.
+[[crate]]
+name = "*"
+dir = "*"
+exclude_dirs = ["std/executors", "tests"]
+deny_reach = ["coral-executor-compiled"]
+
+# The facade of the standard library is for callers outside. Nothing in the workspace reaches it, so no feature of it brings a crate into a serving root. Its layer is in no other
+# layer's list, on any kind of dependency. Controls: tools/lint_tests/test_tiers.py (Reach).
+[[crate]]
+name = "*"
+deny_reach = ["coral-std"]
+
+[[crate]]
+name = "*"
+dir = "tests/simulated-*"
+deny_reach = ["coral-runtime-execution", "coral-runtime-session", "coral-runtime-session-tables", "coral-runtime-runner", "coral-runtime-output-streams", "coral-runtime-table-checks"]
+
+[[crate]]
+name = "*"
+dir = "tests/block-diffusion-plugins"
+deny_reach = ["coral-runtime-execution", "coral-runtime-session", "coral-runtime-session-tables", "coral-runtime-runner", "coral-runtime-output-streams", "coral-runtime-table-checks"]
+
+[[crate]]
+name = "coral-driver-cuda"
+allow = ["coral-driver-ffi"]
+allow_dev = ["coral-ffi-fakes", "coral-tcb"]
+
+[[crate]]
+name = "coral-driver-hip"
+allow = ["coral-driver-ffi"]
+allow_dev = ["coral-ffi-fakes", "coral-tcb"]
+
+# The zones (docs/architecture.md), lowest first: core/ <- plan/schema <- graph/ <- plan/ir <- plan/ <- runtime/requests/ (with plan/schema Layer 1, the plain data both sides of the
+# serving boundary exchange) <- std/memory/pools/ <- runtime/ (what runs a checked plan, coral-runtime-serving's generic session among it) <- std/<kind>/ (plugins)
+# <- engines/<model>/<card>-pins/ (what a server of one model opens, as data; named one by one) <- engines/shared/ and engines/<model>/<card>-session/ (the boundary: one checked crate a server, which picks its plugins and shows them to plain Rust as concrete
+# types) <- the plain Rust above it (server/: frontends, scheduling policy, worker, command, startup, devices) <- engines/<model>/ (the applications:
+# one model on one card, a crate each) <- cli/ (the `coral` binary, which lists them). So nothing reusable uses an application or the binary. A crate depends only on its own zone or a lower one, on every dependency kind (group_dev: dev edges too): a
+# block never depends on a plugin, a plugin never on a root, checked code never on the shell. Which crate of a zone may
+# use which is the layers' rule (config/layers/, one layer per kind: no plugin on another of its own kind). The
+# `{model}` capture makes each model its own instance, so no application depends on another model's. An application and the binary are
+# thin composition roots: no Verus dependency (external_deny; the rest of the root rule is config/lint-rules/engines-*.toml).
+# Outside the memory pools, a crate added under std/<kind>/ joins the
+# plugin zone with no edit here. No entry names a crate: there is no per-crate exception. tests/ and tools/ are not
+# zones (their layers in config/layers/ judge them). Controls: tools/lint_tests/test_tiers.py, test_boundary_layers.py.
+[[group]]
+name = "core"
+dir = "core"
+
+# support/: collections, sha256, math and real-axioms, for every crate above. Math states its bounds over the words of the claim, and no crate of core/ uses one of these.
+[[group]]
+name = "support"
+dir = "support"
+
+# plan/schema: the plain data in which a plan is offered.
+[[group]]
+name = "plan/schema"
+dir = "plan/schema"
+
+# graph/: a graph alone, with no plan: its types and the interfaces of operators and laws (graph/ir), what is computed of it and what is checked. Below plan/ir too, so nothing here can use the types of a plan.
+[[group]]
+name = "graph"
+dir = "graph"
+
+# plan/ir: the types of plans, which hold a graph, and the traits by which they get a meaning.
+[[group]]
+name = "plan/ir"
+dir = "plan/ir"
+
+# plan/: the checks of a plan before anything runs it. No part of the runtime stands below them.
+[[group]]
+name = "plan"
+dir = "plan"
+exclude_dirs = [
+  "plan/ir",
+  "plan/schema",
+]
+
+[[group]]
+name = "runtime/requests"
+dir = "runtime/requests"
+
+# Only the pools sit below runtime. The chunk arena remains in the plugin group.
+[[group]]
+name = "std/memory/pools"
+dir = "std/memory/pools"
+
+[[group]]
+name = "runtime"
+dir = "runtime"
+exclude_dirs = ["runtime/requests"]
+
+[[group]]
+name = "std/<kind>"
+dir = "std/*"
+exclude_dirs = ["std/memory/pools"]
+
+[[group]]
+name = "engines/shared"
+dir = "engines/shared"
+
+[[group]]
+name = "engines/deepseek4/h100-pins"
+dir = "engines/deepseek4/h100-pins"
+
+[[group]]
+name = "engines/qwen36/h100-fp8-pins"
+dir = "engines/qwen36/h100-fp8-pins"
+
+[[group]]
+name = "engines/<model>/<card>-session"
+dir = "engines/*/*-session"
+
+[[group]]
+name = "server"
+dir = "server"
+
+[[group]]
+name = "sdk"
+dir = "sdk"
+
+[[group]]
+name = "engines"
+dir = "engines/{model}"
+exclude_dirs = ["engines/shared", "engines/*/*-session", "engines/deepseek4/h100-pins", "engines/qwen36/h100-fp8-pins"]
+external_deny = ["vstd", "verus_builtin", "verus_builtin_macros", "verus_state_machines_macros"]
+external_build = true
+
+[[group]]
+name = "cli"
+dir = "cli"
+external_deny = ["vstd", "verus_builtin", "verus_builtin_macros", "verus_state_machines_macros"]
+external_build = true

@@ -1,0 +1,19 @@
+# Control: a step is sent after a submission that failed (expected refusal:
+# record_group.rs::control_send_after_failed_settle).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-send-after-failed-settle"]
+site = "runtime/table-checks/src/staged_facts/record_group.rs::control_send_after_failed_settle"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-send-after-failed-settle".edit]]
+file = "runtime/table-checks/src/staged_facts/record_group.rs"
+after = "lemma_part_noted"
+with = '''
+/// Planted control: a step is sent after a submission that failed. There is no state to send it from: Verus refuses this function.
+fn control_send_after_failed_settle(s: TableState, c: CheckedStepInvocations, next: CheckedStepInvocations) -> (r: StepInvocationBytes)
+    requires
+        s.wf() && c.checked_against_tables(s),
+{
+    let (_, out) = s.send_checked(c);
+    let failed: Result<(), ()> = Err(());
+    let s = out.settle(&failed);
+    s.unwrap().send_checked(next).0
+}
+'''

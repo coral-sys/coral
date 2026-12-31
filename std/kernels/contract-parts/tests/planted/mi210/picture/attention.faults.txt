@@ -1,0 +1,37 @@
+# Rows of one card that do not fill whole blocks of the kernel: it masks by the places and not by the rows, so it would read and write behind them.
+fault attend_picture_rows
+- OWN: 2048, PLACES: 4096,
++ OWN: 2047, PLACES: 4096,
+says a condition of constants is false, or is none of constants
+
+# More rows than the picture has places.
+fault attend_picture_rows
+- OWN: 2048, PLACES: 4096,
++ OWN: 4224, PLACES: 4096,
+says a condition of constants is false, or is none of constants
+
+# Another number of keys at a time than the program was made for.
+fault attend_picture_rows
+- KEYS: 32,
++ KEYS: 64,
+says the build was compiled with another number than the contract says
+
+# The queries in the place of the first rows.
+fault attend_picture_rows
+- B_Start_Loc: &io.first,
++ B_Start_Loc: &io.q,
+says a buffer is given to a pointer to another format
+
+# The result is only read.
+fault attend_picture_rows
+- Out: &mut io.out,
++ Out: &io.out,
+says no launch writes the cells of an output
+
+# How many pictures the attention is of, said nowhere.
+fault attend_picture_rows
+in part picture
+-     items![n];
+-     let [q, k, v] = ports![q, k, v];
++     let [q, k, v] = ports![q, k, v];
+says nothing says how many items the contract has

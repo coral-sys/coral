@@ -1,0 +1,5 @@
+RESULT vllm pair c=1 ok=16/16 out_tok/s=73.5 ttft_p50=49ms tpot_p50=13.45ms tpot_p90=13.46ms
+RESULT vllm pair c=8 ok=32/32 out_tok/s=377.5 ttft_p50=275ms tpot_p50=20.16ms tpot_p90=20.81ms
+RESULT vllm pair c=16 ok=64/64 out_tok/s=687.4 ttft_p50=417ms tpot_p50=21.69ms tpot_p90=22.21ms
+RESULT vllm pair c=32 ok=128/128 out_tok/s=1168.1 ttft_p50=620ms tpot_p50=25.10ms tpot_p90=26.35ms
+RESULT vllm tracelab c=8 ok=303/303 out_tok/s=207.0 ttft_p50=267ms tpot_p50=33.31ms tpot_p90=38.30ms cached=0.8147587311163016 planned=0.8165572406743064 | follow-on: n=255 prompt=1066435 cached=937232 planned=939365 | round0: n=48 prompt=83962 cached=64 planned=0

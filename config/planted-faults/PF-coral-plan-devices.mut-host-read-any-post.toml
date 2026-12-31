@@ -1,0 +1,9 @@
+# Control: a host read whose event states facts at its end passes the read form; check_reads_only must
+# not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-host-read-any-post"]
+site = "plan/devices/src/host_reads.rs::check_reads_only"
+[[planted_features.expect."PF-coral-plan-devices.mut-host-read-any-post".edit]]
+file = "plan/devices/src/host_reads.rs"
+fn = "check_reads_only"
+replace = 'let post_ok = e.int_post.is_empty();'
+with = 'let post_ok = true;'

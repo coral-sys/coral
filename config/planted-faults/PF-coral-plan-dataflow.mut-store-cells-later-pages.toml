@@ -1,0 +1,8 @@
+# Control: a port may read one cached position a block of a store whose old pages leave, by a table whose first entry is a later page.
+[planted_features.expect."PF-coral-plan-dataflow.mut-store-cells-later-pages"]
+site = "plan/dataflow/src/store_cells.rs::check_reads_store"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-store-cells-later-pages".edit]]
+file = "plan/dataflow/src/store_cells.rs"
+fn = "check_reads_store"
+replace = 'Some((key, None))'
+with = 'Some((key, _))'

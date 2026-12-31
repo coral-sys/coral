@@ -1,0 +1,8 @@
+# Control: a fact of a GPU's own count is a law by its guard and its conclusion. One whose guard is not looked at must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-count-law-any-guard"]
+site = "runtime/table-checks/src/staged_facts/written/count_laws.rs::is_count"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-count-law-any-guard".edit]]
+file = "runtime/table-checks/src/staged_facts/written/count_laws.rs"
+fn = "is_count"
+replace = 'affine_eq(g, &own_term_data(-1, l.count_param)) && '
+with = ''

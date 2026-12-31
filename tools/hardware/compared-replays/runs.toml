@@ -1,0 +1,174 @@
+# The runs of one round of comparisons on the MI210s: each is one start of the test program tests/fake-driver/tests/<program> on its GPUs, which replays the steps named in `cases` and compares them with the same
+# launches made one at a time. `pays`: the cases whose plans stand in release/replays/mi210/<list>; two cases of one plan are named once. `others`: the cases behind which the pages of other requests are looked at too.
+# `options` beside those that every start has (node.sh). The minutes are what the machine is asked for; a run took 4 to 26.
+[servers.llama-one]
+target = "mi210"
+program = "graph_order"
+gpus = 1
+list = "one-gpu.txt"
+checkpoint = "LLAMA"
+options = ["--host-cache-pages", "0"]
+rounds = 400
+
+[servers.llama-two]
+target = "mi210"
+program = "graph_order_two"
+gpus = 2
+list = "two-gpus.txt"
+checkpoint = "LLAMA"
+options = ["--host-cache-pages", "0"]
+rounds = 400
+
+[servers.gemma]
+target = "mi210-gemma3"
+program = "graph_order_gemma3"
+gpus = 2
+list = "gemma3-two-gpus.txt"
+checkpoint = "GEMMA"
+# The pages of a plain start, whose plans are the listed ones: a plan's hash holds the size of every buffer.
+options = ["--host-cache-pages", "0", "--window-kept-pages", "1024", "--pages", "41646"]
+pages = 41646
+window = 1024
+
+[servers.gemma-pictures]
+target = "mi210-gemma3-pictures"
+program = "graph_order_gemma3_pictures"
+gpus = 2
+list = "gemma3-pictures-two-gpus.txt"
+checkpoint = "GEMMA"
+options = ["--window-kept-pages", "1024", "--pages", "24020"]
+pages = 24020
+window = 1024
+
+[servers.drafter]
+target = "mi210-drafter"
+program = "graph_order_mi210_drafter"
+gpus = 2
+list = "drafter-two-gpus.txt"
+checkpoint = "DRAFTER"
+# Fewer pages than a plain start: the comparison keeps two copies beside the pool, and the drafter's own.
+options = ["--host-cache-pages", "0", "--pages", "24000"]
+pages = 24000
+
+[[runs]]
+name = "llama-one"
+server = "llama-one"
+cases = ["prompt32", "drafts32x64", "beside32x64"]
+others = ["drafts32x64"]
+pays = ["drafts32x64"]
+minutes = 25
+
+[[runs]]
+name = "llama-two"
+server = "llama-two"
+cases = ["prompt32", "prompt32x76", "drafts32x64"]
+others = ["prompt32x76"]
+pays = ["prompt32x76", "drafts32x64"]
+minutes = 36
+
+[[runs]]
+name = "gemma-most"
+server = "gemma"
+cases = ["drafts1x2", "drafts7x8"]
+others = ["drafts1x2"]
+pays = ["drafts1x2", "drafts7x8"]
+minutes = 25
+
+[[runs]]
+name = "gemma-24"
+server = "gemma"
+cases = ["decode24", "prompt32"]
+others = ["decode24"]
+pays = ["decode24"]
+minutes = 36
+
+[[runs]]
+name = "gemma-512"
+server = "gemma"
+cases = ["prompt32x16", "drafts32x512", "beside32x512"]
+others = ["drafts32x512"]
+pays = ["drafts32x512"]
+minutes = 36
+
+[[runs]]
+name = "gemma-2432"
+server = "gemma"
+cases = ["drafts32x48", "prompt32x76"]
+others = ["drafts32x48"]
+pays = ["drafts32x48", "prompt32x76"]
+minutes = 36
+
+[[runs]]
+name = "pictures-48"
+server = "gemma-pictures"
+cases = ["drafts32x48", "beside32x48"]
+others = ["drafts32x48"]
+pays = ["drafts32x48"]
+minutes = 30
+
+[[runs]]
+name = "pictures-384"
+server = "gemma-pictures"
+cases = ["brought32x384"]
+others = ["brought32x384"]
+pays = ["brought32x384"]
+minutes = 30
+
+[[runs]]
+name = "pictures-few"
+server = "gemma-pictures"
+cases = ["brought32x320", "brought32x576", "brought32x704"]
+others = ["brought32x320"]
+pays = ["brought32x320", "brought32x576", "brought32x704"]
+minutes = 36
+
+[[runs]]
+name = "pictures-many"
+server = "gemma-pictures"
+cases = ["brought32x2048", "brought32x1024", "brought32x512"]
+others = ["brought32x2048"]
+pays = ["brought32x2048", "brought32x1024", "brought32x512"]
+minutes = 36
+
+# Steps that the lists do not count, for their plans stand above: two pictures in one step, and a step of the pictures' own sizes in which no row reads one.
+[[runs]]
+name = "two-pictures"
+server = "gemma-pictures"
+cases = ["two32x704", "two32x1024", "two32x2048"]
+others = ["two32x704"]
+pays = []
+minutes = 36
+
+[[runs]]
+name = "no-picture"
+server = "gemma-pictures"
+cases = ["plain32x320", "plain32x384", "plain32x576", "plain32x704"]
+others = ["plain32x320"]
+pays = []
+minutes = 40
+
+# A picture behind rows of its request that an earlier step took in, beside 31 requests that go on; `front` is that earlier step.
+[[runs]]
+name = "picture-behind"
+server = "gemma-pictures"
+cases = ["behind32x384", "behind32x512", "behind32x1024", "front32x2048"]
+others = ["behind32x384", "front32x2048"]
+pays = []
+minutes = 42
+
+[[runs]]
+name = "picture-behind-too"
+server = "gemma-pictures"
+cases = ["behind32x320", "behind32x576", "behind32x704", "behind32x2048"]
+others = ["behind32x320"]
+pays = []
+minutes = 42
+
+# The drafter's passes behind a step are plans of their own. Behind these steps every planted fault shows; behind 32 requests at 128 tokens twelve could change nothing (29 December 2026).
+[[runs]]
+name = "drafter"
+server = "drafter"
+cases = ["prompt32x76", "prompt32x76-passes", "decode24", "decode24-passes", "decode32", "decode32-passes"]
+others = ["prompt32x76"]
+pays = ["prompt32x76", "prompt32x76-passes", "decode24", "decode24-passes", "decode32", "decode32-passes"]
+minutes = 45

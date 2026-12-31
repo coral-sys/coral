@@ -1,0 +1,8 @@
+# Control: nobody asks for a copy beside the last of the store's cell buffers, which is a second GPU's.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-store-last-cell"]
+site = "runtime/table-checks/src/staged_facts/record_open_stores.rs::check_gpus_have_tables"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-store-last-cell".edit]]
+file = "runtime/table-checks/src/staged_facts/record_open_stores.rs"
+fn = "check_gpus_have_tables"
+replace = 'if y == ys.len() {'
+with = 'if y == ys.len() && i + 1 < cells.len() {'

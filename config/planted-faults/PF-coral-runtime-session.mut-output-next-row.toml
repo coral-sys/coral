@@ -1,0 +1,21 @@
+# Control: an output is taken for the value of the next batch token (expected refusal:
+# lemma_backed_by_key).
+# Planted control: the output is taken for the value of the token row after its own. Verus refuses `lemma_backed_by_key`.
+[planted_features.expect."PF-coral-runtime-session.mut-output-next-row"]
+site = "runtime/session/src/execution_state/proved/readouts_backed/boxed.rs::lemma_backed_by_key"
+[[planted_features.expect."PF-coral-runtime-session.mut-output-next-row".edit]]
+file = "runtime/session/src/execution_state/proved/readouts_backed/boxed.rs"
+fn = "lemma_backed_by_key"
+replace = '''
+e.value.step)) by {
+        reveal(row_shown);
+    }
+    let named = row;
+    assert forall|el: int| 0 <= el < e.out.len() implies'''
+with = '''
+e.value.step)) by {
+        reveal(row_shown);
+    }
+    let named = row;
+    let named = row + 1;
+    assert forall|el: int| 0 <= el < e.out.len() implies'''

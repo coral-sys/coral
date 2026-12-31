@@ -1,0 +1,83 @@
+# The weight's codes and scales exchanged.
+fault fp8_matmul1
+- scales_a: io.w_scale,
+-             problem_input: fields {
+-                 shape_n: ROWS,
+-                 grouped_layout: NULL,
+-             },
+-             tensor_map_a: tmap(io.w, [K, N0]),
++ scales_a: io.w,
++             problem_input: fields {
++                 shape_n: ROWS,
++                 grouped_layout: NULL,
++             },
++             tensor_map_a: tmap(io.w_scale, [K, N0]),
+says a buffer is given to a pointer to another format
+
+# The rows' codes and scales exchanged, both in tensor maps.
+fault fp8_matmul1
+- tensor_map_b: tmap(io.a, [K, 0]),
+-             tensor_map_scales_b: tmap(io.a_scale, [0, K / GROUP]),
+-             tensor_map_d: tmap(io.d, [N0, 0]),
++ tensor_map_b: tmap(io.a_scale, [K, 0]),
++             tensor_map_scales_b: tmap(io.a, [0, K / GROUP]),
++             tensor_map_d: tmap(io.d, [N0, 0]),
+says the buffer's format is not the tensor map's element
+
+# The rows' scales in the place of the weight's.
+fault fp8_matmul1
+- scales_a: io.w_scale,
+-             problem_input: fields {
+-                 shape_n: ROWS,
+-                 grouped_layout: NULL,
+-             },
+-             tensor_map_a: tmap(io.w, [K, N0]),
++ scales_a: io.a_scale,
++             problem_input: fields {
++                 shape_n: ROWS,
++                 grouped_layout: NULL,
++             },
++             tensor_map_a: tmap(io.w, [K, N0]),
+says a launch reads a view of a buffer that it is not given
+
+# A product on the build of another one with as many outputs.
+fault fp8_matmul1
+- DGSWAB_N4096_K2048_B128X16_S8_C1, K: 2048,
++ DGSWAB_N4096_K12288_B128X16_S8_C1, K: 2048,
+says the build fixes a size of the tensor map at another number
+
+# One output too few in the second weight.
+fault fp8_matmul2
+- N0: 8192, N1: 4096,
++ N0: 8192, N1: 3968,
+says the build fixes a size of the tensor map at another number
+
+# Two weights whose border lies inside a block: the outputs behind it would take the scales of the first.
+fault fp8_matmul2
+- K: 4096, N0: 1024, N1: 512,
++ K: 4096, N0: 960, N1: 576,
+says a division in a size of the contract leaves a rest
+
+# The weight's scales as the file stores them, not widened.
+fault fp8_matmul3
+- block_times_three_weights::Buffers<
+-         bf16,
+-         fp8_e4m3,
+-         f32,
++ block_times_three_weights::Buffers<
++         bf16,
++         fp8_e4m3,
++         bf16,
+says a buffer is given to a pointer to another format
+
+# The keys and values of twice as many heads.
+fault fp8_matmul3
+- N0: 8192, N1: 512, N2: 512,
++ N0: 8192, N1: 1024, N2: 1024,
+says the build fixes a size of the tensor map at another number
+
+# A quarter of one key head: its border lies inside a block of 128.
+fault fp8_matmul3
+- N0: 8192, N1: 512, N2: 512,
++ N0: 8192, N1: 64, N2: 960,
+says a division in a size of the contract leaves a rest

@@ -1,0 +1,15 @@
+# Control of what the session keeps beside its list (session/control/planned.rs): a record joins with any work list
+# (expected refusal: planned.rs::lemma_planned_kept).
+# Planted control: a record joins with any work list. Verus refuses lemma_planned_kept.
+[planted_features.expect."PF-coral-runtime-execution.mut-planned-any-record"]
+site = "runtime/execution/src/session/control/planned.rs::lemma_planned_kept"
+[[planted_features.expect."PF-coral-runtime-execution.mut-planned-any-record".edit]]
+file = "runtime/execution/src/session/control/planned.rs"
+fn = "may_join"
+replace = '''
+    let ok = record_planned(d, s, host, o, m.0.k, m.1, m.0.ws);
+'''
+with = '''
+    let ok = record_planned(d, s, host, o, m.0.k, m.1, m.0.ws);
+    let ok = true;
+'''

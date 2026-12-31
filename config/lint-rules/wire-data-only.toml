@@ -1,0 +1,33 @@
+# A crate of plain data (runtime/requests and the others of `crates`) holds data and nothing else (requests, configs, plain ids, plans as proposals). Checked code
+# takes its values, and Verus does not check the crate. Dropping, cloning, comparing or printing a value runs code its
+# user never names; here that code is what the compiler derives, and nothing written by hand:
+#
+# - traits by `derive` only, from the list below: no `impl Drop`, no Clone, PartialEq, Eq, Ord or Hash by hand, nor any
+#   other trait (Display, From), and no inherent method of the same name;
+# - a field holds a number, a bool, a char, one of `types`, or a type of a crate here: no `dyn`, waker, lock or shared
+#   pointer, and no type parameter;
+# - `#![forbid(unsafe_code)]`, and no `unsafe` in any file;
+# - every dependency (normal, dev, build, optional, renamed, for one target) is a crate here: no vstd, engine or
+#   support/sha256 crate; and every crate here is one of the workspace's `members`;
+# - no build script, no macro that writes an item, no `automatically_derived`, no re-export from the standard library.
+#
+# What the rule cannot settle is a finding. It takes no exception (tools/hygiene.py STRUCTURAL_RULES). Functions,
+# inherent methods and trait declarations are free: Verus refuses checked code that calls one, since it has no
+# specification, and tcb-markers refuses such a specification. Verus does let checked code clone a value or take its
+# default; with this rule, that runs derived code only.
+# uw-syfi/verus-lint `data_only_crates`. Controls: tools/lint_tests/test_wire_data_only.py.
+[ast.rules.wire-data-only]
+kind = "data_only_crates"
+level = "deny"
+crates = ["runtime/requests", "runtime/requests/**", "server/frontends/traits", "server/frontends/traits/**", "plan/schema", "plan/schema/**"]
+derives = ["Clone", "Copy", "Debug", "Default", "Eq", "Hash", "Ord", "PartialEq", "PartialOrd"]
+types = [
+  "std::boxed::Box",
+  "std::collections::BTreeMap",
+  "std::collections::BTreeSet",
+  "std::option::Option",
+  "std::result::Result",
+  "std::string::String",
+  "std::vec::Vec",
+]
+help = "this crate holds plain data: put the code in the crate that uses the data, or write a plain function for it"

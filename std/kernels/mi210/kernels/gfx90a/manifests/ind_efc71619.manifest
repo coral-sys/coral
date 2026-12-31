@@ -1,0 +1,22 @@
+coral-code-object 1
+entry ind_efc71619
+symbol triton_poi_fused_add_all_reduce_2
+target hip:gfx90a:64
+code-sha256 0daadc7711b4de0113dcb8524b938614c0242b66705867822ba697f9cf0d0a74
+code-text-sha256 485230ab30e766a9ec86332b3ec99897633b73f6198cdf17259b5c6fc065d1a6
+block 512
+shared 0
+param in_out_ptr0 ptr 16
+param in_ptr0 ptr 16
+param xnumel i32 16
+param global_scratch null 1
+param profile_scratch null 1
+provenance source k_efc71619 efc71619068da9cdfebbd2b6dc1771c1fd276b257eaf0dab3e66820a9e74a6da
+provenance compiler triton 3.8.0 warps 8 stages 2 waves-per-eu 1 line-info off
+provenance triton-record-sha256 e9412a5d51c7fe3d451ef22633638ef4201f0e69df20144dbb01865f1c84eb69
+const XBLOCK 2048
+abi 0 8
+abi 8 8
+abi 16 4
+abi 24 8
+abi 32 8

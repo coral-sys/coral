@@ -1,0 +1,8 @@
+# Control: GPU 1's join is left out of the joins; lemma_made_placed must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-join-of-one-gpu"]
+site = "core/theorems/src/execution/run/read_back/two_gpus.rs::lemma_made_placed"
+[[planted_features.expect."PF-coral-theorems.mut-seen-join-of-one-gpu".edit]]
+file = "core/theorems/src/execution/run/read_back/two_gpus.rs"
+fn = "made_words"
+replace = '''iset![node(2, 0), node(2, 1)]'''
+with = '''iset![node(2, 0)]'''

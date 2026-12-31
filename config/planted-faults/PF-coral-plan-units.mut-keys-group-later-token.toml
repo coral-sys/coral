@@ -1,0 +1,9 @@
+# Control: a unit whose items start at a later token names a whole group.
+# Such a read is known for the batch tokens from the first on alone.
+[planted_features.expect."PF-coral-plan-units.mut-keys-group-later-token"]
+site = "plan/units/src/key_forms.rs::check_pinned_key"
+[[planted_features.expect."PF-coral-plan-units.mut-keys-group-later-token".edit]]
+file = "plan/units/src/key_forms.rs"
+fn = "check_pinned_key"
+replace = 'batch_token_key_x(&b.item_group, &b.item_index) && (of_request'
+with = 'true && (of_request'

@@ -1,0 +1,55 @@
+{
+ "entry": "gdn_guess_tables_h32_t9",
+ "compiler": "nvcc",
+ "reason": "own: three small tables that gdn_mtp_post_conv_f32_vh2_silu_split1 (vLLM's fused GDN decode for guessed words, unchanged) wants, Qwen3.6-35B-A3B at one H100: the 32 heads' log rates as f32, widened from the checkpoint's bf16, which is exact and what vLLM's loader does; each request's ten units in one table, the nine of the new states and then the old one, from the two tables in which a store of this project names them; and the count, 10, by which the kernel finds the last of them. vLLM fills all three on the host. CORAL_HEADS 32, CORAL_STEP 9 rows at most; grid (1), 256 threads.",
+ "file": "src/gdn_guess_tables.hip",
+ "source_sha256": "a9e2dcd27f62f31939e6948aa0768588f9f6ced49b76e51884d4a7a4e4543270",
+ "kernel": "coral_gdn_guess_tables",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "defines": {
+  "CORAL_HEADS": 32,
+  "CORAL_STEP": 9
+ },
+ "params": [
+  [
+   "a_log",
+   "ptr",
+   2
+  ],
+  [
+   "from",
+   "ptr",
+   4
+  ],
+  [
+   "to",
+   "ptr",
+   4
+  ],
+  [
+   "wide",
+   "ptr",
+   4
+  ],
+  [
+   "places",
+   "ptr",
+   4
+  ],
+  [
+   "asked",
+   "ptr",
+   4
+  ],
+  [
+   "n",
+   "i64",
+   1
+  ]
+ ]
+}

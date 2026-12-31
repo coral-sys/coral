@@ -1,0 +1,8 @@
+# Control: a copy out of a host cache slot is no copy from the host; the plan says that its event is an upload.
+[planted_features.expect."PF-coral-runtime-session.mut-restore-copy-no-upload"]
+site = "runtime/session/src/execution_state/proved/launches.rs::lemma_built_event"
+[[planted_features.expect."PF-coral-runtime-session.mut-restore-copy-no-upload".edit]]
+file = "runtime/session/src/execution_state/proved/launches.rs"
+fn = "from_host"
+replace = 'w is Upload || w is RestoreCopy'
+with = 'w is Upload'

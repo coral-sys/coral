@@ -1,0 +1,8 @@
+# Control: an empty grid passes.
+[planted_features.expect."PF-coral-backend-gpu.mut-grid-of-zero"]
+site = "std/backends/gpu/src/backend/vendor/checks.rs::grid_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-grid-of-zero".edit]]
+file = "std/backends/gpu/src/backend/vendor/checks.rs"
+fn = "grid_of"
+replace = 'g[0] == 0 || g[1] == 0 || g[2] == 0'
+with = 'g[0] == 0 || g[1] == 0'

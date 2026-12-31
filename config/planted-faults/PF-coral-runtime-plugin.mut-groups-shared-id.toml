@@ -1,0 +1,12 @@
+# Control: two communicators with one unique id open; joins_refusal must not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-groups-shared-id"]
+site = "runtime/plugin/src/plugin/joined.rs::joins_refusal"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-groups-shared-id".edit]]
+file = "runtime/plugin/src/plugin/joined.rs"
+fn = "joins_refusal"
+replace = '''
+if let Some(other) = shares_id(x, &js[j]) {
+                return Some(CommsRefusal::SharedId { comm: x.comm, other });
+            }
+'''
+with = ''

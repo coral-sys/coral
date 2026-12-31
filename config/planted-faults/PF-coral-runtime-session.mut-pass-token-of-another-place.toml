@@ -1,0 +1,8 @@
+# Control: a token by its name may be of any place of its request's text; check_may_follow_position must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-pass-token-of-another-place"]
+site = "runtime/session/src/execution_state/propose.rs::check_may_follow_position"
+[[planted_features.expect."PF-coral-runtime-session.mut-pass-token-of-another-place".edit]]
+file = "runtime/session/src/execution_state/propose.rs"
+fn = "check_may_follow_position"
+replace = 'AskedWord::Input { row: token_index, .. } => *token_index as u64 == behind,'
+with = 'AskedWord::Input { .. } => true,'

@@ -1,0 +1,7 @@
+# core/spec (coral-spec): the core's types and spec functions; a leaf on vstd alone.
+[[layer]]
+name = "core/spec"
+dir = "core/spec"
+may_depend_on = ["core/spec"]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

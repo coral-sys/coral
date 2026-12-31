@@ -1,0 +1,8 @@
+# Control: nothing says that a copy is exact; lemma_mok_copies must not verify.
+[planted_features.expect."PF-coral-theorems.mut-frame-without-copies"]
+site = "core/theorems/src/execution/kernel_contract/unit_step_proof/facts.rs::lemma_mok_copies"
+[[planted_features.expect."PF-coral-theorems.mut-frame-without-copies".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "meets_frame"
+replace = 'let copied = all_int_pre(k, ev) ==> forall|i: int| 0 <= i < item_count(entry(ev), ev.args, k) ==> #[trigger] copies_exact(cx, k, ev, i);'
+with = 'let copied = true;'

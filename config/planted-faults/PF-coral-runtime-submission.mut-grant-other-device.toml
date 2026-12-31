@@ -1,0 +1,16 @@
+# Control: memory that the driver gave one device is kept as another's.
+[planted_features.expect."PF-coral-runtime-submission.mut-grant-other-device"]
+site = "runtime/submission/src/grants/record.rs::control_other_device"
+[[planted_features.expect."PF-coral-runtime-submission.mut-grant-other-device".edit]]
+file = "runtime/submission/src/grants/record.rs"
+after = "record_join"
+with = '''
+fn control_other_device(gave_to: &mut Grants, told_by: &mut Grants, base: u64, len: u64)
+    requires
+        old(gave_to).sid() == old(told_by).sid(),
+        old(gave_to).dev() != old(told_by).dev(),
+{
+    let gave = record_grant(gave_to, base, len);
+    told_by.keep(gave);
+}
+'''

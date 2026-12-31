@@ -1,0 +1,8 @@
+# Control: a first pass counts that writes fewer bytes of a cached position than a later one (expected refusal: first_fills.rs::check_pass_stores).
+[planted_features.expect."PF-coral-plan-dataflow.mut-first-pass-of-fewer-bytes"]
+site = "plan/dataflow/src/first_fills.rs::check_pass_stores"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-first-pass-of-fewer-bytes".edit]]
+file = "plan/dataflow/src/first_fills.rs"
+fn = "check_pass_stores"
+replace = 'if check_covers(v, by, s.row) {'
+with = '{'

@@ -1,0 +1,8 @@
+# Control: a parent whose tokens end before the batched request begins passes for one that has them all (expected refusal: `check.rs::parents_token_ids`).
+[planted_features.expect."PF-coral-runtime-session-tables.mut-parent-words-short"]
+site = "runtime/session-tables/src/lineage/check.rs::parents_token_ids"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-parent-words-short".edit]]
+file = "runtime/session-tables/src/lineage/check.rs"
+fn = "parents_token_ids"
+replace = 'k == ip && len != from'
+with = 'k == ip && len > from'

@@ -1,0 +1,15 @@
+# ---------------------------------------------------------------- crate hygiene
+
+# Size caps (lines as rustfmt lays them out, rustfmt.toml): files stay reviewable; crates allow consolidated workspace modules. Test code is not counted (tests = false): a crate's cap measures the code that ships, so a PR adding tests never hits a cap.
+# Pull requests check both caps diff-scoped (tools/cap_delta.py: fail only if the count grew over the base's); main checks them absolute.
+# The hard file ceiling, 2,000 lines a file at level deny (which this warn level does not
+# cover), is its own instance: size-hard.toml.
+[ast.rules.size]
+level = "warn"  # style/hygiene, not soundness: reported, never blocks a merge
+kind = "crate_hygiene"
+tests = false
+max_file_lines = 1500
+max_crate_lines = 20000
+# Crates with a signed line-cap exception are counted by their own instance below (size-<crate>.toml), which keeps the
+# file cap at 1,500; a crate whose files are all excluded here is not counted by this instance.
+exclude = []

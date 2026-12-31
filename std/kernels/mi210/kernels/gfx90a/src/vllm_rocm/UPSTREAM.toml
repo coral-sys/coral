@@ -1,0 +1,72 @@
+# Provenance of the vendored files under this directory. Never edited; sha256 is of our bytes.
+# csrc/: vLLM a2bcb5657 (the MI210 baseline image's vLLM) csrc/activation_kernels.cu and its include closure as
+# vLLM's ROCm build hipifies them: its cmake/hipify.py (-p csrc, the source activation_kernels.cu) run with the
+# baseline image's torch 2.13.0+rocm10.0.0 hipify, on 12-16. The torch headers they include are not vendored: the
+# build reads them from that pinned image (the spec's image_trees; the manifest pins what it read).
+# vllm/: files of the same commit as that image installs them, verbatim.
+
+[[file]]
+path = "csrc/activation_kernels.hip"
+kind = "ported"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "csrc/activation_kernels.cu"
+license = "Apache-2.0"
+changes = "vLLM's ROCm-build hipify of csrc/activation_kernels.cu at the commit (input sha256 27ba079b069fab4fa633b0ed23aad7fee6428c2a31330013dc98a1e2a6ef1e08): cmake/hipify.py with the baseline image's torch hipify; our bytes sha256 11eface6a178c1b660585497410ed5efacdd730af918c2ef90e49b17c0737746"
+
+[[file]]
+path = "csrc/hip_vec_utils.cuh"
+kind = "ported"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "csrc/cuda_vec_utils.cuh"
+license = "Apache-2.0"
+changes = "vLLM's ROCm-build hipify of csrc/cuda_vec_utils.cuh at the commit (input sha256 2e60942f56be0c8d19b244cd8c4b46fdef97af5b491bbe01c6bb80b924d0a7f4): cmake/hipify.py with the baseline image's torch hipify; our bytes sha256 0ea7fe9eb2e832c9edba977df1894a59e609fb2a86b2d48a4b98341fd8467f63"
+
+[[file]]
+path = "csrc/torch_utils_hip.h"
+kind = "ported"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "csrc/torch_utils.h"
+license = "Apache-2.0"
+changes = "vLLM's ROCm-build hipify of csrc/torch_utils.h at the commit (input sha256 f619e1943039a67a3254f7e0679e1f3e0faa9d8fccae795f3b20df9e91a8a429): cmake/hipify.py with the baseline image's torch hipify; our bytes sha256 cfa0f63d0b06dc92b7ab45e0b4adf5c21e1cd1092ad70037a338dbb0787b965f"
+
+[[file]]
+path = "csrc/core/hip_compat.h"
+kind = "ported"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "csrc/core/cuda_compat.h"
+license = "Apache-2.0"
+changes = "vLLM's ROCm-build hipify of csrc/core/cuda_compat.h at the commit (input sha256 e1d10ae748fe6d377ce216daf25a6a29cd989c1878e927a9b31aa045e5e0e96f): cmake/hipify.py with the baseline image's torch hipify; our bytes sha256 fc23db9719a5ab87716d8c0fdc656e8a84597addf1630f436d7bdb7ccb0b8c1f"
+
+[[file]]
+path = "csrc/async_util.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "csrc/async_util.cuh"
+license = "Apache-2.0"
+sha256 = "efb1a6666ab82174c8bd7ccf1d5dc7a42b56fd92e7915ccbb43ebadde2e7a55e"
+note = "unchanged by vLLM's hipify (no CUDA name in it)"
+
+[[file]]
+path = "csrc/dispatch_utils.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "csrc/dispatch_utils.h"
+license = "Apache-2.0"
+sha256 = "0397432fab9020f2b39f3053d019f8b4fee78d78f4ac41c72490dd1b84a41fed"
+note = "unchanged by vLLM's hipify (no CUDA name in it)"
+
+[[file]]
+path = "vllm/ir/ops/layernorm.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "a2bcb5657a881a002e79d0adab3c6b5e39436121"
+upstream_path = "vllm/ir/ops/layernorm.py"
+license = "Apache-2.0"
+sha256 = "b7621f663a97caf6908507b6cbe03adf23d0001a441d44af2b24c1ad0fc8bf57"
+note = "as the baseline image installs it; its op fused_add_rms_norm is the input of src/inductor/k_5727e995.py, its op rms_norm that of src/inductor/k_86034d73.py"

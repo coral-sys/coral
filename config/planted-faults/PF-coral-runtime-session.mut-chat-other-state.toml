@@ -1,0 +1,8 @@
+# Control: a state goes out of a unit that holds the state of another step.
+[planted_features.expect."PF-coral-runtime-session.mut-chat-other-state"]
+site = "runtime/session/src/execution_state/proved/copies_fit.rs::lemma_state_fits"
+[[planted_features.expect."PF-coral-runtime-session.mut-chat-other-state".edit]]
+file = "runtime/session/src/execution_state/proved/copies_fit.rs"
+fn = "copied_request_there"
+replace = ' && chain[pages[i].page as int] == StepId(p as nat)'
+with = ''

@@ -1,0 +1,24 @@
+# std/decode/ (plugin kind `decode`): step rules (StepRule) and their op: may use formats and ops. One layer for every
+# crate of the kind, first- or third-party, so an outside plugin gets the same rule. The kind edges are fixed (the
+# unified architecture's plugin kinds):
+#   formats, ops  <-  rewrites, decode  <-  models, kernels (and backends)      frontends      coral-runtime-execution  <-  policy
+# Every kind may use coral-runtime-plugin, coral-plan-verifier and the vendor-free core crates; no plugin depends on another of
+# its own kind (the layer does not list itself). The list is a rule, not an inventory of edges in use (report_unused =
+# false). Controls: tools/lint_tests/test_tiers.py (PluginKinds).
+[[layer]]
+name = "std/decode"
+dir = "std/decode"
+report_unused = false
+may_depend_on = [
+  "support/collections",
+  "std/kernels/manifest",
+  "core/theorems",
+  "core/spec",
+  "graph/ir",
+  "plan/ir",
+  "runtime/plugin",
+  "std/formats",
+  "std/ops",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

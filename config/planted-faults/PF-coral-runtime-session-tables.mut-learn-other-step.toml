@@ -1,0 +1,14 @@
+# Control: any live step with known tokens passes for the one before `t` (expected refusal:
+# `lineage/learn.rs::Lineage::learn`).
+[planted_features.expect."PF-coral-runtime-session-tables.mut-learn-other-step"]
+site = "runtime/session-tables/src/lineage/learn.rs::Lineage::learn"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-learn-other-step".edit]]
+file = "runtime/session-tables/src/lineage/learn.rs"
+fn = "learn"
+replace = '''
+        if !follows {
+'''
+with = '''
+        let follows = true;
+        if !follows {
+'''

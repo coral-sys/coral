@@ -1,0 +1,8 @@
+# Control: of a list the first build alone is asked.
+[planted_features.expect."PF-coral-backend-gpu-init.mut-tables-first-member-alone"]
+site = "std/backends/gpu-init/src/tables.rs::check_kernel"
+[[planted_features.expect."PF-coral-backend-gpu-init.mut-tables-first-member-alone".edit]]
+file = "std/backends/gpu-init/src/tables.rs"
+fn = "check_kernel"
+replace = 'm += 1;'
+with = 'm = all.len();'

@@ -1,0 +1,16 @@
+# tests/witness/picture (coral-witness-picture): one small run whose prompt has a picture, with the proof that all that the claim assumes holds of it together. Never reached by a shipped build:
+# strata.toml's deny_reach keeps every other crate from reaching it.
+[[layer]]
+name = "tests/witness/picture"
+dir = "tests/witness/picture"
+may_depend_on = [
+  "core/theorems",
+  "core/spec",
+  "plan/dataflow",
+  "runtime/session",
+  "runtime/plugin",
+  "tests/witness/assumed",
+  "tests/witness/picture",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

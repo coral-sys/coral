@@ -1,0 +1,8 @@
+# Control: the pages hear nothing of a good round, so the next one is refused; `verdict` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-round-unsaid-to-the-pages"]
+site = "runtime/session/src/execution_state/checked_execution/paged.rs::verdict"
+[[planted_features.expect."PF-coral-runtime-session.mut-round-unsaid-to-the-pages".edit]]
+file = "runtime/session/src/execution_state/checked_execution/paged.rs"
+fn = "verdict"
+replace = 'return Some(RequestSlotUpdate::Stays(0));'
+with = 'return None;'

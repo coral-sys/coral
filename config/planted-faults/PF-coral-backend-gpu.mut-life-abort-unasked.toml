@@ -1,0 +1,8 @@
+# Control: a device goes on after an abort began. may_go_on must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-life-abort-unasked"]
+site = "std/backends/gpu/src/device/life/health.rs::may_go_on"
+[[planted_features.expect."PF-coral-backend-gpu.mut-life-abort-unasked".edit]]
+file = "std/backends/gpu/src/device/life/health.rs"
+fn = "may_go_on"
+replace = 'Health::Fine if !up => Ok(()),'
+with = 'Health::Fine => Ok(()),'

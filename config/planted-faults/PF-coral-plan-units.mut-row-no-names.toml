@@ -1,0 +1,8 @@
+# Control: a weight row that names no tensor passes.
+[planted_features.expect."PF-coral-plan-units.mut-row-no-names"]
+site = "plan/units/src/model_match.rs::count_tensors"
+[[planted_features.expect."PF-coral-plan-units.mut-row-no-names".edit]]
+file = "plan/units/src/model_match.rs"
+fn = "count_tensors"
+replace = 'if source.tensors.is_empty() {'
+with = 'if false {'

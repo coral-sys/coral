@@ -1,0 +1,14 @@
+# Control of what every use of a slot knew (runner/record/last_use.rs, knew_uploads): a fill or an upload need not know the
+# last upload from its slot. The defect is in the list's own fact, so the statement that must refuse it is false.
+[planted_features.expect."PF-coral-runtime-runner.mut-last-upload-unknown"]
+site = "runtime/runner/src/runner/record/last_use/pairs.rs::lemma_upload_known"
+[[planted_features.expect."PF-coral-runtime-runner.mut-last-upload-unknown".edit]]
+file = "runtime/runner/src/runner/record/last_use.rs"
+fn = "knew_uploads"
+replace = '''
+        #[trigger] uses(recs, at, u) && listed_action(recs, u) is Upload && u.0 < p ==> exists|w: (int, int)| #[trigger] upload_since(s, recs, at, (u, p), w, ts);
+'''
+with = '''
+        #[trigger] uses(recs, at, u) && listed_action(recs, u) is Upload && u.0 < p ==> exists|w: (int, int)| #[trigger] upload_since(s, recs, at, (u, p), w, ts);
+    let knew = true;
+'''

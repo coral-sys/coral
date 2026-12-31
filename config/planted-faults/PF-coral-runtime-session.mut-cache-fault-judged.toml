@@ -1,0 +1,9 @@
+# Control: The steps of a batched request with a fault are judged, so a page with that token in it would be offered to the prefix cache.
+# Verus refuses verdict.
+[planted_features.expect."PF-coral-runtime-session.mut-cache-fault-judged"]
+site = "runtime/session/src/execution_state/checked_execution/paged.rs::verdict"
+[[planted_features.expect."PF-coral-runtime-session.mut-cache-fault-judged".edit]]
+file = "runtime/session/src/execution_state/checked_execution/paged.rs"
+fn = "verdict"
+replace = '|| !t.pages_reusable {'
+with = '|| !t.pages_reusable && w.gives > 1 {'

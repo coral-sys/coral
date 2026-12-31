@@ -1,0 +1,9 @@
+# Control: A mark leaves alone though others stand behind it, so they stand behind nothing.
+# Verus refuses Nodes::goes.
+[planted_features.expect."PF-coral-policy-prefix-cache.mut-nodes-end-with-others-behind"]
+site = "std/policies/prefix-cache/src/nodes.rs::Nodes::goes"
+[[planted_features.expect."PF-coral-policy-prefix-cache.mut-nodes-end-with-others-behind".edit]]
+file = "std/policies/prefix-cache/src/nodes.rs"
+fn = "Nodes::goes"
+replace = 'if !x.kids.is_empty() {'
+with = 'if x.kids.len() == usize::MAX {'

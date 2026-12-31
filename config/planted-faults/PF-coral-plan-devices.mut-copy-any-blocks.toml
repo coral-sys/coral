@@ -1,0 +1,10 @@
+# Control: a copy whose leaf has coordinates after the element passes though nothing says that they split it.
+[planted_features.expect."PF-coral-plan-devices.mut-copy-any-blocks"]
+site = "plan/devices/src/copy.rs::check_port_in_blocks"
+[[planted_features.expect."PF-coral-plan-devices.mut-copy-any-blocks".edit]]
+file = "plan/devices/src/copy.rs"
+fn = "check_port_in_blocks"
+replace = '''
+find_block_splits(v, items, &p.members, v.bounds[2].constant as u64, &mut steps).is_ok()
+'''
+with = 'true'

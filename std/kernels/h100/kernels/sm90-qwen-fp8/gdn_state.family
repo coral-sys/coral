@@ -1,0 +1,21 @@
+# gdn_state.family: what each pointer of the two H100 builds of coral_gdn_state_copy is to (src/own/gdn_state_copy.hip, this project's own
+# kernel): a gather reads rows of a store and writes them side by side into a buffer, a scatter goes the other way. `entries` is the row of
+# the store of each sequence, an i64 by the source (line 24, read in line 27). The source calls `pool` and `buf` `float *` and moves 16 bytes
+# at a time, so it reads no value: both builds move f32 states. Other builds of this source move bf16, so
+# each has an entry of its own, by its spec.
+
+# specs/gdn_state_gather_f32_hv8_k128.json, line 4: F32 entries; CORAL_STATE is 8 x 128 x 128.
+entry gdn_state_gather_f32_hv8_k128
+param pool buf read f32 row_major slots*CORAL_STATE
+param buf buf write f32 row_major seqs*CORAL_STATE
+param entries buf read i64 contiguous seqs
+param seqs i64
+end
+
+# specs/gdn_state_scatter_f32_hv8_k128.json, line 4: F32 entries; CORAL_STATE is 8 x 128 x 128.
+entry gdn_state_scatter_f32_hv8_k128
+param pool buf write f32 row_major slots*CORAL_STATE
+param buf buf read f32 row_major seqs*CORAL_STATE
+param entries buf read i64 contiguous seqs
+param seqs i64
+end

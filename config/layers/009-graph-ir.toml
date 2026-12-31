@@ -1,0 +1,8 @@
+# graph/ir (coral-graph-ir): the types of a graph and of its rewrites, their meaning in the core's types, and the interfaces of operators and laws. It stands on core/spec alone: no
+# plan, kernel or device. Controls: tools/lint_tests/test_tiers.py (GraphZone, PlanZones).
+[[layer]]
+name = "graph/ir"
+dir = "graph/ir"
+may_depend_on = ["core/spec", "graph/ir"]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

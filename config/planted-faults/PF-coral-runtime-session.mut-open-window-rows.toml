@@ -1,0 +1,8 @@
+# Planted negative control `mut-open-window-rows`: a request may have more cached positions than a plan speaks of in a store whose old pages leave.
+[planted_features.expect."PF-coral-runtime-session.mut-open-window-rows"]
+site = "runtime/session/src/execution_state/open.rs::check_plan_cells"
+[[planted_features.expect."PF-coral-runtime-session.mut-open-window-rows".edit]]
+file = "runtime/session/src/execution_state/open.rs"
+fn = "check_plan_cells"
+replace = 'places > w.most as u64'
+with = 'false'

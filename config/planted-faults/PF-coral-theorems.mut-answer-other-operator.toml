@@ -1,0 +1,8 @@
+# Control: an explanation may be valued over any admissible rewrite. That another operator at the same node is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-answer-other-operator"]
+site = "core/theorems/src/serving/response/controls.rs::control_other_operator"
+[[planted_features.expect."PF-coral-theorems.mut-answer-other-operator".edit]]
+file = "core/spec/src/model/explanation.rs"
+fn = "explains_output"
+replace = '(derive(m.graph, m.cert), rule.links, m.sem.policy)'
+with = '(derive(m.graph, choose|c: RewriteCert| admissible_data(m.graph, c)), rule.links, m.sem.policy)'

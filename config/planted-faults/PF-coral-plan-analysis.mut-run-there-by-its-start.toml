@@ -1,0 +1,8 @@
+# Control: a buffer's run counts as listed where only its first tile is; run_there must not verify.
+[planted_features.expect."PF-coral-plan-analysis.mut-run-there-by-its-start"]
+site = "plan/analysis/src/tiles.rs::run_there"
+[[planted_features.expect."PF-coral-plan-analysis.mut-run-there-by-its-start".edit]]
+file = "plan/analysis/src/tiles.rs"
+fn = "run_there"
+replace = 'if k >= count {'
+with = 'if k >= 1 {'

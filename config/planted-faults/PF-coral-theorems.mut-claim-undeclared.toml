@@ -1,0 +1,8 @@
+# Control: the claim says nothing of which contracts the units run. That an undeclared kernel breaks it must not verify.
+[planted_features.expect."PF-coral-theorems.mut-claim-undeclared"]
+site = "core/theorems/src/end_to_end/controls/ran.rs::control_kernel_undeclared"
+[[planted_features.expect."PF-coral-theorems.mut-claim-undeclared".edit]]
+file = "core/spec/src/claim.rs"
+fn = "release_claim"
+replace = 'contracts_declared(t.opened.d, t.opened.declared)'
+with = 'true'

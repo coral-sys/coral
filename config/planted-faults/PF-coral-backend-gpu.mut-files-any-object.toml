@@ -1,0 +1,12 @@
+# Control: a kernel's object is taken without its pin. kernel_of must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-files-any-object"]
+site = "std/backends/gpu/src/files.rs::kernel_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-files-any-object".edit]]
+file = "std/backends/gpu/src/files.rs"
+fn = "kernel_of"
+replace = '''
+if !same(sha256(code.as_slice()).as_slice(), pin.as_slice()) {
+        return Err(ManifestFault::OffItsPin);
+    }
+'''
+with = ''

@@ -1,0 +1,22 @@
+# std/ itself (coral-std): the facade of the standard library. External consumers depend on it. No implementation crate does.
+[[layer]]
+name = "std"
+dir = "std"
+crates = ["coral-std"]
+may_depend_on = [
+  "std/drivers",
+  "std/formats",
+  "std/models",
+  "std/ops",
+  "std/ops/hyper-connections",
+  "std/ops/quant",
+  "std/ops/shaped",
+  "std/ops/sparse-attention",
+  "std/policies",
+  "std/rewrites",
+  "std/rewrites/deepseek4",
+  "std/rewrites/experts",
+  "std/rewrites/quant",
+]
+external_allow = []
+external_build = true

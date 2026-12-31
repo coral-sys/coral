@@ -1,0 +1,8 @@
+# Control: the library's refusal is passed over. Verus refuses admit.
+[planted_features.expect."PF-coral-driver-ffi.mut-lt-a-no-as-a-yes"]
+site = "std/drivers/ffi/src/checks/lt.rs::LtTemplate::admit"
+[[planted_features.expect."PF-coral-driver-ffi.mut-lt-a-no-as-a-yes".edit]]
+file = "std/drivers/ffi/src/checks/lt.rs"
+fn = "LtTemplate::admit"
+replace = 'Err(why) => return Err(LtRefused::Library(why)),'
+with = 'Err(_) => 0,'

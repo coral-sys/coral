@@ -1,0 +1,36 @@
+what is proved, trusted and tested: coral/docs/guarantee.md; 9 trusted premises
+open proof, of coral/block-refine alone, not served here: reachable.block_diffusion_run
+CORAL_RECORD_LOG=1: each request and each record is a line on standard error
+mi210: the driver lists 1 MI210
+serving /checkpoint (coral.pins sha256 a08a1a553954e947a326605135f02e7743b913eb6ce338116b507598dd3d9519): the weights are the files it lists
+prompt mix: most 768, from 28, saves 64, least 256 (std/targets/mi210/README.md)
+mi210: 30 plans for 1 GPUs, 21056 pages of 16 rows
+replay evidence: 23 of 23 step plans for 1 GPU of hip:gfx90a compared as whole replays (list a92b4d14d7b31028fcb9a79e3882afd6d06625bbfcc11ba4ee6d2c869de58533)
+mi210: GPU 0:
+device memory planned: 60.45 GB in 233 pieces (KV pages 44.16 GB, the rest 16.29 GB); limit 62 GB
+  1.380 GB pages.0
+  1.380 GB pages.1
+  1.380 GB pages.10
+  1.380 GB pages.11
+  1.380 GB pages.12
+  1.380 GB pages.13
+persistent buffers: 229 homes (pool layers, table, 292 weights) over 30 plans, 0 at another place
+mi210: the host has 63805435904 bytes of memory for the load
+mi210: files read: kernel manifests 146, code objects 18, pick manifests 227, ROCm closure 15, hipBLASLt 208; receipts 439, weights 5
+mi210: opened GPUs [0] with (SHA-256):
+  the reference model: 668ba2f0e094b74004870b8833fa0b632c8dafc596f5100b0b6389b14a407849
+  receipt keys: 63869bfa1b7b604188b5e82ca104f77e4add1bff44bcdff6caa57ad75eceb137
+  receipt records: 82185250ff262e5429841f6d58b63f1994bf4c6454917139ce31c87fcb55a1ab
+  this build's list of reviewed receipts, 439 lines: 02a96085abe968fefbb18f3d28adf10b3a50db791deec701433af37e0a2f27fc
+  kernel manifests: 9e5d567a8ab6b51b961e05818b7bd1499daa8c64028c1bacc2d7241eb0a4cdee
+  pick manifests: 57ee0bdc990e7d5c240ad6b631a689c4186054bb4ca9d917e2512367ea6222e0
+  ROCm closure: 79f55bf711b68319bf66557725d521e3d9eedd2ac3bcda35b4126c19ab051601
+  hipBLASLt: 8c4e3458e04d5cc14c7ddcb80200d70422c4647f25e410799928b9bc8e265ec7
+  a checkpoint file: f8b9704ab09cdeb097aa4a0a24bca96f906eec36bad63ab495bc21475058601b
+  a checkpoint file: c28b25e7541751056ee126627e007f8d4288319733285e9f7b17b9ff6eb313f0
+  a checkpoint file: d8e9504dd4e4a146d484c52a97584ec14dac92237c46b064934af67a85e7d383
+  a checkpoint file: e4486f35c040f683f7d790354f66c169c109eb9fa0954a4a35d7c458a108405d
+  a checkpoint file: 41c63d690529dd7469bd94a2087218d29915ac63f2f22d2f0f945c33cc851554
+mi210: the weights are loaded
+coral-server: ready, listening on 127.0.0.1:28340
+coral-server: received SIGTERM, closing

@@ -1,0 +1,8 @@
+# Control: a launch passes whose arguments were packed for other sizes than the kernel's. Verus refuses expected_call.
+[planted_features.expect."PF-coral-backend-gpu.mut-capture-given-sizes-unasked"]
+site = "std/backends/gpu/src/capture/read_back.rs::expected_call"
+[[planted_features.expect."PF-coral-backend-gpu.mut-capture-given-sizes-unasked".edit]]
+file = "std/backends/gpu/src/capture/read_back.rs"
+fn = "expected_call"
+replace = '!same(t.as_slice(), sizes)'
+with = 'false'

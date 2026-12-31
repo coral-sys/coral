@@ -1,0 +1,17 @@
+# Control: no place in the client's queue is held for an output that is owed (expected refusal:
+# session/control/deliver.rs::Delivery::reserve).
+# Planted control: an output is owed, and no place is held for it. Verus refuses the precondition of `lemma_one_placed`.
+[planted_features.expect."PF-coral-runtime-execution.mut-reserve-no-place"]
+site = "runtime/execution/src/session/control/deliver.rs::Delivery::reserve"
+[[planted_features.expect."PF-coral-runtime-execution.mut-reserve-no-place".edit]]
+file = "runtime/execution/src/session/control/deliver.rs"
+fn = "reserve"
+replace = 'let b = self.emit.reserve(rule, q);'
+with = '''
+let b = {
+            proof {
+                Emitter::lemma_extends_refl(&self.emit);
+            }
+            self.emit.is_live(q)
+        };
+'''

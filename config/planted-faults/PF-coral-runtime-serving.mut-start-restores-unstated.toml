@@ -1,0 +1,8 @@
+# Control: the start asks the engine for sessions whose stores all keep every page, whatever the config says; backs_of must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-start-restores-unstated"]
+site = "runtime/serving/src/start.rs::backs_of"
+[[planted_features.expect."PF-coral-runtime-serving.mut-start-restores-unstated".edit]]
+file = "runtime/serving/src/start.rs"
+fn = "backs_of"
+replace = 'Some(n as u32)'
+with = 'None'

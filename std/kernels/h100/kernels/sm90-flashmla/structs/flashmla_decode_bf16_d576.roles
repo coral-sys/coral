@@ -1,0 +1,22 @@
+# flashmla_decode_bf16_d576: what flash_fwd_splitkv_mla_kernel does through each pointer and descriptor field of its
+# DenseAttnDecodeParams and TmaParams (hand-written, from csrc/cuda_kernels/legacy/sm90/decode/dense/splitkv_mla.cuh):
+# it reads the query and the latent pages through the Q and K descriptors and the block table, lengths, plan words and
+# split counts through their pointers; it writes a one-split request's output (through the O descriptor) and natural
+# lse, and a split request's partial output and base-2 lse at its split row. Outputs are written only at the rows the
+# plan gives this partition, so they are readwrite. The clean reader applies it to structs/<entry>.fields. A third
+# token is the bytes read through the pointer, over the struct's own scalar fields.
+params.q_ptr read
+params.k_ptr read
+params.o_ptr readwrite
+params.softmax_lse_ptr readwrite
+params.block_table read 4*params.b*params.block_table_batch_stride
+params.seqlens_k_ptr read 4*params.b
+params.tile_scheduler_metadata_ptr read 32*params.num_sm_parts
+params.num_splits_ptr read 4*(params.b+1)
+params.softmax_lseaccum_ptr readwrite
+params.oaccum_ptr readwrite
+tma_params.tma_Q.tma_desc read
+tma_params.tma_K.tma_desc read
+tma_params.tma_O.tma_desc readwrite
+# stream: a host-only field (the launcher's); the kernel never reads it, vLLM's value is the host stream handle.
+params.stream opt:read

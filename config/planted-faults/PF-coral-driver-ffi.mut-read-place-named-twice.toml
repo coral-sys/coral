@@ -1,0 +1,8 @@
+# Control: an order may name one place twice. Verus refuses one_way_apart.
+[planted_features.expect."PF-coral-driver-ffi.mut-read-place-named-twice"]
+site = "std/drivers/ffi/src/checks/read.rs::one_way_apart"
+[[planted_features.expect."PF-coral-driver-ffi.mut-read-place-named-twice".edit]]
+file = "std/drivers/ffi/src/checks/read.rs"
+fn = "one_way_apart"
+replace = '|| c.n == 0 || to < end {'
+with = '|| to < end {'

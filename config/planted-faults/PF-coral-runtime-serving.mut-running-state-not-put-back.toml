@@ -1,0 +1,9 @@
+# Control: a call ends without putting its session back, so the next one would find none;
+# RunningSession::deliver_completed_tokens must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-running-state-not-put-back"]
+site = "runtime/serving/src/running/batch_session.rs::RunningSession::deliver_completed_tokens"
+[[planted_features.expect."PF-coral-runtime-serving.mut-running-state-not-put-back".edit]]
+file = "runtime/serving/src/running/batch_session.rs"
+fn = "RunningSession::deliver_completed_tokens"
+replace = 'self.put_back(s, Ghost(*old(self)));'
+with = ''

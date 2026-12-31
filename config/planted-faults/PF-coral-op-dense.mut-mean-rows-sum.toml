@@ -1,0 +1,14 @@
+# `mean-rows` that sums and does not divide.
+[planted_features.expect."PF-coral-op-dense.mut-mean-rows-sum"]
+site = "std/ops/dense/src/mean_rows.rs::control_mean_rows_sum"
+[[planted_features.expect."PF-coral-op-dense.mut-mean-rows-sum".edit]]
+file = "std/ops/dense/src/mean_rows.rs"
+after = "example_mean_rows"
+with = '''
+/// Planted control `mut-mean-rows-sum`: `mean-rows` that sums and does not divide.
+proof fn control_mean_rows_sum() {
+    example_mean_rows();
+    let x = seq![1real, 2real, 5real, 10real];
+    assert(MeanRows::exact(seq![1, 2, 2, 0], seq![seq![x]]) == Some(seq![6real, 12real]));
+}
+'''

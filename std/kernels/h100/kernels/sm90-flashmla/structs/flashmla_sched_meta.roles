@@ -1,0 +1,12 @@
+# flashmla_sched_meta: what get_mla_metadata_kernel does through each pointer field of its GetDecodeSchedMetaParams
+# (hand-written, from csrc/cuda_kernels/legacy/smxx/decode/get_decoding_sched_meta/get_decoding_sched_meta.cu): it reads
+# the request lengths (dense: topk -1, so topk_length and extra_topk_length, null, are never read) and writes each
+# partition's tile-scheduler words and the cumulative split counts. The clean reader applies it to structs/<entry>.fields
+#. A third token is the bytes read through the pointer.
+params.topk_length read
+params.extra_topk_length read
+params.seqlens_k_ptr read 4*params.b
+params.tile_scheduler_metadata_ptr write
+params.num_splits_ptr write
+# stream: a host-only field (the launcher's); the kernel never reads it, vLLM's value is the host stream handle.
+params.stream opt:read

@@ -1,0 +1,8 @@
+# Control: the pinned coordinate of a packed output is any number (check_packed_view).
+[planted_features.expect."PF-coral-plan-units.mut-packed-any-quotient"]
+site = "plan/units/src/unit_packed_out.rs::check_packed_view"
+[[planted_features.expect."PF-coral-plan-units.mut-packed-any-quotient".edit]]
+file = "plan/units/src/unit_packed_out.rs"
+fn = "check_packed_view"
+replace = 'return Err(PACKED_PIN);'
+with = ''

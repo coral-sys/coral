@@ -1,0 +1,8 @@
+# Control: every axis of a grid is asked as the first one, so a grid that is not whole on another axis is taken.
+[planted_features.expect."PF-coral-plan-devices.mut-grid-first-axis-alone"]
+site = "plan/devices/src/clusters.rs::check_in_clusters"
+[[planted_features.expect."PF-coral-plan-devices.mut-grid-first-axis-alone".edit]]
+file = "plan/devices/src/clusters.rs"
+fn = "check_in_clusters"
+replace = 'check_axis_whole(f, &grid[k], cluster[k], steps)'
+with = 'check_axis_whole(f, &grid[0], cluster[0], steps)'

@@ -1,0 +1,8 @@
+# Control: a batched request goes though its request slot took no token in; `first_no` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-on-row-without-a-word"]
+site = "runtime/session/src/execution_state/checked_execution/go.rs::first_no"
+[[planted_features.expect."PF-coral-runtime-session.mut-on-row-without-a-word".edit]]
+file = "runtime/session/src/execution_state/checked_execution/go.rs"
+fn = "first_no"
+replace = 'r.old < token_count'
+with = 'true'

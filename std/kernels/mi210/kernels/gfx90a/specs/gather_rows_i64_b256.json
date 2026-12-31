@@ -1,0 +1,20 @@
+{
+ "entry": "gather_rows_i64_b256",
+ "compiler": "triton",
+ "reason": "written for this project from its declaration's contract: the decode attention's page-table rows over the step's sequences (the role of vLLM's _gather_block_tables_kernel, whose device pointer arrays and int32 entries the declarations do not model); i64 entries, 256 columns per program",
+ "file": "src/gather.py",
+ "source_sha256": "6417228dee11704965dd70d2b1ea6f5519f00b91933f208de8c62f7d03b2c994",
+ "kernel": "coral_gather_rows",
+ "target": "hip:gfx90a:64",
+ "num_warps": 4,
+ "num_stages": 1,
+ "triton": "3.8.0",
+ "params": {
+  "table": "*i64:16",
+  "ids": "*i32:16",
+  "out": "*i64:16",
+  "rows": "i64",
+  "W": "i64",
+  "BLOCK": 256
+ }
+}

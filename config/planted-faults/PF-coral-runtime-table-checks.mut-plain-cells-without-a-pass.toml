@@ -1,0 +1,8 @@
+# Control: a plan opens that has the tables of a cache write of which no copy says a fact: the session takes cached positions of its passes, and nobody asked what the first one stores (expected refusal: staged_facts/record_writer/plain.rs::open_plain_writer).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-cells-without-a-pass"]
+site = "runtime/table-checks/src/staged_facts/record_writer/plain.rs::open_plain_writer"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-cells-without-a-pass".edit]]
+file = "runtime/table-checks/src/staged_facts/record_writer/plain.rs"
+fn = "open_plain_writer"
+replace = 'Ok(None) => if !places.cells.is_empty() {'
+with = 'Ok(None) => if false {'

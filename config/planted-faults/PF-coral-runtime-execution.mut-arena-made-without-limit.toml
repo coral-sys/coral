@@ -1,0 +1,17 @@
+# Control: the arena of a session is made with no limit of pinned host memory. All sums still fit, and the path
+# would not have the limit that it was asked for.
+[planted_features.expect."PF-coral-runtime-execution.mut-arena-made-without-limit"]
+site = "runtime/execution/src/session/path/open/devices.rs::build_sides_with_memory"
+[[planted_features.expect."PF-coral-runtime-execution.mut-arena-made-without-limit".edit]]
+file = "runtime/execution/src/session/path/open/devices.rs"
+fn = "build_sides_with_memory"
+replace = '''
+comms),
+        parts.hosts,
+        limit,
+        Ghost(d.den('''
+with = '''
+comms),
+        parts.hosts,
+        u64::MAX,
+        Ghost(d.den('''

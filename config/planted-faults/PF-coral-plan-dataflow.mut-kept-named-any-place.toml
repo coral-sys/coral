@@ -1,0 +1,8 @@
+# Control: a cached position that stands for several positions may be named by another than the last of them.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-named-any-place"]
+site = "plan/dataflow/src/kept_named.rs::cached_position_key_x"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-named-any-place".edit]]
+file = "plan/dataflow/src/kept_named.rs"
+fn = "cached_position_key_x"
+replace = ' || l.constant != n - 1'
+with = ''

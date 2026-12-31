@@ -1,0 +1,8 @@
+# Control: a line opens calls of any size. Verus refuses any_line_holds.
+[planted_features.expect."PF-coral-backend-gpu.mut-life-line-past-its-bytes"]
+site = "std/backends/gpu/src/device/life/join_gate/first_calls.rs::any_line_holds"
+[[planted_features.expect."PF-coral-backend-gpu.mut-life-line-past-its-bytes".edit]]
+file = "std/backends/gpu/src/device/life/join_gate/first_calls.rs"
+fn = "any_line_holds"
+replace = 'covers(l.from, l.to, bytes)'
+with = 'true'

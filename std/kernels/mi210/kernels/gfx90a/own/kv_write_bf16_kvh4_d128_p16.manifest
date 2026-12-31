@@ -1,0 +1,52 @@
+coral-code-object 1
+entry kv_write_bf16_kvh4_d128_p16
+symbol reshape_and_cache_kernel_flash
+target hip:gfx90a:64
+code-sha256 367f27a443bfb4a2db0835902fc2fc305b0bd15c7c6e9141c9067959f40f78e2
+block 512x1x1
+shared 0
+family dims rows pages pstride reach vrow vlen
+family grid rows 1 1
+family launch_bounds 512
+family param key_ptr buf read bf16 contiguous mul(mul(rows,4),128)
+family param value_ptr buf read bf16 contiguous vlen
+family param key_cache_ptr buf readwrite bf16 paged_kv reach
+family param value_cache_ptr buf readwrite bf16 paged_kv reach
+family param slot_mapping_ptr buf read i64 contiguous rows
+family param key_stride i64 mul(4,128)
+family param value_stride i64 vrow
+family param block_stride i64 pstride
+family param head_stride i64 128
+family param dim_stride_k i64 0
+family param dim_stride_v i64 0
+family param page_stride i64 mul(4,128)
+family param global_scratch null
+family param profile_scratch null
+family rel Eq add(reach,pstride) add(mul(pages,pstride),mul(mul(16,4),128))
+family rel AtLeast pstride mul(mul(16,4),128)
+family rel Eq add(vlen,vrow) add(mul(rows,vrow),mul(4,128))
+family rel AtLeast vrow mul(mul(3,4),128)
+family rel AtLeast rows 1
+family rel AtLeast pages 1
+family rel AtMost rows 16384
+family rel AtMost vrow 8192
+family rel AtMost vlen 134217728
+family rel Divides 16 vrow
+family rel Divides 16 pstride
+family derive pstride page_stride key_cache_ptr
+family derive pstride page_stride value_cache_ptr
+family end
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 8
+abi 88 8
+abi 96 8
+abi 104 8

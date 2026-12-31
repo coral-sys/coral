@@ -1,0 +1,8 @@
+# Control: a quotient with a rest is rounded down.
+[planted_features.expect."PF-coral-plan-devices.mut-layout-floor"]
+site = "plan/devices/src/boxes/steps.rs::div_ceil_u64"
+[[planted_features.expect."PF-coral-plan-devices.mut-layout-floor".edit]]
+file = "plan/devices/src/boxes/steps.rs"
+fn = "div_ceil_u64"
+replace = 'if x % n == 0 {'
+with = 'if true {'

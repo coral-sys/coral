@@ -1,0 +1,21 @@
+# Control: an event slot given back with another entry's evidence.
+[planted_features.expect."PF-coral-backend-gpu.mut-simt-recycle-other-entry"]
+site = "std/backends/gpu/src/backend/vendor.rs::control_recycle_other_entry"
+[[planted_features.expect."PF-coral-backend-gpu.mut-simt-recycle-other-entry".edit]]
+file = "std/backends/gpu/src/backend/vendor.rs"
+after = "recycle"
+with = '''
+/// `mut-simt-recycle-other-entry`: an event slot is given back with the evidence of another entry of the same log. Its
+/// work may still run, so `recycle`'s requires must refuse it, here at `control_recycle_other_entry`.
+fn control_recycle_other_entry<V: VendorDriver>(dev: &mut Gpu<V>, t: Issued, c: Tracked<&Done>)
+    requires
+        c@.sid() == t.submitted().sid() && c@.dev() == t.submitted().dev(),
+        t.submitted().refs().subset_of(c@.refs()),
+        c@.num() != t.submitted().num(),
+{
+    proof {
+        reveal(completes);
+    }
+    recycle(dev, t, c)
+}
+'''

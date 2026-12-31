@@ -1,0 +1,9 @@
+# v4_index_query_h64_d128_c4_f32: what IndexerQFp8Kernel does through each tensor's pointer (hand-written, from
+# src/vllm034/vllm/models/deepseek_v4/nvidia/ops/fused_indexer_q_cutedsl.py): it reads the positions, the queries, the table
+# of cosines and sines and the heads' weights, and writes the codes and the weights times their scales.
+positions.ptr read
+q.ptr read
+cos_sin_cache.ptr read
+weights.ptr read
+q_fp8.ptr write
+weights_out.ptr write

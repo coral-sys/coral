@@ -1,0 +1,8 @@
+# Control: the writer of a block may copy a port that names another value (sourced_x).
+[planted_features.expect."PF-coral-plan-dataflow.mut-closed-rows-copy-other-value"]
+site = "plan/dataflow/src/closed_block_reads.rs::sourced_x"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-closed-rows-copy-other-value".edit]]
+file = "plan/dataflow/src/closed_block_reads.rs"
+fn = "sourced_x"
+replace = 'same_node(&y.node, &t.node) && '
+with = ''

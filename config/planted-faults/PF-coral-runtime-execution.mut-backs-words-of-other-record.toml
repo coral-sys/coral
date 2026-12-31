@@ -1,0 +1,10 @@
+# Control: a session may show of each record the words that the stores gave for the first one, so a batched request would be told by another record's words whether it has a step before (expected refusal: lemma_backs_in_place).
+[planted_features.expect."PF-coral-runtime-execution.mut-backs-words-of-other-record"]
+site = "runtime/execution/src/session/names/previous_steps.rs::lemma_backs_in_place"
+[[planted_features.expect."PF-coral-runtime-execution.mut-backs-words-of-other-record".edit]]
+file = "runtime/execution/src/session/names/previous_steps.rs"
+fn = "lemma_backs_in_place"
+replace = '''words(n),
+                bt.den(),'''
+with = '''words(0),
+                bt.den(),'''

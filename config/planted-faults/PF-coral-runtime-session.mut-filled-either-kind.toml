@@ -1,0 +1,13 @@
+# Control: a record of a state may have filled the place of a page, and a record of pages the place of a state.
+[planted_features.expect."PF-coral-runtime-session.mut-filled-either-kind"]
+site = "runtime/session/src/execution_state/copies_filled.rs::lemma_other_kind_refused"
+[[planted_features.expect."PF-coral-runtime-session.mut-filled-either-kind".edit]]
+file = "runtime/session/src/execution_state/copies_filled.rs"
+fn = "host_place_kind_matches"
+replace = 'k == x.tables.len()'
+with = 'k == x.tables.len() || k == 0'
+[[planted_features.expect."PF-coral-runtime-session.mut-filled-either-kind".edit]]
+file = "runtime/session/src/execution_state/copies_filled.rs"
+fn = "host_place_kind_matches"
+replace = '0 <= k < x.tables.len() && x.tables[k] == Some(c.store_or_table as int)'
+with = '0 <= k <= x.tables.len() && (k < x.tables.len() ==> x.tables[k] == Some(c.store_or_table as int))'

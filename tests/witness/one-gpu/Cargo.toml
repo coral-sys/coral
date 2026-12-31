@@ -1,0 +1,54 @@
+[package]
+name = "coral-witness-one-gpu"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "A one-GPU token deployment as plan data that the real checks accept, and a run of it, on which every premise of the theorem is asked together."
+
+[lib]
+name = "coral_witness_one_gpu"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-decode-rules = { path = "../../../std/decode/rules", version = "0.1.0" }
+coral-runtime-execution = { path = "../../../runtime/execution", version = "0.1.0" }
+coral-runtime-table-checks = { path = "../../../runtime/table-checks", version = "0.1.0" }
+coral-runtime-runner = { path = "../../../runtime/runner", version = "0.1.0" }
+coral-format-tensor = { path = "../../../std/formats/tensor", version = "0.1.0" }
+coral-graph-ir = { path = "../../../graph/ir", version = "0.1.0" }
+coral-runtime-session = { path = "../../../runtime/session", version = "0.1.0" }
+coral-kernel-host = { path = "../../../std/kernels/host", version = "0.1.0" }
+coral-math = { path = "../../../support/math", version = "0.1.0" }
+coral-op-dense = { path = "../../../std/ops/dense", version = "0.1.0" }
+coral-plan-analysis = { path = "../../../plan/analysis", version = "0.1.0" }
+coral-plan-ir = { path = "../../../plan/ir", version = "0.1.0" }
+coral-plan-dataflow = { path = "../../../plan/dataflow", version = "0.1.0" }
+coral-plan-devices = { path = "../../../plan/devices", version = "0.1.0" }
+coral-plan-units = { path = "../../../plan/units", version = "0.1.0" }
+coral-plan-verifier = { path = "../../../plan/verifier", version = "0.1.0" }
+coral-runtime-plugin = { path = "../../../runtime/plugin", version = "0.1.0" }
+coral-theorems = { path = "../../../core/theorems", version = "0.1.0" }
+coral-spec = { path = "../../../core/spec", version = "0.1.0" }
+
+[dev-dependencies]
+coral-policy-prefix-cache = { path = "../../../std/policies/prefix-cache", version = "0.1.0" }
+coral-simulated-driver = { path = "../../simulated-driver", version = "0.1.0" }
+coral-simulated-backend = { path = "../../simulated-backend", version = "0.1.0" }
+# tests/records.rs, through the plan tests' support files (names.rs).
+coral-cpu-kernels = { path = "../../cpu-kernels", version = "0.1.0" }
+coral-tcb = { path = "../../../support/sha256", version = "0.1.0" }
+coral-test-plans = { path = "../../plans", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

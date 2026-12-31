@@ -1,0 +1,9 @@
+# Control of a client of any device: it waits on a ticket and says of no handle that the ticket is its own. Verus has to refuse the wait: the trait asks for the handle's session, device and number.
+# refused with: error: precondition not satisfied
+# refused with: Self::ticket_on(t) == (
+[planted_features.expect."PF-external-simulator-client.mut-ticket-of-another-handle"]
+site = "simulator/client/src/lib.rs::settle"
+[[planted_features.expect."PF-external-simulator-client.mut-ticket-of-another-handle".edit]]
+file = "simulator/client/src/lib.rs"
+replace = 'owns(old(b).view(), B::ticket_on(&t)),'
+with = 'true,'

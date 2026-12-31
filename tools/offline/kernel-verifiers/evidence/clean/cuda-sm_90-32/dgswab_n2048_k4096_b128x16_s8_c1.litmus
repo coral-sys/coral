@@ -1,0 +1,170 @@
+{
+ "covered_rows": [
+  8,
+  8
+ ],
+ "entry": "dgswab_n2048_k4096_b128x16_s8_c1",
+ "key": {
+  "code_sha256": "09eeb8174eab5d4f569b57c08a2bcbc988ee114f70f0ec71ea57cfbf1ba7dca5",
+  "decl_digest": "5e901b25dd397f4298b7ebd1a4798a884b05872e0ade3985f89e629883185aee",
+  "entry": "dgswab_n2048_k4096_b128x16_s8_c1",
+  "launch_config": {
+   "block": [
+    384,
+    1,
+    1
+   ],
+   "cluster": null,
+   "grid_rule": "[132, 1, 1]",
+   "pdl": {
+    "enabled": false
+   },
+   "shared": 152832
+  },
+  "operands": [
+   {
+    "dtype": "Bf16",
+    "layout": "RowMajor",
+    "row": 0
+   },
+   {
+    "dtype": "F32",
+    "layout": "RowMajor",
+    "row": 0
+   },
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "ops": [
+   "node.linear"
+  ],
+  "output_match_summary": {
+   "mode": "approximate",
+   "outputs": {
+    "gmem_d": "admissible"
+   }
+  },
+  "rel_spec_runtime_encoding": "7b22657874656e7473223a7b7d2c2272656c6174696f6e73223a7b22676d656d5f64223a7b22616363657074223a2261646d69737369626c65222c22636c617373223a226e6172726f775f616363222c22656c656d223a2262663136222c226b696e64223a2272656c222c226f7261636c65223a226636345f726566222c2272656c5f726f77223a22325e2d36222c22726f77223a323034382c22756c7073223a312e307d7d2c227772697474656e223a7b7d7d",
+  "target": "cuda:sm_90:32",
+  "vendor_config_bytes": "",
+  "view_digest": "2c31449f7bd4238c4f0ac5a08c438115a0611a71ea024a6147ce25fca732409f"
+ },
+ "lines": [
+  "f86fa992a3dcb443c624f07082c2611e9ea7b2656f805e05402c18bb6e5e18cb"
+ ],
+ "log_sha256": "de82e5d5ca7366e4764a7090375c4d1a3a344da40e4d7eb7736b6cab5b826225",
+ "measured": {
+  "admissible": {
+   "controls": {
+    "cases": [],
+    "status": "pass"
+   },
+   "held": [],
+   "locality_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "nonfinite_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "shared": [
+    {
+     "operand": "scales_a",
+     "reason": "fixed_span"
+    },
+    {
+     "operand": "tensor_map_a",
+     "reason": "fixed_span"
+    },
+    {
+     "operand": "tensor_map_scales_b",
+     "reason": "fixed_span"
+    }
+   ],
+   "unowned": [],
+   "unperturbed": []
+  },
+  "numeric_controls": [
+   {
+    "output": "gmem_d",
+    "plant": "one_off",
+    "shape": "rows8_K4096_N2048_kb32_nb16",
+    "share": 3.2442396313364057,
+    "status": "refused",
+    "why": "element 10749 (row 5): 1312 vs reference 1224, allowed 27.125"
+   },
+   {
+    "output": "gmem_d",
+    "plant": "drift",
+    "shape": "rows8_K4096_N2048_kb32_nb16",
+    "share": 3.7161290322580647,
+    "status": "refused",
+    "why": "element 1 (row 0): -576 vs reference -540, allowed 19.5625"
+   },
+   {
+    "output": "gmem_d",
+    "plant": "zero_small",
+    "shape": "rows8_K4096_N2048_kb32_nb16",
+    "share": 1.2686567164179106,
+    "status": "refused",
+    "why": "element 13 (row 0): 0 vs reference 15.8125, allowed 15.625"
+   }
+  ],
+  "outputs": {
+   "gmem_d": {
+    "max_err_over_bound": 0.20447284345047922,
+    "rho_hw": {
+     "abs": 4.0,
+     "rel_row": 0.004016064257028112
+    }
+   }
+  },
+  "run": {
+   "derived": [],
+   "libs": [
+    {
+     "path": "/usr/local/nvidia/lib64/libcuda.so.580.196.07",
+     "sha256": "a5c77bf2de83c0ec06ecd368d224c3e0d653d658d6f99319921e976f21867b14"
+    }
+   ],
+   "libs_sha256": "e1096184fcebef9f67912f2f1710c7bb8876840b9559a58e8c5109256c730f5a",
+   "runner_sha256": "96a7c833d7bc7258d42c55580d4074eebc6d15dfd54381909825f3c91eb47007",
+   "tool_commit": "7aa0012482c92d1cae056dc79a10601dfb3b3c3c"
+  }
+ },
+ "obligations": {
+  "exec_ok": {
+   "cases": [
+    "rows8_K4096_N2048_kb32_nb16"
+   ],
+   "status": "pass"
+  },
+  "frame_ok": {
+   "cases": [
+    "rows8_K4096_N2048_kb32_nb16"
+   ],
+   "status": "pass"
+  },
+  "read_ok": {
+   "cases": [
+    "rows8_K4096_N2048_kb32_nb16"
+   ],
+   "status": "pass"
+  },
+  "rho_ok": {
+   "cases": [
+    "rows8_K4096_N2048_kb32_nb16"
+   ],
+   "status": "pass"
+  }
+ },
+ "receipt_sha256": "c98b29dbf06cfa3cd5577ea67e1be6bd1ee13abc87c5bac898681d2af0cc5020",
+ "report_sha256": "b34ad0629abe1102e2b46f550741d35740c76757f3e366e82c4038cc4a6c5aff",
+ "runner": "h100-live",
+ "schema": "coral-litmus-receipt/1"
+}

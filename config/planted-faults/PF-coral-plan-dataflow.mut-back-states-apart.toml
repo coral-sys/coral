@@ -1,0 +1,8 @@
+# Control: a plan that brings one state of the model back into one unit and the next into another says the same of both.
+[planted_features.expect."PF-coral-plan-dataflow.mut-back-states-apart"]
+site = "plan/dataflow/src/kept_states.rs::check_restore_plan"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-back-states-apart".edit]]
+file = "plan/dataflow/src/kept_states.rs"
+fn = "check_restore_plan"
+replace = 'if m.device_unit != k.device_unit || m.row != k.row || m.first != k.first {'
+with = 'if m.row != k.row || m.first != k.first {'

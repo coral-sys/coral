@@ -1,0 +1,12 @@
+# Control: a fact has its source though no fact shows that each of its points is one of the source's: a live request without a batch token keeps an old state (expected refusal: check_reindex).
+[planted_features.expect."PF-coral-plan-dataflow.mut-piece-request-no-row"]
+site = "plan/dataflow/src/reach_reindex.rs::check_reindex"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-piece-request-no-row".edit]]
+file = "plan/dataflow/src/reach_reindex.rs"
+fn = "check_reindex"
+replace = '''
+if !check_reindex_needed(va, &f.params, vb, rx) {
+        return Err(CAUSE_REINDEX_NEEDS);
+    }
+'''
+with = ''

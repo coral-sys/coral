@@ -1,0 +1,8 @@
+# Control: a page that others hold too becomes the prefix cache's a second time; has_alone must not verify.
+[planted_features.expect."PF-coral-memory-pools.mut-page-stays-though-shared"]
+site = "std/memory/pools/src/request_slots/restored.rs::Stores::has_alone"
+[[planted_features.expect."PF-coral-memory-pools.mut-page-stays-though-shared".edit]]
+file = "std/memory/pools/src/request_slots/restored.rs"
+fn = "has_alone"
+replace = 'if !self.stores[e].pages.is_ones(p) {'
+with = 'if false {'

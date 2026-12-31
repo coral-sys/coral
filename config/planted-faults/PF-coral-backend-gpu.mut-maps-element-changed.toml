@@ -1,0 +1,8 @@
+# Control: bf16 is read as f32, four bytes an element for two.
+[planted_features.expect."PF-coral-backend-gpu.mut-maps-element-changed"]
+site = "std/backends/gpu/src/layout/maps.rs::elem_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-maps-element-changed".edit]]
+file = "std/backends/gpu/src/layout/maps.rs"
+fn = "elem_of"
+replace = 'Some(9)'
+with = 'Some(7)'

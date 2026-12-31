@@ -1,0 +1,67 @@
+{
+ "entry": "hc_head_bf16_h4096",
+ "compiler": "nvcc",
+ "reason": "vLLM v0.34.0's vllm/model_executor/kernels/mhc/tilelang_kernels.py, hc_head_fuse_tilelang (l. 1046) at hidden 4096, 4 copies, both epsilons 1e-06: behind the last layer, the four weights of the copies by one scale and one base each, and their weighted sum as one row. One block a row. The copies, the matrix, the base and the row go 16 bytes at a time. The source is the C++ text that TileLang 0.1.12 writes from it for sm_90a, byte for byte as vLLM's own run on an H100 kept it.",
+ "file": "src/inst/hc_head_bf16_h4096.cu",
+ "source_sha256": "4deb1e90f71821afa522c3b9bfc7d97d36256c8c600850c20f3af47d7b7fe702",
+ "kernel": "hc_head_fuse_tilelang_kernel",
+ "target": "cuda:90a:32",
+ "block": 128,
+ "shared": 16400,
+ "shared_need": {
+  "bytes": 16400,
+  "lines": "src/inst/hc_head_bf16_h4096.cu:24"
+ },
+ "includes": [],
+ "trees": [
+  "src/tilelang/include"
+ ],
+ "flags": [
+  "-std=c++20",
+  "--ptxas-options=--register-usage-level=10"
+ ],
+ "params": [
+  [
+   "fn",
+   "ptr",
+   16
+  ],
+  [
+   "hc_base",
+   "ptr",
+   16
+  ],
+  [
+   "hc_scale",
+   "ptr",
+   4
+  ],
+  [
+   "out",
+   "ptr",
+   16
+  ],
+  [
+   "residual",
+   "ptr",
+   16
+  ],
+  [
+   "num_tokens",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows",
+  "grid rows 1 1",
+  "launch_bounds 128",
+  "param fn buf read f32 row_major 65536",
+  "param hc_base buf read f32 row_major 4",
+  "param hc_scale buf read f32 row_major 1",
+  "param out buf write bf16 row_major mul(rows,4096)",
+  "param residual buf read bf16 row_major mul(rows,16384)",
+  "param num_tokens i32 rows",
+  "end"
+ ]
+}

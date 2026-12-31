@@ -1,0 +1,8 @@
+# Control: an event that writes a tile of a cache is not listed for it.
+[planted_features.expect."PF-coral-plan-dataflow.mut-cache-writers-one-left-out"]
+site = "plan/dataflow/src/cache_writers.rs::event_writers"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-cache-writers-one-left-out".edit]]
+file = "plan/dataflow/src/cache_writers.rs"
+fn = "event_writers"
+replace = 'if check_tile_lists_apart(&ta.1.writes, &ta.0[i].0, steps) {'
+with = 'if check_tile_lists_apart(&ta.1.writes, &ta.0[i].0, steps) || i > 0 {'

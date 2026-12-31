@@ -1,0 +1,15 @@
+# Experts: the factor left out.
+[planted_features.expect."PF-coral-op-dense.mut-expert-weights-no-factor"]
+site = "std/ops/dense/src/experts/examples.rs::control_expert_weights_no_factor"
+[[planted_features.expect."PF-coral-op-dense.mut-expert-weights-no-factor".edit]]
+file = "std/ops/dense/src/experts/examples.rs"
+after = "lemma_ids"
+with = '''
+/// Planted control `mut-expert-weights-no-factor`: the factor left out.
+proof fn control_expert_weights_no_factor() {
+    example_expert_weights();
+    let changed = seq![1real / 2real, 1real / 2real];
+    assert(changed[0] == 1real / 2real);
+    assert(ExpertWeights::exact(seq![3, 2, 0, 1, 5, 2, 0], level_picks()) == Some(changed));
+}
+'''

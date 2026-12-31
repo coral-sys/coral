@@ -1,0 +1,8 @@
+# Control: a request gets one token more than it asked for, by the numbers that were read at its admission; token_cut_read must not verify.
+[planted_features.expect."PF-coral-decode-rules.mut-read-once-one-more"]
+site = "std/decode/rules/src/token/shared.rs::token_cut_read"
+[[planted_features.expect."PF-coral-decode-rules.mut-read-once-one-more".edit]]
+file = "std/decode/rules/src/token/shared.rs"
+fn = "token_cut_read"
+replace = 'if before >= max {'
+with = 'if before > max {'

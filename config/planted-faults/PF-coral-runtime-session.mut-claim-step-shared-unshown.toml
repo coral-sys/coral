@@ -1,0 +1,8 @@
+# Control: the session no longer shows that no step is two requests' own; lemma_steps_apart must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-claim-step-shared-unshown"]
+site = "runtime/session/src/execution_state/theorem/shown.rs::lemma_steps_apart"
+[[planted_features.expect."PF-coral-runtime-session.mut-claim-step-shared-unshown".edit]]
+file = "runtime/session/src/execution_state/theorem/shown.rs"
+fn = "lemma_steps_apart"
+replace = 'lemma_owned_once(w, l, st.requests());'
+with = ''

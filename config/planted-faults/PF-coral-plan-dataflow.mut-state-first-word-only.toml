@@ -1,0 +1,8 @@
+# Each of a batched request's states is looked for in its first unit.
+[planted_features.expect."PF-coral-plan-dataflow.mut-state-first-word-only"]
+site = "plan/dataflow/src/kept_state_check.rs::to_word_data"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-state-first-word-only".edit]]
+file = "plan/dataflow/src/kept_state_check.rs"
+fn = "to_word_data"
+replace = 'step_word_data(t.copy.1, t.kind, t.keeps, j as i64)'
+with = 'step_word_data(t.copy.1, t.kind, t.keeps, 0)'

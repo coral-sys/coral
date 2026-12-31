@@ -1,0 +1,7 @@
+# fi_cute_fused_add_rmsnorm_wb1_bf16_h2048: what FusedAddRMSNormKernel does through each tensor's pointer
+# (hand-written, from src/flashinfer/flashinfer/norm/kernels/fused_add_rmsnorm.py): it reads x and residual rows,
+# writes bf16(x + residual) over residual and the normed rows over x, and reads the weight. The clean reader applies
+# it to structs/<entry>.fields.
+mX.ptr readwrite
+mR.ptr readwrite
+mW.ptr read

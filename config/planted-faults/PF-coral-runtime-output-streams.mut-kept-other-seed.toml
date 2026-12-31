@@ -1,0 +1,18 @@
+# Control: what a request's own leaves hold is asked with the session's salt in the place of the request's resolved seed; admit must not verify.
+[planted_features.expect."PF-coral-runtime-output-streams.mut-kept-other-seed"]
+site = "runtime/output-streams/src/emit.rs::Emitter::admit"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-kept-other-seed".edit]]
+file = "runtime/output-streams/src/emit.rs"
+fn = "Emitter::admit"
+replace = '''
+(),
+            &r,
+            seed,
+        ) else {
+            return Err'''
+with = '''
+(),
+            &r,
+            self.salt,
+        ) else {
+            return Err'''

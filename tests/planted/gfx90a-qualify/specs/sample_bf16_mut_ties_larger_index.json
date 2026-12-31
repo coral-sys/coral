@@ -1,0 +1,48 @@
+{
+ "entry": "sample_bf16_mut_ties_larger_index",
+ "planted": "contract",
+ "refused_with": "greedy: not the first largest logit",
+ "compiler": "hipcc",
+ "reason": "planted control of sample_bf16 (never declared or deployed): the same source under SAMPLE_MUT_TIES_LARGER_INDEX; `qualify` must refuse it",
+ "file": "src/sample.hip",
+ "source_sha256": "9d2137b633d939cb05d52418990414745a599d49dd99b4a11ccb1a80bc884c64",
+ "kernel": "coral_sample_bf16",
+ "target": "hip:gfx90a:64",
+ "block": 1024,
+ "defines": {
+  "SAMPLE_MUT_TIES_LARGER_INDEX": 1
+ },
+ "hipcc": "7.1.25424-4179531dcd",
+ "params": [
+  [
+   "logits",
+   "ptr",
+   2
+  ],
+  [
+   "words",
+   "ptr",
+   4
+  ],
+  [
+   "pos",
+   "ptr",
+   8
+  ],
+  [
+   "out",
+   "ptr",
+   8
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "vocab",
+   "i64",
+   1
+  ]
+ ]
+}

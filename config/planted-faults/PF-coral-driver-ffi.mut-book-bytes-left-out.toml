@@ -1,0 +1,8 @@
+# Control: a turn says that it took all the bytes, though its pieces hold fewer. Verus refuses turn.
+[planted_features.expect."PF-coral-driver-ffi.mut-book-bytes-left-out"]
+site = "std/drivers/ffi/src/checks/book.rs::RingBook::turn"
+[[planted_features.expect."PF-coral-driver-ffi.mut-book-bytes-left-out".edit]]
+file = "std/drivers/ffi/src/checks/book.rs"
+fn = "RingBook::turn"
+replace = "bytes: most * self.size"
+with = "bytes: left"

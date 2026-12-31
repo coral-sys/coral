@@ -1,0 +1,8 @@
+# Control: verified startup does not ask which tables a port with the step before a piece reads (expected refusal: check_kind_stores).
+[planted_features.expect."PF-coral-runtime-execution.mut-pieces-unasked"]
+site = "runtime/execution/src/session/opened_plans.rs::check_kind_stores"
+[[planted_features.expect."PF-coral-runtime-execution.mut-pieces-unasked".edit]]
+file = "runtime/execution/src/session/opened_plans.rs"
+fn = "check_kind_stores"
+replace = 'check_pieces(d, p, l, tables, copies)'
+with = 'Ok::<(), PieceRefused>(())'

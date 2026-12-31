@@ -1,0 +1,8 @@
+# Control: a plan with two host reads counts, though the results are written down for the words of one.
+[planted_features.expect."PF-coral-witness-one-layer.mut-two-host-reads"]
+site = "tests/witness/one-layer/src/reads.rs::check_reads"
+[[planted_features.expect."PF-coral-witness-one-layer.mut-two-host-reads".edit]]
+file = "tests/witness/one-layer/src/reads.rs"
+fn = "check_reads"
+replace = "read.is_some() || "
+with = ""

@@ -1,0 +1,9 @@
+# Control: a step that was linked and went out in no record counts as one that ran.
+# Verus refuses lemma_projection.
+[planted_features.expect."PF-coral-runtime-session.mut-trace-linked-steps"]
+site = "runtime/session/src/execution_state/released.rs::lemma_projection"
+[[planted_features.expect."PF-coral-runtime-session.mut-trace-linked-steps".edit]]
+file = "runtime/session/src/execution_state/released.rs"
+fn = "trace_from"
+replace = 'h.steps.step_graph().steps.take(steps_ran(h.lists.2) as int)'
+with = 'h.steps.step_graph().steps'

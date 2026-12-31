@@ -1,0 +1,8 @@
+# std/models/, std/drafters/ and std/planners/ are plain data and plain host code: every crate root forbids unsafe code, and no file allows it back.
+[ast.rules.models-forbid-unsafe]
+kind = "attributes"
+include = ["std/drafters/**", "std/models/**", "std/planners/**"]
+tests = true
+require_root = ["forbid(unsafe_code)"]
+forbid = ["allow(unsafe_code)"]
+help = "model crates hold numbers and graph builders, planners build plans; unsafe code belongs behind a trust assumption"

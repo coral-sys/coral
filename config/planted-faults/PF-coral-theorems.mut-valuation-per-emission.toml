@@ -1,0 +1,42 @@
+# Control: each emission has a valuation of its own, so two requests may read one shared value in two ways;
+# lemma_serve_two_values must not verify.
+[planted_features.expect."PF-coral-theorems.mut-valuation-per-emission"]
+site = "core/theorems/src/execution/run/emissions_explained/serve_holds.rs::lemma_serve_two_values"
+[[planted_features.expect."PF-coral-theorems.mut-valuation-per-emission".edit]]
+file = "core/spec/src/execution/run/emissions_explained/serve_holds.rs"
+fn = "serve_holds"
+replace = '''
+said = {
+        exists|env: Env|
+            {
+                let clean_values = forall|k: int|
+                    #![trigger r.emitted[k]]
+                    0 <= k < r.emitted.len() ==> {
+                        &&& env.contains_key(r.emitted[k].value)
+                        &&& clean(
+                            evaluation_context_of(sem, d, r),
+                            run_taint(sem, d, r),
+                            r.emitted[k].value,
+                        ) ==> env[r.emitted[k].value] == Outcome::Ok(r.emitted[k].out)
+                    };
+                &&& #[trigger] explains(evaluation_context_of(sem, d, r), run_taint(sem, d, r), env)
+                &&& clean_values
+            }
+    };
+    said'''
+with = '''
+said = {
+        &&& exists|env: Env| #[trigger]
+            explains(evaluation_context_of(sem, d, r), run_taint(sem, d, r), env)
+        &&& forall|k: int|
+            #![trigger r.emitted[k]]
+            0 <= k < r.emitted.len() ==> exists|env: Env| #[trigger]
+                explains(evaluation_context_of(sem, d, r), run_taint(sem, d, r), env)
+                    && env.contains_key(r.emitted[k].value) && (clean(
+                    evaluation_context_of(sem, d, r),
+                    run_taint(sem, d, r),
+                    r.emitted[k].value,
+                ) ==> env[r.emitted[k].value] == Outcome::Ok(r.emitted[k].out))
+    };
+
+    said'''

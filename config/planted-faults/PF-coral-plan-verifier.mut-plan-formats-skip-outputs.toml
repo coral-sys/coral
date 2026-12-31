@@ -1,0 +1,9 @@
+# Control: an output whose cells its codec does not decode passes; check_contract_formats must not
+# verify.
+[planted_features.expect."PF-coral-plan-verifier.mut-plan-formats-skip-outputs"]
+site = "plan/verifier/src/formats.rs::check_contract_formats"
+[[planted_features.expect."PF-coral-plan-verifier.mut-plan-formats-skip-outputs".edit]]
+file = "plan/verifier/src/formats.rs"
+fn = "check_contract_formats"
+replace = 'check_outs_formatted(k, fs, at, steps)?;'
+with = ''

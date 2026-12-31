@@ -1,0 +1,19 @@
+# Control: the stream of client B for client A.
+# It is right in all else, and answers another question.
+[planted_features.expect."PF-coral-runtime-plugin.mut-gate-stream-of-another-client"]
+site = "runtime/plugin/src/plugin/serving/stream.rs::control_another_client"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-gate-stream-of-another-client".edit]]
+file = "runtime/plugin/src/plugin/serving/stream.rs"
+after = "lemma_reads_on"
+with = '''
+proof fn control_another_client<S: TokenReader>(s: &S, g: &Gate, other: &Gate, q: ReqId, p: ReqId, r: &Request)
+    requires
+        Gate::asked(g).contains_key(q) && Gate::asked(g)[q] == Request::den(r),
+        s.gate() == Gate::id(g),
+        s.req() == p && p != q,
+        s.read() == Seq::<ItemV>::empty(),
+    ensures
+        handed_out(s, g, q, r),
+{
+}
+'''

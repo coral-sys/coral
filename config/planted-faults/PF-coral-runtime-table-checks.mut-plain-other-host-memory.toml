@@ -1,0 +1,8 @@
+# Control: a proposing plan opens that reads host memory which is no part of the block of its record (expected refusal: staged_facts/record_writer/plain.rs::check_host_words).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-other-host-memory"]
+site = "runtime/table-checks/src/staged_facts/record_writer/plain.rs::check_host_words"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-other-host-memory".edit]]
+file = "runtime/table-checks/src/staged_facts/record_writer/plain.rs"
+fn = "check_host_words"
+replace = 'if !check_is_part(places.parts.as_slice(), hs[i]) {'
+with = 'if false {'

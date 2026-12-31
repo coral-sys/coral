@@ -1,0 +1,8 @@
+# Control: verified startup takes a feed table that is counted by another parameter than the one a record sets to the kept outputs.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-places-other-parameter"]
+site = "runtime/table-checks/src/staged_facts/written/block.rs::places_named_x"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-places-other-parameter".edit]]
+file = "runtime/table-checks/src/staged_facts/written/block.rs"
+fn = "places_named_x"
+replace = 'f.prev != names.prev || f.prev >= n as u64'
+with = 'f.prev >= n as u64'

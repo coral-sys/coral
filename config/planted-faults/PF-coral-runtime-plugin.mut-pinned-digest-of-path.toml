@@ -1,0 +1,8 @@
+# Control: a thread gives back the digest of the file's path in place of its bytes'. hash_on_thread must not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-pinned-digest-of-path"]
+site = "runtime/plugin/src/plugin/pinned.rs::hash_on_thread"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-pinned-digest-of-path".edit]]
+file = "runtime/plugin/src/plugin/pinned.rs"
+fn = "hash_on_thread"
+replace = 'let digest = sha256(bytes.as_slice());'
+with = 'let digest = sha256(path.as_str().as_bytes());'

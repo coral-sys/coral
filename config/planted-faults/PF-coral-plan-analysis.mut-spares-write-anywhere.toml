@@ -1,0 +1,8 @@
+# Control: nobody asks whether a write whose place a word names stays in the buffer that it names, so it may reach what is read on other tiles.
+[planted_features.expect."PF-coral-plan-analysis.mut-spares-write-anywhere"]
+site = "plan/analysis/src/write_spares.rs::check_event_spares_places"
+[[planted_features.expect."PF-coral-plan-analysis.mut-spares-write-anywhere".edit]]
+file = "plan/analysis/src/write_spares.rs"
+fn = "check_event_spares_places"
+replace = 'check_view_fits_given_facts(f, v, &e.int_pre, steps)'
+with = 'true'

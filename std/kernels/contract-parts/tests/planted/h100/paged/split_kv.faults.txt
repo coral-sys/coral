@@ -1,0 +1,23 @@
+# Another pool than the build was compiled for: wrong pages, wrong heads.
+fault split_kv
+- S: HEADS_16_2,
++ S: crate::pools::HEADS_32_8,
+says the build was compiled with another number than the contract says
+
+# The second launch cuts a request's positions into segments of its own tiles.
+fault split_kv
+- NUM_SEGMENTS_PER_SEQ: DECODE_NUM_SEGMENTS_PER_SEQ,
++ NUM_SEGMENTS_PER_SEQ: DECODE_NUM_SEGMENTS_PER_SEQ + DECODE_BLOCK_Q,
+says the build was compiled with another number than the contract says
+
+# The table of pages is one of i32, and the pointer is given to words of another format: two pages would be read as one.
+fault split_kv
+- block_tables_ptr: &io.table,
++ block_tables_ptr: &io.q,
+says a buffer is given to a pointer to another format
+
+# The build loads cells that it does not use, or none: the contract has to say which.
+fault split_kv
+- masked![none];
++ // nothing is said of what the build masks
+says a build that masks is launched, and nothing says which cells it loads and masks

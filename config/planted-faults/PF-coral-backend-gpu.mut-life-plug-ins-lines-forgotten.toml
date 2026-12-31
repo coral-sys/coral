@@ -1,0 +1,8 @@
+# Control: a call that the plug-in makes itself is refused. Verus refuses cover.
+[planted_features.expect."PF-coral-backend-gpu.mut-life-plug-ins-lines-forgotten"]
+site = "std/backends/gpu/src/device/life/join_gate/first_calls.rs::cover"
+[[planted_features.expect."PF-coral-backend-gpu.mut-life-plug-ins-lines-forgotten".edit]]
+file = "std/backends/gpu/src/device/life/join_gate/first_calls.rs"
+fn = "cover"
+replace = 'self.own.as_slice()'
+with = 'self.lines.as_slice()'

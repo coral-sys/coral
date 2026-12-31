@@ -1,0 +1,23 @@
+coral-code-object 1
+entry fed_store_i64
+symbol coral_fed_store
+target cuda:sm_90:32
+code-sha256 7e8735c927e6b297d29cbcb500fd301ab6b194db97936a8953b974ad7bcc86d9
+block 256
+shared 0
+param pick ptr 8
+param pool ptr 8
+param words ptr 8
+param rows i64 1
+param starts ptr 8
+param nstarts i64 1
+provenance source ../../../mi210/kernels/gfx90a/src/fed_store.hip e3a553a537aec1120a536c87972f09f87de8be76e0d0e267bda16663dc98c6d7
+provenance shim include/hip/hip_runtime.h 3a9adc4003bede132ae0ea2152ec8bc8e57848418758711efc598b4a69fe422a
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -Iinclude
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _e3a553a5_13_fed_store_hip
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8

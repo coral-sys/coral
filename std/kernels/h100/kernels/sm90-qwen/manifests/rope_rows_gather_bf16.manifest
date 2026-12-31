@@ -1,0 +1,27 @@
+coral-code-object 1
+entry rope_rows_gather_bf16
+symbol coral_rope_rows_gather
+target cuda:sm_90:32
+code-sha256 326fdbffb78ed2df558b73dc84ed546ad1aacf7b7df910f6c4e95c277c82c32d
+block 128
+shared 0
+param positions ptr 8
+param table ptr 2
+param err ptr 4
+param cos_out ptr 2
+param sin_out ptr 2
+param rows i64 1
+param half i64 1
+param table_rows i64 1
+provenance source ../../../mi210/kernels/gfx90a/src/rope_gather.hip 1230573582423e193768c885fa8120dc9988b929c3b09ae9240a8abcd9408131
+provenance shim include/hip/hip_runtime.h 3a9adc4003bede132ae0ea2152ec8bc8e57848418758711efc598b4a69fe422a
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -Iinclude
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _12305735_15_rope_gather_hip
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8

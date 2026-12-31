@@ -1,0 +1,3 @@
+# mamba2_capture.py --bench on one H100 (vLLM 0.33.0 image, mamba2-130m bf16, CUDA graphs on): 64 requests x 256 new tokens after a warm-up; default (gated norm through Inductor) vs --custom-ops +mixer2_gated_rms_norm (the eager rms_norm_gated call, traced into the compiled graph)
+BENCH {"custom_ops": [], "requests": 64, "new_tokens": 16384, "seconds": 0.55, "tokens_per_s": 29794.1}
+BENCH {"custom_ops": ["+mixer2_gated_rms_norm"], "requests": 64, "new_tokens": 16384, "seconds": 0.553, "tokens_per_s": 29612.2}

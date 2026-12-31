@@ -1,0 +1,8 @@
+# Control: a request slot that is being left is free at the next look, while a record on its way still has a batched request of it. Verus refuses ActiveRequestTable::free_up.
+[planted_features.expect."PF-coral-runtime-session.mut-left-request-slot-free-at-once"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests.rs::ActiveRequestTable::free_up"
+[[planted_features.expect."PF-coral-runtime-session.mut-left-request-slot-free-at-once".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests.rs"
+fn = "ActiveRequestTable::free_up"
+replace = 'if !self.flights.is_over(s) || self.is_held(s) {'
+with = 'if false && !self.flights.is_over(s) || self.is_held(s) {'

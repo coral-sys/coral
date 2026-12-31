@@ -1,0 +1,8 @@
+# Control: a step's name from before the step was dropped still passes. Verus refuses `Lines::at`.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-step-old-name"]
+site = "runtime/session-tables/src/lineage/lines.rs::Lines::at"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-step-old-name".edit]]
+file = "runtime/session-tables/src/lineage/lines.rs"
+fn = "at"
+replace = 'if x.generation != generation {'
+with = 'if false {'

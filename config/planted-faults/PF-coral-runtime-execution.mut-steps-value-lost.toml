@@ -1,0 +1,8 @@
+# Control: an auxiliary input of a request never reaches the run (expected refusal: values_proof.rs::lemma_values_apart).
+[planted_features.expect."PF-coral-runtime-execution.mut-steps-value-lost"]
+site = "runtime/execution/src/session/steps_took/values_proof.rs::lemma_values_apart"
+[[planted_features.expect."PF-coral-runtime-execution.mut-steps-value-lost".edit]]
+file = "runtime/execution/src/session/steps_took.rs"
+fn = "values_from"
+replace = '|id: ValueId| n0 <= id.step.0 < n && (line'
+with = '|id: ValueId| n <= id.step.0 < n && (line'

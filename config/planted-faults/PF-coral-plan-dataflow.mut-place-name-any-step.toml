@@ -1,0 +1,8 @@
+# Control: the query may be read at another step than the item's own, and still give the batch token its place (lemma_query_named).
+[planted_features.expect."PF-coral-plan-dataflow.mut-place-name-any-step"]
+site = "plan/dataflow/src/place_name.rs::lemma_query_named"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-place-name-any-step".edit]]
+file = "plan/dataflow/src/place_name.rs"
+fn = "reads_query"
+replace = 'from_own_step(ns[b.body_nodes[bi]].inputs[a].window)'
+with = 'true'

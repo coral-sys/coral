@@ -1,0 +1,8 @@
+# Control: a round lets the last step of its prompt go in place of the round before it; `note_one` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-round-lets-the-prompt-go"]
+site = "runtime/session/src/execution_state/checked_execution/go.rs::note_one"
+[[planted_features.expect."PF-coral-runtime-session.mut-round-lets-the-prompt-go".edit]]
+file = "runtime/session/src/execution_state/checked_execution/go.rs"
+fn = "note_one"
+replace = 'gone.push(x.step);'
+with = 'gone.push(x.input);'

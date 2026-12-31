@@ -1,0 +1,70 @@
+{
+ "entry": "latent_gather_p16",
+ "compiler": "nvcc",
+ "reason": "own: the cached latents of the requests that a step unpacks, side by side, read through the page table by the step's own starts and lengths. vLLM gathers them with a kernel for tables of its own (gather_and_maybe_dequant_cache). Grid (room), 128 threads.",
+ "file": "src/latent_gather.cu",
+ "source_sha256": "7fc50d7565f81312e9fe1983ef9d2fdf893839e1966b8f9bdf46adb0902fee0a",
+ "kernel": "coral_latent_gather",
+ "target": "cuda:90:32",
+ "block": 128,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "cache",
+   "ptr",
+   16
+  ],
+  [
+   "table",
+   "ptr",
+   4
+  ],
+  [
+   "starts",
+   "ptr",
+   4
+  ],
+  [
+   "lens",
+   "ptr",
+   4
+  ],
+  [
+   "ends",
+   "ptr",
+   4
+  ],
+  [
+   "latent",
+   "ptr",
+   16
+  ],
+  [
+   "key",
+   "ptr",
+   16
+  ],
+  [
+   "requests",
+   "i64",
+   1
+  ],
+  [
+   "table_row",
+   "i64",
+   1
+  ],
+  [
+   "stride",
+   "i64",
+   1
+  ],
+  [
+   "heads",
+   "i64",
+   1
+  ]
+ ]
+}

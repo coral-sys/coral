@@ -1,0 +1,8 @@
+# Control: a stride may be no multiple of 16.
+[planted_features.expect."PF-coral-plan-devices.mut-box-stride-any-rest"]
+site = "plan/devices/src/boxes.rs::check_sizes_ok"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-stride-any-rest".edit]]
+file = "plan/devices/src/boxes.rs"
+fn = "check_sizes_ok"
+replace = '(s.hi >= 0x100_0000_0000 || s.divisor != 16)'
+with = 's.hi >= 0x100_0000_0000'

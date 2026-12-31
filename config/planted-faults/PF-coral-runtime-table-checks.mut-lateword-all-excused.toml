@@ -1,0 +1,8 @@
+# Control: for the sake of one late input no value of the step is asked at verified startup.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-lateword-all-excused"]
+site = "runtime/table-checks/src/staged_facts/kept_block/step.rs::values_fit"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-lateword-all-excused".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/step.rs"
+fn = "values_fit"
+replace = 'Some(x) => x == v.leaf,'
+with = 'Some(_) => true,'

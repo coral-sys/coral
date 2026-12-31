@@ -1,0 +1,21 @@
+coral-code-object 1
+entry state_unit_init_u262144_s16
+symbol coral_state_unit_init
+target hip:gfx90a:64
+code-sha256 831601fe87c8851393280d36893c750038834e0861054fb2cf74f5d8813d1a77
+block 256
+shared 0
+param pool ptr 16
+param write ptr 4
+param read ptr 4
+param has_state ptr 4
+param n i64 1
+const CORAL_UNIT 262144
+const CORAL_SPLIT 16
+provenance source src/state_unit_init.hip 5e46ae6b21f334fe8424a135cc3e13a00425ff6b5d8ca0e9d1f4e31fa9a9bc0e
+provenance compiler hipcc 7.1.25424-4179531dcd --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=state_unit_init_u262144_s16 -O3 -DCORAL_UNIT=262144 -DCORAL_SPLIT=16
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8

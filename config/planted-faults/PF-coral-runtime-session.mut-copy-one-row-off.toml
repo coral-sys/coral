@@ -1,0 +1,8 @@
+# Control: the position of a page is written one cached position off.
+[planted_features.expect."PF-coral-runtime-session.mut-copy-one-row-off"]
+site = "runtime/session/src/execution_state/copies.rs::write_ints"
+[[planted_features.expect."PF-coral-runtime-session.mut-copy-one-row-off".edit]]
+file = "runtime/session/src/execution_state/copies.rs"
+fn = "write_ints"
+replace = 'ints.set(k.first as usize, first);'
+with = 'ints.set(k.first as usize, first.wrapping_add(1));'

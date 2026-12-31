@@ -1,0 +1,83 @@
+# `choose` only in proof functions, where it names a witness the proof already has. In a spec function it can make a
+# definition mean nothing (the chosen value is arbitrary when none exists), and in an exec function it hides which value
+# the ghost code is about: both name the value they mean. A `proof` block in an exec function counts as exec.
+[ast.rules.choose]
+kind = "quarantined_syntax"
+patterns = ["choose|"]
+modes = ["spec", "exec"]
+reason = "in a spec or exec function (or outside every function)"
+help = "define the value constructively, or move the step into a proof function and return its witness"
+
+# expand_len: the length of a value a rewrite adds; every consumer triple gives the same length under the rewrite
+# checks (lemma_expand_len_any in eval.rs; control lemma_expand_len_disagree), so the choice is determined.
+allow = [
+  { file = "core/spec/src/optimization/rewrite.rs", item = "expand_len" },
+  # root: it is the one r >= 0 with r^n == x (lemma_root), None where none exists.
+  { file = "support/math/src/real.rs", item = "root" },
+  # softplus: the r with exp(r) = 1 + exp(x). `exp` is the real exponential (trust assumption real-functions), so there is
+  # exactly one. Verus does not prove that r exists: if `exp` were something else, the operator could have an arbitrary value there.
+  { file = "support/math/src/real.rs", item = "softplus" },
+  # Below, a spec name for the one value that a fact, by name, says exists.
+  # step: the live token at a name's place. It stands behind its `exists`; the function gives None without one.
+  { file = "runtime/session/src/execution_state/calls.rs", item = "step" },
+  # step_claimed: the same token, asked only where `step` gives one.
+  { file = "runtime/session/src/execution_state/calls.rs", item = "step_claimed" },
+  # touch_of: the sent item, or the host read, of one event. Each stands behind its `exists`; None without one.
+  { file = "runtime/session/src/execution_state/clauses.rs", item = "touch_of" },
+  # uses_of: the use table that `one_entry` holds of. `slots_right` asks `one_entry` of this very value, so it is false where none exists.
+  { file = "runtime/session/src/execution_state/clauses.rs", item = "uses_of" },
+  # given_block: the block that a record was given, with what it was checked for. `block_stands` says there is one; each user has it first.
+  { file = "runtime/session/src/execution_state/proved/serving_names.rs", item = "given_block" },
+  # left_in: the step that a row leaves in a cell. It stands behind its `exists`; None without one. `lemma_went`: every row that leaves a step there leaves this one.
+  { file = "runtime/table-checks/src/store_driver/by_request_slot.rs", item = "left_in" },
+  # submission_collected: the owed output at one place of one record. It stands behind its `exists`; None without one.
+  { file = "runtime/session/src/execution_state/steps/observe.rs", item = "submission_collected" },
+  # far_part: the part of a block that lies on one more device of a witness memory; `far` puts each part on a device of its own.
+  { file = "runtime/session/src/execution_state/proved/records_upload.rs", item = "far_part" },
+  # up_of: the occurrence of the upload that sent one table copy; `sent_on` says there is one.
+  { file = "runtime/session/src/execution_state/proved/records_upload/runs/submitted.rs", item = "up_of" },
+  # place_of: the one place of a tensor's name in the files. `names_tensor` says that it is the only one, and
+  # each user has `names_tensor` of it. A name that stands nowhere or twice is refused (model_weights/tests.rs).
+  { file = "runtime/plugin/src/plugin/checkpoint/served.rs", item = "place_of" },
+  # Four of the serial run, what each operation in it does.
+  # work_for: the work of the one host entry of an event. It stands behind its `exists`; None without one.
+  { file = "runtime/session/src/execution_state/serial/build.rs", item = "work_for" },
+  # staged_for: the staged bytes of the one entry of an event. It stands behind its `exists`; None without one.
+  { file = "runtime/session/src/execution_state/serial/build.rs", item = "staged_for" },
+  # sent_for: what the launches of an event received; `lemma_sent_fits` proves that there is such a value.
+  { file = "runtime/session/src/execution_state/serial/build.rs", item = "sent_for" },
+  # entry_on: the place of an event in one GPU's log, asked where the log has the event.
+  { file = "runtime/session/src/execution_state/serial/received.rs", item = "entry_on" },
+  # sources_mem: the entry of the host's work that has a given byte as its source, in the first memory of the serial
+  # run. The memory has the byte only where such an entry exists, and `names_honest` says that all of them have the same value there, so the
+  # pick does not matter (`lemma_sources_mem`). A proof's witness, opaque, read by serial/ alone.
+  { file = "runtime/session/src/execution_state/serial/join.rs", item = "sources_mem" },
+  # stored_num: the number that memory holds for one stored element of a result over its bound. It stands behind `stored_some`; None without one.
+  # `one_number` says that all places of the element hold the same, so the pick does not matter (`lemma_stored_num`). A proof's witness: no claim reads it.
+  { file = "core/theorems/src/execution/miss.rs", item = "stored_num" },
+  # mark_of: the mark of the prefix cache's tree that a page is on. It stands behind `has_page`. A page is on one mark (`one_page`), so the pick is the only one.
+  { file = "std/policies/prefix-cache/src/pages.rs", item = "mark_of" },
+  # For the auxiliary inputs of requests: each stands behind its `exists`, and the fact named says that there is one value alone.
+  # together_end: the kind that row `i` is a place of. Two kinds have no word in common (`kinds_apart`, a clause of `aux_input_kinds_ok`); `lemma_together` (engine-state,
+  # lineage/requests/keyed.rs) proves that no other kind has the row, by `lemma_one_kind`.
+  { file = "core/spec/src/serving/aux_inputs.rs", item = "together_end" },
+  # `input_tokens_computed_after`, `before`: the kind that a key is of. `lemma_is_place` proves that no other kind has a number there; `lemma_place_around` gives both by any kind that has.
+  { file = "runtime/session-tables/src/lineage/keys.rs", item = "input_tokens_computed_after" },
+  { file = "runtime/session-tables/src/lineage/keys/before.rs", item = "before" },
+  # linked_parents: the kind that a new step reads on an edge. Two kinds have two edges (`Lineage::lemma_one_read`).
+  { file = "runtime/session-tables/src/lineage/valued.rs", item = "linked_parents" },
+  # value_at: the kind and the unit that a value's record was made with (`lemma_value_at`: they are the only ones).
+  { file = "runtime/execution/src/session/names.rs", item = "value_at" },
+  # by_kind: the place on the list of a value of the kind. Of two values of one kind a plan does the same (`parts_are`, its last clause), so the pick does not matter.
+  { file = "plan/dataflow/src/kept_values_check.rs", item = "by_kind" },
+  # For the later runs of a preempted request: a way back from a step to its run; one at the most fits. Each stands behind its `exists`.
+  # giver_of, run_of_step: the later run that gave a step. One at the most gives it, by `lemma_one_giver` (resumption/stitch.rs). Without one: None, and 0.
+  { file = "runtime/plugin/src/plugin/request_map/resumption.rs", item = "giver_of" },
+  { file = "runtime/plugin/src/plugin/request_map/resumption.rs", item = "run_of_step" },
+  # stands_behind: the place of a parent on the chain of a later run. A chain names each step once, for a parent is an older step. Without one: the parent itself.
+  { file = "runtime/plugin/src/plugin/request_map/resumption.rs", item = "stands_behind" },
+  # asker_of: a way back from a later run's number to the request that asked for it. One at the most has it, by `lemma_one_request_of_run` (resumption/request_inputs.rs). Without one: None.
+  { file = "runtime/plugin/src/plugin/request_map/resumption/request_inputs.rs", item = "asker_of" },
+  # the_word: the word of a slot's name. `is_given`, which `launch` promises, says beside it that there is one and no second.
+  { file = "plan/contract-builders/src/said.rs", item = "the_word" },
+]

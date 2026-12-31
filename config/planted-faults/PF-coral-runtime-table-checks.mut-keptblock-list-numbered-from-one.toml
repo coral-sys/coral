@@ -1,0 +1,8 @@
+# Control: the first block of a run has the number 1.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-list-numbered-from-one"]
+site = "runtime/table-checks/src/staged_facts/kept_block/lists.rs::write_run"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-list-numbered-from-one".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/lists.rs"
+fn = "write_run"
+replace = 'rise(b, c, k, m, 0);'
+with = 'rise(b, c, k, m, 1);'

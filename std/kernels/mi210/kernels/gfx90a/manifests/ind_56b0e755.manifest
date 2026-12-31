@@ -1,0 +1,22 @@
+coral-code-object 1
+entry ind_56b0e755
+symbol triton_poi_fused_3
+target hip:gfx90a:64
+code-sha256 b55e7f3be7d953fbb2061a64673428612ad1c0744bb8714fd489aac5ac5bcf5b
+code-text-sha256 0d9b405e284c5bc42deab32bf74ca93202faa7f228f26eb10b92d1dfa6f5ed47
+block 256
+shared 0
+param in_ptr0 ptr 16
+param out_ptr0 ptr 16
+param xnumel i32 16
+param global_scratch null 1
+param profile_scratch null 1
+provenance source k_56b0e755 56b0e755afcbf77c802e6ff1567e0f75a4b3b220f3675b1da2ded1f602217ec1
+provenance compiler triton 3.8.0 warps 4 stages 1 line-info off
+provenance triton-record-sha256 e9412a5d51c7fe3d451ef22633638ef4201f0e69df20144dbb01865f1c84eb69
+const XBLOCK 512
+abi 0 8
+abi 8 8
+abi 16 4
+abi 24 8
+abi 32 8

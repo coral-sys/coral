@@ -1,0 +1,31 @@
+{
+ "entry": "v4_two_norms_bf16_q1024_kv512",
+ "compiler": "triton",
+ "reason": "vLLM 0.34.0's FusedQKVRMSNormKernel.kernel, verbatim: the RMS norms of DeepSeek-V4-Flash's short query (1,024) and of its row of keys and values (512), each times its weight, in f32 and stored in bf16. In vLLM's launch: grid (rows, 2), the second number the norm; 8 warps from a tile of 2,048 on and 4 below, so 4 here; the default stages; launch_pdl on an H100. Both inputs lie in one row of 1,536, which the product before it writes; the results go to buffers of their own.",
+ "path": "src/vllm034_tree",
+ "module": "vllm.models.common.ops.fused_qk_rmsnorm",
+ "source_sha256": "7506eec7bd133d93774ff3d8e49d106ffebf99d6e83fb113302f43874fe94e8c",
+ "kernel": "kernel",
+ "target": "cuda:90:32",
+ "num_warps": 4,
+ "num_stages": 3,
+ "triton": "3.8.0",
+ "shared_need": {"bytes": 16, "lines": "src/vllm034_tree/vllm/models/common/ops/fused_qk_rmsnorm.py:87"},
+ "params": {
+  "q_ptr": "*bf16:16",
+  "q_out_ptr": "*bf16:16",
+  "q_weight_ptr": "*bf16:16",
+  "q_in_stride": "i32:16",
+  "q_out_stride": "i32:16",
+  "kv_ptr": "*bf16:16",
+  "kv_out_ptr": "*bf16:16",
+  "kv_weight_ptr": "*bf16:16",
+  "kv_in_stride": "i32:16",
+  "kv_out_stride": "i32:16",
+  "eps": "fp32",
+  "Q_SIZE": 1024,
+  "KV_SIZE": 512,
+  "BLOCK_SIZE": 1024,
+  "launch_pdl": true
+ }
+}

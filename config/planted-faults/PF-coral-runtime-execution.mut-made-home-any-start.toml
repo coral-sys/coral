@@ -1,0 +1,15 @@
+# Control: a device's home made at open may start anywhere in the range that the backend gave (expected
+# refusal: made_homes.rs::lemma_made_given).
+# Planted control: a home may start anywhere in its range. Verus refuses lemma_made_given.
+[planted_features.expect."PF-coral-runtime-execution.mut-made-home-any-start"]
+site = "runtime/execution/src/session/made_homes.rs::lemma_made_given"
+[[planted_features.expect."PF-coral-runtime-execution.mut-made-home-any-start".edit]]
+file = "runtime/execution/src/session/made_homes.rs"
+fn = "range_given_by_handle"
+replace = '''
+    &&& starts
+'''
+with = '''
+    let starts = true;
+    &&& starts
+'''

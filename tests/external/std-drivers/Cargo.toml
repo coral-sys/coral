@@ -1,0 +1,8 @@
+[package]
+name = "external-std-drivers"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+coral_std = { package = "coral-std", path = "CORAL_ROOT/std", features = ["driver-cuda", "driver-hip"] }

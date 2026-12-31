@@ -1,0 +1,18 @@
+# Control: a copy back names any place on the card, not the one that the page came to.
+# Verus refuses lemma_page_came.
+[planted_features.expect."PF-coral-runtime-execution.mut-page-back-named-elsewhere"]
+site = "runtime/execution/src/session/control/prefix_cache/transfers/took.rs::lemma_page_came"
+[[planted_features.expect."PF-coral-runtime-execution.mut-page-back-named-elsewhere".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/transfers/took.rs"
+fn = "record_names_page"
+replace = '''
+k.device_unit) == x.page_restore(
+        c.request_slot,
+        c.pages,
+        u.store,
+        0,
+    ).device_place as int
+    &&& forall'''
+with = '''
+k.device_unit) >= 0
+    &&& forall'''

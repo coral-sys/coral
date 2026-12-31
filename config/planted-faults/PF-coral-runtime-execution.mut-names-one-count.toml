@@ -1,0 +1,9 @@
+# Control: a read of blocks counts its requests and its tokens by one parameter.
+# A fact about each request could then pass for one about each token.
+[planted_features.expect."PF-coral-runtime-execution.mut-names-one-count"]
+site = "runtime/execution/src/session/names/words.rs::blocks_are_read"
+[[planted_features.expect."PF-coral-runtime-execution.mut-names-one-count".edit]]
+file = "runtime/execution/src/session/names/words.rs"
+fn = "blocks_are_read"
+replace = 'if x.s == x.token_count_param {'
+with = 'if false {'

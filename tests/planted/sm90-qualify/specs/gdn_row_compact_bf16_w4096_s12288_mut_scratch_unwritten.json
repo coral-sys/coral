@@ -1,0 +1,42 @@
+{
+ "entry": "gdn_row_compact_bf16_w4096_s12288_mut_scratch_unwritten",
+ "planted": "contract",
+ "refused_with": "stale scratch",
+ "compiler": "nvcc",
+ "reason": "planted control of gdn_row_compact_bf16_w4096_s12288 on sm_90 (never declared or deployed): the last 8 values of each row are not copied, so the launch behind it reads what lay in the work buffer before",
+ "patch": [
+  "../../../mi210/kernels/gfx90a/src/gdn_z_compact.hip",
+  "j < CORAL_W / 8;",
+  "j < CORAL_W / 8 - 1;"
+ ],
+ "file": "../../../mi210/kernels/gfx90a/src/gdn_z_compact.hip",
+ "source_sha256": "e1d0cd0bbae91d09ce491689cbee585c25393ebb3886a31413f99af1038edf6a",
+ "kernel": "coral_gdn_z_compact",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "defines": {
+  "CORAL_W": 4096,
+  "stride_src_row": 12288
+ },
+ "params": [
+  [
+   "src",
+   "ptr",
+   16
+  ],
+  [
+   "dst",
+   "ptr",
+   16
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

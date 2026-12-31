@@ -1,0 +1,8 @@
+# Control: a struct reads back as its word. Verus refuses param_bytes.
+[planted_features.expect."PF-coral-driver-ffi.mut-args-struct-as-number"]
+site = "std/drivers/ffi/src/checks/args.rs::KernelArgs::param_bytes"
+[[planted_features.expect."PF-coral-driver-ffi.mut-args-struct-as-number".edit]]
+file = "std/drivers/ffi/src/checks/args.rs"
+fn = "KernelArgs::param_bytes"
+replace = 'blobs[k].slot() == i {'
+with = 'blobs[k].slot() == i + 1 {'

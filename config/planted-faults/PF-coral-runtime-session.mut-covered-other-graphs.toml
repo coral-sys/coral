@@ -1,0 +1,8 @@
+# Control: the run that covers a session's words may have other captured graphs than the GPUs made. Then the session's trace need not be able to be it, and the release claim says nothing of it.
+[planted_features.expect."PF-coral-runtime-session.mut-covered-other-graphs"]
+site = "runtime/session/src/execution_state/serial/values.rs::lemma_covered_is_traced"
+[[planted_features.expect."PF-coral-runtime-session.mut-covered-other-graphs".edit]]
+file = "runtime/session/src/execution_state/serial/reads_stay.rs"
+fn = "trust_assumptions_met"
+replace = "&& w.r.captured == captures_of(&s.session().sides)"
+with = ""

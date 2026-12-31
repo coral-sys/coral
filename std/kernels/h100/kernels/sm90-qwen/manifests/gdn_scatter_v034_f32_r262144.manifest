@@ -1,0 +1,28 @@
+coral-code-object 1
+entry gdn_scatter_v034_f32_r262144
+symbol _scatter_states_kernel
+target cuda:sm_90:32
+code-sha256 3730ec3ef72fab4d3c7e2209cc88b99957395af2581aa015ed97f039727d93fc
+block 256
+shared 0
+param state_ptr ptr 16
+param src_ptr ptr 16
+param indices_ptr ptr 1
+param stride_state_batch i32 16
+param stride_src_batch i32 16
+param global_scratch null 1
+param profile_scratch null 1
+const BLOCK_SIZE 1024
+const launch_pdl true
+const row_size 262144
+const stride_indices 1
+provenance source vllm.model_executor.layers.mamba.ops.scatter_states 58b6998d2fc8735de24ff3f93c3876f5f216010e959bdd05efea5464bff960e7
+provenance compiler triton 3.8.0 warps 8 stages 3 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 4
+abi 28 4
+abi 32 8
+abi 40 8

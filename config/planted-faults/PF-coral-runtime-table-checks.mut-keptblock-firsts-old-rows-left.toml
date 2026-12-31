@@ -1,0 +1,8 @@
+# Control: the batched requests that the last record had and this one has not keep their first pages.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-firsts-old-rows-left"]
+site = "runtime/table-checks/src/staged_facts/kept_block/cells.rs::write_firsts"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-firsts-old-rows-left".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/cells.rs"
+fn = "write_firsts"
+replace = 'fill(b, c, n, was, 0);'
+with = ''

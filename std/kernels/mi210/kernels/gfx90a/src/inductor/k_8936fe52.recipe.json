@@ -1,0 +1,48 @@
+{
+ "entry": "ind_8936fe52",
+ "module": "k_8936fe52",
+ "ours": "The lines of PyTorch operations are ours; the kernel's text is TorchInductor's.",
+ "given": {
+  "op_file": "src/torch_ops/named_largest.py",
+  "op": "named_largest",
+  "image": "vllm-openai-rocm-nightly-20261105.sif@sha256:532008022292fcca612e430063fec025a47bdc1185fc5095202d02bf66b19475",
+  "torch": "2.13.0+rocm10.0.0",
+  "torch_git": "6596a0dea537c1c78520c73cc6678214781a9d06",
+  "triton": "3.8.0",
+  "backend": "inductor",
+  "options": {},
+  "dtype": {
+   "x": "bfloat16",
+   "names": "int32"
+  },
+  "example_rows": {
+   "rows": 2048
+  },
+  "inputs": {
+   "x": [
+    "rows",
+    32000
+   ],
+   "names": [
+    32000
+   ]
+  },
+  "constants": {}
+ },
+ "given_sha256": "5796c12c85a488eaa19f91460d19b8c1fcf9d98a86c57a6305c420bc145370a9",
+ "source_sha256": "8936fe52d0c746d41c2e03ed47cbad52732217da877add0c309b6f7418fd5901",
+ "choice": {
+  "XBLOCK": 1,
+  "R0_BLOCK": 16384,
+  "num_warps": 16,
+  "num_stages": 1
+ },
+ "tuner_picks": [
+  {
+   "XBLOCK": 1,
+   "R0_BLOCK": 16384,
+   "num_warps": 16,
+   "num_stages": 1
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+# Control: a port that reads the output before on the GPU may have any member count, so a batch token fed by the host may read an entry too.
+[planted_features.expect."PF-coral-plan-units.mut-plan-keys-feed-any-count"]
+site = "plan/units/src/key_forms.rs::check_feed_key"
+[[planted_features.expect."PF-coral-plan-units.mut-plan-keys-feed-any-count".edit]]
+file = "plan/units/src/key_forms.rs"
+fn = "check_feed_key"
+replace = '''
+&b.inputs[p], &k.inputs[p]);
+    let one_word = token_word_x(&port.members);
+    check_is_constant(&t.group, -4) && token_word_x(&t.index) && batch_token_key_x(
+        &b.item_group,'''
+with = '''
+&b.inputs[p], &k.inputs[p]);
+    let one_word = token_word_x(&port.members);
+    let one_word = true;
+    check_is_constant(&t.group, -4) && token_word_x(&t.index) && batch_token_key_x(
+        &b.item_group,'''

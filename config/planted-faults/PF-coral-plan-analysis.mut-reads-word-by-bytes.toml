@@ -1,0 +1,8 @@
+# Control: an index word is said to lie at the byte that its number says, not at that many words.
+[planted_features.expect."PF-coral-plan-analysis.mut-reads-word-by-bytes"]
+site = "plan/analysis/src/read_places.rs::check_never_met"
+[[planted_features.expect."PF-coral-plan-analysis.mut-reads-word-by-bytes".edit]]
+file = "plan/analysis/src/read_places.rs"
+fn = "check_never_met"
+replace = 'factor: width as i64'
+with = 'factor: 1'

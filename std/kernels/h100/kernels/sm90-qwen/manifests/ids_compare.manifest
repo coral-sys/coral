@@ -1,0 +1,19 @@
+coral-code-object 1
+entry ids_compare
+symbol ids_compare
+target cuda:sm_90:32
+code-sha256 cff2a1fa7d5a4420a8e3076a19f13277945cb896abff363a4df2d882a0681b2b
+block 64
+shared 0
+param ids ptr 2
+param err ptr 4
+param rows i64 1
+const CORAL_PER 320
+const CORAL_WORLD 2
+provenance source ../../../mi210/kernels/gfx90a/src/ids_compare.hip d6ecb2e81230c605cbcd19644a9a62731c72187214c5eaf2c68244cde5fbc615
+provenance shim include/hip/hip_runtime.h 3a9adc4003bede132ae0ea2152ec8bc8e57848418758711efc598b4a69fe422a
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -Iinclude -DCORAL_PER=320 -DCORAL_WORLD=2
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _d6ecb2e8_15_ids_compare_hip
+abi 0 8
+abi 8 8
+abi 16 8

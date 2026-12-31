@@ -1,0 +1,14 @@
+# Control: what a view reads and what it writes change places on the way from a plain plan; view_of
+# must not verify.
+[planted_features.expect."PF-coral-plan-verifier.mut-plan-wire-fields-exchanged"]
+site = "plan/verifier/src/from_wire.rs::view_of"
+[[planted_features.expect."PF-coral-plan-verifier.mut-plan-wire-fields-exchanged".edit]]
+file = "plan/verifier/src/from_wire.rs"
+fn = "view_of"
+replace = '''
+    ViewData {
+'''
+with = '''
+    let (cells, write_units) = (write_units, cells);
+    ViewData {
+'''

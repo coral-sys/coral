@@ -1,0 +1,10 @@
+# Control: every range is refused. Verus refuses covers.
+[planted_features.expect."PF-coral-driver-ffi.mut-span-always-no"]
+site = "std/drivers/ffi/src/checks/span.rs::LiveSet::covers"
+[[planted_features.expect."PF-coral-driver-ffi.mut-span-always-no".edit]]
+file = "std/drivers/ffi/src/checks/span.rs"
+fn = "LiveSet::covers"
+replace = '''if k == 0 {
+            return None;'''
+with = '''if true {
+            return None;'''

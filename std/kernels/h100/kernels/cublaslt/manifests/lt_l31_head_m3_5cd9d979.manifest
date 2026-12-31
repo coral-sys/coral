@@ -1,0 +1,15 @@
+coral-code-object 1
+entry lt_l31_head_m3_5cd9d979
+target cuda:sm_90a:32
+code-sha256 5cd9d979d72807f61cd22a5583659a3a0e7988a50e9b051416c46d1d8be31cc8
+vendor-lib libcublasLt.so.13
+rows 2 3
+family lt-algo 42000000190200002300000001000000000000000000000001000000000003000100000098fc01000e0000000e0000000e000e00440000000000000000000000
+family lt-workspace-max 4
+family lt-op 68 0 1 0 0
+family lt-matrix a 14 4096 128256 4096 fixed
+family lt-matrix b 14 4096 0 4096 cols
+family lt-matrix c 14 128256 0 128256 cols
+family lt-matrix d 14 128256 0 128256 cols
+family lt-batch 1 0 0 0 0
+provenance recorder kernel-litmus cublaslt_record

@@ -1,0 +1,9 @@
+# Control: a link whose second key has another position passes for one that holds at the plan's end;
+# same_link must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-link-any-position"]
+site = "plan/dataflow/src/kept_links.rs::same_link"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-link-any-position".edit]]
+file = "plan/dataflow/src/kept_links.rs"
+fn = "same_link"
+replace = 'let position = affine_eq(&a.to.1, &b.to.1);'
+with = 'let position = a.to.1.words.len() == b.to.1.words.len();'

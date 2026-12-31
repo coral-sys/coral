@@ -1,0 +1,32 @@
+# Every uninterpreted spec fn of the trusted code, in either form (`uninterp`, or `external_body` on a `spec fn`), is
+# named by exactly one trust assumption (trust/assumptions/, in its `Items` or `Function` column), so that premise says
+# what the function means. `baseline` lists the ones no assumption names yet, each with the owner who adds it to one; it
+# only empties.
+# Controls: tools/lint_tests/test_inventory.py (Inventory, which plants an assumption naming uninterpreted items) and
+# tools/lint_tests/test_uninterp_assumptions.py.
+[ast.rules.tcb-uninterp-assumptions]
+kind = "named_items"
+verified_only = false  # the drivers are plain Rust: a name there is refused from the first one on
+include = [
+  "runtime/submission/**",
+  "tests/simulated-driver/**",
+  "support/sha256/**",
+  "support/real-axioms/**",
+  "core/spec/src/execution/item_isolation.rs",
+  "std/drivers/ffi/**",
+  "std/drivers/cuda/**",
+  "std/drivers/hip/**",
+  "std/backends/gpu/src/backend/vendor/raw.rs",
+  "std/backends/gpu/src/backend/vendor/raw/comm.rs",
+  "std/backends/gpu/src/backend/vendor/raw/launch.rs",
+  "std/backends/gpu/src/backend/vendor/raw/lt.rs",
+  "std/backends/gpu/src/backend/vendor/raw/mem.rs",
+  "std/backends/gpu/src/backend/vendor/raw/run.rs",
+  "std/backends/cuda/src/vendor/raw.rs",
+  "std/backends/hip/src/vendor/raw.rs",
+  "std/kernels/h100-declarations/**",
+  "std/kernels/mi210-declarations/**",
+]
+registry = { dir = "trust/assumptions", kind = "md", columns = ["Items", "Function"] }
+baseline = [
+]

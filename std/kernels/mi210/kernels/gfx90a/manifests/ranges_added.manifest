@@ -1,0 +1,22 @@
+coral-code-object 1
+entry ranges_added
+symbol coral_ranges_added
+target hip:gfx90a:64
+code-sha256 36149ea9c57a56c6ee9812c6b138835ee02587a9cccc07ebc8d71e81e5d2513d
+block 256
+shared 0
+param shares ptr 4
+param y ptr 2
+param rows i32 1
+param held i32 1
+param M i32 1
+param parts i32 1
+const BLOCK 256
+provenance source src/ranges_added.hip 1e673daa28a0574a8503edd4d2580f3ffa9f9a89db68ee420bae4d24535eef13
+provenance compiler hipcc 7.1.25424-4179531dcd --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=ranges_added -O3 -DBLOCK=256
+abi 0 8
+abi 8 8
+abi 16 4
+abi 20 4
+abi 24 4
+abi 28 4

@@ -1,0 +1,11 @@
+# Intra-doc links name items plain `cargo doc` can see: not a Verus spec/proof fn (erased from the plain build), not an
+# item compiled only under a feature `cargo doc --workspace` leaves off (reached from no member's default features
+# through feature lists and built dependencies; a non-default feature forward turns nothing on),
+# for a local path not a name the code no longer mentions, and for a bare name something defines. A public item's doc
+# links no item that is not `pub` (private, `pub(crate)`, restricted; rustdoc's private_intra_doc_links). So too the doc of an
+# item in a private module that a `pub use` of a public one shows, and of a method of a type shown so. Module files of a public module a macro declares are judged too (the files of coral-runtime-plan's
+# `checker`, which its crate root declares through `plan_mod!`). Rustdoc (lint.sh doc) is post-merge only; this rule
+# runs pre-merge in the ast gate and catches the common breaks in seconds, in the docs of items, impls and fields. Conservative: a link it cannot
+# judge passes, and rustdoc on main still checks everything.
+[ast.rules.doc-links]
+kind = "doc_link_targets"

@@ -1,0 +1,9 @@
+# Control: A unit goes into the stock while a record that uses it still runs.
+# Verus refuses release_unit_after_record.
+[planted_features.expect."PF-coral-memory-pools.mut-units-free-at-once"]
+site = "std/memory/pools/src/units/entries.rs::RecurrentStatePool::release_unit_after_record"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-free-at-once".edit]]
+file = "std/memory/pools/src/units/entries.rs"
+fn = "RecurrentStatePool::release_unit_after_record"
+replace = 'if until <= self.ended {'
+with = 'if true {'

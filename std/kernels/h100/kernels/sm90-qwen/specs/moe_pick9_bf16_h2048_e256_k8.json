@@ -1,0 +1,54 @@
+{
+ "entry": "moe_pick9_bf16_h2048_e256_k8",
+ "compiler": "nvcc",
+ "reason": "own: the router's eight picks and weights of a row copied, and behind them pick 256, the shared expert, with 1 / (1 + exp(-(gate . x))) in f32 as its weight, so that vLLM's expert kernels run the shared expert as expert 256 of 257; vLLM 0.34 writes this ninth pick on AMD GPUs only, with PyTorch copies (rocm_aiter_moe.py), so no kernel of it exists to vendor; grid (rows), 256 threads. One GPU that holds all 257 experts.",
+ "file": "src/coral/moe_pick9.cu",
+ "source_sha256": "b5aae3a2d01796db32f31392fac0b34364921b0c59dd394d7741df7d04cdf373",
+ "kernel": "coral_moe_pick9",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [],
+ "headers": [],
+ "defines": {
+  "CORAL_HIDDEN": 2048,
+  "CORAL_EXPERTS": 256,
+  "CORAL_TOP_K": 8
+ },
+ "params": [
+  [
+   "x",
+   "ptr",
+   2
+  ],
+  [
+   "gate",
+   "ptr",
+   2
+  ],
+  [
+   "ids",
+   "ptr",
+   4
+  ],
+  [
+   "weights",
+   "ptr",
+   4
+  ],
+  [
+   "picks",
+   "ptr",
+   4
+  ],
+  [
+   "weights9",
+   "ptr",
+   4
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

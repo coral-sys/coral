@@ -1,0 +1,16 @@
+# A vendor library call on the runtime's raw stream handle runs only inside a closure that `run_lib_call` runs (it
+# attests the nodes an open capture records, `NodeKind::Lib`, which the graph reader's call map depends on) or that
+# `run_unrecorded_lib_call` runs (it refuses the call while a capture is open). Capture is run-time state, so the rule
+# makes every such call lexically owned by one of the two instead. `carriers` are the thin wrappers that issue one
+# vendor call (a matmul, a collective) on the raw stream in their body; every call of a carrier is
+# judged like a raw call, so it must sit in such a closure in turn. `allow` is the per-function baseline (empty:
+# nothing escapes today); an entry that keeps out no finding is itself a finding.
+# Controls: tools/lint_tests/test_raw_stream_in_capture.py.
+[ast.rules.raw-stream-in-capture]
+kind = "scoped_calls"
+include = ["runtime/submission/**", "tests/simulated-driver/**", "support/sha256/**", "support/real-axioms/**", "std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**"]
+calls = ["raw_stream"]
+within = ["run_lib_call", "run_unrecorded_lib_call"]
+carriers = [
+    { file = "std/drivers/ffi/src/coll.rs", item = "library_call" },
+]

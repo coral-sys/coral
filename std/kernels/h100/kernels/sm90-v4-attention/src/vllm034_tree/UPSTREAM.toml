@@ -1,0 +1,59 @@
+# Provenance of the vendored vLLM files under this directory. They are never edited; sha256 is of our bytes and is also the source_sha256 of the spec in ../../specs that compiles
+# from each. Everything else here is this project's import shim, not vLLM source.
+
+first_party = ["UPSTREAM.toml", "_coral_shim.py", "**/__init__.py", "torch/__init__.py", "vllm/utils/*.py", "vllm/model_executor/warmup/*.py", "vllm/platforms/rocm.py"]
+
+[[file]]
+path = "vllm/models/common/ops/fused_qk_rmsnorm.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "vllm/models/common/ops/fused_qk_rmsnorm.py"
+license = "Apache-2.0"
+sha256 = "7506eec7bd133d93774ff3d8e49d106ffebf99d6e83fb113302f43874fe94e8c"
+
+[[file]]
+path = "vllm/models/deepseek_v4/common/ops/fused_inv_rope_fp8_quant.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "vllm/models/deepseek_v4/common/ops/fused_inv_rope_fp8_quant.py"
+license = "Apache-2.0"
+sha256 = "9e1d972c93c78a7aaa430d802de4b72cc0b5243f0733e8a9f4643240bd37184d"
+
+[[file]]
+path = "vllm/models/deepseek_v4/common/ops/save_partial_states.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "vllm/models/deepseek_v4/common/ops/save_partial_states.py"
+license = "Apache-2.0"
+sha256 = "cff29750c4cd098cae608b22c6645446c373c85fd664eeaca64aa16489e0ec71"
+
+[[file]]
+path = "vllm/models/deepseek_v4/common/ops/fused_compress_quant_cache.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "vllm/models/deepseek_v4/common/ops/fused_compress_quant_cache.py"
+license = "Apache-2.0"
+sha256 = "853cee0aa1c27fc02cd17834c64eb28ee8b4f2f2762af317a816c42ba0b8168b"
+
+[[file]]
+path = "vllm/models/deepseek_v4/common/ops/fused_indexer_q.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "vllm/models/deepseek_v4/common/ops/fused_indexer_q.py"
+license = "Apache-2.0"
+sha256 = "f055adf37a44d0e9597b080f144b9bc63f23c9fcff45ee5ccd34960258c775e6"
+
+# No spec compiles from this one: the writer of an index entry names its function pack_ue8m0_x4 in a branch that is off here, and Triton reads every function that a kernel names.
+[[file]]
+path = "vllm/v1/attention/ops/common.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "vllm/v1/attention/ops/common.py"
+license = "Apache-2.0"
+sha256 = "f4da48b60dc4774acf9f05c59ae4219a611ad1af506994bf681b4e157c664209"

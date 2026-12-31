@@ -1,0 +1,8 @@
+# Control: a number passed by value is not asked to be a multiple.
+[planted_features.expect."PF-coral-plan-devices.mut-multiple-scalar-unasked"]
+site = "plan/devices/src/argument_multiples.rs::check_argument_multiple"
+[[planted_features.expect."PF-coral-plan-devices.mut-multiple-scalar-unasked".edit]]
+file = "plan/devices/src/argument_multiples.rs"
+fn = "check_argument_multiple"
+replace = 'check_always_multiple(f, &value.linear, n, steps)'
+with = 'return Ok(());'

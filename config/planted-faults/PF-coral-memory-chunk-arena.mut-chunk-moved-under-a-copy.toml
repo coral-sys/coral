@@ -1,0 +1,9 @@
+# Control: A chunk that is given back waits for what is over, not for what is in flight: a copy to or from the host still touches it.
+# Verus refuses drop_last.
+[planted_features.expect."PF-coral-memory-chunk-arena.mut-chunk-moved-under-a-copy"]
+site = "std/memory/chunk-arena/src/arena/leases.rs::ChunkArena::drop_last"
+[[planted_features.expect."PF-coral-memory-chunk-arena.mut-chunk-moved-under-a-copy".edit]]
+file = "std/memory/chunk-arena/src/arena/leases.rs"
+fn = "ChunkArena::drop_last"
+replace = 'self.until.set(c as usize, self.launched);'
+with = 'self.until.set(c as usize, self.done);'

@@ -1,0 +1,15 @@
+# Control: the claim does not say that the steps behind a break are own steps of the run that gave them. lemma_given_at must not verify.
+# The second edit takes no fact away: it lets the solver use the line about the step before only where that line is named. As it stands each step
+# leads the solver to the one before it, without an end when the first line is gone, and there is no verdict. With it alone the package verifies.
+[planted_features.expect."PF-coral-theorems.mut-again-step-not-own"]
+site = "core/theorems/src/serving/segments.rs::lemma_given_at"
+[[planted_features.expect."PF-coral-theorems.mut-again-step-not-own".edit]]
+file = "core/spec/src/serving/session.rs"
+fn = "output_chain_valid_from"
+replace = 'w.m[q].own.contains(#[trigger] c[i]) && valid.contains(outs[i]) && (from <= i ==> gave(w, l, c[i], outs[i]))'
+with = 'valid.contains(outs[i]) && (from <= i ==> gave(w, l, #[trigger] c[i], outs[i]))'
+[[planted_features.expect."PF-coral-theorems.mut-again-step-not-own".edit]]
+file = "core/spec/src/serving/session.rs"
+fn = "output_chain_valid_from"
+replace = 'goes_on(w, l, #[trigger] c[i], c[i - 1], outs[i - 1])'
+with = '#[trigger] goes_on(w, l, c[i], c[i - 1], outs[i - 1])'

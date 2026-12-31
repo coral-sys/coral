@@ -1,0 +1,26 @@
+{
+ "entry": "ind_1a0fd7a7",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "Coral's own copy (k_1a0fd7a7_nf.py) of vLLM v0.35.0's generated kernel triton_red_fused__to_copy_add_fused_add_rms_norm_rms_norm_rocm_unquantized_gemm_0 (g3tp2, Inductor, the W3 12-13 MI210 compile dump, rank 0); Gemma 3 27B two ranks: after attention's all-reduce: the sum of squares of each attention row (f32, stored), the row's post-attention norm by (1 + w) added to the residual, and that sum's pre-MLP norm by (1 + w), eps 1e-6; the sum is not stored; block sizes, warps and stages: vLLM's run compiled three configs (XBLOCK 1, warps 4, stages 1, R0_BLOCK 256, 512, 1024) and recorded no choice; this is the fastest of the three on MI210 by the autotuner's own timing method at the profile run's 4096 rows and at 32 rows (the same timing reproduces the recorded choice of ind_b7dc15ae); the copy adds err_ptr (the step's sticky u32 error word) and ORs bit 4 into it for a row whose f32 sum of squares is not finite (open item 090-280 S1), every other line vLLM's",
+ "path": "src/inductor",
+ "module": "k_1a0fd7a7_nf",
+ "source_sha256": "93cf3ef3c462b785ac00bab7e9c5448f51523f1653795190efddb47d9c544b89",
+ "kernel": "triton_red_fused__to_copy_add_fused_add_rms_norm_rms_norm_rocm_unquantized_gemm_0",
+ "target": "hip:gfx90a:64",
+ "num_warps": 4,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "in_ptr1": "*bf16:16S",
+  "in_ptr2": "*bf16:16",
+  "in_ptr3": "*bf16:16S",
+  "out_ptr0": "*fp32:16",
+  "out_ptr2": "*bf16:16",
+  "err_ptr": "*i32",
+  "xnumel": "i32",
+  "r0_numel": "i32:16",
+  "XBLOCK": 1,
+  "R0_BLOCK": 1024
+ }
+}

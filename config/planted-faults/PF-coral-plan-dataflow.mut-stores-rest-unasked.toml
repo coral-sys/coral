@@ -1,0 +1,8 @@
+# Control: a list of kinds may ask its first kind alone.
+[planted_features.expect."PF-coral-plan-dataflow.mut-stores-rest-unasked"]
+site = "plan/dataflow/src/stores.rs::StoreList::check_all"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-stores-rest-unasked".edit]]
+file = "plan/dataflow/src/stores.rs"
+fn = "Cons::check_all"
+replace = 'T::check_all(d, n, steps)'
+with = 'Ok(())'

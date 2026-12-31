@@ -1,0 +1,51 @@
+{
+ "entry": "sample_bf16_mut_row_past_live",
+ "planted": "frame",
+ "refused_with": "BandChanged",
+ "compiler": "hipcc",
+ "reason": "planted control of sample_bf16 (never declared or deployed): the last row that the launch names also writes a word in the row behind it",
+ "file": "src/sample.hip",
+ "source_sha256": "9d2137b633d939cb05d52418990414745a599d49dd99b4a11ccb1a80bc884c64",
+ "patch": [
+  "src/sample.hip",
+  "  sample_row_bf16(logits + r * vocab, vocab, words + 7 * r, pos[r], reinterpret_cast<long long*>(out + r), sh);",
+  "  sample_row_bf16(logits + r * vocab, vocab, words + 7 * r, pos[r], reinterpret_cast<long long*>(out + r), sh);\n  if (r + 1 == rows && threadIdx.x == 0) out[rows] = 1;"
+ ],
+ "kernel": "coral_sample_bf16",
+ "target": "hip:gfx90a:64",
+ "block": 1024,
+ "defines": {},
+ "hipcc": "7.1.25424-4179531dcd",
+ "params": [
+  [
+   "logits",
+   "ptr",
+   2
+  ],
+  [
+   "words",
+   "ptr",
+   4
+  ],
+  [
+   "pos",
+   "ptr",
+   8
+  ],
+  [
+   "out",
+   "ptr",
+   8
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "vocab",
+   "i64",
+   1
+  ]
+ ]
+}

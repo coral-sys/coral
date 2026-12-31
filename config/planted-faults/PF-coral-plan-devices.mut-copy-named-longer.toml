@@ -1,0 +1,20 @@
+# Control: a copy's write bytes are claimed one byte longer than its launch's length word.
+[planted_features.expect."PF-coral-plan-devices.mut-copy-named-longer"]
+site = "plan/devices/src/copy/meets/named.rs::control_named_longer"
+[[planted_features.expect."PF-coral-plan-devices.mut-copy-named-longer".edit]]
+file = "plan/devices/src/copy/meets/named.rs"
+after = "lemma_unit_writes_named"
+with = '''
+/// `mut-copy-named-longer`: the range is claimed one byte longer than the length word. The bytes past the block are
+/// none the copy may store, so the claim must be refused at its postcondition.
+proof fn control_named_longer(kd: ContractData, args: Args, m: Mem, to: Addr, n: int)
+    requires
+        copy_form(kd),
+        names_range(kd, args, m, to, n),
+        0 <= n,
+    ensures
+        views_write_bytes(m, args, kd.den().events[0].writes) == byte_range(to, (n + 1) as nat),
+{
+    lemma_copy_writes_named(kd, args, m, to, n);
+}
+'''

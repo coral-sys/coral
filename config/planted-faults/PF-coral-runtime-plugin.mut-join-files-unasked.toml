@@ -1,0 +1,18 @@
+# Control: a device that joined, taken as opened with files that nobody said it was opened with.
+[planted_features.expect."PF-coral-runtime-plugin.mut-join-files-unasked"]
+site = "runtime/plugin/src/plugin/open_group.rs::control_join_files_unasked"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-join-files-unasked".edit]]
+file = "runtime/plugin/src/plugin/open_group.rs"
+after = "lemma_joined_more"
+with = '''
+/// `mut-join-files-unasked`: a device that joined, taken as opened with files that nobody said it was opened with.
+fn control_join_files_unasked<O: BackendOpener>(o: Ghost<O>, b: O::B, j: O::Join)
+    requires
+        b.wf() && b.view().joins == IMap::<CommId, CommPlace>::empty(),
+{
+    if let Ok((x, _)) = O::join(b, j) {
+        assert(x.wf());
+        assert(o@.files_in(&x));
+    }
+}
+'''

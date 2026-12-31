@@ -1,0 +1,8 @@
+# Control: a leaf whose items another parameter counts passes, so items of the record hold nobody's value.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-written-leaf-counted-by-another"]
+site = "runtime/table-checks/src/staged_facts/written/plan.rs::know_leaf"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-written-leaf-counted-by-another".edit]]
+file = "runtime/table-checks/src/staged_facts/written/plan.rs"
+fn = "know_leaf"
+replace = 'open.items != (if s.picked_only { names.picks } else { names.steps })'
+with = 'false'

@@ -1,0 +1,46 @@
+# Provenance of the vendored vLLM files under this directory: vLLM v0.35.0, the version the MI210 parity baseline runs
+# (image vllm/vllm-openai-rocm:v0.35.0). The files are never edited; sha256 is of our bytes, equal to the tag's on
+# GitHub and to the image's copies. Every other file here is a symlink to the import shim of the same path in
+# ../vllm_tree (this project's own stubs, not vLLM source), so each shim has one copy.
+
+first_party = ["README.md", "**/__init__.py", "vllm/envs.py", "vllm/logger.py", "vllm/platforms/rocm.py", "vllm/utils/math_utils.py", "vllm/utils/mem_utils.py", "vllm/v1/kv_cache_interface.py"]
+
+[[file]]
+path = "vllm/v1/attention/ops/triton_unified_attention.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "4cc0dd4cb95e7cbe783e2532778520cfda95b914"
+upstream_path = "vllm/v1/attention/ops/triton_unified_attention.py"
+license = "Apache-2.0"
+sha256 = "804f6414999a40053af64ed1a04113db97e1452b8c0b600d4c0067b83d4bbf8f"
+note = "vLLM v0.35.0 (tag commit): TRITON_ATTN's kernel_unified_attention and reduce_segments"
+
+[[file]]
+path = "vllm/v1/attention/ops/triton_attention_helpers.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "4cc0dd4cb95e7cbe783e2532778520cfda95b914"
+upstream_path = "vllm/v1/attention/ops/triton_attention_helpers.py"
+license = "Apache-2.0"
+sha256 = "329a61710b3397b4a94f6d9c3336251642effb692718e02771aef3154fd1ebcb"
+note = "vLLM v0.35.0 (tag commit): the Triton helpers triton_unified_attention.py imports"
+
+[[file]]
+path = "vllm/v1/attention/ops/prefix_prefill.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "4cc0dd4cb95e7cbe783e2532778520cfda95b914"
+upstream_path = "vllm/v1/attention/ops/prefix_prefill.py"
+license = "Apache-2.0"
+sha256 = "c45b7be58f6246717aec8ed7d3257d5558dc405328e96dd02bfa9a5589111a9f"
+note = "vLLM v0.35.0 (tag commit): ROCM_ATTN's prefill kernel _fwd_kernel (context_attention_fwd), for the prefill runs of a mixed step"
+
+[[file]]
+path = "vllm/v1/attention/ops/triton_prefill_attention.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "4cc0dd4cb95e7cbe783e2532778520cfda95b914"
+upstream_path = "vllm/v1/attention/ops/triton_prefill_attention.py"
+license = "Apache-2.0"
+sha256 = "0ab956d00b93071ad75ed104fff710ce569ec600f4ab6af19649b479c53b7a33"
+note = "vLLM v0.35.0 (tag commit): TRITON_ATTN's kernel for a vision encoder, _fwd_kernel (context_attention_fwd): every row of a picture reads every row, without pages"

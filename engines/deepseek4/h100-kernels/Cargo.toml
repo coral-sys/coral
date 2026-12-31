@@ -1,0 +1,20 @@
+[package]
+name = "coral-deepseek4-h100-kernels"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Which kernels of the H100 DeepSeek-V4-Flash has for its four GPUs beside one GPU's: the mixing of its copies and the joins, and at which steps each."
+
+[lib]
+name = "coral_deepseek4_h100_kernels"
+path = "src/lib.rs"
+
+[dependencies]
+coral-kernel-h100 = { path = "../../../std/kernels/h100", version = "0.1.0" }
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+
+[lints]
+workspace = true

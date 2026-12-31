@@ -1,0 +1,8 @@
+# Control: a launch of code that no opened file has is passed over.
+[planted_features.expect."PF-coral-plan-devices.mut-marked-unlisted-passes"]
+site = "plan/devices/src/marked_pointers.rs::check_launch_slots"
+[[planted_features.expect."PF-coral-plan-devices.mut-marked-unlisted-passes".edit]]
+file = "plan/devices/src/marked_pointers.rs"
+fn = "check_launch_slots"
+replace = 'if !runs && x.peer.is_none() && x.comm.is_none() && !on_host(devices, x.device) {'
+with = 'if false {'

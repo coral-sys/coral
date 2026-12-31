@@ -1,0 +1,25 @@
+# Control of a proof about the serving claim from outside: it says that the claim allows an answer whose second token the model does not give. Verus has to refuse it.
+# refused with: error: postcondition not satisfied
+# refused with: answer_allowed(
+[planted_features.expect."PF-external-serving.mut-wrong-token-allowed"]
+site = "serving/src/tiny_model.rs::positive_p_completed"
+[[planted_features.expect."PF-external-serving.mut-wrong-token-allowed".edit]]
+file = "serving/src/tiny_model.rs"
+replace = '''
+pub proof fn positive_p_completed()
+    ensures
+        answer_allowed(
+            tiny_semantics(),
+            req_p(),
+            seq![
+                Event::Chunk(settled_chunk(0, 0)),
+                Event::Chunk(settled_chunk(2, 1)),'''
+with = '''
+pub proof fn positive_p_completed()
+    ensures
+        answer_allowed(
+            tiny_semantics(),
+            req_p(),
+            seq![
+                Event::Chunk(settled_chunk(0, 0)),
+                Event::Chunk(settled_chunk(1, 1)),'''

@@ -1,0 +1,5 @@
+# No milestone or model name in a crate name.
+[ast.rules.crate-name]
+kind = "crate_hygiene"
+tests = true
+forbid_crate_names = "(?i)(^|[-_])(g1|goal1|o7|d48)([-_]|$)|qwen[-_]?l[0-5]([-_]|$)"

@@ -1,0 +1,8 @@
+# Control: a plan that copies pages may stand beside one that leaves its rows out of them.
+[planted_features.expect."PF-coral-runtime-execution.mut-copy-beside-a-reader"]
+site = "runtime/execution/src/session/names/readers.rs::check_readers"
+[[planted_features.expect."PF-coral-runtime-execution.mut-copy-beside-a-reader".edit]]
+file = "runtime/execution/src/session/names/readers.rs"
+fn = "check_readers"
+replace = '!check_none_copies(o, d.plans.len())'
+with = 'false'

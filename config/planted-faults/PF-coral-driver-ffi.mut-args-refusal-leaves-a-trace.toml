@@ -1,0 +1,8 @@
+# Control: a refused push empties the list. Verus refuses put.
+[planted_features.expect."PF-coral-driver-ffi.mut-args-refusal-leaves-a-trace"]
+site = "std/drivers/ffi/src/checks/args.rs::KernelArgs::put"
+[[planted_features.expect."PF-coral-driver-ffi.mut-args-refusal-leaves-a-trace".edit]]
+file = "std/drivers/ffi/src/checks/args.rs"
+fn = "KernelArgs::put"
+replace = 'self.slots = Some(s);'
+with = 'self.slots = if room { Some(s) } else { None };'

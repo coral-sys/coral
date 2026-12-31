@@ -1,0 +1,8 @@
+# Control: a batched request with proposed tokens goes in though a step in its middle has no name, so its request could not go on from there; tokens_of must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-proposed-tokens-unmarked"]
+site = "runtime/session/src/execution_state/submit/checks.rs::ExecutionState::tokens_of"
+[[planted_features.expect."PF-coral-runtime-session.mut-proposed-tokens-unmarked".edit]]
+file = "runtime/session/src/execution_state/submit/checks.rs"
+fn = "ExecutionState::tokens_of"
+replace = 'if !marks_each(x.marks.as_slice(), more) {'
+with = 'if false {'

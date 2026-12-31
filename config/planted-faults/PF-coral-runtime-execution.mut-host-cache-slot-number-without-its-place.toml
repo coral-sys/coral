@@ -1,0 +1,8 @@
+# Control: the number of a host cache slot is that of its kind's first place.
+[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-slot-number-without-its-place"]
+site = "runtime/execution/src/session/path/open/host_cache_slot_order.rs::HostCacheSlotOrder::find_slot_index"
+[[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-slot-number-without-its-place".edit]]
+file = "runtime/execution/src/session/path/open/host_cache_slot_order.rs"
+fn = "find_slot_index"
+replace = '(place as usize).checked_mul(n)?.checked_add(piece)?'
+with = '0usize.checked_mul(n)?.checked_add(piece)?'

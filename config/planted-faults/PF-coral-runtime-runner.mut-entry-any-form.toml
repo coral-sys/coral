@@ -1,0 +1,17 @@
+# Control: the view may read the weight in another form of the row's number format.
+[planted_features.expect."PF-coral-runtime-runner.mut-entry-any-form"]
+site = "runtime/runner/src/loader/entry_scaled.rs::check_scaled"
+[[planted_features.expect."PF-coral-runtime-runner.mut-entry-any-form".edit]]
+file = "runtime/runner/src/loader/entry_scaled.rs"
+fn = "check_scaled"
+replace = '''
+, source.codec.id.as_str()) || !same_words(
+        named.attributes.as_slice(),
+        words.as_slice(),
+    ) {
+        return Err(EntryFactRefusal::Codec);
+    }'''
+with = '''
+, source.codec.id.as_str()) {
+        return Err(EntryFactRefusal::Codec);
+    }'''

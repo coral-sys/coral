@@ -1,0 +1,8 @@
+# Control: a pass may read by the lengths of a later one, whose cached positions are not there yet (expected refusal: first_positions.rs::stored_by_x).
+[planted_features.expect."PF-coral-plan-dataflow.mut-read-by-later-lengths"]
+site = "plan/dataflow/src/first_positions/copies.rs::stored_by_x"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-read-by-later-lengths".edit]]
+file = "plan/dataflow/src/first_positions/copies.rs"
+fn = "stored_by_x"
+replace = 'if (w.0 < at.0 || (w.0 == at.0 && w.1 <= at.1)) && alloc_of'
+with = 'if alloc_of'

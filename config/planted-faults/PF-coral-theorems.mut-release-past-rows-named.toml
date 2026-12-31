@@ -1,0 +1,8 @@
+# Control: the claim says nothing of the name of an item whose key points past the listed ones; that such a name is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-release-past-rows-named"]
+site = "core/theorems/src/end_to_end/controls/item.rs::control_name_past_the_items"
+[[planted_features.expect."PF-coral-theorems.mut-release-past-rows-named".edit]]
+file = "core/spec/src/execution/session.rs"
+fn = "unit_items_listed"
+replace = 'matches Some(x) ==> item_step('
+with = 'matches Some(x) ==> !(0 <= x < r.steps.len()) || item_step('

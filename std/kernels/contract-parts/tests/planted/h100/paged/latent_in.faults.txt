@@ -1,0 +1,50 @@
+# A head as wide as Llama's: the kernel steps from one head's query to the next by the width that it is built for.
+fault latent_in
+- binary: DS_LATENT_IN, S: LATENT_16, HEAD: 192, PAIR: 2,
++ binary: DS_LATENT_IN, S: LATENT_16, HEAD: 256, PAIR: 2,
+says a condition of constants is false, or is none of constants
+
+# The cache's pages are never bound: the launch would write into pages that the contract does not name.
+fault latent_in
+-         binary {
+-             q: both(io.q),
+-             kv: &io.kv,
+-             w: &flat(io.w, ROWS),
+-             inv_freq: &flat(io.freq, ROWS),
+-             pos: &io.pos,
+-             cache: io.pool,
++         binary {
++             q: both(io.q),
++             kv: &io.kv,
++             w: &flat(io.w, ROWS),
++             inv_freq: &flat(io.freq, ROWS),
++             pos: &io.pos,
++             cache: io.kv,
+says a launch writes a view of a buffer that it is not given
+
+# The row of the product a number too short: the latent would begin in the last head's query.
+fault latent_in_apart
+- ROW: 3648, APART
++ ROW: 3647, APART
+says a condition of constants is false, or is none of constants
+
+# The recipe of the launch that turns the queries in place.
+fault latent_in_apart
+- ROW: 3648, APART: 1
++ ROW: 3648, APART: 0
+says the build was compiled with another number than the contract says
+
+# The product's row is never bound: the launch would read queries that the contract does not name.
+fault latent_in_apart
+-             q_in: &io.came,
++             q_in: &io.q,
+says no launch is given a buffer, and no fact speaks of it
+
+# Rule 10: a value is put into the buffer of the queries, and then the buffer is shown as what the launch is given.
+fault latent_in
+in part latent
+-     let [query, both, weight, angles, place] = ports![q, kv, flat(w, n), flat(freq, n), pos];
++     let [early] = ports![q];
++     q = op("coral/concat", [S.HEADS, S.NOPE, S.ROPE], [early, early]);
++     let [query, both, weight, angles, place] = ports![q, kv, flat(w, n), flat(freq, n), pos];
+says a port shows a buffer behind the value that is put into it

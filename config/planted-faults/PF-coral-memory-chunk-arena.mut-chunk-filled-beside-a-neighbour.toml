@@ -1,0 +1,9 @@
+# Control: A launch goes on one queue while a launch of another queue still fills the chunk for a neighbour, and may store over it.
+# Verus refuses readiness.
+[planted_features.expect."PF-coral-memory-chunk-arena.mut-chunk-filled-beside-a-neighbour"]
+site = "std/memory/chunk-arena/src/arena/launches.rs::ChunkArena::readiness"
+[[planted_features.expect."PF-coral-memory-chunk-arena.mut-chunk-filled-beside-a-neighbour".edit]]
+file = "std/memory/chunk-arena/src/arena/launches.rs"
+fn = "ChunkArena::readiness"
+replace = 'if f.launch_id > self.done && f.queue != queue {'
+with = 'if false {'

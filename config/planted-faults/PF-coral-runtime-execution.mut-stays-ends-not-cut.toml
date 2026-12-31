@@ -1,0 +1,9 @@
+# Control: Behind a verdict on proposed tokens the noted page ends of the steps that went stay, so a page could wait with the number of a step that never counted.
+# Verus refuses accept_step_prefix.
+[planted_features.expect."PF-coral-runtime-execution.mut-stays-ends-not-cut"]
+site = "runtime/execution/src/session/control/request_slot_ops.rs::EngineHandle::accept_step_prefix"
+[[planted_features.expect."PF-coral-runtime-execution.mut-stays-ends-not-cut".edit]]
+file = "runtime/execution/src/session/control/request_slot_ops.rs"
+fn = "EngineHandle::accept_step_prefix"
+replace = 'self.full.cut(q, n, size, Ghost(x0), Ghost(*x));'
+with = 'let _uncut = (n, size);'

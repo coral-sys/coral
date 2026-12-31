@@ -1,0 +1,9 @@
+# Control: the sides do not keep that they hold every registered device id that the session registered.
+# Verus refuses lemma_every_registered_device.
+[planted_features.expect."PF-coral-runtime-runner.mut-sides-row-left-out"]
+site = "runtime/runner/src/runner/sides.rs::Sides::lemma_every_registered_device"
+[[planted_features.expect."PF-coral-runtime-runner.mut-sides-row-left-out".edit]]
+file = "runtime/runner/src/runner/sides.rs"
+fn = "inv"
+replace = 'every_registered_device(self.arena.registered(), self.devs@, self.hosts@) && self.arena.sid() == self.sid()'
+with = 'self.arena.sid() == self.sid()'

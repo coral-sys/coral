@@ -1,0 +1,8 @@
+# Control: a registration does not keep the device id it gave.
+[planted_features.expect."PF-coral-runtime-submission.mut-registration-forgets-device-id"]
+site = "runtime/submission/src/registration.rs::SessionAuthority::register"
+[[planted_features.expect."PF-coral-runtime-submission.mut-registration-forgets-device-id".edit]]
+file = "runtime/submission/src/registration.rs"
+fn = "register"
+replace = 'device_ids.push(device_id);'
+with = ''

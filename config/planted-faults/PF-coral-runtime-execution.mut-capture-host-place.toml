@@ -1,0 +1,8 @@
+# Control: a host buffer counts as one that no record moves, so a record would replay the captured launches though it moved. `at_home` must refuse.
+[planted_features.expect."PF-coral-runtime-execution.mut-capture-host-place"]
+site = "runtime/execution/src/session/path/frozen.rs::at_home"
+[[planted_features.expect."PF-coral-runtime-execution.mut-capture-host-place".edit]]
+file = "runtime/execution/src/session/path/frozen.rs"
+fn = "at_home"
+replace = ' || is_host_row(d, p.1)'
+with = ''

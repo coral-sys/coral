@@ -1,0 +1,106 @@
+coral-code-object 1
+entry sgl_gdn_rows_bf16_h8_hv16_k128
+symbol fused_sigmoid_gating_delta_rule_update_kernel
+target hip:gfx90a:64
+code-sha256 926e1a17976eed081cb65eae4738b9f8a434cb408837190a989b436569eef079
+block 64
+shared 64
+param A_log ptr 16
+param a ptr 16
+param dt_bias ptr 16
+param softplus_beta f32 1
+param softplus_threshold f32 1
+param lower_bound f32 1
+param q ptr 16
+param k ptr 16
+param v ptr 16
+param b ptr 16
+param o ptr 16
+param h0_source ptr 16
+param h0_indices ptr 16
+param stride_h0_source i32 16
+param cu_seqlens ptr 16
+param intermediate_states_buffer ptr 16
+param intermediate_state_indices ptr 16
+param cache_steps i32 1
+param retrieve_parent_token_ptr ptr 16
+param scale f32 1
+param T i32 1
+param stride_a i32 16
+param stride_q i32 16
+param stride_k i32 16
+param stride_v i32 16
+param stride_b i32 16
+param ring_indices ptr 16
+param global_scratch null 1
+param profile_scratch null 1
+const B 1
+const BK 128
+const BV 32
+const CACHE_INTERMEDIATE_STATES true
+const CACHE_RING false
+const CACHE_U_TUPLES false
+const DISABLE_STATE_UPDATE true
+const H 8
+const HAS_EAGLE_TREE_CUSTOM_ATTN_MASK true
+const HV 16
+const IS_KDA false
+const IS_VARLEN true
+const K 128
+const MATCH_CUTEDSL_DECODE false
+const MAX_CACHE_LEN 0
+const NP2_T 16
+const ROUND_BETA_TO_INPUT_DTYPE false
+const ROUND_STATE_TO_BF16 false
+const SEPARATE_RING_INDEX false
+const SPLIT_N_HV_GRID true
+const USE_GDC false
+const USE_INITIAL_STATE true
+const USE_LOWER_BOUND false
+const USE_QK_L2NORM_IN_KERNEL true
+const V 128
+const g_states_buffer null
+const k_states_buffer null
+const replayssm_beta null
+const replayssm_g null
+const replayssm_rawk null
+const replayssm_rawv null
+const stride_beta_slot 0
+const stride_g_slot 0
+const stride_rawk_slot 0
+const stride_rawv_slot 0
+const stride_retrieve_parent_token_seq 16
+const stride_retrieve_parent_token_token 1
+const u_states_buffer null
+provenance source sglang.kernels.ops.attention.linear.fused_sigmoid_gating_recurrent 9f3958810aa794fab9a2fdc2e96c437ac10863dc7a946d7226be59b07d60e9db
+provenance compiler triton 3.8.0 warps 1 stages 3 line-info off
+provenance triton-files-sha256 cf673875be70b48ca0815c00878a9351c6c802d01a85932c150681577c8cffda
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 4
+abi 28 4
+abi 32 4
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 8
+abi 88 8
+abi 96 4
+abi 104 8
+abi 112 8
+abi 120 8
+abi 128 4
+abi 136 8
+abi 144 4
+abi 148 4
+abi 152 4
+abi 156 4
+abi 160 4
+abi 164 4
+abi 168 4
+abi 176 8
+abi 184 8
+abi 192 8

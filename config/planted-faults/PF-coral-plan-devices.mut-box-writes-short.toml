@@ -1,0 +1,8 @@
+# Control: a size's coordinate may end before it.
+[planted_features.expect."PF-coral-plan-devices.mut-box-writes-short"]
+site = "plan/devices/src/boxes/written.rs::match_size_coordinate"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-writes-short".edit]]
+file = "plan/devices/src/boxes/written.rs"
+fn = "match_size_coordinate"
+replace = ' && check_size_within(p, i, &v.bounds[c])'
+with = ''

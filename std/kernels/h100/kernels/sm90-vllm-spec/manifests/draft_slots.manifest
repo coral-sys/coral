@@ -1,0 +1,36 @@
+coral-code-object 1
+entry draft_slots
+symbol draft_slots
+target cuda:sm_90:32
+code-sha256 d7638e3f979af2b0b57ef95521235e422db177d8f2bb06ededaf80c9b3053d37
+block 32
+shared 0
+param tag_id i64 1
+param tag_decl i64 1
+param tag_launch i64 1
+param tag_parts i64 1
+param positions ptr 8
+param block_table ptr 4
+param query_starts ptr 4
+param slots ptr 8
+param runs i64 1
+param tokens i64 1
+param table_width i64 1
+param block_size i64 1
+param max_model_len i64 1
+provenance source src/own/draft_slots.cu b2055d4651db451ac98433a26bdab65bf985b1f03d8cb10eca6911e4f25e1abe
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _b2055d46_14_draft_slots_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 8
+abi 88 8
+abi 96 8

@@ -1,0 +1,8 @@
+# Control: a graph's second launch ends its template again. Verus refuses launch.
+[planted_features.expect."PF-coral-driver-ffi.mut-book-template-ended-twice"]
+site = "std/drivers/ffi/src/checks/book.rs::GraphBook::launch"
+[[planted_features.expect."PF-coral-driver-ffi.mut-book-template-ended-twice".edit]]
+file = "std/drivers/ffi/src/checks/book.rs"
+fn = "GraphBook::launch"
+replace = "self.states.set(at, GraphState::Launched);"
+with = ""

@@ -1,0 +1,3 @@
+key = "witness:session-witness"
+owner = "lead4-engine-state"
+target = "Fri 2027-01-08 12:00 PT: paused by user directive 2026-12-22 18:32 PT until the proto-v11 GO decision; Wed 2026-12-23 18:00 PT: the witness's holes close one child at a time: hole_c2_launches (C2, step_ante carries eval_cells_named, PR C 2b), hole_c5_site (C5, steps_mem_recorded from the world-1 runner's step_ledger_landed, then child_meaning at the toy's embedding and LM head) (hole_sampler is proved, from the deployed lemma_sampler_picks); the assumed list is then empty (exp_facts and sqrt_facts, the theorems' real-function premises, are on the rule's trusted list, rows of the trust ledger, and do not count)"

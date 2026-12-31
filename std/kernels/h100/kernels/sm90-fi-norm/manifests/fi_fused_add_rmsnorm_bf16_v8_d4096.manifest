@@ -1,0 +1,30 @@
+coral-code-object 1
+entry fi_fused_add_rmsnorm_bf16_v8_d4096
+symbol _ZN10flashinfer4norm23FusedAddRMSNormKernelNfILj8E13__nv_bfloat16EEvPT0_S4_S4_Pjjjjff
+target cuda:sm_90a:32
+code-sha256 d6a0f87212fcf076ee9ce4cc1c7fb00a95a8cbe746106bf0165b081fd3d02811
+block 32x8
+shared 16416
+param input ptr 16
+param residual ptr 16
+param weight ptr 16
+param err ptr 4
+param d u32 1
+param stride_input u32 1
+param stride_residual u32 1
+param weight_bias f32 1
+param eps f32 1
+family shared-need 32 4 d
+provenance source src/fi_norm_nf.cu b257db9d21a8c52083072e880e41e6e428fc18e37c009a68b68f24421608d508
+provenance tree src/flashinfer/include 6ff7520bc79a1c5341bb5e0e5d36c32fe4308e70011978ee271c48514513d3f5
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3 -std=c++17 -DFLASHINFER_ENABLE_F16 -DFLASHINFER_ENABLE_BF16 -DFLASHINFER_ENABLE_FP8_E4M3 -DFLASHINFER_ENABLE_FP8_E5M2 -DNDEBUG -DENABLE_BF16 -DENABLE_FP8 -Isrc/flashinfer/include
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _b257db9d_13_fi_norm_nf_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 4
+abi 36 4
+abi 40 4
+abi 44 4
+abi 48 4

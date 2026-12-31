@@ -1,0 +1,8 @@
+# Control: a number with its highest bit set is a size.
+[planted_features.expect."PF-coral-plan-devices.mut-box-carrier-sign"]
+site = "plan/devices/src/boxes/steps.rs::fact_of_argument"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-carrier-sign".edit]]
+file = "plan/devices/src/boxes/steps.rs"
+fn = "fact_of_argument"
+replace = 's.0 < 0 || s.0 > s.1 || (*w == 4 && s.1 >= 0x8000_0000)'
+with = 's.0 < 0 || s.0 > s.1'

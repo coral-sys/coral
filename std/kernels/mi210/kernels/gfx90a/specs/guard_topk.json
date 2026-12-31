@@ -1,0 +1,37 @@
+{
+ "entry": "guard_topk",
+ "compiler": "hipcc",
+ "reason": "own: guard of predicate class top-k over the router's E logits (sets error-word bit 1)",
+ "file": "src/guard_topk.hip",
+ "source_sha256": "54908474e466ad7cad793d475d05f43aa767f04ac0c9b5680f0cb50fae109055",
+ "kernel": "guard_topk",
+ "target": "hip:gfx90a:64",
+ "block": 64,
+ "defines": {
+  "CORAL_E": 256,
+  "CORAL_K": 8,
+  "CORAL_STRIDE": 769
+ },
+ "params": [
+  [
+   "r",
+   "ptr",
+   2
+  ],
+  [
+   "idx",
+   "ptr",
+   4
+  ],
+  [
+   "err",
+   "ptr",
+   4
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

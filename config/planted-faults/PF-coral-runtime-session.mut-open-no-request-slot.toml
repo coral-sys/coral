@@ -1,0 +1,8 @@
+# Control: a session that has no request slot opens, and its batched requests could stand nowhere; assign_units_to_request_slots must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-open-no-request-slot"]
+site = "runtime/session/src/execution_state/open/own_units.rs::assign_units_to_request_slots"
+[[planted_features.expect."PF-coral-runtime-session.mut-open-no-request-slot".edit]]
+file = "runtime/session/src/execution_state/open/own_units.rs"
+fn = "assign_units_to_request_slots"
+replace = 'return Err(SessionRefused::NoRequestSlots);'
+with = 'return Ok(StateStorage::StoreManaged);'

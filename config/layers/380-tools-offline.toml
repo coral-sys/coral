@@ -1,0 +1,11 @@
+[[layer]]
+name = "tools/offline"
+dir = "tools/offline"
+# Excluded: the litmus ISA crate and the token comparison, each its own layer.
+exclude = [
+  "coral-offline-litmus-isa",
+  "coral-token-compare",
+]
+may_depend_on = [
+  "tools/offline",
+]

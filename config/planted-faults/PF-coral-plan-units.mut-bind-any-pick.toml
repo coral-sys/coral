@@ -1,0 +1,8 @@
+# Control: a body operand passes whatever steps of its range the graph picks.
+[planted_features.expect."PF-coral-plan-units.mut-bind-any-pick"]
+site = "plan/units/src/bind_graph.rs::check_operand"
+[[planted_features.expect."PF-coral-plan-units.mut-bind-any-pick".edit]]
+file = "plan/units/src/bind_graph.rs"
+fn = "check_operand"
+replace = 'now && gi.pick.is_each() && '
+with = 'now && '

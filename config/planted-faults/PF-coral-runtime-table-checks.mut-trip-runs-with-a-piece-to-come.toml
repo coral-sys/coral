@@ -1,0 +1,8 @@
+# Control: nothing is on its way and a piece was not handed in yet, and the request slot runs; transfer_ended must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-trip-runs-with-a-piece-to-come"]
+site = "runtime/table-checks/src/request_cells/host_transfers.rs::RequestSlotPages::transfer_ended"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-trip-runs-with-a-piece-to-come".edit]]
+file = "runtime/table-checks/src/request_cells/host_transfers.rs"
+fn = "transfer_ended"
+replace = '&& !r.out && r.bare {'
+with = '&& false {'

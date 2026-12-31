@@ -1,0 +1,10 @@
+# Control of the seam from outside: the caller takes the executor that is closed after an iteration for the one that it gave in. A controller may have put another one in its place, so nothing promises that and Verus has to refuse it.
+# refused with: error: postcondition not satisfied
+# refused with: r.1 matches Ok(c) ==> r.0@.rests(c),
+[planted_features.expect."PF-external-engine.mut-close-of-the-first-executor"]
+site = "engine/src/own_executor.rs::close_after_an_iteration"
+[[planted_features.expect."PF-external-engine.mut-close-of-the-first-executor".edit]]
+file = "engine/src/own_executor.rs"
+fn = "close_after_an_iteration"
+replace = 'let ghost held = engine.executor();'
+with = 'let ghost held = executor;'

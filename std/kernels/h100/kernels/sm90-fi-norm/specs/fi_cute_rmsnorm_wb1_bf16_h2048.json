@@ -1,0 +1,71 @@
+{
+ "entry": "fi_cute_rmsnorm_wb1_bf16_h2048",
+ "compiler": "cutedsl",
+ "reason": "FlashInfer 0.7.3's CuTe-DSL RMS norm, the kernel vLLM v0.34.0 runs for Qwen3.6's norms without a residual (the first layer's input norm) on H100: flashinfer.norm.gemma_rmsnorm(x, weight, eps) with the raw bf16 weight dispatches, for a 2-D input on sm90 with the DSL, to rmsnorm_cute(x, weight, out, eps, weight_bias=1.0, enable_pdl=True). The call here is that one: x and out bf16 [M, 2048] contiguous, weight bf16 [2048], eps 1e-6; M is a runtime argument of the object.",
+ "cutedsl": "4.8.0",
+ "target": "cuda:90a:32",
+ "path": "src/flashinfer",
+ "includes": [
+  "shim"
+ ],
+ "trees": [
+  "src/flashinfer/flashinfer"
+ ],
+ "module": "flashinfer.norm.kernels.rmsnorm",
+ "source_sha256": "7d42251b7a880af07799b26ddcfc768857d74c617755f1bcd35623cba241f114",
+ "kernel": "RMSNormKernel",
+ "function": "rmsnorm_cute",
+ "args": [
+  {
+   "tensor": [
+    64,
+    2048
+   ],
+   "dtype": "bfloat16"
+  },
+  {
+   "tensor": [
+    2048
+   ],
+   "dtype": "bfloat16"
+  },
+  {
+   "tensor": [
+    64,
+    2048
+   ],
+   "dtype": "bfloat16"
+  }
+ ],
+ "kwargs": {
+  "eps": 1e-06,
+  "weight_bias": 1.0,
+  "enable_pdl": true
+ },
+ "device": {
+  "sm_count": 132,
+  "name": "NVIDIA H100 80GB HBM3",
+  "capability": [
+   9,
+   0
+  ],
+  "properties": {
+   "shared_memory_per_block_optin": 232448
+  }
+ },
+ "pdl": "wait-first trigger-after-wait",
+ "says": {
+  "entry": "fi_cute_rmsnorm_wb{weight_bias}_bf16_h{H}",
+  "symbol": "kernel_cutlass_kernel_{module}{class}_object_at__tensorptrbf16gmemalign{mX.align}oi64{H}{H}1_tensorptrbf16gmemalign{mW.align}o{H}1_tensorptrbf16gmemalign{mY.align}oi64{H}{H}1_",
+  "args": ["mX", "mW", "mY"],
+  "tensors": {
+   "mX": ["bf16", "rows", "H"],
+   "mW": ["bf16", "H"],
+   "mY": ["bf16", "rows", "H"]
+  },
+  "numbers": ["eps", "enable_pdl"],
+  "folded": ["weight_bias"],
+  "block": {"name": "rows_per_block", "threads": 32, "of": "H", "bytes": 2, "more": 4},
+  "consts": ["H", "weight_bias", "rows_per_block"]
+ }
+}

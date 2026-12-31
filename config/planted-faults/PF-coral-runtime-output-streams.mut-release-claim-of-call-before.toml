@@ -1,0 +1,27 @@
+# Control: the tokens of a call are let out with the claim of the call before.
+# That claim says nothing of what this call sent (`before` is what each client had been told until then). Verus refuses the call.
+[planted_features.expect."PF-coral-runtime-output-streams.mut-release-claim-of-call-before"]
+site = "runtime/output-streams/src/release.rs::control_claim_before"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-release-claim-of-call-before".edit]]
+file = "runtime/output-streams/src/release.rs"
+after = "as_client_items"
+with = '''
+fn control_claim_before<O: OpList, R: StepRule<O>, W>(
+    from: &mut Emitter<R::ReqState, W>,
+    rule: &R,
+    gate: &mut Gate,
+    released_by_request: &mut Tracked<Map<ReqId, ReleasedItems>>,
+    Ghost(t): Ghost<SessionTrace>,
+    Ghost(before): Ghost<Map<ReqId, Seq<coral_spec::serving::session::ItemV>>>,
+    Tracked(seen): Tracked<&DeviceRecordsSeen>,
+    wake: &mut Vec<W>,
+)
+    requires
+        old(from).inv(rule) && released_items_match_gate(old(from), old(gate), old(released_by_request)@),
+        t.opened == Gate::opened(old(gate)) && t.world == DeviceRecordsSeen::says(seen) && t.world.sid == Gate::session(old(gate)),
+        t.asked.submap_of(Gate::asked(old(gate))) && release_claim(t) && claimed_by_any(t),
+        forall|q: ReqId| #[trigger] old(from).admitted().contains_key(q) ==> t.asked.contains_key(q) && client_may_have_read(t, q, before[q]) && before[q].is_prefix_of(old(from).sent_to(q)),
+{
+    let _all = from.release_pending_items::<O, R>(rule, None, gate, released_by_request, (Ghost(t), Tracked(seen)), wake);
+}
+'''

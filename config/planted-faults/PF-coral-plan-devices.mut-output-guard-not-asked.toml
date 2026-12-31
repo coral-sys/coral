@@ -1,0 +1,8 @@
+# Control: a write under other names may have a guard that does not follow from the output's.
+[planted_features.expect."PF-coral-plan-devices.mut-output-guard-not-asked"]
+site = "plan/devices/src/outputs/places/guards.rs::check_guards_given"
+[[planted_features.expect."PF-coral-plan-devices.mut-output-guard-not-asked".edit]]
+file = "plan/devices/src/outputs/places/guards.rs"
+fn = "check_guards_given"
+replace = '!check_guard_given(ns, views, names, &w.guards[g], steps)'
+with = 'false'

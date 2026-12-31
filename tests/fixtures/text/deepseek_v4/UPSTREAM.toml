@@ -1,0 +1,91 @@
+# Provenance of the test files of DeepSeek-V4's chat code, which coral-frontend-openai's deepseek_v4_tests.rs reads by a link in its folder.
+# So this list goes into that crate's archive with them. They are never edited.
+
+[[file]]
+path = "test_input_1.json"
+kind = "verbatim"
+repo = "https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731"
+commit = "7872f01b1d1fe23eabc4c98b48bffcef5a386062"
+upstream_path = "encoding/tests/test_input_1.json"
+license = "MIT"
+sha256 = "10e0c074c977c3a80daab758af28219c6b1c2bd7f3f5cf2890c84b361cc32897"
+upstream_sha256 = "10e0c074c977c3a80daab758af28219c6b1c2bd7f3f5cf2890c84b361cc32897"
+
+[[file]]
+path = "test_output_1.txt"
+kind = "verbatim"
+repo = "https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731"
+commit = "7872f01b1d1fe23eabc4c98b48bffcef5a386062"
+upstream_path = "encoding/tests/test_output_1.txt"
+license = "MIT"
+sha256 = "9b366d9d2eac842a6e890594aac0b58648e5623717202b33497afadf03e26540"
+upstream_sha256 = "9b366d9d2eac842a6e890594aac0b58648e5623717202b33497afadf03e26540"
+
+[[file]]
+path = "test_input_2.json"
+kind = "verbatim"
+repo = "https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731"
+commit = "7872f01b1d1fe23eabc4c98b48bffcef5a386062"
+upstream_path = "encoding/tests/test_input_2.json"
+license = "MIT"
+sha256 = "c44ae0db20fafff38a6021e8068d7ed6e28605d76cafd20be80b03398509f447"
+upstream_sha256 = "c44ae0db20fafff38a6021e8068d7ed6e28605d76cafd20be80b03398509f447"
+
+[[file]]
+path = "test_output_2.txt"
+kind = "verbatim"
+repo = "https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731"
+commit = "7872f01b1d1fe23eabc4c98b48bffcef5a386062"
+upstream_path = "encoding/tests/test_output_2.txt"
+license = "MIT"
+sha256 = "ca66b01a1ac3a204bb032c928fb607d4877171e998a50f7f89f39fa821b75665"
+upstream_sha256 = "ca66b01a1ac3a204bb032c928fb607d4877171e998a50f7f89f39fa821b75665"
+
+[[file]]
+path = "test_input_3.json"
+kind = "verbatim"
+repo = "https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731"
+commit = "7872f01b1d1fe23eabc4c98b48bffcef5a386062"
+upstream_path = "encoding/tests/test_input_3.json"
+license = "MIT"
+sha256 = "37bf8ef95e0411ea5f411be0b02fbafec7363438b6ccefddca0c52ec9aeaf69a"
+upstream_sha256 = "37bf8ef95e0411ea5f411be0b02fbafec7363438b6ccefddca0c52ec9aeaf69a"
+
+[[file]]
+path = "test_output_3.txt"
+kind = "verbatim"
+repo = "https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731"
+commit = "7872f01b1d1fe23eabc4c98b48bffcef5a386062"
+upstream_path = "encoding/tests/test_output_3.txt"
+license = "MIT"
+sha256 = "b3b1cd8748b7b90d3c6be6da3f786f12e4d70be073bd445ea162dfad4dc01a64"
+upstream_sha256 = "b3b1cd8748b7b90d3c6be6da3f786f12e4d70be073bd445ea162dfad4dc01a64"
+
+[[file]]
+path = "test_input_4.json"
+kind = "verbatim"
+repo = "https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731"
+commit = "7872f01b1d1fe23eabc4c98b48bffcef5a386062"
+upstream_path = "encoding/tests/test_input_4.json"
+license = "MIT"
+sha256 = "c45bbd0a1b7a2f75033d8db4ba74ee5b7653bd01114045a52f79d3b387663465"
+upstream_sha256 = "c45bbd0a1b7a2f75033d8db4ba74ee5b7653bd01114045a52f79d3b387663465"
+
+[[file]]
+path = "test_output_4.txt"
+kind = "verbatim"
+repo = "https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731"
+commit = "7872f01b1d1fe23eabc4c98b48bffcef5a386062"
+upstream_path = "encoding/tests/test_output_4.txt"
+license = "MIT"
+sha256 = "60e1643840ba9e4aeede450feb7b0498fa66ee24e4a939d48855ce04ec6fc375"
+upstream_sha256 = "60e1643840ba9e4aeede450feb7b0498fa66ee24e4a939d48855ce04ec6fc375"
+
+[[file]]
+path = "LICENSE"
+kind = "verbatim"
+repo = "https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731"
+commit = "7872f01b1d1fe23eabc4c98b48bffcef5a386062"
+upstream_path = "LICENSE"
+license = "MIT"
+sha256 = "f2c6c602815669d292889e5be8c802f2ed950653b77999b1584e8e6aed25d040"

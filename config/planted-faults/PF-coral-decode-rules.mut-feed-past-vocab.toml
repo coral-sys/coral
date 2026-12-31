@@ -1,0 +1,9 @@
+# Control: a fed token that is the vocabulary's size, one past the last row of the embeddings, passes for
+# a token; is_token must fail.
+[planted_features.expect."PF-coral-decode-rules.mut-feed-past-vocab"]
+site = "std/decode/rules/src/token/shared.rs::is_token"
+[[planted_features.expect."PF-coral-decode-rules.mut-feed-past-vocab".edit]]
+file = "std/decode/rules/src/token/shared.rs"
+fn = "is_token"
+replace = 'Some(w) => 0 <= w && w < vocab as i128,'
+with = 'Some(w) => 0 <= w && w <= vocab as i128,'

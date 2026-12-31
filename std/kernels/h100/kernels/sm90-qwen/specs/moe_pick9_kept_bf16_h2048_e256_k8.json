@@ -1,0 +1,60 @@
+{
+ "entry": "moe_pick9_kept_bf16_h2048_e256_k8",
+ "compiler": "nvcc",
+ "reason": "own: as moe_pick9_live_bf16_h2048_e256_k8, but the ninth pick of a row without a request stays 256, the shared expert; for the products without an order by expert, which index the weights with a pick: their contract bounds the picks by 256, and a receipt needs that bound reached in every captured row. Eight of the nine products of such a row cost nothing; grid (rows), 256 threads. One GPU that holds all 257 experts.",
+ "file": "src/coral/moe_pick9_live.cu",
+ "source_sha256": "59666095dc3b5caef75d794aa6f9a50e339ce5085bcb09d63aa48c2e6e8c8b1d",
+ "kernel": "coral_moe_pick9_live",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [],
+ "headers": [],
+ "defines": {
+  "CORAL_HIDDEN": 2048,
+  "CORAL_EXPERTS": 256,
+  "CORAL_TOP_K": 8,
+  "CORAL_SHARED_KEPT": 1
+ },
+ "params": [
+  [
+   "x",
+   "ptr",
+   2
+  ],
+  [
+   "gate",
+   "ptr",
+   2
+  ],
+  [
+   "ids",
+   "ptr",
+   4
+  ],
+  [
+   "weights",
+   "ptr",
+   4
+  ],
+  [
+   "live",
+   "ptr",
+   4
+  ],
+  [
+   "picks",
+   "ptr",
+   4
+  ],
+  [
+   "weights9",
+   "ptr",
+   4
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

@@ -1,0 +1,8 @@
+# Control: what the process began with is not asked.
+[planted_features.expect."PF-coral-driver-ffi.mut-env-start-unasked"]
+site = "std/drivers/ffi/src/checks/env.rs::HeldEnv::clash"
+[[planted_features.expect."PF-coral-driver-ffi.mut-env-start-unasked".edit]]
+file = "std/drivers/ffi/src/checks/env.rs"
+fn = "HeldEnv::clash"
+replace = 'check_env(start, rows, watched)'
+with = 'check_env(now, rows, watched)'

@@ -1,0 +1,15 @@
+# Control: the last manifest of a set of picks is left out. pick_files must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-files-last-pick-skipped"]
+site = "std/backends/gpu/src/files.rs::pick_files"
+[[planted_features.expect."PF-coral-backend-gpu.mut-files-last-pick-skipped".edit]]
+file = "std/backends/gpu/src/files.rs"
+fn = "pick_files"
+replace = '''
+        match parse_manifest(manifest.as_slice()) {
+'''
+with = '''
+        if manifests.is_empty() {
+            return Ok(out);
+        }
+        match parse_manifest(manifest.as_slice()) {
+'''

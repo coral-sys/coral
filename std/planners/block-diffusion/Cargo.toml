@@ -1,0 +1,19 @@
+[package]
+name = "coral-planner-block-diffusion"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral's planner of block-diffusion models: the plans of a model that fills one block of places over a few rounds, built in memory against a kernel catalog value."
+
+[lib]
+name = "coral_planner_block_diffusion"
+path = "src/lib.rs"
+
+[dependencies]
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+
+[lints]
+workspace = true

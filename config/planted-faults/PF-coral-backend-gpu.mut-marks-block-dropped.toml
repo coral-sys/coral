@@ -1,0 +1,8 @@
+# Control: a kernel is asked of a plan with a block of 1, 1, 1 and not with that of its manifest.
+[planted_features.expect."PF-coral-backend-gpu.mut-marks-block-dropped"]
+site = "std/backends/gpu/src/backend/marks.rs::code_marks"
+[[planted_features.expect."PF-coral-backend-gpu.mut-marks-block-dropped".edit]]
+file = "std/backends/gpu/src/backend/marks.rs"
+fn = "code_marks"
+replace = 'cluster: k.cluster, block: k.block'
+with = 'cluster: k.cluster, block: [1, 1, 1]'

@@ -1,0 +1,81 @@
+coral-code-object 1
+entry sgl_conv1d_tree_verify_bf16_cd4096_w4_t16
+symbol _causal_conv1d_update_kernel
+target hip:gfx90a:64
+code-sha256 4a8273007f731f84a620a56c89bd4ffde71135825d1c2530e1a2dad2454a4876
+block 256
+shared 2048
+param x_ptr ptr 16
+param w_ptr ptr 16
+param conv_state_ptr ptr 16
+param conv_state_indices_ptr ptr 16
+param intermediate_conv_window_ptr ptr 16
+param intermediate_state_indices_ptr ptr 16
+param retrieve_next_token_ptr ptr 16
+param retrieve_next_sibling_ptr ptr 16
+param retrieve_parent_token_ptr ptr 16
+param o_ptr ptr 16
+param batch i32 1
+param global_scratch null 1
+param profile_scratch null 1
+const BLOCK_N 256
+const DEDUP_CONV_WINDOW false
+const HAS_BIAS false
+const HAS_EAGLE_TREE_CUSTOM_ATTN_MASK true
+const IS_CONTINUOUS_BATCHING true
+const IS_SPEC_DECODING false
+const KERNEL_WIDTH 4
+const NP2_SEQLEN 16
+const NP2_STATELEN 4
+const NP2_WINDOW_COLS 1
+const SAVE_INTERMEDIATE true
+const SILU_ACTIVATION true
+const USE_GDC false
+const USE_PAD_SLOT true
+const bias_ptr null
+const cache_seqlens_ptr null
+const dim 4096
+const num_accept_tokens_ptr null
+const num_cache_lines 65536
+const pad_slot_id -1
+const seqlen 16
+const state_len 3
+const stride_conv_state_dim 3
+const stride_conv_state_seq 12288
+const stride_conv_state_tok 1
+const stride_inter_dim 3
+const stride_inter_seq 196608
+const stride_inter_step 12288
+const stride_inter_win 1
+const stride_intermediate_state_indices 1
+const stride_o_dim 1
+const stride_o_seq 65536
+const stride_o_token 4096
+const stride_retrieve_next_sibling_seq 16
+const stride_retrieve_next_sibling_token 1
+const stride_retrieve_next_token_seq 16
+const stride_retrieve_next_token_token 1
+const stride_retrieve_parent_token_seq 16
+const stride_retrieve_parent_token_token 1
+const stride_state_indices 1
+const stride_w_dim 4
+const stride_w_width 1
+const stride_x_dim 1
+const stride_x_seq 65536
+const stride_x_token 4096
+provenance source sglang.kernels.ops.mamba.causal_conv1d_triton c61e222291d3d00459f782c241a3e98186cc05edbbc3c9de75da373ff00d2bfe
+provenance compiler triton 3.8.0 warps 4 stages 3 line-info off
+provenance triton-files-sha256 cf673875be70b48ca0815c00878a9351c6c802d01a85932c150681577c8cffda
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 4
+abi 88 8
+abi 96 8

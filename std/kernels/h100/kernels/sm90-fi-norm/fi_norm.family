@@ -1,0 +1,49 @@
+# fi_norm.family: what each parameter of this project's own copies of FlashInfer 0.7.3's two RMS norm builds means
+# (src/fi_norm_nf.cu; fi_rmsnorm_bf16_v8, RMSNormKernelNf<8, bf16>; fi_fused_add_rmsnorm_bf16_v8,
+# and its launch at width 4096, fi_fused_add_rmsnorm_bf16_v8_d4096, FusedAddRMSNormKernelNf<8, bf16>; the kernels of FlashInfer's
+# gemma_rmsnorm and gemma_fused_add_rmsnorm). The builds' manifests list the binary's parameters with no roles, so the
+# clean kernel reader would give every pointer the ReadWrite default; this file gives each
+# pointer its role and each scalar its type, which the reader takes for a verbatim build of the same entry name.
+# The norm weight is read only (`read`), so a launch may bind it to the frozen weights region. The plain norm reads
+# `input` and writes `output`; the fused form reads and writes `input` (the normed sum written over it) and `residual`
+# (the rounded sum written over it). `err` is the step's sticky u32 error word, read and written (an atomic or of
+# ERR_NONFINITE_NORM for a row whose sum of squares is not finite). `d` and the row strides are uint32_t;
+# `weight_bias` (1.0, the 1 + w form) and `eps` are f32. Each pointer states its operand as its contract does
+# (coral-kernels-sm90 `fi_norm_v8`): bf16 rows of `d` at the launch's row stride, a bf16 weight of `d`, and one u32
+# error word. These entries carry only the param lines.
+
+entry fi_rmsnorm_bf16_v8
+param input buf read bf16 row_major rows*d
+param weight buf read bf16 contiguous d
+param output buf write bf16 row_major rows*d
+param err buf readwrite u32 contiguous 1
+param d u32
+param stride_input u32
+param stride_output u32
+param weight_bias f32
+param eps f32
+end
+
+entry fi_fused_add_rmsnorm_bf16_v8
+param input buf readwrite bf16 row_major rows*d
+param residual buf readwrite bf16 row_major rows*d
+param weight buf read bf16 contiguous d
+param err buf readwrite u32 contiguous 1
+param d u32
+param stride_input u32
+param stride_residual u32
+param weight_bias f32
+param eps f32
+end
+
+entry fi_fused_add_rmsnorm_bf16_v8_d4096
+param input buf readwrite bf16 row_major rows*d
+param residual buf readwrite bf16 row_major rows*d
+param weight buf read bf16 contiguous d
+param err buf readwrite u32 contiguous 1
+param d u32
+param stride_input u32
+param stride_residual u32
+param weight_bias f32
+param eps f32
+end

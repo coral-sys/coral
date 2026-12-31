@@ -1,0 +1,8 @@
+# Control: a call vouches for a number that its record names, whatever its outputs hold. That a call that stored another one is no witness must not verify.
+[planted_features.expect."PF-coral-theorems.mut-run-measure-unstored"]
+site = "core/theorems/src/serving/run_measure.rs::control_stored_another_number"
+[[planted_features.expect."PF-coral-theorems.mut-run-measure-unstored".edit]]
+file = "core/spec/src/serving/any_relation.rs"
+fn = "item_whole"
+replace = '0 <= o < c.outputs.len() ==> output_stored('
+with = '0 <= o < 0 ==> output_stored('

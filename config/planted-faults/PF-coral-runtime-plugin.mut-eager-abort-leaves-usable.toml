@@ -1,0 +1,11 @@
+# Control of `EagerBackend`: it answers an abort and the handle stays usable. Verus refuses the body, by the clause of Coral's trait about `usable`.
+# refused with: error: postcondition not satisfied
+# refused with: final(self).view() == (HandleView { usable: false, ..old(self).view() }),
+[planted_features.expect."PF-coral-runtime-plugin.mut-eager-abort-leaves-usable"]
+site = "runtime/plugin/src/plugin/eager.rs::EagerBackend::abort_comm"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-eager-abort-leaves-usable".edit]]
+file = "runtime/plugin/src/plugin/eager.rs"
+fn = "EagerBackend::abort_comm"
+replace = 'self.device.mark_unusable(permit);'
+# The permit keeps its type, so that the body compiles without the call and Verus is the one that refuses it.
+with = "let _unused: MarkPermit<'_, D> = permit;"

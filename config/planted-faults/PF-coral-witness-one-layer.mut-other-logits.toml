@@ -1,0 +1,8 @@
+# Control: a sampler counts though it reads its logits at other places than the unit before it wrote them.
+[planted_features.expect."PF-coral-witness-one-layer.mut-other-logits"]
+site = "tests/witness/one-layer/src/reads.rs::check_same_logits"
+[[planted_features.expect."PF-coral-witness-one-layer.mut-other-logits".edit]]
+file = "tests/witness/one-layer/src/reads.rs"
+fn = "check_same_logits"
+replace = "&& cells_eq(&q.view.cells, &v.cells)"
+with = ""

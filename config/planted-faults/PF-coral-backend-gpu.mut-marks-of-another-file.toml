@@ -1,0 +1,8 @@
+# Control: the list of marks has another file's digest.
+[planted_features.expect."PF-coral-backend-gpu.mut-marks-of-another-file"]
+site = "std/backends/gpu/src/backend/marks.rs::code_marks"
+[[planted_features.expect."PF-coral-backend-gpu.mut-marks-of-another-file".edit]]
+file = "std/backends/gpu/src/backend/marks.rs"
+fn = "code_marks"
+replace = 'let of = k;'
+with = 'let of = &kernels[0];'

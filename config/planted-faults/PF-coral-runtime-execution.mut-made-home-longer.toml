@@ -1,0 +1,15 @@
+# Control: a device's home made at open may end one byte behind the range that the backend gave (expected
+# refusal: made_homes.rs::lemma_made_given).
+# Planted control: a home may end one byte after its range. Verus refuses lemma_made_given.
+[planted_features.expect."PF-coral-runtime-execution.mut-made-home-longer"]
+site = "runtime/execution/src/session/made_homes.rs::lemma_made_given"
+[[planted_features.expect."PF-coral-runtime-execution.mut-made-home-longer".edit]]
+file = "runtime/execution/src/session/made_homes.rs"
+fn = "in_range"
+replace = '''
+    x.0 == DeviceId(h.device as nat) && x.1 <= h.first && h.first + h.size <= end
+'''
+with = '''
+    let end = x.1 + x.2 + 1;
+    x.0 == DeviceId(h.device as nat) && x.1 <= h.first && h.first + h.size <= end
+'''

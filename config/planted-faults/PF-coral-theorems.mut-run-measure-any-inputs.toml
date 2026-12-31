@@ -1,0 +1,8 @@
+# Control: a number counts as computed in the run whatever inputs it was computed from. That one from another request's page has no explanation must not verify.
+[planted_features.expect."PF-coral-theorems.mut-run-measure-any-inputs"]
+site = "core/theorems/src/serving/run_measure.rs::control_another_requests_page"
+[[planted_features.expect."PF-coral-theorems.mut-run-measure-any-inputs".edit]]
+file = "core/spec/src/serving/any_relation.rs"
+fn = "computed_in"
+replace = 'read_run(t, w).r, at) == Some((op, ins, x))'
+with = 'read_run(t, w).r, at) matches Some(c) && c.0 == op && c.2 == x'

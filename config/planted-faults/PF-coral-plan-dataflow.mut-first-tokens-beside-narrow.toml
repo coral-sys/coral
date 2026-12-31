@@ -1,0 +1,8 @@
+# Control: a lookup of the first pass reads numbers of 16 bits beside the held table, and the model may have so few tokens that one of them is a token (expected refusal: token_tables.rs::check_takes_held).
+[planted_features.expect."PF-coral-plan-dataflow.mut-first-tokens-beside-narrow"]
+site = "plan/dataflow/src/token_tables/held.rs::check_takes_held"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-first-tokens-beside-narrow".edit]]
+file = "plan/dataflow/src/token_tables/held.rs"
+fn = "check_takes_held"
+replace = '} else if !wide || cs[c].width > 2 {'
+with = '} else if cs[c].width > 2 {'

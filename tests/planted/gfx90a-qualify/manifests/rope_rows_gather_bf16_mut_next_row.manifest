@@ -1,0 +1,26 @@
+coral-code-object 1
+entry rope_rows_gather_bf16_mut_next_row
+symbol coral_rope_rows_gather
+target hip:gfx90a:64
+code-sha256 a6b0cc3ed347d1cb74c046957721cf3ac5b3cb8da03bc06dac4085eb0d92199a
+block 128
+shared 0
+param positions ptr 8
+param table ptr 2
+param err ptr 4
+param cos_out ptr 2
+param sin_out ptr 2
+param rows i64 1
+param half i64 1
+param table_rows i64 1
+const ROPE_MUT_NEXT_ROW 1
+provenance source src/rope_gather.hip 1230573582423e193768c885fa8120dc9988b929c3b09ae9240a8abcd9408131
+provenance compiler hipcc 7.1.25424-4179531dcd --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=rope_rows_gather_bf16_mut_next_row -O3 -DROPE_MUT_NEXT_ROW=1
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8

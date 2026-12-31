@@ -1,0 +1,5 @@
+RESULT coral pair c=1 ok=16/16 out_tok/s=123.4 ttft_p50=28ms tpot_p50=8.02ms tpot_p90=8.03ms
+RESULT coral pair c=8 ok=32/32 out_tok/s=615.6 ttft_p50=148ms tpot_p50=12.45ms tpot_p90=12.49ms
+RESULT coral pair c=16 ok=64/64 out_tok/s=1102.5 ttft_p50=395ms tpot_p50=13.02ms tpot_p90=14.18ms
+RESULT coral pair c=32 ok=128/128 out_tok/s=1875.3 ttft_p50=381ms tpot_p50=15.36ms tpot_p90=15.75ms
+RESULT coral tracelab c=8 ok=303/303 out_tok/s=361.6 ttft_p50=132ms tpot_p50=18.48ms tpot_p90=20.64ms cached=0.8145501074846335 planned=0.8165572406743064 | follow-on: n=255 prompt=1066435 cached=936992 planned=939365 | round0: n=48 prompt=83962 cached=64 planned=0

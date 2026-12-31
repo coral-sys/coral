@@ -1,0 +1,18 @@
+# Control: of two nodes that read one weight, the second's limit is not checked (check_weight_limits, session/opened/weight_limits.rs).
+# Planted control `mut-limit-one-node-a-row`: of two nodes that read one weight, the
+# second's limit is not checked.
+[planted_features.expect."PF-coral-runtime-execution.mut-limit-one-node-a-row"]
+site = "runtime/execution/src/session/opened/weight_limits.rs::check_weight_limits"
+[[planted_features.expect."PF-coral-runtime-execution.mut-limit-one-node-a-row".edit]]
+file = "runtime/execution/src/session/opened/weight_limits.rs"
+fn = "check_weight_limits"
+replace = '''
+        check_row::<F, C>(&r, v[k], Ghost(g), Ghost(w))?;
+'''
+with = '''
+        if k > 0 && v[k].weight_index == v[k - 1].weight_index {
+            k += 1;
+            continue;
+        }
+        check_row::<F, C>(&r, v[k], Ghost(g), Ghost(w))?;
+'''

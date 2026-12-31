@@ -1,0 +1,2 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+owed coral/std/drivers/ffi/src/coll_lib.rs as none since 0128f63b4952b47f69aaa9470416bd7fcf034a4b: #27070 one binding of NCCL and RCCL: on two pretend cards of each vendor the library gets the same 37 calls in the same order as before; no graph was captured on a card since

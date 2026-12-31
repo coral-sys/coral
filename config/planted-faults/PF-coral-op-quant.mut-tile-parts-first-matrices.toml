@@ -1,0 +1,7 @@
+# Control: every part of the tiles has the first matrices, as many as it should have.
+[planted_features.expect."PF-coral-op-quant.mut-tile-parts-first-matrices"]
+site = "std/ops/quant/src/humming/written/parts.rs::TileParts::fill"
+[[planted_features.expect."PF-coral-op-quant.mut-tile-parts-first-matrices".edit]]
+file = "std/ops/quant/src/humming/written/parts.rs"
+replace = 'let done = tiles_over(&self.src, n, k, from + first, run, out);'
+with = 'let done = tiles_over(&self.src, n, k, from, run, out);'

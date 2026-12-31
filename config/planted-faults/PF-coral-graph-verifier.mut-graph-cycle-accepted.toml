@@ -1,0 +1,8 @@
+# Control: a source still on the search's stack counts as finished.
+[planted_features.expect."PF-coral-graph-verifier.mut-graph-cycle-accepted"]
+site = "graph/verifier/src/same_step.rs::check_same_step"
+[[planted_features.expect."PF-coral-graph-verifier.mut-graph-cycle-accepted".edit]]
+file = "graph/verifier/src/same_step.rs"
+fn = "check_same_step"
+replace = 'let done = matches!(color[s], Visit::Finished);'
+with = 'let done = matches!(color[s], Visit::Finished | Visit::OnStack);'

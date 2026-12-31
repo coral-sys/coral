@@ -1,0 +1,22 @@
+# A list that one crate has and the test of another walks: a new row passes the tests of its own crate and turns main red behind its merge. These walkers are
+# quick and build no plan, so an edit of their list runs them before the merge. Those that build the plans or the fake driver stay behind it (42-plan-tests.toml,
+# 44-kernel-files.toml).
+[claim]
+# The formats that a contract can name, against the plugins that say what each means.
+"coral/plan/schema/src/binary.rs" = ["cargo-coral/format_meanings=every_format_of_a_contract_has_a_meaning_of_its_own"]
+"coral/std/formats/*/src/**" = ["cargo-coral/format_meanings=every_format_of_a_contract_has_a_meaning_of_its_own"]
+# The operators, against the table by which the oracle (tools/coral-oracle) says what a kernel's result should be.
+"coral/std/ops/*/src/**" = ["cargo-coral/format_meanings=every_operator_of_the_judge_means_what_it_pinned"]
+# And the pins themselves: a family's file is read by the layout of its lines.
+"coral/tools/coral-oracle/src/oracle/*.rs" = ["cargo-coral/format_meanings=every_operator_of_the_judge_means_what_it_pinned"]
+"coral/tools/coral-oracle/src/judge/ops.rs" = ["cargo-coral/format_meanings=every_operator_of_the_judge_means_what_it_pinned"]
+# What the texts of both call.
+"coral/support/math/src/**" = ["cargo-coral/format_meanings=every_operator_of_the_judge_means_what_it_pinned"]
+"coral/core/spec/src/**" = ["cargo-coral/format_meanings=every_operator_of_the_judge_means_what_it_pinned"]
+"coral/graph/ir/src/**" = ["cargo-coral/format_meanings=every_operator_of_the_judge_means_what_it_pinned"]
+"coral/plan/ir/src/**" = ["cargo-coral/format_meanings=every_operator_of_the_judge_means_what_it_pinned"]
+"coral/support/real-axioms/src/**" = ["cargo-coral/format_meanings=every_operator_of_the_judge_means_what_it_pinned"]
+# The planted faults (std/kernels/contract-parts/tests/planted/**/*.faults.txt) quote a line of a contract, of a binary's file or of a part, and each has to stand there once. An edit of the quoted file
+# passes its own crate's tests. The crate that holds them does not build where one finds no place, so the smallest test of it asks that; whether each fault is refused as it says is asked behind the merge.
+"coral/std/kernels/*/src/contracts/**" = ["coral-test-planted-texts/planted=a_file_of_faults_is_read_whole_or_refused"]
+"coral/std/kernels/*/src/binaries/**" = ["coral-test-planted-texts/planted=a_file_of_faults_is_read_whole_or_refused"]

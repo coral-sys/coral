@@ -1,0 +1,55 @@
+# An impl of a trait whose ghost items (`spec fn`/`proof fn` without a default, items under `cfg(verus_keep_ghost)`)
+# exist only when Verus compiles the trait's crate must be in a crate with `[package.metadata.verus] verify = true`,
+# inside `verus!`, defining those items. cargo verus runs only verify = true crates through Verus; any other crate,
+# verify = false included, is plain rustc. So an impl elsewhere passes cargo check, clippy and PR CI, and breaks
+# (E0046, missing trait items) the first Verus build that compiles its crate, e.g. coral-main-verus building it as
+# a dependency of a crate with Verus code. Fix: set verify = true and write the impl in `verus!` (an `external_body`
+# function where its contract is trusted), or move the impl into a verified crate.
+#
+# contracts = true: a verified crate's trait also counts when one of its exec methods has a `requires`, `ensures`,
+# `returns` or `no_unwind` clause. Verified code that calls the method through the trait assumes that contract of
+# every impl. An impl that defines such a method (a required one, or an override of a default) in a crate Verus does
+# not compile, or outside `verus!` in a verified crate, is plain Rust: nothing checks the contract, so verified code
+# would rest on a premise that no trust assumption states. Fix: the impl inside `verus!` in a verified crate, where Verus
+# proves it, or where a method marked `external_body` carries the trust (rule tcb-external-body allows those only in
+# the trusted crates and its listed paths, each with its assumption in trust/assumptions/). An impl that keeps a verified default
+# body passes. `allow` lists the impls let out all the same, each with what its contract rests on;
+# an entry that keeps out no finding is a finding, so the list only shrinks (fix: the impl inside `verus!`, as above).
+#
+# verus_traits = true: every trait a verified crate declares inside `verus!` counts, whatever it holds, so an impl of one
+# must be inside `verus!` in a verified crate (outside verus!, Verus never checks an impl even there, and it can carry
+# a false ensures). This covers policies, ops, laws, codecs, step rules and
+# backends; PageReusePolicy stays a plain trait. An impl through a renaming import is judged as the original, and an
+# impl that a macro writes, or that stands in the argument of a macro call, is judged by the text Verus sees: the innermost
+# macro around it must be verus!, in a verified crate. Verus skips every other, also when the macro is called inside
+# verus!, and checked code that calls the impl through a type parameter then proves whatever the trait's ensures says.
+# After each Verus run verus-lint-impls (tools/bar.sh, impls_check, and main's sweep) asks the compiler and Verus the same,
+# however the impl was written, in the crates that run verified and the plain ones it built under Verus. This rule answers
+# without a build, and alone for a plain crate that no checked crate uses. Not seen by the text: an impl that a procedural macro writes; one put together from pieces that
+# no text shows as `impl .. for`; one in a `verus!` that the macro around it drops, or in a macro of our own that is
+# called `verus!`; and, for a macro with its own verus!, a call by another name in a crate that is not verified. A plugin
+# crate outside this workspace is not judged here: the claim keeps its condition that every linked plugin crate passed
+# the same gates.
+# Controls: tools/lint_tests/test_zone_rules.py (ImplInVerus), tools/lint_tests/test_boundaries.py.
+#
+# This rule alone passes an impl inside `verus!` that Verus skips: one marked `verifier::external` (no-verifier-external
+# refuses it), one under `cfg(not(verus_keep_ghost))` (ghost-cfg), and an `external_body` method (tcb-external-body). Only
+# the four together leave no unchecked impl of such a trait.
+#
+# Test code is out of scope (no `tests` key): test files (tests/**, *_tests.rs, ...) and `#[cfg(test)]` items
+# never ship in the server, so the claim never rests on their impls, and `cargo verus build`
+# compiles none of them. So a test impl of a trait with ghost items is let by.
+#
+# So that the name match is exact, the forms that would let an impl name such a trait by another name are refused, not
+# resolved: a renaming import of such a trait, or of anything to its name (`use` or `pub use`, any
+# module, any crate; also one written in a macro_rules! body, in a crate that reaches such a trait; `as _` binds no name
+# and passes), and a second trait anywhere in the workspace with its name. An allow entry keeps out only the contract finding, never the E0046 one.
+# One file is judged by the promise and not by the place: the server's loop, plain Rust, which drives a session through coral-runtime-executor's `Controller`,
+# a trait that promises nothing (serving-driver.toml). No other file of server/ is let out.
+[ast.rules.ghost-trait-impls]
+kind = "ghost_trait_impl"
+exclude = ["server/worker/src/step_loop.rs"]
+contracts = true
+verus_traits = true
+allow = [
+]

@@ -1,0 +1,8 @@
+# Control: where a port reads one cached position a block, another table of the block may find the page.
+[planted_features.expect."PF-coral-plan-dataflow.mut-store-cells-any-table"]
+site = "plan/dataflow/src/store_cells.rs::check_cell_on"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-store-cells-any-table".edit]]
+file = "plan/dataflow/src/store_cells.rs"
+fn = "check_cell_on"
+replace = 'a.1.buffer.0 != b.1.buffer.0 || '
+with = ''

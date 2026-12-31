@@ -1,0 +1,9 @@
+# Control: A record goes with more steps than there are free units.
+# Verus refuses batched_request_goes.
+[planted_features.expect."PF-coral-runtime-execution.mut-steps-more-than-room"]
+site = "runtime/execution/src/session/control/apart_rows/steps.rs::batched_request_goes"
+[[planted_features.expect."PF-coral-runtime-execution.mut-steps-more-than-room".edit]]
+file = "runtime/execution/src/session/control/apart_rows/steps.rs"
+fn = "batched_request_goes"
+replace = 'n <= room.0 && n <= room.1 && x.all_judged(q)'
+with = 'n <= room.1 && x.all_judged(q)'

@@ -1,0 +1,8 @@
+# Control: a later run may draw with another seed. That it is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-again-other-seed"]
+site = "core/theorems/src/serving/segments.rs::control_other_seed"
+[[planted_features.expect."PF-coral-theorems.mut-again-other-seed".edit]]
+file = "core/spec/src/serving/session.rs"
+fn = "same_text"
+replace = ' && m[p].resolved_seed == m[q].resolved_seed'
+with = ''

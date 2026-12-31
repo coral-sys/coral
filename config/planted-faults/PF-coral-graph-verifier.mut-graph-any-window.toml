@@ -1,0 +1,11 @@
+# Control: a read of blocks that have no step is accepted.
+[planted_features.expect."PF-coral-graph-verifier.mut-graph-any-window"]
+site = "graph/verifier/src/model_graph.rs::check_node"
+[[planted_features.expect."PF-coral-graph-verifier.mut-graph-any-window".edit]]
+file = "graph/verifier/src/model_graph.rs"
+fn = "check_node"
+replace = 'if !check_window(&n.inputs[i]) {'
+with = '''
+let fits = true;
+        if !fits {
+'''

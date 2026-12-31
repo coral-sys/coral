@@ -1,0 +1,15 @@
+# `attention-rows` where a row sees only as many key places as there are rows.
+[planted_features.expect."PF-coral-op-dense.mut-attention-rows-own-places"]
+site = "std/ops/dense/src/attention_rows.rs::control_attention_rows_own_places"
+[[planted_features.expect."PF-coral-op-dense.mut-attention-rows-own-places".edit]]
+file = "std/ops/dense/src/attention_rows.rs"
+after = "example_attention_rows"
+with = '''
+/// Planted control `mut-attention-rows-own-places`: a row sees only as many key places as there are rows.
+proof fn control_attention_rows_own_places() {
+    example_attention_rows();
+    assert(AttendRows::exact(seq![1, 2, 1, 1, 1, 0], seq![seq![seq![0real]], seq![seq![5real, 7real]], seq![seq![2real, 6real]]]) == Some(
+        seq![2real],
+    ));
+}
+'''

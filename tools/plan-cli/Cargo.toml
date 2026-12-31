@@ -1,0 +1,28 @@
+[package]
+name = "coral-plan-cli"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral plan verifier's command line: the `coral-plan` binary, and its arguments, printing and exit code as a library over verify_plan and verify_deployment. No check logic."
+
+[lib]
+name = "coral_plan_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "coral-plan"
+path = "src/main.rs"
+
+[dependencies]
+coral-plan-ir = { path = "../../plan/ir", version = "0.1.0" }
+coral-plan-dataflow = { path = "../../plan/dataflow", version = "0.1.0" }
+coral-plan-verifier = { path = "../../plan/verifier", version = "0.1.0" }
+
+[dev-dependencies]
+coral-graph-ir = { path = "../../graph/ir", version = "0.1.0" }
+
+[lints]
+workspace = true

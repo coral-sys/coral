@@ -1,0 +1,13 @@
+# Control: a library-call manifest (with `vendor-lib`) keeps a kernel binary's `symbol` line;
+# code_of must not verify.
+[planted_features.expect."PF-coral-kernel-manifest.mut-manifest-library-takes-symbol"]
+site = "std/kernels/manifest/src/lib.rs::code_of"
+[[planted_features.expect."PF-coral-kernel-manifest.mut-manifest-library-takes-symbol".edit]]
+file = "std/kernels/manifest/src/lib.rs"
+fn = "code_of"
+replace = '''
+if sg.symbol.is_some() {
+            return Err(ManifestParseError::KernelLineInLibrary { line: RequiredLine::Symbol });
+        }
+'''
+with = ''

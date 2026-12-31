@@ -1,0 +1,12 @@
+# Control: a buffer of a kernel may lie on the card of another rank. check_instance must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-other-card"]
+site = "plan/devices/src/declared.rs::check_instance"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-other-card".edit]]
+file = "plan/devices/src/declared.rs"
+fn = "check_instance"
+replace = '''
+    if !check_roles_on_rank_device(x, &d.plans[p].frame, o) {
+'''
+with = '''
+    if false {
+'''

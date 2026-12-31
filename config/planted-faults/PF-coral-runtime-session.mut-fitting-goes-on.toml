@@ -1,0 +1,8 @@
+# Control: a proposed token that is no token of the decode rule's vocabulary is passed over, and those behind it go in; fitting must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-fitting-goes-on"]
+site = "runtime/session/src/execution_state/looks.rs::ExecutionState::fitting"
+[[planted_features.expect."PF-coral-runtime-session.mut-fitting-goes-on".edit]]
+file = "runtime/session/src/execution_state/looks.rs"
+fn = "ExecutionState::fitting"
+replace = 'return n;'
+with = 'n += 1; continue;'

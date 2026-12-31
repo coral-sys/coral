@@ -1,0 +1,23 @@
+{
+ "entry": "ind_86034d73_sm90",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "The sm_90 build of the MI210's kernel of the same name: the RMS norm of Llama 3.1 8B, width 4,096, eps 1e-5, bf16. The source is the gfx90a one, unchanged: what TorchInductor made of vLLM's own op rms_norm in vLLM's ROCm image (the spec ind_86034d73). So it is vLLM's own op compiled alone, generated for the MI210 and built for sm_90, not the very object that vLLM launches on an H100. The block, warps and stages are the ones chosen on the MI210; its speed on an H100 is not measured. The MI210 spec's S on the weight is a word for the AMD compiler, so the pointer says 16 here (README.md).",
+ "path": "../../../mi210/kernels/gfx90a/src/inductor",
+ "module": "k_86034d73",
+ "source_sha256": "86034d73dee2e6445619f1e4b79fb1da4b95a96fb0470782f2cbf0b354282385",
+ "kernel": "triton_red_fused__to_copy_add_mean_mul_pow_rsqrt_0",
+ "target": "cuda:90:32",
+ "num_warps": 8,
+ "num_stages": 1,
+ "shared_need": {"bytes": 32, "lines": "../../../mi210/kernels/gfx90a/src/inductor/k_86034d73.py:41"},
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "in_ptr1": "*bf16:16",
+  "out_ptr1": "*bf16:16",
+  "xnumel": "i32",
+  "r0_numel": "i32:16",
+  "XBLOCK": 1,
+  "R0_BLOCK": 4096
+ }
+}

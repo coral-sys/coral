@@ -1,0 +1,8 @@
+# Control: plain words of which a fact of the plan is false are staged (expected refusal: record_check/plain.rs::build_plain).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-fact-false"]
+site = "runtime/table-checks/src/staged_facts/record_check/plain.rs::build_plain"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-fact-false".edit]]
+file = "runtime/table-checks/src/staged_facts/record_check/plain.rs"
+fn = "build_plain"
+replace = 'return Err((PlainFault::Upload(e), block));'
+with = 'let _ = e;'

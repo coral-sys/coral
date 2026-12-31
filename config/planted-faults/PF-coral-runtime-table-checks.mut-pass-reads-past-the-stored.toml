@@ -1,0 +1,8 @@
+# Control: a pass that keeps nothing reads past the last position that the pass in front of it found or made (expected refusal: staged_facts/record_check/plain_pages/first_rows.rs::check_table).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-pass-reads-past-the-stored"]
+site = "runtime/table-checks/src/staged_facts/record_check/plain_pages/first_rows.rs::check_table"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-pass-reads-past-the-stored".edit]]
+file = "runtime/table-checks/src/staged_facts/record_check/plain_pages/first_rows.rs"
+fn = "check_table"
+replace = 'Some(y) if y == x || !exact && 0 <= y && y <= x => {},'
+with = 'Some(y) if y == x || !exact && 0 <= y => {},'

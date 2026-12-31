@@ -1,0 +1,8 @@
+# Control: a port may split a page into other cached positions than the store's fact does.
+[planted_features.expect."PF-coral-plan-dataflow.mut-store-cells-other-rows"]
+site = "plan/dataflow/src/store_cells.rs::check_reads_store"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-store-cells-other-rows".edit]]
+file = "plan/dataflow/src/store_cells.rs"
+fn = "check_reads_store"
+replace = ' && v.bounds[5].constant == key.rows {'
+with = ' {'

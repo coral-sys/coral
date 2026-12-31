@@ -1,0 +1,24 @@
+# Control: one handle's communicator token, taken as another's.
+[planted_features.expect."PF-coral-runtime-plugin.mut-open-tokens-swapped"]
+site = "runtime/plugin/src/plugin/open.rs::control_tokens_swapped"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-open-tokens-swapped".edit]]
+file = "runtime/plugin/src/plugin/open.rs"
+after = "open_all"
+with = '''
+/// `mut-open-tokens-swapped`: one handle's communicator token, taken as another's.
+fn control_tokens_swapped<B: Backend>(x: OpenedDevices<B>) {
+    let p = x.into_parts();
+    proof {
+        reveal(OpenedParts::right);
+        reveal(tokens_right);
+        reveal(devices_opened);
+        reveal(each_new);
+        reveal(opened_new);
+        reveal(opened_once);
+    }
+    if p.devs.len() == 2 {
+        assert(token_right::<B>(p.comms@[1], p.devs@[1].view()));
+        assert(token_right::<B>(p.comms@[1], p.devs@[0].view()));
+    }
+}
+'''

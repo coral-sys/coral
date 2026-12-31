@@ -1,0 +1,16 @@
+# A request that begins and one that goes on get the same words: the store tells the kernels of each row that there is a state to read. Whoever begins would go on from what the last owner left in the unit.
+# Coral refuses it by `has`: it is said just where the batch has a step before the row's own (`has_words_match_batch`, and `says_batch`).
+# refused with: error: assertion failed
+# refused with: words.reads[b].has == (batch[b].chain.len()
+[planted_features.expect."PF-external-unit-state.mut-store-same-words-for-who-begins"]
+site = "unit-state/src/store.rs::lemma_says"
+[[planted_features.expect."PF-external-unit-state.mut-store-same-words-for-who-begins".edit]]
+file = "unit-state/src/store.rs"
+fn = "said"
+replace = 'has: x.old is Some'
+with = 'has: true'
+[[planted_features.expect."PF-external-unit-state.mut-store-same-words-for-who-begins".edit]]
+file = "unit-state/src/store.rs"
+fn = "UnitStore::words"
+replace = 'has: x.old.is_some()'
+with = 'has: true'

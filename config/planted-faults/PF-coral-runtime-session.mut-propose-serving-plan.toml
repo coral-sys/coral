@@ -1,0 +1,8 @@
+# Control: a pass is sent on a plan that serves.
+[planted_features.expect."PF-coral-runtime-session.mut-propose-serving-plan"]
+site = "runtime/session/src/execution_state/propose.rs::ExecutionState::proposing"
+[[planted_features.expect."PF-coral-runtime-session.mut-propose-serving-plan".edit]]
+file = "runtime/session/src/execution_state/propose.rs"
+fn = "ExecutionState::proposing"
+replace = '_ => Err(CallRefusal::BadBinding),'
+with = '_ => Ok(q),'

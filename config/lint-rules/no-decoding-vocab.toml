@@ -1,0 +1,20 @@
+# Core and the serving blocks know no decoding strategy: no autoregressive, speculative or prefix-reuse vocabulary in
+# core/ or runtime/. A decoding scheme (one token at a time, draft-and-verify, a prefix cache, a
+# block-refining diffusion model) is a plugin under std/<kind>/ that the engine runs through the same generic step;
+# naming one in Core or a block would make the others second-class. The words are matched as parts of an identifier, in
+# any case: a snake_case or UPPER_CASE part (`draft_len`, `KV_CACHE_PAGES`) or a CamelCase part (`DraftModel`,
+# `PrefixCache`), never letters inside another word (`exception` is not refused). Words with a common generic sense are
+# listed only in their decoding sense: bare `prefix`, `radix`, `accept` and `reject` name string prefixes
+# (`strip_prefix`), number bases (`from_str_radix`), and a checker's verdict (a deployment the plan verifier accepted),
+# so the list names `accepted_tokens`, `accept_rate`, `rejection_sampling` and the reuse senses (`prefix_tree`,
+# `shared_prefix`, `prefix_match`, `radix_tree`, `radix_cache`; `prefix_cache` and `prefix_hit` are
+# no-prefix-cache-vocab.toml's). String contents are not judged, and test code is not. Extend the list as a new word
+# turns up; there is no allow list.
+# Controls: tools/lint_tests/test_zone_rules.py (DecodingVocab).
+# The rule reads std/drivers/ too.
+[ast.rules.no-decoding-vocab]
+level = "deny"
+kind = "crate_hygiene"
+include = ["core/**", "runtime/**", "std/memory/**", "std/kernels/manifest/**", "support/**", "plan/**", "graph/**", "std/drivers/**", "tests/simulated-driver/**", "server/frontends/traits/**"]
+tests = false
+forbid_identifiers = { pattern = '(^|_)(?i:draft|drafts|drafter|drafting|speculative|speculation|speculate|speculated|autoregressive|autoregression|accepted_tokens|accept_len|accept_rate|acceptance_rate|rejection_sampling|rejection_sampler|radix_tree|radix_cache|kv_cache|kvcache|prefix_tree|prefix_match|shared_prefix|next_token|token_stream|lookahead|beam|beams|logit_bias)[0-9]*(_|$)|(Draft|Drafter|Drafts|Speculative|Speculation|Autoregressive|AcceptedTokens|AcceptLen|AcceptRate|AcceptanceRate|RejectionSampling|RejectionSampler|RadixTree|RadixCache|KvCache|KVCache|PrefixTree|PrefixMatch|SharedPrefix|NextToken|TokenStream|Lookahead|Beam|Beams)([A-Z0-9_]|$)', strings = false, help = "Core and the serving blocks stay decoding-neutral: give the concept a strategy-free name, or move it into its decoding plugin under std/<kind>/" }

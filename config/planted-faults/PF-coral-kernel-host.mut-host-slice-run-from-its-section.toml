@@ -1,0 +1,8 @@
+# Control: a run that is copied from its section's first element, and not from its own, is refused.
+[planted_features.expect."PF-coral-kernel-host.mut-host-slice-run-from-its-section"]
+site = "std/kernels/host/src/slice.rs::push_run"
+[[planted_features.expect."PF-coral-kernel-host.mut-host-slice-run-from-its-section".edit]]
+file = "std/kernels/host/src/slice.rs"
+fn = "push_run"
+replace = 'let from = (row * s.columns + start + run.first) * s.width;'
+with = 'let from = (row * s.columns + start) * s.width;'

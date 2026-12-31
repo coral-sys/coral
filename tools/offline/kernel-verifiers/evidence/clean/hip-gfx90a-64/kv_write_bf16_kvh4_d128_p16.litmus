@@ -1,0 +1,251 @@
+{
+ "covered_rows": [
+  1,
+  2048
+ ],
+ "entry": "kv_write_bf16_kvh4_d128_p16",
+ "key": {
+  "code_sha256": "367f27a443bfb4a2db0835902fc2fc305b0bd15c7c6e9141c9067959f40f78e2",
+  "decl_digest": "304e581d8811ab5434a4d9ed9d65188e0fcaa27f77064eeb8c1861ceb50c3584",
+  "entry": "kv_write_bf16_kvh4_d128_p16",
+  "launch_config": {
+   "block": [
+    512,
+    1,
+    1
+   ],
+   "cluster": null,
+   "covered": {
+    "max_pos": 131071,
+    "rows": [
+     1,
+     2048
+    ],
+    "words": [
+     {
+      "block_stride": 524288,
+      "value_stride": 3072
+     }
+    ]
+   },
+   "fixes": [
+    [
+     "INTERLEAVED_V_PACK_FACTOR",
+     0
+    ],
+    [
+     "TILE_SIZE",
+     512
+    ],
+    [
+     "block_size",
+     16
+    ],
+    [
+     "head_size",
+     128
+    ],
+    [
+     "num_heads",
+     4
+    ],
+    [
+     "x",
+     1
+    ]
+   ],
+   "grid_rule": "[rows, 1, 1]",
+   "pdl": {
+    "enabled": false
+   },
+   "shared": 0
+  },
+  "operands": [
+   {
+    "dtype": "Bf16",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   {
+    "dtype": "Bf16",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   {
+    "dtype": "Bf16",
+    "layout": "PagedKv",
+    "row": 0
+   },
+   {
+    "dtype": "Bf16",
+    "layout": "PagedKv",
+    "row": 0
+   },
+   {
+    "dtype": "I64",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "ops": [
+   "attention.kcache",
+   "attention.vcache"
+  ],
+  "output_match_summary": {
+   "mode": "approximate",
+   "outputs": {
+    "out:0": "admissible",
+    "out:1": "admissible"
+   }
+  },
+  "rel_spec_runtime_encoding": "7b22657874656e7473223a7b7d2c2272656c6174696f6e73223a7b226f75743a30223a7b22616363657074223a2261646d69737369626c65222c22636c617373223a22656c656d656e7477697365222c22656c656d223a2262663136222c226b696e64223a2272656c222c226f7261636c65223a226636345f726566222c2272656c5f726f77223a2230222c22726f77223a302c22756c7073223a322e307d2c226f75743a31223a7b22616363657074223a2261646d69737369626c65222c22636c617373223a22656c656d656e7477697365222c22656c656d223a2262663136222c226b696e64223a2272656c222c226f7261636c65223a226636345f726566222c2272656c5f726f77223a2230222c22726f77223a302c22756c7073223a322e307d7d2c227772697474656e223a7b226f75743a30223a7b22666e223a22736c6f745f63656c6c73222c226b696e64223a22646566696e6564227d2c226f75743a31223a7b22666e223a22736c6f745f63656c6c73222c226b696e64223a22646566696e6564227d7d7d",
+  "target": "hip:gfx90a:64",
+  "vendor_config_bytes": "",
+  "view_digest": "936910974b3cf25ee630187dde73f331f36b2555eb73b80ff9ec2dfd2ed5692d"
+ },
+ "lines": [
+  "3837ff6f7e014ba8343b206b9b9148988bc7d30df956c8b7b3da1637d82dbe13"
+ ],
+ "log_sha256": "ab823b292984de2964371fa1c7a57a600934bb8589feb63f219976ce46f1dd86",
+ "measured": {
+  "admissible": {
+   "controls": {
+    "cases": [],
+    "status": "pass"
+   },
+   "held": [],
+   "locality_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "nonfinite_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "shared": [],
+   "unowned": [],
+   "unperturbed": []
+  },
+  "numeric_controls": [
+   {
+    "output": "out:0",
+    "plant": "one_off",
+    "shape": "rows8_kv_heads4_head_dim128_page_rows16_kv_width512_qkv_width3072_page_bytes1048576_block_stride524288_value_stride3072",
+    "share": 5.0,
+    "status": "refused",
+    "why": "element 4037 (row 0): -2.34375 vs reference -2.5, allowed 0.03125"
+   },
+   {
+    "output": "out:0",
+    "plant": "drift",
+    "shape": "rows8_kv_heads4_head_dim128_page_rows16_kv_width512_qkv_width3072_page_bytes1048576_block_stride524288_value_stride3072",
+    "share": 5.5,
+    "status": "refused",
+    "why": "element 0 (row 0): 2.125 vs reference 2.046875, allowed 0.03125"
+   },
+   {
+    "output": "out:0",
+    "plant": "zero_small",
+    "shape": "rows8_kv_heads4_head_dim128_page_rows16_kv_width512_qkv_width3072_page_bytes1048576_block_stride524288_value_stride3072",
+    "share": 123.0,
+    "status": "refused",
+    "why": "element 24 (row 0): 0 vs reference -0.010009765625, allowed 0.0001220703125"
+   },
+   {
+    "output": "out:1",
+    "plant": "one_off",
+    "shape": "rows8_kv_heads4_head_dim128_page_rows16_kv_width512_qkv_width3072_page_bytes1048576_block_stride524288_value_stride3072",
+    "share": 5.0,
+    "status": "refused",
+    "why": "element 3901 (row 0): 2.65625 vs reference 2.5, allowed 0.03125"
+   },
+   {
+    "output": "out:1",
+    "plant": "drift",
+    "shape": "rows8_kv_heads4_head_dim128_page_rows16_kv_width512_qkv_width3072_page_bytes1048576_block_stride524288_value_stride3072",
+    "share": 5.5,
+    "status": "refused",
+    "why": "element 0 (row 0): -1.09375 vs reference -1.046875, allowed 0.015625"
+   },
+   {
+    "output": "out:1",
+    "plant": "zero_small",
+    "shape": "rows8_kv_heads4_head_dim128_page_rows16_kv_width512_qkv_width3072_page_bytes1048576_block_stride524288_value_stride3072",
+    "share": 123.0,
+    "status": "refused",
+    "why": "element 15 (row 0): 0 vs reference -0.0400390625, allowed 0.00048828125"
+   }
+  ],
+  "outputs": {
+   "out:0": {
+    "max_err_over_bound": 0.0,
+    "rho_hw": {
+     "abs": 0.0,
+     "rel_row": 0.0
+    }
+   },
+   "out:1": {
+    "max_err_over_bound": 0.0,
+    "rho_hw": {
+     "abs": 0.0,
+     "rel_row": 0.0
+    }
+   }
+  },
+  "run": {
+   "derived": [],
+   "libs": [
+    {
+     "path": "/opt/rocm/core-10.2/lib/libamdhip64.so.7.17.26434-0000000",
+     "sha256": "3eb7b537d2a45ca1337afd1e9fa3b9106789dc3070087ffb3e36ca5967609f99"
+    },
+    {
+     "path": "/opt/rocm/core-10.2/lib/libhsa-runtime64.so.1.21.0",
+     "sha256": "de65b5ad17fc9681c460e73e6c44f6643b7798a61a746a35cc5b88fd6ae0008d"
+    }
+   ],
+   "libs_sha256": "4c7e59ce692efef8dd83bd63d910f41229a1c8f5e72a50681bd0a3dc38561fab",
+   "runner_sha256": "f1acdcced23640388747388510c507f06592cb25432bd1e3b45f8d13dfd74636",
+   "tool_commit": "cc97d9d148903bc07da5d0ed0082dc79f39d617e"
+  }
+ },
+ "obligations": {
+  "exec_ok": {
+   "cases": [
+    "rows8_kv_heads4_head_dim128_page_rows16_kv_width512_qkv_width3072_page_bytes1048576_block_stride524288_value_stride3072"
+   ],
+   "status": "pass"
+  },
+  "frame_ok": {
+   "cases": [
+    "rows8_kv_heads4_head_dim128_page_rows16_kv_width512_qkv_width3072_page_bytes1048576_block_stride524288_value_stride3072"
+   ],
+   "status": "pass"
+  },
+  "read_ok": {
+   "cases": [
+    "rows8_kv_heads4_head_dim128_page_rows16_kv_width512_qkv_width3072_page_bytes1048576_block_stride524288_value_stride3072"
+   ],
+   "status": "pass"
+  },
+  "rho_ok": {
+   "cases": [
+    "rows8_kv_heads4_head_dim128_page_rows16_kv_width512_qkv_width3072_page_bytes1048576_block_stride524288_value_stride3072"
+   ],
+   "status": "pass"
+  }
+ },
+ "receipt_sha256": "56e1fc6c04404cffc643fc21c00b29ab3a1bab22bbaa6ea2cebcdeb45d023d28",
+ "report_sha256": "7aab92ee67f4c584da1a730c2f8f25cad8e01997e4479c3de461b385e5c56cd3",
+ "runner": "mi210-live",
+ "schema": "coral-litmus-receipt/1"
+}

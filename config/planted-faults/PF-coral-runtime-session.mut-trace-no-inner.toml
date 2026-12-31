@@ -1,0 +1,9 @@
+# Control: the trace leaves out what the host kernel computed, so a host unit can have any inner values.
+# Verus refuses lemma_inner.
+[planted_features.expect."PF-coral-runtime-session.mut-trace-no-inner"]
+site = "runtime/session/src/execution_state/released.rs::lemma_inner"
+[[planted_features.expect."PF-coral-runtime-session.mut-trace-no-inner".edit]]
+file = "runtime/session/src/execution_state/released.rs"
+fn = "trace_from"
+replace = 'inner_of(h, q, u)'
+with = 'None'

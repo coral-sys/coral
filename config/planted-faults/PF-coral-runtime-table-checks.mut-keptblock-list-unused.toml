@@ -1,0 +1,8 @@
+# Control: a list that no table names is taken, and nobody asks whether it has room.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-list-unused"]
+site = "runtime/table-checks/src/staged_facts/kept_block/tables.rs::add_lists"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-list-unused".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/tables.rs"
+fn = "add_lists"
+replace = 'if !all_used(p) {'
+with = 'if false {'

@@ -1,0 +1,12 @@
+# Control: what the read asks may miss what the masked view gives by a coordinate, which only grows. check_only must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-masked-coordinate-taken-away"]
+site = "plan/devices/src/declared/read.rs::check_only"
+[[planted_features.expect."PF-coral-plan-devices.mut-masked-coordinate-taken-away".edit]]
+file = "plan/devices/src/declared/read.rs"
+fn = "check_only"
+replace = '''
+        if t.0 != 0 && !(more && t.0 > 0 && is_coordinate) {
+'''
+with = '''
+        if t.0 != 0 && !(more && is_coordinate) {
+'''

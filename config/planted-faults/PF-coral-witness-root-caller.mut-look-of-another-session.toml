@@ -1,0 +1,16 @@
+# Control: a server looks at the trusted records of one session's devices and hands the look out as one at another's.
+# The witness is of the session that `claim_for_stream` was asked of, so the promise about the other must not verify.
+[planted_features.expect."PF-coral-witness-root-caller.mut-look-of-another-session"]
+site = "tests/witness/root-caller/src/calls.rs::control_look_of_another"
+[[planted_features.expect."PF-coral-witness-root-caller.mut-look-of-another-session".edit]]
+file = "tests/witness/root-caller/src/calls.rs"
+after = "claims_for_stream"
+with = '''
+/// `mut-look-of-another-session`: the look at `other`, given to a client of `s`.
+pub fn control_look_of_another(s: &LmRunningSession, other: &LmRunningSession, x: &LmStream) -> (seen: Option<LmSeen>)
+    ensures
+        seen matches Some(w) ==> w.of(s),
+{
+    other.claim_for_stream(x)
+}
+'''

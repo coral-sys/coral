@@ -1,0 +1,17 @@
+# `attention-scaled` over the root of the head's size.
+[planted_features.expect."PF-coral-op-dense.mut-attention-scaled-by-head"]
+site = "std/ops/dense/src/attention_scaled.rs::control_attention_scaled_by_head"
+[[planted_features.expect."PF-coral-op-dense.mut-attention-scaled-by-head".edit]]
+file = "std/ops/dense/src/attention_scaled.rs"
+after = "example_attention_scaled"
+with = '''
+/// Planted control `mut-attention-scaled-by-head`: the scores over the root of the head's size, whatever the divisor is.
+proof fn control_attention_scaled_by_head(q: Tensor, keys: Seq<Tensor>)
+    requires
+        q.len() == 128,
+        keys.len() == 1,
+{
+    lemma_scores_divided(q, keys, 168, 0);
+    assert(scores(rescaled(q, 128, 168), keys)[0] == xdot(q, keys[0]) / root(2, 128real)->Some_0);
+}
+'''

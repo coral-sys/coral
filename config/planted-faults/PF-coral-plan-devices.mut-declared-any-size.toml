@@ -1,0 +1,12 @@
+# Control: a plan may serve a kernel past the range that it is declared for. check_instance must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-any-size"]
+site = "plan/devices/src/declared.rs::check_instance"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-any-size".edit]]
+file = "plan/devices/src/declared.rs"
+fn = "check_instance"
+replace = '''
+    if !check_params_in_range(x, &d.plans[p].frame, o) {
+'''
+with = '''
+    if false {
+'''

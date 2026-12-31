@@ -1,0 +1,34 @@
+{
+ "entry": "v4_silu_fp8_d2048_r528",
+ "compiler": "humming",
+ "reason": "Humming 0.1.19's step between the two products of an expert of DeepSeek-V4-Flash: silu(min(gate, 10)) * clamp(up, -10, 10), rounded to FP8 in groups of 128 with an f32 scale each, one row a chosen expert. The build that Humming's own tuner picks on an H100 for 528 rows or more.",
+ "humming": "0.1.19",
+ "target": "cuda:90a:32",
+ "call": "v4-experts",
+ "source_sha256": "61d7e9be89784ddea9a175b1b4b3f79662fad7e160d7fd800e3879aa469e6c28",
+ "kernel": [
+  "act",
+  3072
+ ],
+ "family": [
+  "dims rows",
+  "grid mul(rows,2) 1 1",
+  "launch_bounds 128",
+  "param input buf read bf16 row_major mul(rows,4096)",
+  "param output buf write fp8e4m3 row_major mul(rows,2048)",
+  "param static_tensor_scales null",
+  "param output_scales buf write f32 row_major mul(rows,16)",
+  "param token_scales null",
+  "param expert_tokens null",
+  "param scatter_idx null",
+  "param num_valid_tokens null",
+  "param num_input_rows u64 rows",
+  "param num_output_rows u64 rows",
+  "param max_tokens_per_expert u32 0",
+  "param group_scale_stride u64 rows",
+  "param use_int64_expert_tokens bool",
+  "param use_int64_scatter_idx bool",
+  "param use_int64_num_valid_tokens bool",
+  "end"
+ ]
+}

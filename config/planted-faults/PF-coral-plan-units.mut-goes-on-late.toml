@@ -1,0 +1,8 @@
+# Control: a batch token goes on where it is a request's first batch token too (expected refusal: check_carry_condition).
+[planted_features.expect."PF-coral-plan-units.mut-goes-on-late"]
+site = "plan/units/src/carry_forms.rs::check_carry_condition"
+[[planted_features.expect."PF-coral-plan-units.mut-goes-on-late".edit]]
+file = "plan/units/src/carry_forms.rs"
+fn = "check_carry_condition"
+replace = 'token_guard_is(cont, 1, -1, b, 0)'
+with = 'token_guard_is(cont, 1, 0, b, 0)'

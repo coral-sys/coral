@@ -1,0 +1,19 @@
+# Control: emit delivers without the gate, so `cut` may get an output that the rule may not keep. Verus
+# refuses its call.
+[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-no-gate"]
+site = "runtime/output-streams/src/emit/prepare_delivery.rs::prepare"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-no-gate".edit]]
+file = "runtime/output-streams/src/emit/prepare_delivery.rs"
+fn = "prepare"
+replace = 'let (g, stopped) = through(rule, c, kept);'
+with = ''
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-no-gate".edit]]
+file = "runtime/output-streams/src/emit/prepare_delivery.rs"
+fn = "prepare"
+replace = '''
+    let x = if stopped {
+'''
+with = '''
+    let (g, stopped) = (kept, false);
+    let x = if stopped {
+'''

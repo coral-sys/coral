@@ -1,0 +1,9 @@
+# Control: the request's batch tokens read a picture that this request did not send (it sent the numbers 5
+# and 6, and the step took in 5 and 7); lemma_uses_own must not verify.
+[planted_features.expect."PF-coral-witness-picture.mut-picture-of-another"]
+site = "tests/witness/picture/src/picture.rs::lemma_uses_own"
+[[planted_features.expect."PF-coral-witness-picture.mut-picture-of-another".edit]]
+file = "tests/witness/picture/src/run.rs"
+fn = "from_outside"
+replace = 'Some(seq![5real, 6real])'
+with = 'Some(seq![5real, 7real])'

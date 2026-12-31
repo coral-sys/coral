@@ -1,0 +1,2 @@
+h100-deepseek-v2: 31 plans for 1 GPUs, 97329 pages of 16 rows
+h100-deepseek-v2: up to 7 draft tokens a request from its own text, as many as are worth the longer step by this server's own times

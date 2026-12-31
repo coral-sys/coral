@@ -1,0 +1,8 @@
+# Control: an explanation on the shared valuation may go over other steps than those that gave the client its tokens. That two clients with one value behind their tokens have one number for it must not verify.
+[planted_features.expect."PF-coral-theorems.mut-answer-over-other-steps"]
+site = "core/theorems/src/serving/response/client_output_controls.rs::control_one_value_two_clients"
+[[planted_features.expect."PF-coral-theorems.mut-answer-over-other-steps".edit]]
+file = "core/spec/src/model/explanation.rs"
+fn = "each_explained_on"
+replace = 'x.steps == on(i)'
+with = '(x.steps == x.steps || x.steps == on(i))'

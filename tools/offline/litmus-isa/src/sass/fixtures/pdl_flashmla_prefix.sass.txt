@@ -1,0 +1,141 @@
+# Cut, not edited: the first instructions of two pinned FlashMLA entries, from the entry through their first ACQBULK,
+# copied line for line from `cuobjdump -sass` (CUDA 13.1, the pinned nvidia/cuda image
+# sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107) of the objects the sm90-flashmla manifests
+# pin; only each `Function :` name is shortened. Every path from the entry ends at the ACQBULK, an EXIT or the assert
+# trap inside the cut, so the pdl walk reads all it needs (test the_pinned_flashmla_prefixes_hold_their_lines).
+#   flashmla_decode_prefix:  flashmla_decode_bf16_d576, code-sha256 15f7c84309c9dddadadaeea7369b854f1d61184a53c03fda4f8701810977bf62
+#   flashmla_combine_prefix: flashmla_combine_bf16_s160, code-sha256 cd301c17d354b53265a7eb3499a219fc35ac060b05ef4ddadfc729925df7e575
+
+		Function : flashmla_decode_prefix
+        /*0000*/                   LDC R1, c[0x0][0x28] ;                                              /* 0x00000a00ff017b82 */
+        /*0010*/                   S2R R216, SR_TID.X ;                                                /* 0x0000000000d87919 */
+        /*0020*/                   LDC.64 R8, c[0x0][0x2c8] ;                                          /* 0x0000b200ff087b82 */
+        /*0030*/                   ULDC.64 UR46, c[0x0][0x208] ;                                       /* 0x00008200002e7ab9 */
+        /*0040*/                   BSSY B0, 0x320 ;                                                    /* 0x000002d000007945 */
+        /*0050*/                   S2R R3, SR_CTAID.Z ;                                                /* 0x0000000000037919 */
+        /*0060*/                   S2UR UR12, SR_CTAID.Y ;                                             /* 0x00000000000c79c3 */
+        /*0070*/                   ISETP.NE.AND P1, PT, R216, RZ, PT ;                                 /* 0x000000ffd800720c */
+        /*0080*/                   IMAD.WIDE R8, R3, 0x20, R8 ;                                        /* 0x0000002003087825 */
+        /*0090*/               @P1 BRA 0x310 ;                                                         /* 0x00000000009c1947 */
+        /*00a0*/                   S2UR UR6, SR_CgaCtaId ;                                             /* 0x00000000000679c3 */
+        /*00b0*/                   ULDC.64 UR8, c[0x0][0x198] ;                                        /* 0x0000660000087ab9 */
+        /*00c0*/                   UMOV UR4, 0x400 ;                                                   /* 0x0000040000047882 */
+        /*00d0*/                   UIADD3 UR10, UP0, UR8, 0x170, URZ ;                                 /* 0x00000170080a7890 */
+        /*00e0*/                   UIADD3 UR14, UP1, UR8, 0x2f0, URZ ;                                 /* 0x000002f0080e7890 */
+        /*00f0*/                   UMOV UR5, 0x1 ;                                                     /* 0x0000000100057882 */
+        /*0100*/                   UIADD3 UR8, UP2, UR8, 0x470, URZ ;                                  /* 0x0000047008087890 */
+        /*0110*/                   UIADD3.X UR11, URZ, UR9, URZ, UP0, !UPT ;                           /* 0x000000093f0b7290 */
+        /*0120*/                   UIADD3.X UR15, URZ, UR9, URZ, UP1, !UPT ;                           /* 0x000000093f0f7290 */
+        /*0130*/                   UIADD3.X UR9, URZ, UR9, URZ, UP2, !UPT ;                            /* 0x000000093f097290 */
+        /*0140*/                   UTMACCTL.PF [UR10] ;                                                /* 0x000000000a0079b9 */
+        /*0150*/                   ULEA UR6, UR6, UR4, 0x18 ;                                          /* 0x0000000406067291 */
+        /*0160*/                   UTMACCTL.PF [UR14] ;                                                /* 0x000000000e0079b9 */
+        /*0170*/                   UIADD3 UR4, -UR5, 0x100000, URZ ;                                   /* 0x0010000005047890 */
+        /*0180*/                   USHF.L.U32 UR5, UR4, 0xb, URZ ;                                     /* 0x0000000b04057899 */
+        /*0190*/                   USHF.L.U32 UR4, UR4, 0x1, URZ ;                                     /* 0x0000000104047899 */
+        /*01a0*/                   UTMACCTL.PF [UR8] ;                                                 /* 0x00000000080079b9 */
+        /*01b0*/                   FENCE.VIEW.ASYNC.S ;                                                /* 0x00000000000073c6 */
+        /*01c0*/                   SYNCS.EXCH.64 URZ, [UR6+0x38590], UR4 ;                             /* 0x03859004063f75b2 */
+        /*01d0*/                   SYNCS.EXCH.64 URZ, [UR6+0x38500], UR4 ;                             /* 0x03850004063f75b2 */
+        /*01e0*/                   SYNCS.EXCH.64 URZ, [UR6+0x38548], UR4 ;                             /* 0x03854804063f75b2 */
+        /*01f0*/                   SYNCS.EXCH.64 URZ, [UR6+0x38508], UR4 ;                             /* 0x03850804063f75b2 */
+        /*0200*/                   SYNCS.EXCH.64 URZ, [UR6+0x38550], UR4 ;                             /* 0x03855004063f75b2 */
+        /*0210*/                   SYNCS.EXCH.64 URZ, [UR6+0x38510], UR4 ;                             /* 0x03851004063f75b2 */
+        /*0220*/                   SYNCS.EXCH.64 URZ, [UR6+0x38558], UR4 ;                             /* 0x03855804063f75b2 */
+        /*0230*/                   SYNCS.EXCH.64 URZ, [UR6+0x38518], UR4 ;                             /* 0x03851804063f75b2 */
+        /*0240*/                   SYNCS.EXCH.64 URZ, [UR6+0x38560], UR4 ;                             /* 0x03856004063f75b2 */
+        /*0250*/                   SYNCS.EXCH.64 URZ, [UR6+0x38520], UR4 ;                             /* 0x03852004063f75b2 */
+        /*0260*/                   SYNCS.EXCH.64 URZ, [UR6+0x38568], UR4 ;                             /* 0x03856804063f75b2 */
+        /*0270*/                   SYNCS.EXCH.64 URZ, [UR6+0x38528], UR4 ;                             /* 0x03852804063f75b2 */
+        /*0280*/                   SYNCS.EXCH.64 URZ, [UR6+0x38570], UR4 ;                             /* 0x03857004063f75b2 */
+        /*0290*/                   SYNCS.EXCH.64 URZ, [UR6+0x38530], UR4 ;                             /* 0x03853004063f75b2 */
+        /*02a0*/                   SYNCS.EXCH.64 URZ, [UR6+0x38578], UR4 ;                             /* 0x03857804063f75b2 */
+        /*02b0*/                   SYNCS.EXCH.64 URZ, [UR6+0x38538], UR4 ;                             /* 0x03853804063f75b2 */
+        /*02c0*/                   SYNCS.EXCH.64 URZ, [UR6+0x38580], UR4 ;                             /* 0x03858004063f75b2 */
+        /*02d0*/                   SYNCS.EXCH.64 URZ, [UR6+0x38540], UR4 ;                             /* 0x03854004063f75b2 */
+        /*02e0*/                   SYNCS.EXCH.64 URZ, [UR6+0x38588], UR4 ;                             /* 0x03858804063f75b2 */
+        /*02f0*/                   MEMBAR.ALL.CTA ;                                                    /* 0x0000000000007992 */
+        /*0300*/                   FENCE.VIEW.ASYNC.S ;                                                /* 0x00000000000073c6 */
+        /*0310*/                   BSYNC B0 ;                                                          /* 0x0000000000007941 */
+        /*0320*/                   BAR.SYNC.DEFER_BLOCKING 0x0 ;                                       /* 0x0000000000007b1d */
+        /*0330*/                   LDC R0, c[0x0][0x210] ;                                             /* 0x00008400ff007b82 */
+        /*0340*/                   ACQBULK ;                                                           /* 0x000000000000782e */
+
+		Function : flashmla_combine_prefix
+        /*0000*/                   LDC R1, c[0x0][0x28] ;                                     /* 0x00000a00ff017b82 */
+        /*0010*/                   LDC R3, c[0x0][0x214] ;                                    /* 0x00008500ff037b82 */
+        /*0020*/                   S2R R0, SR_CTAID.X ;                                       /* 0x0000000000007919 */
+        /*0030*/                   VIADD R1, R1, 0xffffffe8 ;                                 /* 0xffffffe801017836 */
+        /*0040*/                   ULDC UR4, c[0x0][0x20] ;                                   /* 0x0000080000047ab9 */
+        /*0050*/                   S2R R2, SR_TID.X ;                                         /* 0x0000000000027919 */
+        /*0060*/                   S2UR UR36, SR_CTAID.Z ;                                    /* 0x00000000002479c3 */
+        /*0070*/                   IABS R4, R3 ;                                              /* 0x0000000300047213 */
+        /*0080*/                   I2F.RP R6, R4 ;                                            /* 0x0000000400067306 */
+        /*0090*/                   USHF.L.U32 UR36, UR36, 0x3, URZ ;                          /* 0x0000000324247899 */
+        /*00a0*/                   IABS R7, R0 ;                                              /* 0x0000000000077213 */
+        /*00b0*/                   SHF.R.U32.HI R17, RZ, 0x5, R2 ;                            /* 0x00000005ff117819 */
+        /*00c0*/                   MUFU.RCP R10, R6 ;                                         /* 0x00000006000a7308 */
+        /*00d0*/                   VIADD R10, R10, 0xffffffe ;                                /* 0x0ffffffe0a0a7836 */
+        /*00e0*/                   LDC R6, c[0x0][0x218] ;                                    /* 0x00008600ff067b82 */
+        /*00f0*/                   F2I.FTZ.U32.TRUNC.NTZ R11, R10 ;                           /* 0x0000000a000b7305 */
+        /*0100*/                   IADD3 R5, RZ, -R11, RZ ;                                   /* 0x8000000bff057210 */
+        /*0110*/                   IMAD.MOV.U32 R10, RZ, RZ, RZ ;                             /* 0x000000ffff0a7224 */
+        /*0120*/                   IMAD R8, R5, R4, RZ ;                                      /* 0x0000000405087224 */
+        /*0130*/                   IMAD.HI.U32 R8, R11, R8, R10 ;                             /* 0x000000080b087227 */
+        /*0140*/                   IMAD.HI.U32 R37, R8, R7, RZ ;                              /* 0x0000000708257227 */
+        /*0150*/                   LOP3.LUT R8, R0, R3, RZ, 0x3c, !PT ;                       /* 0x0000000300087212 */
+        /*0160*/                   IMAD.MOV R5, RZ, RZ, -R37 ;                                /* 0x000000ffff057224 */
+        /*0170*/                   IMAD R5, R4, R5, R7 ;                                      /* 0x0000000504057224 */
+        /*0180*/                   IADD3 R7, RZ, -UR36, RZ ;                                  /* 0x80000024ff077c10 */
+        /*0190*/                   VIADDMNMX R6, R7, R6, 0x8, PT ;                            /* 0x0000000807067446 */
+        /*01a0*/                   ISETP.GT.U32.AND P2, PT, R4, R5, PT ;                      /* 0x000000050400720c */
+        /*01b0*/                   ISETP.GE.AND P1, PT, R17, R6, PT ;                         /* 0x000000061100720c */
+        /*01c0*/                   IADD3 R6, P0, R1, UR4, RZ ;                                /* 0x0000000401067c10 */
+        /*01d0*/                   ULDC UR4, c[0x0][0x24] ;                                   /* 0x0000090000047ab9 */
+        /*01e0*/                   IADD3.X R7, RZ, UR4, RZ, P0, !PT ;                         /* 0x00000004ff077c10 */
+        /*01f0*/              @!P2 IMAD.IADD R5, R5, 0x1, -R4 ;                               /* 0x000000010505a824 */
+        /*0200*/                   ISETP.GE.U32.AND P3, PT, R5, R4, PT ;                      /* 0x000000040500720c */
+        /*0210*/               @P1 EXIT ;                                                     /* 0x000000000000194d */
+        /*0220*/                   LDC.64 R4, c[0x0][0x278] ;                                 /* 0x00009e00ff047b82 */
+        /*0230*/                   ISETP.GE.AND P0, PT, R8, RZ, PT ;                          /* 0x000000ff0800720c */
+        /*0240*/              @!P2 VIADD R37, R37, 0x1 ;                                      /* 0x000000012525a836 */
+        /*0250*/                   ISETP.NE.AND P1, PT, R3, RZ, PT ;                          /* 0x000000ff0300720c */
+        /*0260*/                   ULDC.64 UR38, c[0x0][0x208] ;                              /* 0x0000820000267ab9 */
+        /*0270*/               @P3 VIADD R37, R37, 0x1 ;                                      /* 0x0000000125253836 */
+        /*0280*/              @!P0 IADD3 R37, -R37, RZ, RZ ;                                  /* 0x000000ff25258210 */
+        /*0290*/              @!P1 LOP3.LUT R37, RZ, R3, RZ, 0x33, !PT ;                      /* 0x00000003ff259212 */
+        /*02a0*/                   IMAD.WIDE R4, R37, 0x4, R4 ;                               /* 0x0000000425047825 */
+        /*02b0*/                   LDG.E.CONSTANT R39, desc[UR38][R4.64] ;                    /* 0x0000002604277981 */
+        /*02c0*/                   LDG.E.CONSTANT R16, desc[UR38][R4.64+0x4] ;                /* 0x0000042604107981 */
+        /*02d0*/                   IADD3 R36, -R37, RZ, RZ ;                                  /* 0x000000ff25247210 */
+        /*02e0*/                   IMAD.IADD R19, R16, 0x1, -R39 ;                            /* 0x0000000110137824 */
+        /*02f0*/                   ISETP.NE.AND P0, PT, R19, 0x1, PT ;                        /* 0x000000011300780c */
+        /*0300*/              @!P0 EXIT ;                                                     /* 0x000000000000894d */
+        /*0310*/                   ISETP.GE.AND P0, PT, R19, 0xa1, PT ;                       /* 0x000000a11300780c */
+        /*0320*/                   IMAD R36, R3, R36, R0 ;                                    /* 0x0000002403247224 */
+        /*0330*/                   LOP3.LUT R18, R2, 0x1f, RZ, 0xc0, !PT ;                    /* 0x0000001f02127812 */
+        /*0340*/              @!P0 BRA 0x430 ;                                                /* 0x0000000000388947 */
+        /*0350*/                   LDC.64 R12, c[0x4][0x68] ;                                 /* 0x01001a00ff0c7b82 */
+        /*0360*/                   MOV R8, 0x0 ;                                              /* 0x0000000000087802 */
+        /*0370*/                   IMAD.MOV.U32 R0, RZ, RZ, 0x2b ;                            /* 0x0000002bff007424 */
+        /*0380*/                   ULDC.64 UR4, c[0x4][0x60] ;                                /* 0x0100180000047ab9 */
+        /*0390*/                   MOV R4, UR4 ;                                              /* 0x0000000400047c02 */
+        /*03a0*/                   IMAD.U32 R5, RZ, RZ, UR5 ;                                 /* 0x00000005ff057e24 */
+        /*03b0*/                   STL [R1+0x8], R0 ;                                         /* 0x0000080001007387 */
+        /*03c0*/                   LDC.64 R10, c[0x4][0x70] ;                                 /* 0x01001c00ff0a7b82 */
+        /*03d0*/                   LDC.64 R8, c[0x4][R8] ;                                    /* 0x0100000008087b82 */
+        /*03e0*/                   STL.64 [R1], R12 ;                                         /* 0x0000000c01007387 */
+        /*03f0*/                   STL.64 [R1+0x10], R10 ;                                    /* 0x0000100a01007387 */
+        /*0400*/                   LEPC R20, 0x420 ;                                          /* 0x000000001014794e */
+        /*0410*/                   CALL.ABS.NOINC R8 ;                                        /* 0x0000000008007343 */
+        /*0420*/                   BPT.TRAP 0x1 ;                                             /* 0x000000040000795c */
+        /*0430*/                   ISETP.GE.AND P6, PT, R18.reuse, R19.reuse, PT ;            /* 0x000000131200720c */
+        /*0440*/                   ULDC.64 UR4, c[0x0][0x258] ;                               /* 0x0000960000047ab9 */
+        /*0450*/                   LOP3.LUT R10, R18.reuse, 0x20, RZ, 0xfc, !PT ;             /* 0x00000020120a7812 */
+        /*0460*/                   IMAD R0, R39, UR4, RZ ;                                    /* 0x0000000427007c24 */
+        /*0470*/                   LOP3.LUT R26, R18, 0x40, RZ, 0xfc, !PT ;                   /* 0x00000040121a7812 */
+        /*0480*/                   IMAD R3, R36, UR5, RZ ;                                    /* 0x0000000524037c24 */
+        /*0490*/                   ISETP.GE.AND P5, PT, R10, R19.reuse, PT ;                  /* 0x000000130a00720c */
+        /*04a0*/                   USHF.R.S32.HI UR6, URZ, 0x1f, UR36 ;                       /* 0x0000001f3f067899 */
+        /*04b0*/                   LOP3.LUT R22, R18, 0x60, RZ, 0xfc, !PT ;                   /* 0x0000006012167812 */
+        /*04c0*/                   ACQBULK ;                                                  /* 0x000000000000782e */

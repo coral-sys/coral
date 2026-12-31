@@ -1,0 +1,8 @@
+# Control: a step whose blocks need one place more than the list has is taken.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-list-one-place-short"]
+site = "runtime/table-checks/src/staged_facts/kept_block/lists.rs::list_has_room"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-list-one-place-short".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/lists.rs"
+fn = "list_has_room"
+replace = 'if m > l.places as usize - k {'
+with = 'if m > l.places as usize - k && m > 1 {'

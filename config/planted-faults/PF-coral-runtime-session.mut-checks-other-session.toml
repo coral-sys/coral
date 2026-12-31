@@ -1,0 +1,16 @@
+# Control: a fed output of another session is taken for one of this.
+# Planted control: a fed output of another session is taken for one of this. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-checks-other-session"]
+site = "runtime/session/src/execution_state/submit/checks.rs::ExecutionState::has_other"
+[[planted_features.expect."PF-coral-runtime-session.mut-checks-other-session".edit]]
+file = "runtime/session/src/execution_state/submit/checks.rs"
+fn = "has_other"
+replace = '''
+        match &x.take {
+'''
+with = '''
+        if let InputSource::Fed { .. } = &x.take {
+            return false;
+        }
+        match &x.take {
+'''

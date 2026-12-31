@@ -1,0 +1,55 @@
+coral-code-object 1
+entry gdn_conv_dec_bf16_h16_hv32_k128
+symbol gdn_conv_dec
+target cuda:sm_90:32
+code-sha256 8246c00b632e232bb2d5d01b0a65acb27f5033a23aa5339be01431969752eef4
+block 128
+shared 0
+param proj ptr 16
+param wba ptr 16
+param xn ptr 16
+param conv_w ptr 4
+param taps ptr 16
+param pos_p ptr 4
+param gdn_src ptr 4
+param gdn_out ptr 4
+param gdn_snap ptr 4
+param mixed ptr 4
+param ga ptr 4
+param gb ptr 4
+param slots ptr 4
+param cu ptr 4
+param acc ptr 4
+param nk i64 1
+param nv i64 1
+param hidden i64 1
+param T i64 1
+param keep i64 1
+param depth i64 1
+param zero_slot i64 1
+provenance source src/coral/gdn_conv_dec.cu fab43773fbb9cfcf88c5797df065e577f38313a9c6c14bb3aef6f6516c473372
+provenance include gdn_slots.cuh 1c7ed7b638de50a5c106df80bdf9ebc7164e3dde6b7cef58ee889d19c5e67144
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _fab43773_15_gdn_conv_dec_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 8
+abi 88 8
+abi 96 8
+abi 104 8
+abi 112 8
+abi 120 8
+abi 128 8
+abi 136 8
+abi 144 8
+abi 152 8
+abi 160 8
+abi 168 8

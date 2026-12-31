@@ -1,0 +1,13 @@
+# Control: a plan may leave alone a value that is its own to give.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-buffer-parts-any-leaves"]
+site = "plan/dataflow/src/kept_buffer_parts.rs::check_buffer_part_kept_by"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-buffer-parts-any-leaves".edit]]
+file = "plan/dataflow/src/kept_buffer_parts.rs"
+fn = "check_buffer_part_kept_by"
+replace = '''
+    proof {
+'''
+with = '''
+    let own = false;
+    proof {
+'''

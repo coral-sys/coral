@@ -1,0 +1,8 @@
+# Control: a page's copy counts though one of its values is put at another place of the host's block than it had in the page. Then what is written down there is not that value.
+[planted_features.expect."PF-coral-witness-one-layer.mut-copy-lands-elsewhere"]
+site = "tests/witness/one-layer/src/copied_out.rs::check_moved_with"
+[[planted_features.expect."PF-coral-witness-one-layer.mut-copy-lands-elsewhere".edit]]
+file = "tests/witness/one-layer/src/copied_out.rs"
+fn = "check_moved_with"
+replace = "|| l.constant != o.constant"
+with = ""

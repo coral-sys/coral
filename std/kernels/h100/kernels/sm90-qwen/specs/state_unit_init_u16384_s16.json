@@ -1,0 +1,45 @@
+{
+ "entry": "state_unit_init_u16384_s16",
+ "compiler": "nvcc",
+ "reason": "own: each row's starting state set up in its write unit before the GDN decode kernels update that unit in place: zeros the write unit of each row whose write index is nonzero and whose RowHasState is 0 (vLLM's has_initial_state = 0), else copies the row's read unit into its write unit when they differ (a hit on a cached prefix snapshot, which the in-place kernels must not write); no vLLM kernel to adopt (vLLM's scheduler sends a fresh row to its prefill kernels, whose has_initial_state input zeros it, and vLLM's mamba prefix cache copies a hit's block before the step). Unit: the conv window of one request at one GPU (TP1) while drafting one token (MTP k=1): [8192][4] bf16, 65536 bytes; CORAL_UNIT 16384 4-byte words, CORAL_SPLIT 16 blocks per row; grid (rows, 16), 256 threads.",
+ "file": "../../../mi210/kernels/gfx90a/src/state_unit_init.hip",
+ "source_sha256": "5e46ae6b21f334fe8424a135cc3e13a00425ff6b5d8ca0e9d1f4e31fa9a9bc0e",
+ "kernel": "coral_state_unit_init",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "defines": {
+  "CORAL_UNIT": 16384,
+  "CORAL_SPLIT": 16
+ },
+ "params": [
+  [
+   "pool",
+   "ptr",
+   16
+  ],
+  [
+   "write",
+   "ptr",
+   4
+  ],
+  [
+   "read",
+   "ptr",
+   4
+  ],
+  [
+   "has_state",
+   "ptr",
+   4
+  ],
+  [
+   "n",
+   "i64",
+   1
+  ]
+ ]
+}

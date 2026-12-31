@@ -1,0 +1,8 @@
+# Control: the first scale may stand at any byte of the buffer.
+[planted_features.expect."PF-coral-runtime-runner.mut-entry-scales-anywhere"]
+site = "runtime/runner/src/loader/entry_scaled.rs::check_layout"
+[[planted_features.expect."PF-coral-runtime-runner.mut-entry-scales-anywhere".edit]]
+file = "runtime/runner/src/loader/entry_scaled.rs"
+fn = "check_layout"
+replace = 'Some(start) if start == x.start =>'
+with = 'Some(_) =>'

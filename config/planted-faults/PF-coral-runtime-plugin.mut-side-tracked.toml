@@ -1,0 +1,15 @@
+# Control: the side that a proof built from its parts is used as a token; Verus's mode check refuses.
+[planted_features.expect."PF-coral-runtime-plugin.mut-side-tracked"]
+site = "runtime/plugin/src/plugin/host/built_of.rs::control_side_tracked"
+by = "compiler"
+obligation = { says = ["expression has mode spec, expected mode proof"] }
+[[planted_features.expect."PF-coral-runtime-plugin.mut-side-tracked".edit]]
+file = "runtime/plugin/src/plugin/host/built_of.rs"
+after = "lemma_host_side_of"
+with = '''
+/// Planted `mut-side-tracked`: the side is used as a token.
+fn control_side_tracked(log: Ghost<Log>) -> Tracked<HostSide> {
+    let tracked x = lemma_host_side_of(log@, Seq::empty(), 0);
+    Tracked(x)
+}
+'''

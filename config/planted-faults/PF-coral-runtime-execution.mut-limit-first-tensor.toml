@@ -1,0 +1,8 @@
+# Control: only the first tensor of a weight is held to the limit.
+[planted_features.expect."PF-coral-runtime-execution.mut-limit-first-tensor"]
+site = "runtime/execution/src/session/opened/weight_limits.rs::check_row"
+[[planted_features.expect."PF-coral-runtime-execution.mut-limit-first-tensor".edit]]
+file = "runtime/execution/src/session/opened/weight_limits.rs"
+fn = "check_row"
+replace = 'let (f, t) = at[p];'
+with = 'if p > 0 { p += 1; continue; } let (f, t) = at[p];'

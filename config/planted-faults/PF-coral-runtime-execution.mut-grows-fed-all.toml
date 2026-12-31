@@ -1,0 +1,14 @@
+# Control: a client's batch token is marked fed too (expected refusal: session/steps_took.rs::lemma_took).
+# Planted control: a client's row is marked fed too. Verus refuses `lemma_took`.
+[planted_features.expect."PF-coral-runtime-execution.mut-grows-fed-all"]
+site = "runtime/execution/src/session/steps_took.rs::lemma_took"
+[[planted_features.expect."PF-coral-runtime-execution.mut-grows-fed-all".edit]]
+file = "runtime/execution/src/session/steps_took.rs"
+fn = "fed_from"
+replace = '''
+    ISet::new(|id: ValueId| id.node == l.input_node && n0 <= id.step.0 < n && fed(id.step))
+'''
+with = '''
+    let fed = |s: StepId| line(t.steps, s).token is Some;
+    ISet::new(|id: ValueId| id.node == l.input_node && n0 <= id.step.0 < n && fed(id.step))
+'''

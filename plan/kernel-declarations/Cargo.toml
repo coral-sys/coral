@@ -1,0 +1,26 @@
+[package]
+name = "coral-plan-kernel-declarations"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "What a card's texts declare of a kernel, turned into what the verified startup takes. For every card; it names none."
+
+[lib]
+name = "coral_plan_kernel_declarations"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-graph-ir = { path = "../../graph/ir", version = "0.1.0" }
+coral-plan-ir = { path = "../ir", version = "0.1.0" }
+coral-plan-schema = { path = "../schema", version = "0.1.0" }
+coral-plan-verifier = { path = "../verifier", version = "0.1.0" }
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

@@ -1,0 +1,26 @@
+{
+ "entry": "ind_7f95a79b_sm90",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "the RMS norm of rows of 2,048 values, bf16, eps 1e-6: what TorchInductor made of vLLM's own op rms_norm (vllm/ir/ops/layernorm.py at a2bcb5657, unchanged) in vLLM's pinned ROCm image, compiled alone (the recipe: src/inductor/k_7f95a79b.recipe.json, run by tools/kbuild/inductor_op.py). Generated for the MI210, compiled for sm_90; its speed on an H100 is not measured. Block, warps and stages are the ones that Inductor launches on the MI210: its heuristic offers one candidate for this width. The text says pointer_range of a pointer that stays small, a word for the AMD compiler, so the pointer says 16 here.",
+ "path": "src/inductor",
+ "module": "k_7f95a79b",
+ "source_sha256": "7f95a79bd1f2c8a59bb46a00b3318f2eef7381c927327ca054bd2a6e22fb92bb",
+ "kernel": "triton_red_fused__to_copy_add_mean_mul_pow_rsqrt_0",
+ "target": "cuda:90:32",
+ "shared_need": {
+  "bytes": 64,
+  "lines": "src/inductor/k_7f95a79b.py:41"
+ },
+ "num_warps": 8,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "in_ptr1": "*bf16:16",
+  "out_ptr1": "*bf16:16",
+  "xnumel": "i32",
+  "r0_numel": "i32:16",
+  "XBLOCK": 2,
+  "R0_BLOCK": 2048
+ }
+}

@@ -1,0 +1,9 @@
+# Control: a fact whose group counts batch tokens in its words alone is taken for one that names no batched request, so a plan that copies could pass for a table's update.
+# Verus refuses some_of_batched_request.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-names-rows-words-unseen"]
+site = "runtime/table-checks/src/frame_names/kind.rs::some_of_batched_request"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-names-rows-words-unseen".edit]]
+file = "runtime/table-checks/src/frame_names/kind.rs"
+fn = "some_of_batched_request"
+replace = ' && target.group.words.is_empty()'
+with = ''

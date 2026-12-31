@@ -1,0 +1,8 @@
+# Control: two places that share one byte alone are not said to meet: the last byte of the second is left out (learn_meeting).
+[planted_features.expect."PF-coral-plan-analysis.mut-overlap-last-byte"]
+site = "plan/analysis/src/overlap/ask.rs::learn_meeting"
+[[planted_features.expect."PF-coral-plan-analysis.mut-overlap-last-byte".edit]]
+file = "plan/analysis/src/overlap/ask.rs"
+fn = "learn_meeting"
+replace = '(-1, wb - 1)'
+with = '(-1, wb - 2)'

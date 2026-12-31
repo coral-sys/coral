@@ -1,0 +1,8 @@
+# Planted negative control `mut-lens-any-first`: a fact that counts every page is taken for a store whose old pages leave.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-lens-any-first"]
+site = "runtime/table-checks/src/staged_facts/exit_lens.rs::check_first_page_table"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-lens-any-first".edit]]
+file = "runtime/table-checks/src/staged_facts/exit_lens.rs"
+fn = "check_first_page_table"
+replace = '_ => false,'
+with = '_ => true,'

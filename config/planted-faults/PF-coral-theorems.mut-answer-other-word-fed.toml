@@ -1,0 +1,8 @@
+# Control: a later step may have taken in any token. That a token which the client did not get is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-answer-other-word-fed"]
+site = "core/theorems/src/serving/response/client_output_controls.rs::control_other_word_fed"
+[[planted_features.expect."PF-coral-theorems.mut-answer-other-word-fed".edit]]
+file = "core/spec/src/model/explanation.rs"
+fn = "own_values"
+replace = '0 <= j < x.steps.len() && x.env'
+with = 'false && x.env'

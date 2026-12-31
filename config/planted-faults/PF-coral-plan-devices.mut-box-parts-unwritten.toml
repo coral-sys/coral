@@ -1,0 +1,8 @@
+# Control: a part of a written box that no write covers is taken.
+[planted_features.expect."PF-coral-plan-devices.mut-box-parts-unwritten"]
+site = "plan/devices/src/boxes/parts.rs::check_part_written"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-parts-unwritten".edit]]
+file = "plan/devices/src/boxes/parts.rs"
+fn = "check_part_written"
+replace = 'if !check_box_written(&part, e, steps) {'
+with = 'if false {'

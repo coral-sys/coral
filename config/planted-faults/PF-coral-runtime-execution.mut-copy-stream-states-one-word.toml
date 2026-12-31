@@ -1,0 +1,8 @@
+# Control: a batched request that leaves a state after each of its steps names four units side by side, and its second word passes for the next batched request's: a copy would take a unit that a step still writes.
+[planted_features.expect."PF-coral-runtime-execution.mut-copy-stream-states-one-word"]
+site = "runtime/execution/src/session/names/concurrent_state_copies.rs::find_copy_table"
+[[planted_features.expect."PF-coral-runtime-execution.mut-copy-stream-states-one-word".edit]]
+file = "runtime/execution/src/session/names/concurrent_state_copies.rs"
+fn = "find_copy_table"
+replace = '(j as i64, y.at.keeps as i64)'
+with = '(j as i64, 1i64)'

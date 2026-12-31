@@ -1,0 +1,10 @@
+# Control: output rows whose elements have another width than their word are taken.
+# Planted control: output rows whose elements have another width than their word are accepted.
+# Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-output-width"]
+site = "runtime/execution/src/session/startup/step_facts.rs::find_word_kind"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-output-width".edit]]
+file = "runtime/execution/src/session/startup/step_facts.rs"
+fn = "find_word_kind"
+replace = 'let fits = f.width == kind_width(&w);'
+with = 'let fits = true;'

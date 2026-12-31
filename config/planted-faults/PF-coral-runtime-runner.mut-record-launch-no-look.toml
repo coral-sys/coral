@@ -1,0 +1,18 @@
+# Control of a record's launch tickets (runner/record.rs): no launch looks whether it ends its registered device id, so the registered device id's last
+# launch gives no ticket.
+[planted_features.expect."PF-coral-runtime-runner.mut-record-launch-no-look"]
+site = "runtime/runner/src/runner/record/submits.rs::Sides::submit_event"
+[[planted_features.expect."PF-coral-runtime-runner.mut-record-launch-no-look".edit]]
+file = "runtime/runner/src/runner/record/submits.rs"
+fn = "submit_event"
+replace = '''
+ticket = matches!(&ev.work, Doing::Launch(_)) && ends_owner(
+            rec,
+            runs,
+            at,
+            Ghost(*self),
+        );
+        let'''
+with = '''
+ticket = false;
+        let'''

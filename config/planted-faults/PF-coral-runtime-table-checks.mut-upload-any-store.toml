@@ -1,0 +1,8 @@
+# Control: a fact that an upload states is taken for one of the first store's cache write, whatever it says.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-upload-any-store"]
+site = "runtime/table-checks/src/staged_facts/record_uploads.rs::known_ids"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-upload-any-store".edit]]
+file = "runtime/table-checks/src/staged_facts/record_uploads.rs"
+fn = "known_ids"
+replace = 'if kv || slot_fact_matches(f, &x, false) || slot_fact_matches(f, &x, true) {'
+with = 'if true {'

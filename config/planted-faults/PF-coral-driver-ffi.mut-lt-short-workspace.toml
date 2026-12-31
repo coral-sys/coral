@@ -1,0 +1,8 @@
+# Control: a call has less workspace than the library wants. Verus refuses call.
+[planted_features.expect."PF-coral-driver-ffi.mut-lt-short-workspace"]
+site = "std/drivers/ffi/src/checks/lt.rs::LtAdmitted::call"
+[[planted_features.expect."PF-coral-driver-ffi.mut-lt-short-workspace".edit]]
+file = "std/drivers/ffi/src/checks/lt.rs"
+fn = "LtAdmitted::call"
+replace = 'if run.workspace_len < self.workspace {'
+with = 'if false {'

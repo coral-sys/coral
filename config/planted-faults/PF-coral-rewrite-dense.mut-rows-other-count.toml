@@ -1,0 +1,12 @@
+# A part may have any number of rows, not those of its run.
+[planted_features.expect."PF-coral-rewrite-dense.mut-rows-other-count"]
+site = "std/rewrites/dense/src/partition/law.rs::check_row_parts"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-rows-other-count".edit]]
+file = "std/rewrites/dense/src/partition/law.rs"
+fn = "check_row_parts"
+replace = '''
+if have != want || !same_words(
+                rest.as_slice(),
+                more,
+            )'''
+with = 'if !same_words(rest.as_slice(), more)'

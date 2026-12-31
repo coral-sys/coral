@@ -1,0 +1,20 @@
+# The token's row cut in one run, as the plain half is, taken for its cut by sections. Refused at the ensures.
+[planted_features.expect."PF-coral-rewrite-dense.mut-heads-plain-half"]
+site = "std/rewrites/dense/src/partition/heads.rs::control_heads_plain_half"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-heads-plain-half".edit]]
+file = "std/rewrites/dense/src/partition/heads.rs"
+after = "lemma_heads_split"
+with = '''
+/// `mut-heads-plain-half`: all inputs are cut in one run of each row, the token's row too.
+proof fn control_heads_plain_half<O: At<Slice, L>, L>(x: SplitAxis, z: HeadUnit, list: Seq<u64>)
+    requires
+        x.wf() && z.wf(),
+        ids_distinct::<O>(),
+        slices_are(x, list, 1, shares_before(z.sections(), 3)),
+    ensures
+        takes_parts(operator_semantics_of::<O>(x.ops@), ops_den(list), ByHead::Row.division(x, z)),
+{
+    lemma_slices_take::<O, L>(x, list, 1, shares_before(z.sections(), 3));
+    lemma_takes_one_run(operator_semantics_of::<O>(x.ops@), ops_den(list), x.cuts(1, shares_before(z.sections(), 3)));
+}
+'''

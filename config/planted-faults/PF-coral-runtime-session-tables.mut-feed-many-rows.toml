@@ -1,0 +1,13 @@
+# Control: one token that only the GPU has stands for more than one batch token (expected refusal:
+# `lineage/check.rs::Lineage::check_from_step`).
+[planted_features.expect."PF-coral-runtime-session-tables.mut-feed-many-rows"]
+site = "runtime/session-tables/src/lineage/check.rs::Lineage::check_from_step"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-feed-many-rows".edit]]
+file = "runtime/session-tables/src/lineage/check.rs"
+fn = "check_from_step"
+replace = '''
+if rows != 1 {
+            return Err(CallRefusal::BadBinding);
+        }
+'''
+with = ''

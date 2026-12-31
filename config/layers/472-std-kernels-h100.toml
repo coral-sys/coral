@@ -1,0 +1,24 @@
+# std/kernels/h100 (coral-kernel-h100): the H100's kernel catalog, plain data, as std/kernels/mi210 is the MI210's.
+# Plain Rust above the serving boundary: it may use Layer 1 (runtime/requests), the words of a contract (plan/contract-builders) and the parts, and no other
+# checked or trusted crate, on every kind of dependency.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+[[layer]]
+name = "std/kernels/h100"
+dir = "std/kernels/h100"
+report_unused = false
+may_depend_on = [
+  "plan/contract-builders",
+  "plan/schema",
+  "runtime/requests",
+  "std/kernels/contract-parts",
+  "std/kernels/h100-attention",
+  "std/kernels/h100-builds",
+  "std/kernels/h100-entries",
+  "std/kernels/h100-experts",
+  "std/kernels/h100-experts-fp8",
+  "std/kernels/h100-products",
+  "std/kernels/h100-recurrent",
+  "std/kernels/h100-rows",
+]
+external_allow = []
+external_build = true

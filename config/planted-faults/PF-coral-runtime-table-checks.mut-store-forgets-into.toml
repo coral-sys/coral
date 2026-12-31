@@ -1,0 +1,8 @@
+# Control: a store may have any values at all when a record goes into it, not only fewer than before. A record could then read a value that no record of the run left there.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-store-forgets-into"]
+site = "runtime/table-checks/src/store_driver.rs::lemma_submitted"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-store-forgets-into".edit]]
+file = "runtime/table-checks/src/store_driver.rs"
+fn = "forgets_and_links"
+replace = 'exists|mid: CellContents| no_steps_added(before, mid) && #[trigger] links(mid, after, rec, spoils)'
+with = 'exists|mid: CellContents| #[trigger] links(mid, after, rec, spoils)'

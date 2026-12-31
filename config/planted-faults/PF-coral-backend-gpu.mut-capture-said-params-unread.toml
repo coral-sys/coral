@@ -1,0 +1,8 @@
+# Control: parameters that could not be read are shown as read. Verus refuses shown_node.
+[planted_features.expect."PF-coral-backend-gpu.mut-capture-said-params-unread"]
+site = "std/backends/gpu/src/capture/read_back.rs::shown_node"
+[[planted_features.expect."PF-coral-backend-gpu.mut-capture-said-params-unread".edit]]
+file = "std/backends/gpu/src/capture/read_back.rs"
+fn = "shown_node"
+replace = 'NodeWork::Kernel { launch, params: n.params }'
+with = 'NodeWork::Kernel { launch, params: Some(match n.params { Some(p) => p, None => Vec::new() }) }'

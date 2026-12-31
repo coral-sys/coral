@@ -1,0 +1,8 @@
+# Control: any fact may pass for one in a page pool, though no table finds it.
+[planted_features.expect."PF-coral-plan-dataflow.mut-std-stores-any-page"]
+site = "plan/dataflow/src/std_stores.rs::KeptPages::check_is_about"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-std-stores-any-page".edit]]
+file = "plan/dataflow/src/std_stores.rs"
+fn = "KeptPages::check_is_about"
+replace = 'paged_x(a)'
+with = 'true'

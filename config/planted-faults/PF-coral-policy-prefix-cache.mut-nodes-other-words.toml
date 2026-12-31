@@ -1,0 +1,9 @@
+# Control: A page keeps other tokens than its own, so a text finds a page that was never run over it.
+# Verus refuses Nodes::put.
+[planted_features.expect."PF-coral-policy-prefix-cache.mut-nodes-other-words"]
+site = "std/policies/prefix-cache/src/nodes.rs::Nodes::put"
+[[planted_features.expect."PF-coral-policy-prefix-cache.mut-nodes-other-words".edit]]
+file = "std/policies/prefix-cache/src/nodes.rs"
+fn = "Nodes::put"
+replace = 'tokens: slice_to_vec(tokens), up, kids: Vec::new()'
+with = 'tokens: Vec::new(), up, kids: Vec::new()'

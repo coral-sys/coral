@@ -1,0 +1,8 @@
+# Control: a carry operand is bound to its own item, a circle inside one step (lemma_takes_value).
+[planted_features.expect."PF-coral-theorems.mut-carry-own-item"]
+site = "core/theorems/src/execution/kernel_contract/unit_step_proof/unit_step.rs::lemma_takes_value"
+[[planted_features.expect."PF-coral-theorems.mut-carry-own-item".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "carry_members_exact"
+replace = 'item_step(x.m, x.args, x.names, b, x.i - 1) == Some(ws[0])'
+with = 'item_step(x.m, x.args, x.names, b, x.i) == Some(ws[0])'

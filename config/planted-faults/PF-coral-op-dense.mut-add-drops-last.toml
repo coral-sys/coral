@@ -1,0 +1,24 @@
+# `add` leaving out its last input.
+[planted_features.expect."PF-coral-op-dense.mut-add-drops-last"]
+site = "std/ops/dense/src/linear.rs::control_add_drops_last"
+[[planted_features.expect."PF-coral-op-dense.mut-add-drops-last".edit]]
+file = "std/ops/dense/src/linear.rs"
+replace = '''
+use vstd::prelude::*;
+'''
+with = '''
+#[cfg(verus_keep_ghost)]
+use crate::examples::example_add;
+use vstd::prelude::*;
+'''
+[[planted_features.expect."PF-coral-op-dense.mut-add-drops-last".edit]]
+file = "std/ops/dense/src/linear.rs"
+after = "add_exact"
+with = '''
+/// Planted control `mut-add-drops-last`: the last input left out.
+proof fn control_add_drops_last() {
+    let (a, b) = (seq![1real, 2real], seq![10real, 20real]);
+    example_add();
+    assert(Add::exact(seq![2, 2, 0], seq![seq![a], seq![b]]) == Some(a));
+}
+'''

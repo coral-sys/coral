@@ -1,0 +1,8 @@
+# Control: an entry fact may name a kept output by another entry than its first coordinate.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-picks-any-entry"]
+site = "plan/dataflow/src/kept_picks.rs::check_pick_form"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-picks-any-entry".edit]]
+file = "plan/dataflow/src/kept_picks.rs"
+fn = "check_pick_form"
+replace = '!check_is_variable(&t.index, &VarData::Dim(0)) || t.pin.is_some()'
+with = 't.pin.is_some()'

@@ -1,0 +1,24 @@
+// VS Code's description of the development container: the image of the Dockerfile beside it. See docs/development-container.md.
+{
+  "name": "Coral",
+  "build": { "dockerfile": "Dockerfile", "context": ".." },
+  "runArgs": ["--env-file", "${localWorkspaceFolder}/.devcontainer/caches.env"],
+  // What cargo built belongs to one checkout: by file times alone, cargo could take another checkout's for this one's.
+  "mounts": [
+    "source=tools-of-coral,target=/cache/tools,type=volume",
+    "source=target-of-coral-${devcontainerId},target=/cache/target,type=volume"
+  ],
+  "remoteUser": "ubuntu",
+  "updateRemoteUserUID": true,
+  "postCreateCommand": ".devcontainer/setup.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": ["rust-lang.rust-analyzer"],
+      "settings": {
+        "rust-analyzer.server.path": "/opt/cargo/bin/rust-analyzer",
+        // Its own folder, so that it and a cargo command do not wait for each other.
+        "rust-analyzer.cargo.targetDir": true
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+# Control: the first operator of the plan's table is never told, though the model's graph may not name it. other_operators must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-open-operator-unstated"]
+site = "runtime/serving/src/opened.rs::other_operators"
+[[planted_features.expect."PF-coral-runtime-serving.mut-open-operator-unstated".edit]]
+file = "runtime/serving/src/opened.rs"
+fn = "other_operators"
+replace = 'if !same {'
+with = 'if i > 0 && !same {'

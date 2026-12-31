@@ -1,0 +1,8 @@
+# Control: a pointer of another device passes.
+[planted_features.expect."PF-coral-backend-gpu.mut-word-of-another-device"]
+site = "std/backends/gpu/src/backend/vendor/checks.rs::slot_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-word-of-another-device".edit]]
+file = "std/backends/gpu/src/backend/vendor/checks.rs"
+fn = "slot_of"
+replace = 'if device == dev'
+with = 'if true'

@@ -1,0 +1,8 @@
+# Control: the empty block goes out with none of the words that a plugin's writer wants behind its batched requests.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-writer-block-unopened"]
+site = "runtime/table-checks/src/staged_facts/kept_block/kept.rs::ReusedBlock::of"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-writer-block-unopened".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/kept.rs"
+fn = "of"
+replace = 'w.open_in(bytes.as_mut_slice());'
+with = ''

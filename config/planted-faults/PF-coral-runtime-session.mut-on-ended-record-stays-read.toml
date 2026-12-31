@@ -1,0 +1,8 @@
+# Control: a record that is over counts as read still, so the next one would be told unread; record_over must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-on-ended-record-stays-read"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests.rs::ActiveRequestTable::record_over"
+[[planted_features.expect."PF-coral-runtime-session.mut-on-ended-record-stays-read".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests.rs"
+fn = "ActiveRequestTable::record_over"
+replace = 'self.read = false;'
+with = ''

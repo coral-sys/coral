@@ -1,0 +1,8 @@
+# Control: a request without a state goes into a step in place.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-give-in-place-no-state"]
+site = "runtime/table-checks/src/staged_facts/written/rows_give.rs::not_in_place"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-give-in-place-no-state".edit]]
+file = "runtime/table-checks/src/staged_facts/written/rows_give.rs"
+fn = "not_in_place"
+replace = 'asks.0 && !reads[d].has'
+with = 'false'

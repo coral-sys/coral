@@ -1,0 +1,9 @@
+# Control: a request may list fewer positions than its batch tokens read, so that the guard on the listed
+# places leaves members out; check_words_facts must not verify.
+[planted_features.expect."PF-coral-plan-units.mut-plan-slid-uncounted"]
+site = "plan/units/src/window_read_check.rs::check_words_facts"
+[[planted_features.expect."PF-coral-plan-units.mut-plan-slid-uncounted".edit]]
+file = "plan/units/src/window_read_check.rs"
+fn = "check_words_facts"
+replace = 'if !counted {'
+with = 'let counted = true; if !counted {'

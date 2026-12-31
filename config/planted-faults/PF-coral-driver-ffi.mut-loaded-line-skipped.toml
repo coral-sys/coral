@@ -1,0 +1,8 @@
+# Control: a line of the kernel's list is left out.
+[planted_features.expect."PF-coral-driver-ffi.mut-loaded-line-skipped"]
+site = "std/drivers/ffi/src/checks/loaded.rs::mappings"
+[[planted_features.expect."PF-coral-driver-ffi.mut-loaded-line-skipped".edit]]
+file = "std/drivers/ffi/src/checks/loaded.rs"
+fn = "mappings"
+replace = 'if a < e {'
+with = 'if a < e && t[a] != 102 {'

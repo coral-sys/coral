@@ -1,0 +1,66 @@
+coral-code-object 1
+entry v4_fp4_down_ix_m40_n256_k128_s4
+symbol _Z7hummingI10MmaOpClass5ShapeILj0ELj4096ELj2048EES1_ILj40ELj256ELj128EES1_ILj40ELj32ELj128EES1_ILj0ELj0ELj0EE17FloatingPointTypeILj8ELj4ELj3EES6_ILj4ELj2ELj1EES6_ILj16ELj8ELj7EES6_ILj8ELj8ELj0EE11LayerConfig13ComputeConfig12TuningConfigEvN21KernelTensorParamTypeIXsrT10_8kUseTmaAEE4TypeENSE_IXsrSF_8kUseTmaBEE4TypeENSE_IXsrSF_8kUseTmaCEE4TypeENSE_IXsrSF_9kUseTmaASEE4TypeENSE_IXsrSF_10kUseTmaAS2EE4TypeENSE_IXsrSF_9kUseTmaBSEE4TypeENSE_IXsrSF_10kUseTmaBZPEE4TypeENSE_IXsrSF_11kUseTmaBiasEE4TypeENSE_IXsrSF_10kUseTmaBS2EE4TypeEPKjSZ_SZ_SZ_P14CUtensorMap_stPijjb
+target cuda:sm_90a:32
+code-sha256 71845521a75c692a3ce88e1af725e63389737716d6fceae0ca100b5fbf73d64d
+block 384
+shared 115712
+param A ptr 16
+param B tmap 16
+param C ptr 16
+param AS ptr 16
+param AS2 null 1
+param BS tmap 16
+param BZP null 1
+param Bias null 1
+param BS2 ptr 16
+param sorted_ids_ptr ptr 16
+param expert_ids_ptr ptr 4
+param num_tokens_padded_ptr ptr 4
+param expert_layout_ptr null 1
+param tensor_map_buffer null 1
+param locks ptr 4
+param shape_m u32 1
+param top_k u32 1
+param use_int64_expert_layout bool 1
+const BLOCK_SHAPE_K 128
+const BLOCK_SHAPE_M 40
+const BLOCK_SHAPE_N 256
+const INPUT_SCALE_GROUP_SIZE 128
+const LOCKS 290
+const NUM_CTAS_PER_SM 1
+const NUM_EXPERTS 64
+const NUM_STAGES 4
+const PROBLEM_SHAPE_K 2048
+const PROBLEM_SHAPE_N 4096
+const SMS 132
+const WEIGHT_SCALE_GROUP_SIZE 32
+family dims rows picks places
+family grid 132 1 1
+family launch_bounds 384
+family tmap B u8 dims 256 512 2048 strides packed box 256 32 2 swizzle none l2 none read
+family tmap BS u8 dims 16 256 4096 strides packed box 16 16 4 swizzle none l2 none read
+family shared-need 115712
+family end
+provenance source humming/down d7bf284c26277428556f369859c319c2f565c77c30a76667ee5b4c386bf1381a
+provenance compiler humming 0.1.19 nvrtc 13.2.86 sm_90a
+provenance humming-wheels a1f5ba1950e56ffc9d90a5d2032ef2e25cae97c45befd73764b7604bc1d1e3a0
+provenance call v4-experts/down/1536 92d176a3eb44ac6d8463beca4b888f15886084d79fb50a1f75b3b34270ee5cc1
+abi 0 8
+abi 48 128
+abi 176 8
+abi 184 8
+abi 192 8
+abi 240 128
+abi 368 8
+abi 376 8
+abi 384 8
+abi 392 8
+abi 400 8
+abi 408 8
+abi 416 8
+abi 424 8
+abi 432 8
+abi 440 4
+abi 444 4
+abi 448 1

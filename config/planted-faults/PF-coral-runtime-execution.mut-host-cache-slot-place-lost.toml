@@ -1,0 +1,8 @@
+# Control: the slot that moves into the place of the one taken keeps its old place.
+[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-slot-place-lost"]
+site = "runtime/execution/src/session/path/host_cache_slot_table.rs::HostCacheSlots::lift"
+[[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-slot-place-lost".edit]]
+file = "runtime/execution/src/session/path/host_cache_slot_table.rs"
+fn = "lift"
+replace = 'self.free_index.set(m as usize, p as u32);'
+with = 'let _ = m;'

@@ -1,0 +1,264 @@
+{
+ "covered_rows": [
+  2,
+  2
+ ],
+ "entry": "wvsplitk_bf16_y4_u1_n2",
+ "key": {
+  "code_sha256": "659db042ebdb983291b042a07710890800fcf0449dc73171fcb74259e285676e",
+  "decl_digest": "0b4a893016056f9d7a730f312f969747dd072ae3dbcdc76d3a11b621d69fd7a8",
+  "entry": "wvsplitk_bf16_y4_u1_n2",
+  "launch_config": {
+   "block": [
+    64,
+    16,
+    1
+   ],
+   "cluster": null,
+   "covered": {
+    "max_pos": null,
+    "rows": [
+     2,
+     2
+    ],
+    "words": [
+     {
+      "K": 2048,
+      "M": 4096,
+      "wpg": 10
+     },
+     {
+      "K": 4096,
+      "M": 3072,
+      "wpg": 8
+     },
+     {
+      "K": 4096,
+      "M": 4096,
+      "wpg": 10
+     },
+     {
+      "K": 4096,
+      "M": 6144,
+      "wpg": 15
+     },
+     {
+      "K": 4096,
+      "M": 14336,
+      "wpg": 12
+     },
+     {
+      "K": 4096,
+      "M": 28672,
+      "wpg": 14
+     },
+     {
+      "K": 4096,
+      "M": 64128,
+      "wpg": 16
+     },
+     {
+      "K": 4096,
+      "M": 128256,
+      "wpg": 16
+     },
+     {
+      "K": 7168,
+      "M": 4096,
+      "wpg": 10
+     },
+     {
+      "K": 14336,
+      "M": 4096,
+      "wpg": 10
+     }
+    ]
+   },
+   "fixes": [
+    [
+     "WV_N",
+     2
+    ],
+    [
+     "WV_UNRL",
+     1
+    ],
+    [
+     "WV_YTILE",
+     4
+    ]
+   ],
+   "grid_rule": "[104, 1, 1]",
+   "pdl": {
+    "enabled": false
+   },
+   "rows": [
+    1,
+    2
+   ],
+   "shared": 0
+  },
+  "operands": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   {
+    "dtype": "Bf16",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   {
+    "dtype": "Bf16",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   null,
+   {
+    "dtype": "Bf16",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   null,
+   null
+  ],
+  "ops": [
+   "attention.proj",
+   "attention.out",
+   "mlp.gate_up",
+   "mlp.down",
+   "head.head"
+  ],
+  "output_match_summary": {
+   "mode": "approximate",
+   "outputs": {
+    "C": "admissible"
+   }
+  },
+  "rel_spec_runtime_encoding": "7b22657874656e7473223a7b7d2c2272656c6174696f6e73223a7b2243223a7b22616363657074223a2261646d69737369626c65222c22636c617373223a226633325f616363222c22656c656d223a2262663136222c226b696e64223a2272656c222c226f7261636c65223a226636345f726566222c2272656c5f726f77223a22325e2d38222c22726f77223a363134342c22756c7073223a312e307d7d2c227772697474656e223a7b7d7d",
+  "target": "hip:gfx90a:64",
+  "vendor_config_bytes": "",
+  "view_digest": "57998d8e26e89fa23d57c7e805bdc233847c4328e36158e66afffe1072d2fae2"
+ },
+ "lines": [
+  "2551d6c2747a1564b5f5d46da4428ac3dc091a1603d07f777165f1482f6b8782",
+  "f5c9b70bb3cd5b0eccca157b9992c127231d73e0ff345a6bf6f3246273fa67a0",
+  "c68f8cc72bd87b4cf1a5c510ee3dda33edda869e0b9afbfb65b5293d08f85851",
+  "70ea0678f117bfacacca42d2009cea983182fbef1ce5051bb678fa27f7d703bd",
+  "3172488e80c7784ee63d12268aed07944447bb03137f8b4bc2d1af03456ef21f",
+  "fcb0689e70f48471da287cc2e43ecf426e56973f7a1d7f777255323085d66d99",
+  "ed2bfc6b396bf4c4d6f9af8cbefd040c568e1e4cd9884b21c976ce8a65647343",
+  "d6249514aad4e436d91696ad4ad3ef7e2b32679e9ccf8d0c0d99f8cdcb559d1e",
+  "61101ecd18f3f33d3c575786c3051c833b2aeb34d485fc3d9aab83d1a43a63d8",
+  "219c7b4676bfad33f896df8d42010dfb9d56bae02aadbd3f80ef020b6cecf337"
+ ],
+ "log_sha256": "58d7f2cd2cac76ce4fd38d2a8f87ed3afc9090cc00a1f6ea5caaa746f72f7bc6",
+ "measured": {
+  "admissible": {
+   "controls": {
+    "cases": [],
+    "status": "pass"
+   },
+   "held": [],
+   "locality_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "nonfinite_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "shared": [
+    {
+     "operand": "B",
+     "reason": "fixed_span"
+    }
+   ],
+   "unowned": [],
+   "unperturbed": []
+  },
+  "numeric_controls": [
+   {
+    "output": "C",
+    "plant": "one_off",
+    "shape": "rows2_k4096_m64128",
+    "share": 6.2745098039215685,
+    "status": "refused",
+    "why": "element 2783 (row 0): 648 vs reference 608, allowed 6.375"
+   },
+   {
+    "output": "C",
+    "plant": "drift",
+    "shape": "rows2_k4096_m64128",
+    "share": 4.282527881040892,
+    "status": "refused",
+    "why": "element 3 (row 0): -120 vs reference -116, allowed 2.875"
+   },
+   {
+    "output": "C",
+    "plant": "zero_small",
+    "shape": "rows2_k4096_m64128",
+    "share": 4.9743589743589745,
+    "status": "refused",
+    "why": "element 0 (row 0): 0 vs reference 10.0625, allowed 2.4375"
+   }
+  ],
+  "outputs": {
+   "C": {
+    "max_err_over_bound": 0.3121951219512195,
+    "rho_hw": {
+     "abs": 1.0,
+     "rel_row": 0.0017730496453900709
+    }
+   }
+  },
+  "run": {
+   "derived": [],
+   "libs": [
+    {
+     "path": "/opt/rocm/core-10.2/lib/libamdhip64.so.7.17.26434-0000000",
+     "sha256": "3eb7b537d2a45ca1337afd1e9fa3b9106789dc3070087ffb3e36ca5967609f99"
+    },
+    {
+     "path": "/opt/rocm/core-10.2/lib/libhsa-runtime64.so.1.21.0",
+     "sha256": "de65b5ad17fc9681c460e73e6c44f6643b7798a61a746a35cc5b88fd6ae0008d"
+    }
+   ],
+   "libs_sha256": "4c7e59ce692efef8dd83bd63d910f41229a1c8f5e72a50681bd0a3dc38561fab",
+   "runner_sha256": "f1acdcced23640388747388510c507f06592cb25432bd1e3b45f8d13dfd74636",
+   "tool_commit": "cc97d9d148903bc07da5d0ed0082dc79f39d617e"
+  }
+ },
+ "obligations": {
+  "exec_ok": {
+   "cases": [
+    "rows2_k4096_m64128"
+   ],
+   "status": "pass"
+  },
+  "frame_ok": {
+   "cases": [
+    "rows2_k4096_m64128"
+   ],
+   "status": "pass"
+  },
+  "read_ok": {
+   "cases": [
+    "rows2_k4096_m64128"
+   ],
+   "status": "pass"
+  },
+  "rho_ok": {
+   "cases": [
+    "rows2_k4096_m64128"
+   ],
+   "status": "pass"
+  }
+ },
+ "receipt_sha256": "eaf9f3f6af6d3b8f6caef3618a70bcb5943a6e2fef6dff605697f0328241579e",
+ "report_sha256": "a101f3ba807518886518b3d523f035a92b2422256baeb03536d30087a64ce604",
+ "runner": "mi210-live",
+ "schema": "coral-litmus-receipt/1"
+}

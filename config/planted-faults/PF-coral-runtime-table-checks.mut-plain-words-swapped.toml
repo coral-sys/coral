@@ -1,0 +1,8 @@
+# Control: the words of a run go into the block in the other order (expected refusal: record_writer/plain.rs::write_plain).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-words-swapped"]
+site = "runtime/table-checks/src/staged_facts/record_writer/plain.rs::write_plain"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-words-swapped".edit]]
+file = "runtime/table-checks/src/staged_facts/record_writer/plain.rs"
+fn = "write_plain"
+replace = 'write_word(block.as_mut_slice(), at, run.kind, run.words[i])'
+with = 'write_word(block.as_mut_slice(), at, run.kind, run.words[run.words.len() - 1 - i])'

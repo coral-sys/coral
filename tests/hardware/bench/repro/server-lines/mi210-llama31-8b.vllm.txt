@@ -1,0 +1,3 @@
+NCCL INFO Successfully loaded external tuner plugin /PATH/coral_tuner_404cac.so
+NCCL INFO NCCL_ALGO set by environment to ring,tree
+NCCL INFO NCCL_PROTO set by environment to ll,simple

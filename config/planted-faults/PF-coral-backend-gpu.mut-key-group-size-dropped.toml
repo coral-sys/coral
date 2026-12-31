@@ -1,0 +1,9 @@
+# Control: the size of a collective's group is no word of its key. coll_code_key must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-key-group-size-dropped"]
+site = "std/backends/gpu/src/key.rs::coll_code_key"
+by = "proof"
+[[planted_features.expect."PF-coral-backend-gpu.mut-key-group-size-dropped".edit]]
+file = "std/backends/gpu/src/key.rs"
+fn = "coll_code_key"
+replace = 'k.put_nat(c.world as u64);'
+with = 'k.put_nat(0);'

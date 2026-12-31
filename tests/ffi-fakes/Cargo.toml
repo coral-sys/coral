@@ -1,0 +1,33 @@
+[package]
+name = "coral-ffi-fakes"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Test fakes for the FFI crates' unit tests: a fake vendor runtime and a stub vendor library. Used by the tests of cuda-ffi and hip-ffi and by coral-fake-driver, outside the trusted base; never in a serving build."
+
+[lib]
+name = "coral_ffi_fakes"
+path = "src/lib.rs"
+
+[dependencies]
+coral-driver-ffi = { path = "../../std/drivers/ffi", version = "0.1.0" }
+
+# The fakes write through a vendor entry point's out-pointers and load symbols from a stub library, so the crate uses
+# `unsafe` and cannot inherit `[workspace.lints]` (whose `unsafe_code = "forbid"` cannot be relaxed per crate). The
+# table is common-ffi's (std/drivers/ffi/Cargo.toml).
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_keep_ghost)", "cfg(verus_keep_ghost_body)", "cfg(coral_mutant_check)", "cfg(coral_fake_driver)"] }
+unused_imports = "deny"
+dead_code = "deny"
+
+[lints.clippy]
+let_underscore_must_use = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+ptr_arg = "deny"
+cast_possible_truncation = "deny"
+cast_sign_loss = "deny"
+missing_safety_doc = "deny"

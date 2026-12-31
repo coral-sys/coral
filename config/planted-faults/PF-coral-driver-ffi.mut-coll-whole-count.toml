@@ -1,0 +1,8 @@
+# Control: the library is told all of a reduce-scatter's elements, and would write one such block for each rank. Verus refuses coll_spans.
+[planted_features.expect."PF-coral-driver-ffi.mut-coll-whole-count"]
+site = "std/drivers/ffi/src/checks/coll.rs::coll_spans"
+[[planted_features.expect."PF-coral-driver-ffi.mut-coll-whole-count".edit]]
+file = "std/drivers/ffi/src/checks/coll.rs"
+fn = "coll_spans"
+replace = '''CollOp::ReduceScatterSum => count / at.nranks as u64,'''
+with = '''CollOp::ReduceScatterSum => count,'''

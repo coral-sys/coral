@@ -1,0 +1,13 @@
+# Control: the session gets another number format of a request's cached positions than the caller gave.
+[planted_features.expect."PF-coral-runtime-serving.mut-start-other-row"]
+site = "runtime/serving/src/start.rs::start"
+[[planted_features.expect."PF-coral-runtime-serving.mut-start-other-row".edit]]
+file = "runtime/serving/src/start.rs"
+fn = "start"
+replace = '''
+    let model = ModelNames { name: c.name, rules: rules_of(d) };
+'''
+with = '''
+    let options = SessionOptions { codec: TensorCodec::Int(coral_spec::model::value::WordKindData::U8), ..options };
+    let model = ModelNames { name: c.name, rules: rules_of(d) };
+'''

@@ -1,0 +1,14 @@
+# Control: the engine is asked for another limit of unread outputs than the config of the session
+# has; start must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-start-other-setting"]
+site = "runtime/serving/src/start.rs::start"
+[[planted_features.expect."PF-coral-runtime-serving.mut-start-other-setting".edit]]
+file = "runtime/serving/src/start.rs"
+fn = "start"
+replace = '''
+    let model = ModelNames { name: c.name, rules: rules_of(d) };
+'''
+with = '''
+    let options = SessionOptions { queue: options.live, ..options };
+    let model = ModelNames { name: c.name, rules: rules_of(d) };
+'''

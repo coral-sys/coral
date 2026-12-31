@@ -1,0 +1,14 @@
+# Control of the events whose `Done` a call holds (runner/record/listed/one_owner.rs): nothing is said of a readback,
+# whose `Done` may be one part of a collective's (expected refusal: one_owner.rs::lemma_item_known).
+[planted_features.expect."PF-coral-runtime-runner.mut-dones-any-readback"]
+site = "runtime/runner/src/runner/record/listed/one_owner.rs::lemma_item_known"
+[[planted_features.expect."PF-coral-runtime-runner.mut-dones-any-readback".edit]]
+file = "runtime/runner/src/runner/record/listed/one_owner.rs"
+fn = "item_single"
+replace = '''
+    known ==> one_owner(d, plan, w.unit as nat, w.local as nat, x)
+'''
+with = '''
+    let known = known && !(w.work is Read);
+    known ==> one_owner(d, plan, w.unit as nat, w.local as nat, x)
+'''

@@ -1,0 +1,8 @@
+# Control: a port that reads the token's own position too passes for one that leaves it out, so the stage of the own step need not hold what is read there.
+[planted_features.expect."PF-coral-plan-units.mut-stage-own-step-left-out"]
+site = "plan/units/src/key_forms.rs::find_port_uses"
+[[planted_features.expect."PF-coral-plan-units.mut-stage-own-step-left-out".edit]]
+file = "plan/units/src/key_forms.rs"
+fn = "find_port_uses"
+replace = 'r.kept = base.kept && !older;'
+with = 'r.kept = false;'

@@ -1,0 +1,9 @@
+# Control of the delivery (session/control/deliver/candidates.rs): every edge that later steps keep is passed over as if it were a kind of value's, so a step may go on from an output and keep none of its parents;
+# find must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-kept-edge-passed"]
+site = "runtime/execution/src/session/control/deliver/candidates.rs::find"
+[[planted_features.expect."PF-coral-runtime-execution.mut-kept-edge-passed".edit]]
+file = "runtime/execution/src/session/control/deliver/candidates.rs"
+fn = "find"
+replace = 'let at = if on_value(l, e) {'
+with = 'let at = if true {'

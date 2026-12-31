@@ -1,0 +1,23 @@
+# A cut anywhere in a row, inside a block too. Refused at the call.
+[planted_features.expect."PF-coral-rewrite-quant.mut-quant-cut-inside"]
+site = "std/rewrites/quant/src/blocks.rs::control_quant_cut_inside"
+[[planted_features.expect."PF-coral-rewrite-quant.mut-quant-cut-inside".edit]]
+file = "std/rewrites/quant/src/blocks.rs"
+after = "lemma_quant_part"
+with = '''
+/// `mut-quant-cut-inside`: the row holds whole blocks, and nothing is said of where the parts begin.
+proof fn control_quant_cut_inside(c: Cuts, z: Blocks, t: Tensor, k: int)
+    requires
+        c.wf(),
+        0 <= k < c.n(),
+        t.len() == c.rows * c.width(),
+        z.group > 0 && c.width() % z.group == 0,
+    ensures
+        quant_exact(quant_words(z, c.rows, c.width()), seq![seq![t]]) matches Some(y) && quant_exact(
+            quant_words(z, c.rows, c.part_width(k)),
+            seq![seq![c.cut(t, k)]],
+        ) == Some(c.cut(y, k)),
+{
+    lemma_quant_part(c, z, t, k);
+}
+'''

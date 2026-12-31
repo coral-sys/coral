@@ -1,0 +1,9 @@
+# Control: a request begins where only the last page of its window is asked for: the one before it may have left, and its place holds the tokens of others.
+# Verus refuses WindowedPages::may_go_on.
+[planted_features.expect."PF-coral-runtime-execution.mut-near-window-with-a-gap"]
+site = "runtime/execution/src/session/control/prefix_cache/windowed_pages.rs::WindowedPages::may_go_on"
+[[planted_features.expect."PF-coral-runtime-execution.mut-near-window-with-a-gap".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/windowed_pages.rs"
+fn = "WindowedPages::may_go_on"
+replace = 'let mut k = n.saturating_sub(back);'
+with = 'let mut k = n.saturating_sub(1);'

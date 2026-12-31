@@ -1,0 +1,48 @@
+{
+ "entry": "embed_gather_bf16",
+ "compiler": "hipcc",
+ "reason": "custom: row gather with an in-bounds read footprint for any token value (zero row and sticky error word); int32 token ids, as vLLM's model runner holds them; no AOT vendor gather in the pinned image",
+ "file": "src/embed.hip",
+ "source_sha256": "ffb9dec834e655383bbf655863a5c8d351e1f5b82d6f884c47c8031076fb1126",
+ "kernel": "coral_embed_gather",
+ "target": "hip:gfx90a:64",
+ "block": 256,
+ "defines": {},
+ "params": [
+  [
+   "tok",
+   "ptr",
+   4
+  ],
+  [
+   "table",
+   "ptr",
+   16
+  ],
+  [
+   "out",
+   "ptr",
+   16
+  ],
+  [
+   "err",
+   "ptr",
+   4
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "n",
+   "i64",
+   1
+  ],
+  [
+   "vocab",
+   "i64",
+   1
+  ]
+ ]
+}

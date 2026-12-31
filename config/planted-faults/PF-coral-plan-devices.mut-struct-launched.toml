@@ -1,0 +1,8 @@
+# Control: a kernel with a struct parameter may be launched.
+[planted_features.expect."PF-coral-plan-devices.mut-struct-launched"]
+site = "plan/devices/src/marked_pointers.rs::check_launch_slots"
+[[planted_features.expect."PF-coral-plan-devices.mut-struct-launched".edit]]
+file = "plan/devices/src/marked_pointers.rs"
+fn = "check_launch_slots"
+replace = 'if codes[i].first_unknown_param.is_some() {'
+with = 'if false {'

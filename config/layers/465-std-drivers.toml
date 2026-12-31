@@ -1,0 +1,15 @@
+# std/drivers: a crate for each vendor's libraries. Its rights are narrow:
+# no manifest, no proof, no submission record. The simulated CPU device needs more and has a layer
+# of its own; another crate of this folder gets these rights and must live with them. The layer does not name itself: no driver uses another vendor's.
+[[layer]]
+name = "std/drivers"
+dir = "std/drivers"
+exclude_dirs = ["std/drivers/ffi"]
+report_unused = false
+may_depend_on = [
+  "support/sha256",  # [dev-dependencies] only: the tests pin their own bytes
+  "std/drivers/ffi",
+  "tests/ffi-fakes",  # [dev-dependencies] only: the unit tests' fake runtime and stub library
+]
+external_allow = ["libc"]
+external_build = true

@@ -1,0 +1,8 @@
+# Control: a write's guard counts as the sum of two guards of the output that say another number of rows.
+[planted_features.expect."PF-coral-plan-devices.mut-output-guard-other-row"]
+site = "plan/devices/src/outputs/places/guards.rs::find_linear_sum"
+[[planted_features.expect."PF-coral-plan-devices.mut-output-guard-other-row".edit]]
+file = "plan/devices/src/outputs/places/guards.rs"
+fn = "find_linear_sum"
+replace = 'a.constant.checked_add(b.constant)'
+with = 'Some(a.constant)'

@@ -1,0 +1,8 @@
+# Control: a leaf whose fact reads more elements than are written passes.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-written-leaf-of-fewer"]
+site = "runtime/table-checks/src/staged_facts/written/leaf.rs::open_leaf"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-written-leaf-of-fewer".edit]]
+file = "runtime/table-checks/src/staged_facts/written/leaf.rs"
+fn = "open_leaf"
+replace = 'elems.0 == s.elem_count as i64'
+with = 'true'

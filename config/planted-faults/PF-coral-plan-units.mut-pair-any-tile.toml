@@ -1,0 +1,8 @@
+# Control: two outputs pass by their tiles though one has a second write unit, which is not looked at (check_output_pair_apart).
+[planted_features.expect."PF-coral-plan-units.mut-pair-any-tile"]
+site = "plan/units/src/unit_pairs.rs::check_output_pair_apart"
+[[planted_features.expect."PF-coral-plan-units.mut-pair-any-tile".edit]]
+file = "plan/units/src/unit_pairs.rs"
+fn = "check_output_pair_apart"
+replace = 'v.write_units.len() == 1 && w.write_units.len() == 1 && '
+with = ''

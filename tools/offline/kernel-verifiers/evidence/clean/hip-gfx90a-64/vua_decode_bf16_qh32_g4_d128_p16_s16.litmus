@@ -1,0 +1,288 @@
+{
+ "covered_rows": [
+  1,
+  16
+ ],
+ "entry": "vua_decode_bf16_qh32_g4_d128_p16_s16",
+ "key": {
+  "code_sha256": "59299a78a8f69f061f1bb06f4ae5246ee1940262f1b722008549a9d4f387c4b9",
+  "decl_digest": "afbd6842d852296630e98fdaf985004c3edf6a85bd16c3d66df1621a1eb0b4b2",
+  "entry": "vua_decode_bf16_qh32_g4_d128_p16_s16",
+  "launch_config": {
+   "block": [
+    256,
+    1,
+    1
+   ],
+   "cluster": null,
+   "covered": {
+    "max_pos": 131071,
+    "rows": [
+     1,
+     16
+    ],
+    "words": [
+     {
+      "block_stride": 1048576
+     }
+    ]
+   },
+   "fixes": [
+    [
+     "BLOCK_M",
+     16
+    ],
+    [
+     "BLOCK_Q",
+     4
+    ],
+    [
+     "BLOCK_SIZE",
+     16
+    ],
+    [
+     "CHUNK_LOOKBACK",
+     -1
+    ],
+    [
+     "CHUNK_SIZE",
+     -1
+    ],
+    [
+     "HEAD_SIZE",
+     128
+    ],
+    [
+     "HEAD_SIZE_PADDED",
+     128
+    ],
+    [
+     "KV_QUANT_MODE",
+     0
+    ],
+    [
+     "K_ALIGN",
+     1
+    ],
+    [
+     "MAX_MM_RANGES",
+     0
+    ],
+    [
+     "NUM_SEGMENTS_PER_SEQ",
+     16
+    ],
+    [
+     "R_SWA_WINDOW",
+     0
+    ],
+    [
+     "SLIDING_WINDOW",
+     0
+    ],
+    [
+     "TILE_SIZE",
+     16
+    ],
+    [
+     "V_ALIGN",
+     1
+    ],
+    [
+     "num_queries_per_kv",
+     4
+    ],
+    [
+     "num_query_heads",
+     32
+    ],
+    [
+     "stride_k_cache_3",
+     1
+    ],
+    [
+     "stride_v_cache_3",
+     1
+    ]
+   ],
+   "grid_rule": "[rows / 4 + c:table_rows, 8, 16]",
+   "pdl": {
+    "enabled": false
+   },
+   "shared": 8192,
+   "slots": "decode_rows"
+  },
+  "operands": [
+   null,
+   {
+    "dtype": "Bf16",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   {
+    "dtype": "Bf16",
+    "layout": "PagedKv",
+    "row": 0
+   },
+   {
+    "dtype": "Bf16",
+    "layout": "PagedKv",
+    "row": 0
+   },
+   {
+    "dtype": "I32",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   {
+    "dtype": "I32",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   {
+    "dtype": "I32",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   null,
+   {
+    "dtype": "F32",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   {
+    "dtype": "F32",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   {
+    "dtype": "F32",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   null,
+   null,
+   null
+  ],
+  "ops": [
+   "attention.core"
+  ],
+  "output_match_summary": {
+   "group": "vua_reduce_bf16_qh32_g4_d128_s16",
+   "mode": "member"
+  },
+  "rel_spec_runtime_encoding": "7b22657874656e7473223a7b7d2c2272656c6174696f6e73223a7b7d2c227772697474656e223a7b2277733a3234223a7b22616363657373223a227772697465222c22666d74223a22663332222c226b696e64223a2277735f726f7773222c227368617065223a5b2252222c223332202a203136202a20313238225d7d2c2277733a3235223a7b22616363657373223a227772697465222c22666d74223a22663332222c226b696e64223a2277735f726f7773222c227368617065223a5b2252222c223332202a203136225d7d2c2277733a3236223a7b22616363657373223a227772697465222c22666d74223a22663332222c226b696e64223a2277735f726f7773222c227368617065223a5b2252222c223332202a203136225d7d7d7d",
+  "target": "hip:gfx90a:64",
+  "vendor_config_bytes": "",
+  "view_digest": "ec0c14748fc4683fb57a47b7d63997dbb470bd83fa6435b85730646b49e74162"
+ },
+ "lines": [
+  "851fe1bb401967d0f46a520fb9336c4fdf8b6c007ee8ff5d365a78738b5d3241"
+ ],
+ "log_sha256": "a07a84a8b92547518c7b530125f57635c58235819766b030c462cdcc5edb0b9e",
+ "measured": {
+  "admissible": {
+   "controls": {
+    "cases": [],
+    "status": "pass"
+   },
+   "held": [],
+   "locality_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "nonfinite_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "shared": [
+    {
+     "operand": "key_cache_ptr",
+     "reason": "fixed_span"
+    },
+    {
+     "operand": "value_cache_ptr",
+     "reason": "fixed_span"
+    },
+    {
+     "operand": "block_tables_ptr",
+     "reason": "fixed_span"
+    },
+    {
+     "operand": "seq_lens_ptr",
+     "reason": "fixed_span"
+    },
+    {
+     "operand": "query_start_len_ptr",
+     "reason": "fixed_span"
+    }
+   ],
+   "unowned": [],
+   "unperturbed": []
+  },
+  "numeric_controls": [],
+  "outputs": {},
+  "run": {
+   "derived": [],
+   "libs": [
+    {
+     "path": "/opt/rocm/core-10.2/lib/libamdhip64.so.7.17.26434-0000000",
+     "sha256": "3eb7b537d2a45ca1337afd1e9fa3b9106789dc3070087ffb3e36ca5967609f99"
+    },
+    {
+     "path": "/opt/rocm/core-10.2/lib/libhsa-runtime64.so.1.21.0",
+     "sha256": "de65b5ad17fc9681c460e73e6c44f6643b7798a61a746a35cc5b88fd6ae0008d"
+    }
+   ],
+   "libs_sha256": "4c7e59ce692efef8dd83bd63d910f41229a1c8f5e72a50681bd0a3dc38561fab",
+   "runner_sha256": "f1acdcced23640388747388510c507f06592cb25432bd1e3b45f8d13dfd74636",
+   "tool_commit": "cc97d9d148903bc07da5d0ed0082dc79f39d617e"
+  }
+ },
+ "obligations": {
+  "exec_ok": {
+   "cases": [
+    "rows8_q_heads32_kv_heads8_head_dim128_page_rows16_q_width4096_page_bytes2097152_table_width8192_window0_score_scalar128_block_stride1048576"
+   ],
+   "status": "pass"
+  },
+  "frame_ok": {
+   "cases": [
+    "rows8_q_heads32_kv_heads8_head_dim128_page_rows16_q_width4096_page_bytes2097152_table_width8192_window0_score_scalar128_block_stride1048576"
+   ],
+   "status": "pass"
+  },
+  "read_ok": {
+   "cases": [
+    "rows8_q_heads32_kv_heads8_head_dim128_page_rows16_q_width4096_page_bytes2097152_table_width8192_window0_score_scalar128_block_stride1048576"
+   ],
+   "status": "pass"
+  },
+  "rho_ok": {
+   "cases": [
+    "rows8_q_heads32_kv_heads8_head_dim128_page_rows16_q_width4096_page_bytes2097152_table_width8192_window0_score_scalar128_block_stride1048576"
+   ],
+   "status": "not_applicable"
+  }
+ },
+ "receipt_sha256": "f87456c0d3115f62774950fd3b0c9646de736ae0799c158a3b91a5e20bcd05e7",
+ "report_sha256": "54f1631633a359b73edcaa433197258d7a31a53bd1a3d02ad1b8a3e9378d4459",
+ "runner": "mi210-live",
+ "schema": "coral-litmus-receipt/1"
+}

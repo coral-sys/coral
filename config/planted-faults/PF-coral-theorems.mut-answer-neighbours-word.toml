@@ -1,0 +1,8 @@
+# Control: the word need not be the value of the explanation. That a neighbour's word is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-answer-neighbours-word"]
+site = "core/theorems/src/serving/response/refused.rs::control_neighbours_word"
+[[planted_features.expect."PF-coral-theorems.mut-answer-neighbours-word".edit]]
+file = "core/spec/src/model/explanation.rs"
+fn = "explains_output"
+replace = 'Some(t) => x.env[ValueId { step: x.steps[j], node: l.output }] == Outcome::Ok(t),'
+with = 'Some(t) => true,'

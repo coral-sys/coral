@@ -1,0 +1,16 @@
+# Control: a collective may state any entry fact; first_bad_fact must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-joints-any-fact"]
+site = "plan/devices/src/joints_plain.rs::first_bad_fact"
+[[planted_features.expect."PF-coral-plan-devices.mut-joints-any-fact".edit]]
+file = "plan/devices/src/joints_plain.rs"
+fn = "first_bad_fact"
+replace = '''
+if !check_args_fact(fr, &e.int_pre[x], steps) && !check_fact_unused(
+            fr,
+            e,
+            &e.int_pre[x],
+            steps,
+        ) {
+            return Some(x);
+        }'''
+with = ''

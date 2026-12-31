@@ -1,0 +1,37 @@
+# `concat` joining its inputs in reverse order.
+[planted_features.expect."PF-coral-op-dense.mut-concat-reversed"]
+site = "std/ops/dense/src/copy.rs::control_concat_reversed"
+[[planted_features.expect."PF-coral-op-dense.mut-concat-reversed".edit]]
+file = "std/ops/dense/src/copy.rs"
+replace = '''
+use vstd::prelude::*;
+'''
+with = '''
+#[cfg(verus_keep_ghost)]
+use crate::examples::example_concat;
+use vstd::prelude::*;
+'''
+[[planted_features.expect."PF-coral-op-dense.mut-concat-reversed".edit]]
+file = "std/ops/dense/src/copy.rs"
+replace = '''
+        }
+    }
+}
+
+} // verus!
+'''
+with = '''
+        }
+    }
+}
+
+/// Planted control `mut-concat-reversed`: the inputs in reverse order.
+proof fn control_concat_reversed() {
+    let (a, b) = (seq![1real], seq![2real, 3real]);
+    let changed = b + a;
+    assert(changed =~= seq![2real, 3real, 1real]);
+    example_concat();
+    assert(Concat::exact(seq![1, 1, 2], seq![seq![a], seq![b]]) == Some(changed));
+}
+} // verus!
+'''

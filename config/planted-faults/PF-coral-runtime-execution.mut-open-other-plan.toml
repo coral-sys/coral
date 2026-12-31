@@ -1,0 +1,8 @@
+# Control: an early record's places are the first plan's, whichever plan was asked for.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-other-plan"]
+site = "runtime/execution/src/session/path/build_ahead.rs::PathParts::build_open"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-other-plan".edit]]
+file = "runtime/execution/src/session/path/build_ahead.rs"
+fn = "build_open"
+replace = 'places: opened.table_places(),'
+with = 'places: self.startup.plans().plan(0).table_places(),'

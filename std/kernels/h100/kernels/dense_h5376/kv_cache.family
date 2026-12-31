@@ -1,0 +1,49 @@
+# kv_cache.family: the H100 (sm_90) KV-cache write of Gemma 3 27B on one GPU: vLLM v0.34.0's reshape_and_cache_flash
+# (csrc/cache_kernels.cu, ../sm90-vllm-cache/src/vllm), onboarded as an own kernel: what each parameter of the pinned
+# build means, at this deployment's geometry. Read with the build's manifest (manifests/<entry>.manifest).
+#
+# Dims: rows = the launch's token rows; pages = the page slots the KV pool view spans (one layer's K or V region in
+# each slot of the engine's page pool; inside a region [16 positions][16 KV heads][128] bf16, vLLM's flash layout);
+# pstride = the elements from one slot's region to the next (page_bytes / 2), at least one region; reach = the
+# elements the view spans, (pages - 1) * pstride + one region; vrow = the fused QKV row's width; vlen = the elements
+# from the first row's value tail to the end of the last row (the write reads each row's value there, as vLLM).
+#
+# Conventions:
+# - num_heads 16, head_size 128 and block_size 16 are this deployment's (Gemma 3 27B, one GPU, pages of 16), given as
+#   the run-time words vLLM passes; key_stride and page_stride are num_heads * head_size (2048), head_stride 128.
+# - k_scale and v_scale are read only for an FP8 cache (kAuto here): never dereferenced, so null; kv_scale_stride 0.
+# - pstride is derived: each cache word's `derive pstride page_stride WORD` refuses a launch whose pstride is not its
+#   pool view's page stride.
+
+entry kv_write_flash_bf16_kvh16_d128_p16
+dims rows pages pstride reach vrow vlen
+grid rows 1 1
+block 512
+param key buf read bf16 contiguous rows*2048
+param value buf read bf16 contiguous vlen
+param key_cache buf readwrite bf16 paged_kv reach
+param value_cache buf readwrite bf16 paged_kv reach
+param slot_mapping buf read i64 contiguous rows
+param block_stride i64 pstride
+param page_stride i64 2048
+param head_stride i64 128
+param key_stride i64 2048
+param value_stride i64 vrow
+param num_heads i32 16
+param head_size i32 128
+param block_size i32 16
+param k_scale null
+param v_scale null
+param kv_scale_stride i32 0
+rel Eq reach+pstride pages*pstride+32768
+rel AtLeast pstride 32768
+rel Eq vlen+vrow rows*vrow+2048
+rel AtLeast vrow 6144
+rel AtLeast rows 1
+rel AtLeast pages 1
+rel AtMost rows 16384
+rel AtMost vrow 8192
+rel AtMost vlen 134217728
+derive pstride page_stride key_cache
+derive pstride page_stride value_cache
+end

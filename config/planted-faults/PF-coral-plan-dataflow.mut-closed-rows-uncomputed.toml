@@ -1,0 +1,8 @@
+# Control: nobody needs to compute the value of a block that is written (check_closed_blocks_from).
+[planted_features.expect."PF-coral-plan-dataflow.mut-closed-rows-uncomputed"]
+site = "plan/dataflow/src/closed_block_reads.rs::check_closed_blocks_from"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-closed-rows-uncomputed".edit]]
+file = "plan/dataflow/src/closed_block_reads.rs"
+fn = "check_closed_blocks_from"
+replace = '!is_computed(d, q, by.0, on, steps)'
+with = 'false'

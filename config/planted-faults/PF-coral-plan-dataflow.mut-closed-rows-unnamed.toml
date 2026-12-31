@@ -1,0 +1,8 @@
+# Control: a plan whose hints name no output for the blocks that the record closes is taken (check_closed_blocks_newly_stored).
+[planted_features.expect."PF-coral-plan-dataflow.mut-closed-rows-unnamed"]
+site = "plan/dataflow/src/closed_block_reads.rs::check_closed_blocks_newly_stored"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-closed-rows-unnamed".edit]]
+file = "plan/dataflow/src/closed_block_reads.rs"
+fn = "check_closed_blocks_newly_stored"
+replace = 'let mut found = false;'
+with = 'let mut found = true;'

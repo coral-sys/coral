@@ -1,0 +1,9 @@
+# Control: the nine assumptions of a state whose last hand-over failed, where the logs may hold half of a record.
+# The condition is taken out of the lemma itself, so the refusal shows that its proof needs it.
+[planted_features.expect."PF-coral-runtime-session.mut-rows-failed-state"]
+site = "runtime/session/src/execution_state/serial/join.rs::lemma_trust_assumptions_setup"
+[[planted_features.expect."PF-coral-runtime-session.mut-rows-failed-state".edit]]
+file = "runtime/session/src/execution_state/serial/join.rs"
+fn = "lemma_trust_assumptions_setup"
+replace = 'last_record_placed(s.session().lists.0),'
+with = ''

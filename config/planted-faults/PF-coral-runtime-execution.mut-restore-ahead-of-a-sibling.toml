@@ -1,0 +1,9 @@
+# Control: the page on the card that the missing ones come behind is taken from an equal way, whose steps are another request's.
+# Verus refuses TieredMarks::build_reusable_prefix.
+[planted_features.expect."PF-coral-runtime-execution.mut-restore-ahead-of-a-sibling"]
+site = "runtime/execution/src/session/control/prefix_cache/tiered_marks/reach.rs::TieredMarks::build_reusable_prefix"
+[[planted_features.expect."PF-coral-runtime-execution.mut-restore-ahead-of-a-sibling".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/tiered_marks/reach.rs"
+fn = "TieredMarks::build_reusable_prefix"
+replace = 'Some(self.entries[self.way[device_pages - 1] as usize].device_page)'
+with = 'Some(self.entries[(match self.tree.next_equal(self.way[device_pages - 1]) { Some(e) if (e as usize) < self.entries.len() => e, _ => self.way[device_pages - 1] }) as usize].device_page)'

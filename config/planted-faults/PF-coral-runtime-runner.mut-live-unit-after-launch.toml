@@ -1,0 +1,26 @@
+# Control of a session that failed (runner/record/live.rs): a host unit after a launch that failed.
+[planted_features.expect."PF-coral-runtime-runner.mut-live-unit-after-launch"]
+site = "runtime/runner/src/runner/record/live.rs::control_unit_after_launch"
+[[planted_features.expect."PF-coral-runtime-runner.mut-live-unit-after-launch".edit]]
+file = "runtime/runner/src/runner/record/live.rs"
+after = "lemma_unit_may_run"
+with = '''
+/// `mut-live-unit-after-launch`: a launch failed, so the session is over; the host unit must be refused, here at
+/// `control_unit_after_launch`, though all else it asks holds.
+proof fn control_unit_after_launch<B: Backend, K: HostKernel<B>>(
+    s: &mut Sides<B>,
+    at_owner: (usize, usize),
+    unit: (&K, &K::Unit),
+    call: (Ghost<EventRef>, Ghost<Args>),
+    from: LiveHostSlice<'_>,
+    dst: B::Slot,
+    held: Tracked<Seq<&Done>>,
+)
+    requires
+        unit_asks(*s, at_owner, unit, call, from, dst, held),
+        !s.live(),
+    ensures
+        call_requires(Sides::<B>::host_unit::<K>, (s, at_owner, unit, call, from, dst, held)),
+{
+}
+'''

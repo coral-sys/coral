@@ -1,0 +1,10 @@
+# Plain cargo builds the code Verus checked. `verus_keep_ghost` (set only by `cargo verus`) may (1) gate a ghost-only
+# `use`, (2) relax lints in plain builds (`cfg_attr([not(]verus_keep_ghost[)], allow(..))`), and (3) guard planted
+# controls: `#[cfg(all(feature = "mutant", not(verus_keep_ghost)))]` directly on `::core::compile_error!(..)` (above it,
+# `#[cfg(not(coral_mutant_check))]` turns it off for lint.sh's mutate gate; tools/publish.py docs). Every
+# other occurrence, `verus_keep_ghost_body` included, could give the verifier and the shipped binary different code.
+# Shapes the flag does not appear in (`cfg!`, composite `cfg_attr`) are cfg-select.toml's.
+[ast.rules.ghost-cfg]
+kind = "ghost_cfg_allowlist"
+tests = true
+guard_features = ["mutant"]

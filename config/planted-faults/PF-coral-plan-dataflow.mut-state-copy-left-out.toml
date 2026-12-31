@@ -1,0 +1,8 @@
+# Control: the plan has a copy of the words on one GPU only, whatever its exit facts name (expected refusal: kept_states.rs::copies_of_plan_x).
+[planted_features.expect."PF-coral-plan-dataflow.mut-state-copy-left-out"]
+site = "plan/dataflow/src/kept_states.rs::copies_of_plan_x"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-state-copy-left-out".edit]]
+file = "plan/dataflow/src/kept_states.rs"
+fn = "copies_of_plan_x"
+replace = 'if find_copy_at(&l, b).is_none() {'
+with = 'if l.len() == 0 {'

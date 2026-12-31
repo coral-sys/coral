@@ -1,0 +1,8 @@
+# Control: a value over the most that the plan allows is taken.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-value-any-high"]
+site = "runtime/table-checks/src/staged_facts/kept_block/listed.rs::ListedBatch::values_between"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-value-any-high".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/listed.rs"
+fn = "values_between"
+replace = 'if !of_gpu && (v < lo || v > hi) {'
+with = 'if v < lo {'

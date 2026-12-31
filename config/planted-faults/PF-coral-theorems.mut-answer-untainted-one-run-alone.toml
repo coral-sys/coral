@@ -1,0 +1,8 @@
+# Control: of an answer that was put together from the runs of a request that was set aside nothing is asked.
+[planted_features.expect."PF-coral-theorems.mut-answer-untainted-one-run-alone"]
+site = "core/theorems/src/serving/response/untainted_controls.rs::control_other_way_tainted"
+[[planted_features.expect."PF-coral-theorems.mut-answer-untainted-one-run-alone".edit]]
+file = "core/spec/src/serving/by_model.rs"
+fn = "answer_untainted"
+replace = '==> outputs_untainted(c, rule.links, segs, y)'
+with = '&& segs.len() == 1 ==> outputs_untainted(c, rule.links, segs, y)'

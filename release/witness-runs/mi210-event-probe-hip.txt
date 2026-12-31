@@ -1,0 +1,27 @@
+coral witness record v1
+witness: mi210-event-probe
+vendor: hip
+commit: 6165f3bead9f2576ab4118d9be77f558f922fed4
+harness: coral/tests/hardware/simt-capture git 96d27f259e869baac9d1379e9ca4c8482e9bc05a
+code: event_probe sha256:57fd1142a63b574afcf8f1a8014f263d570ee2ac1c3fe5cfba59049630e9604a
+code: ind_86034d73.hsaco sha256:e39640e28d5781a06cd8cccf5a60a551b1f4bb31fb2e294cf26a7875d7b19d76
+command: event_probe [--fault] --repo <repo> --objects <objects> --rocm-root <root> --commit <the commit above>, one GPU
+result: statement 1: launch then event record: after the event's host wait, the kernel's writes are visible: PASS held 20/20
+result: statement 2: two launches on one stream: the second sees the first's writes with no event between them: PASS held 20/20
+result: statement 3: stream 1 waits on stream 0's event: a launch on stream 1 after it sees stream 0's writes: PASS held 20/20
+result: statement 4: event_query answers done only after the work; event sync returns only after the work: PASS held 1000/1000
+result: statement 5: async copies: an upload from pinned host holds the source once its event is done; a read-back holds the device bytes: PASS held 20/20
+result: statement 6: an event slot recorded again after its ticket was recycled answers for the second record only: PASS held 20/20
+result: statement 8: a queued wait on a finished event does not wait for the event's next record: PASS held 20/20
+result: statement 7: an asynchronous fault of an earlier launch is returned by a later call: PASS held 1/1
+control: statement 1: 20 of 20 CAUGHT
+control: statement 2: 20 of 20 CAUGHT
+control: statement 3: 20 of 20 CAUGHT
+control: statement 4: 20 of 20 CAUGHT
+control: statement 5: 20 of 20 CAUGHT
+control: statement 6: 20 of 20 CAUGHT
+control: statement 8: 20 of 20 CAUGHT
+control: statement 7: 1 of 1 CAUGHT
+verdict: VERDICT PASS end 2026-12-24T13:21:56Z
+exit: 0
+source: log sha256:b569e2710ab40e108bf9b216d52e3be462c478a282018b2faaa36f6735312af9

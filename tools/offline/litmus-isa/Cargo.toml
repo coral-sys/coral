@@ -1,0 +1,29 @@
+[package]
+name = "coral-offline-litmus-isa"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "ISA listings of pinned code objects for the litmus evidence: the SASS listing of a CUDA entry (special-function operations, subroutine calls, the logf fingerprint, the PDL control-flow walk and its coral-sass-pdl evidence binary) and the cross-GPU synchronization listing of an MI210 program image."
+
+[lib]
+name = "coral_offline_litmus_isa"
+path = "src/lib.rs"
+
+[[bin]]
+name = "coral-sass-pdl"
+path = "src/bin/coral-sass-pdl.rs"
+
+[[bin]]
+name = "coral-sass-listing"
+path = "src/bin/coral-sass-listing.rs"
+
+[package.metadata.coral]
+# Directories outside this crate that it reads by path, relative to this crate: the committed pdl evidence test reads
+# the kernel manifests and pdl evidence files tools/pdl_wait_first_evidence.toml lists.
+reads = ["../../../std/kernels/h100/kernels"]
+
+[package.metadata.verus]
+verify = false
+
+[lints]
+workspace = true

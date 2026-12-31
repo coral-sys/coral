@@ -1,0 +1,10 @@
+# The programs that compared the plans of one-gpu.txt and four-gpus.txt: for each commit that a line of those lists names, what it was built from and ran with.
+# program <commit> sources <digest> runtime <digest>
+#   sources: the code that captures, makes and launches a graph, without comments and layout, at that commit; `tools/replay_sources.py --target h100 --at <commit>` prints it.
+#   runtime: the SHA-256 of the list of CUDA files, each by path and SHA-256 (std/kernels/h100/kernels/cuda/closure-files), that the program opened.
+#   compared/<sources digest>.txt holds what that digest is of, a line for each file; its own SHA-256 is its name.
+# In no digest: the Rust compiler; the environment variables that the CUDA runtime reads for itself, of which the opening refuses those that it knows; the
+# driver of the machine, whose build is on the opening's own list; and the firmware of the GPU.
+# The digests are of the code in the form that tools/rust_form.py gives: the compared commits were written before it, so put their files through rustfmt with the rustfmt.toml of this tree and then through rust_form.py before you hold a digest of theirs against these.
+program 519d98695ee1951f9fe817655e7689907d94aee6 sources 82282c4068500c63a29a42da77ddaf958bbe2ae5d3247afe594efc133fdf5dcf runtime 67f51eb47a3aff8a352c1148469857642bb2cef0bcf4000b7a3bebaddf9c3499
+program bdf6d86cf1e805abea8a1ad2d53ee36df6fc98f1 sources cf70373dd9cc16f6db367d71ca92629b1d523b681ef4192be2e935658dbf78f3 runtime 67f51eb47a3aff8a352c1148469857642bb2cef0bcf4000b7a3bebaddf9c3499

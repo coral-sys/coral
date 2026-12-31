@@ -1,0 +1,8 @@
+# Control: a fault of one step does not reach the next step of its request (lemma_fault_carries).
+[planted_features.expect."PF-coral-theorems.mut-carry-fault-stops"]
+site = "core/theorems/src/execution/kernel_contract/carry_controls.rs::lemma_fault_carries"
+[[planted_features.expect."PF-coral-theorems.mut-carry-fault-stops".edit]]
+file = "core/theorems/src/execution/kernel_contract.rs"
+fn = "operand_out"
+replace = 'body_out_at(named, r, h, c as int)'
+with = 'h == i && body_out_at(named, r, h, c as int)'

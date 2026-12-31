@@ -1,0 +1,36 @@
+coral-code-object 1
+entry flashmla_decode_bf16_d576
+symbol _ZN6legacy4sm906decode5dense28flash_fwd_splitkv_mla_kernelINS2_6TraitsIN7cutlass10bfloat16_tELi576EEENS2_9TmaParamsIN4cute5tupleIJiiiiEEENS9_9TiledCopyINS9_9Copy_AtomIJNS9_11Copy_TraitsINS9_13SM90_TMA_LOADEJNS9_1CILi65536EEENS9_12AuxTmaParamsINSA_IJNS9_11ScaledBasisINSG_ILi1EEEJLi1EEEENSJ_ISK_JLi0EEEENSJ_ISK_JLi2EEEENSJ_ISK_JLi3EEEEEEERKNS9_6LayoutINSA_IJNSG_ILi64EEESR_SK_SK_EEESP_EERKNS9_7SwizzleILi3ELi4ELi3EEEEEEEES6_EEENSQ_INSA_IJSK_NSA_IJNSA_IJNSA_IJSR_SR_EEENSG_ILi9EEEEEEEEEEEENSA_IJNSG_ILi0EEENSA_IJNSA_IJNSA_IJSR_SK_EEENSG_ILi4096EEEEEEEEEEEEEENSA_IJSR_NSG_ILi576EEEEEEEENSA_IJSR_S1F_iiEEENSC_IS12_NSQ_INSA_IJSK_NSA_IJNSA_IJS13_SK_EEEEEEEEENSA_IJS18_NSA_IJNSA_IJS19_S18_EEEEEEEEEEES13_EESB_NSC_INSD_IJNSE_INS9_14SM90_TMA_STOREEJSH_S10_EEES6_EEENSQ_INSA_IJSK_NSA_IJNSA_IJS13_NSG_ILi8EEEEEEEEEEEES1D_EENSA_IJSR_NSG_ILi512EEEEEEEEEEEEv21DenseAttnDecodeParamsT0_
+target cuda:sm_90a:32
+code-sha256 15f7c84309c9dddadadaeea7369b854f1d61184a53c03fda4f8701810977bf62
+block 256
+shared 230816
+pdl wait-first trigger-after-wait
+param params b240 1
+param tma_params b1152 1
+family dims qs hk b nb qrow qhead qbatch krow khead kbatch orow ohead obatch
+family carry qbatch in params 80
+family carry kbatch in params 88
+family carry obatch in params 96
+family carry qrow in params 104
+family carry krow in params 112
+family carry orow in params 120
+family carry qhead in params 128
+family carry khead in params 136
+family carry ohead in params 144
+family carry qs in tma_params 0
+family carry hk in tma_params 8
+family carry b in tma_params 12
+family carry nb in tma_params 388
+family tmap tma_params.tma_Q.tma_desc bf16 dims 576 qs hk b strides mul(qrow,2) mul(qhead,2) mul(qbatch,2) box 64 64 1 1 swizzle 128b l2 128b in tma_params 128 read
+family tmap tma_params.tma_K.tma_desc bf16 dims 576 64 hk nb strides mul(krow,2) mul(khead,2) mul(kbatch,2) box 64 64 1 1 swizzle 128b l2 128b in tma_params 512 read
+family tmap tma_params.tma_O.tma_desc bf16 dims 512 qs hk b strides mul(orow,2) mul(ohead,2) mul(obatch,2) box 64 64 1 1 swizzle 128b l2 128b in tma_params 896 write
+family end
+provenance source src/flashmla/csrc/cuda_kernels/legacy/sm90/decode/dense/instantiations/bf16.cu 6c11cbfa601efd4d06bf37abeea6864e5157fd404d6d5555950d029257d5180e
+provenance tree src/flashmla/csrc 7a8519b1aec1af9ef6727a5516d92edf9f39179fd392584ef5bc326c58bc565b
+provenance tree src/flashmla/csrc/3rdparty/kerutils/include 283f04ffe45ef82694ea41b40c9b6c2c991c44439f1ef23018fb13228e3992ae
+provenance tree src/cutlass/include 411f2244ccbbc0a2cdd5d18b71ee46758769783c1a24710c6805f15cdde7b575
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3 -std=c++20 --expt-relaxed-constexpr -DENABLE_FP8 -DFLASH_MLA_IS_BUILD_ON_CUDA -DUSE_CUDA -DNDEBUG -Isrc/flashmla/csrc -Isrc/flashmla/csrc/3rdparty/kerutils/include -Isrc/cutlass/include
+provenance image nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1 module-id _6c11cbfa_7_bf16_cu
+abi 0 240
+abi 240 1152

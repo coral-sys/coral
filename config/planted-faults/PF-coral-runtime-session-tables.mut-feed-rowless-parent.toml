@@ -1,0 +1,12 @@
+# Control: a link that takes in no batch token may name a step on the feed edge (expected refusal: lineage/feed.rs::Lineage::check_feed_at_root).
+[planted_features.expect."PF-coral-runtime-session-tables.mut-feed-rowless-parent"]
+site = "runtime/session-tables/src/lineage/feed.rs::Lineage::check_feed_at_root"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-feed-rowless-parent".edit]]
+file = "runtime/session-tables/src/lineage/feed.rs"
+fn = "check_feed_at_root"
+replace = '''
+if !line.is_root() {
+            return Err(CallRefusal::BadBinding);
+        }
+'''
+with = ''

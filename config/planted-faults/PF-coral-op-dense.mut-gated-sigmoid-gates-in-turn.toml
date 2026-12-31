@@ -1,0 +1,15 @@
+# `gated-sigmoid` where the values take the gates in turn, not row by row.
+[planted_features.expect."PF-coral-op-dense.mut-gated-sigmoid-gates-in-turn"]
+site = "std/ops/dense/src/gate.rs::control_gated_sigmoid_gates_in_turn"
+[[planted_features.expect."PF-coral-op-dense.mut-gated-sigmoid-gates-in-turn".edit]]
+file = "std/ops/dense/src/gate.rs"
+after = "lemma_row_of"
+with = '''
+/// Planted control `mut-gated-sigmoid-gates-in-turn`: the values take the gates in turn, not row by row.
+proof fn control_gated_sigmoid_gates_in_turn(a: real, b: real) {
+    example_gated_sigmoid(a, b);
+    assert(GatedSigmoid::exact(seq![2, 2, 0], seq![seq![seq![a, b]], seq![seq![1real, 2real, 3real, 4real]]]) == Some(
+        seq![sigmoid(a) * 1real, sigmoid(b) * 2real, sigmoid(a) * 3real, sigmoid(b) * 4real],
+    ));
+}
+'''

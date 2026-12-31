@@ -1,0 +1,63 @@
+{
+ "entry": "rope_rows_gather_bf16_mut_by_the_tokens",
+ "planted": "frame",
+ "refused_with": "the tables that no launch is given",
+ "compiler": "nvcc",
+ "reason": "planted control of rope_rows_gather_bf16 on sm_90 (never declared or deployed): a row whose token is 1 gets the angles of the position before its own; the tokens' table lies in front of the positions' and no launch of the unit is given it; `qualify` must refuse it",
+ "file": "../../../mi210/kernels/gfx90a/src/rope_gather.hip",
+ "source_sha256": "1230573582423e193768c885fa8120dc9988b929c3b09ae9240a8abcd9408131",
+ "kernel": "coral_rope_rows_gather",
+ "target": "cuda:90:32",
+ "block": 128,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "patch": [
+  "../../../mi210/kernels/gfx90a/src/rope_gather.hip",
+  "  int64_t p = positions[row];\n",
+  "  int64_t p = positions[row];\n  // The tokens' table (u32, as many rows) ends where the positions' begins; no launch of this unit is given it.\n  if (reinterpret_cast<const uint32_t*>(positions)[row - rows] == 1u && p > 0) p -= 1;\n"
+ ],
+ "params": [
+  [
+   "positions",
+   "ptr",
+   8
+  ],
+  [
+   "table",
+   "ptr",
+   2
+  ],
+  [
+   "err",
+   "ptr",
+   4
+  ],
+  [
+   "cos_out",
+   "ptr",
+   2
+  ],
+  [
+   "sin_out",
+   "ptr",
+   2
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "half",
+   "i64",
+   1
+  ],
+  [
+   "table_rows",
+   "i64",
+   1
+  ]
+ ]
+}

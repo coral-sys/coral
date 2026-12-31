@@ -1,0 +1,18 @@
+# Control: the fill's binds refuse a length of 0.
+[planted_features.expect."PF-coral-kernel-host.mut-fill-binds-len0"]
+site = "std/kernels/host/src/fill.rs::control_fill_len0"
+[[planted_features.expect."PF-coral-kernel-host.mut-fill-binds-len0".edit]]
+file = "std/kernels/host/src/fill.rs"
+after = "fill_binds"
+with = '''
+/// `mut-fill-binds-len0`: a fill of 0 bytes. `fill_binds` asks a length of at least 1, so the runner's test refuses it
+/// by name, here at `control_fill_len0`.
+proof fn control_fill_len0(c: ContractData, args: Args, src: DevRange, dst: DevRange)
+    requires
+        fill_binds(c, args, src, dst),
+    ensures
+        src.len() == 0,
+{
+    reveal(fill_binds);
+}
+'''

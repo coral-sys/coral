@@ -1,0 +1,46 @@
+{
+ "entry": "gate_mul_bf16_qh16_d256",
+ "compiler": "nvcc",
+ "reason": "sm_90 build at one-GPU (TP1) shapes of the gfx90a entry gate_mul_bf16_qh8_d256 (same source; shard constants CORAL_QH 8 -> 16, CORAL_ROW 4608 -> 9216): own: the attention output gate after vLLM's unified attention (prefill and mixed steps); vLLM applies it with PyTorch ops (torch.sigmoid then a BF16 multiply), no kernel to adopt; the f32 steps and BF16 roundings follow those ops",
+ "file": "../../../mi210/kernels/gfx90a/src/gate_mul.hip",
+ "source_sha256": "8e11e0a3200c19fe17f18f7b337655dc6538b9089cd8c6f02d96d388f0067080",
+ "kernel": "coral_gate_mul",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [
+  "include"
+ ],
+ "flags": [
+  "--fmad=false"
+ ],
+ "headers": [
+  "bf16_rne.h"
+ ],
+ "defines": {
+  "CORAL_QH": 16,
+  "CORAL_D": 256,
+  "CORAL_ROW": 9216
+ },
+ "params": [
+  [
+   "attn",
+   "ptr",
+   2
+  ],
+  [
+   "qkv",
+   "ptr",
+   2
+  ],
+  [
+   "out",
+   "ptr",
+   2
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

@@ -1,0 +1,13 @@
+# Control: a request's output steps may begin at a step that follows none on the input edge or the edges of
+# records (expected refusal: lineage/stages.rs::Lineage::check_goes_on).
+[planted_features.expect."PF-coral-runtime-session-tables.mut-round-follows-nothing"]
+site = "runtime/session-tables/src/lineage/stages.rs::Lineage::check_goes_on"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-round-follows-nothing".edit]]
+file = "runtime/session-tables/src/lineage/stages.rs"
+fn = "check_goes_on"
+replace = '''
+if across.is_none() && within.is_none() && input.is_none() {
+            return Err(CallRefusal::BadBinding);
+        }
+'''
+with = ''

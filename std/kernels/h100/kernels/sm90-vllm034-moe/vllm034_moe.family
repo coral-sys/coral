@@ -1,0 +1,155 @@
+# vllm034_moe.family: what each parameter of vLLM 0.34's verbatim topk_softmax builds means (the MoE router,
+# vllm::moe::topkGating in src/vllm/csrc/moe/topk_softmax_kernels.cu), and of its SiLU and multiply (at the end). The builds' manifests list the binary's
+# parameters; this file gives each pointer its role and each scalar its type, which the clean kernel reader
+# takes for a verbatim build of the same entry name. Contracts and preconditions are in
+# decl/_vllm034_moe_sm90.json.
+#
+# Dims: rows = the router's token rows (num_rows), k = the picks per row (top_k), E = the entry's expert count.
+# Pointers vLLM's fused path passes as null: `finished` (always) and `bias` (no correction bias for softmax scoring;
+# `opt`, as vLLM takes one when given); `is_padding` is optional (`opt`, one bool byte per row).
+# routed_scaling_factor is a C++ double; renormalize a C++ bool (one byte in nvcc's parameter block).
+# Grid: a thread takes 8 values of bf16 or 4 of f32, so one warp holds 32 / (E / 8) or 32 / (E / 4) rows; a block has 4 warps.
+
+entry vllm034_topk_softmax_bf16_e64
+dims rows k
+grid ceil(rows/16) 1 1
+block 32 4
+param input buf read bf16 row_major rows*64
+param finished null
+param output buf write f32 contiguous rows*k
+param num_rows i32 rows
+param indices buf write i32 contiguous rows*k
+param source_rows buf write i32 contiguous rows*k
+param k i32 k
+param start_expert i32 0
+param end_expert i32 64
+param renormalize bool
+param bias opt read f32 contiguous 64
+param routed_scaling_factor f64
+param is_padding opt read u8 contiguous rows
+end
+
+entry vllm034_topk_softmax_f32_e64
+dims rows k
+grid ceil(rows/8) 1 1
+block 32 4
+param input buf read f32 row_major rows*64
+param finished null
+param output buf write f32 contiguous rows*k
+param num_rows i32 rows
+param indices buf write i32 contiguous rows*k
+param source_rows buf write i32 contiguous rows*k
+param k i32 k
+param start_expert i32 0
+param end_expert i32 64
+param renormalize bool
+param bias opt read f32 contiguous 64
+param routed_scaling_factor f64
+param is_padding opt read u8 contiguous rows
+end
+
+entry vllm034_topk_softmax_bf16_e256
+dims rows k
+grid ceil(rows/4) 1 1
+block 32 4
+param input buf read bf16 row_major rows*256
+param finished null
+param output buf write f32 contiguous rows*k
+param num_rows i32 rows
+param indices buf write i32 contiguous rows*k
+param source_rows buf write i32 contiguous rows*k
+param k i32 k
+param start_expert i32 0
+param end_expert i32 256
+param renormalize bool
+param bias opt read f32 contiguous 256
+param routed_scaling_factor f64
+param is_padding opt read u8 contiguous rows
+end
+
+# vLLM's SiLU and multiply (act_and_mul_kernel in src/vllm/csrc/activation_kernels.cu), one block a row: `out[t, i]` is
+# silu(input[t, 0, i]) * input[t, 1, i], every value a c10::BFloat16. `d` is a multiple of 8 (16 bytes a thread). `limit` and
+# `beta` are 0 and `alpha` is 1 in a build that does not clamp. The builds _b32, _b64, _b176, _b352 and _b1024 of this set have the same symbol and source.
+entry vllm034_silu_and_mul_bf16_v8
+param out buf write bf16 contiguous rows*d
+param input buf read bf16 contiguous rows*2*d
+param d i32 d
+param limit f32
+param alpha f32
+param beta f32
+end
+
+# vllm::act_and_mul_kernel with silu (src/vllm/csrc/activation_kernels.cu:110): out = silu(first half of a row) * second half.
+# Its symbol names no type of a pointer that a reader can take. This build has no clamp, so it never reads `limit`; `alpha` 1 and
+# `beta` 0 make it the plain gate.
+entry vllm034_silu_and_mul_bf16_v8_b176
+dims rows
+grid rows 1 1
+block 176
+param out buf write bf16 row_major rows*1408
+param input buf read bf16 row_major rows*2816
+param d i32 1408
+param limit f32
+param alpha f32
+param beta f32
+end
+
+entry vllm034_silu_and_mul_bf16_v8_b352
+dims rows
+grid rows 1 1
+block 352
+param out buf write bf16 row_major rows*2816
+param input buf read bf16 row_major rows*5632
+param d i32 2816
+param limit f32
+param alpha f32
+param beta f32
+end
+
+entry vllm034_silu_and_mul_bf16_v8_b1024
+dims rows
+grid rows 1 1
+block 1024
+param out buf write bf16 row_major rows*10944
+param input buf read bf16 row_major rows*21888
+param d i32 10944
+param limit f32
+param alpha f32
+param beta f32
+end
+
+entry vllm034_silu_and_mul_bf16_v8_b64
+dims rows
+grid rows 1 1
+block 64
+param out buf write bf16 row_major rows*512
+param input buf read bf16 row_major rows*1024
+param d i32 512
+param limit f32
+param alpha f32
+param beta f32
+end
+
+entry vllm034_silu_and_mul_clamp_bf16_v8_b64
+dims rows
+grid rows 1 1
+block 64
+param out buf write bf16 row_major rows*512
+param input buf read bf16 row_major rows*1024
+param d i32 512
+param limit f32
+param alpha f32
+param beta f32
+end
+
+entry vllm034_silu_and_mul_bf16_v8_b32
+dims rows
+grid rows 1 1
+block 32
+param out buf write bf16 row_major rows*256
+param input buf read bf16 row_major rows*512
+param d i32 256
+param limit f32
+param alpha f32
+param beta f32
+end

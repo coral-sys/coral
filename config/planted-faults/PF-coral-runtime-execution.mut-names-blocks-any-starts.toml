@@ -1,0 +1,8 @@
+# Control: a read of closed blocks may count them by another table of starts than the session's.
+[planted_features.expect."PF-coral-runtime-execution.mut-names-blocks-any-starts"]
+site = "runtime/execution/src/session/names/words.rs::blocks_are_read"
+[[planted_features.expect."PF-coral-runtime-execution.mut-names-blocks-any-starts".edit]]
+file = "runtime/execution/src/session/names/words.rs"
+fn = "blocks_are_read"
+replace = ' || x.b.buf != t.starts.buf || x.b.at != t.starts.at'
+with = ''

@@ -1,0 +1,22 @@
+coral-code-object 1
+entry gate_mul_bf16_qh8_d256
+symbol coral_gate_mul
+target hip:gfx90a:64
+code-sha256 5177eab768281e851f456e5fb442e659fbf5cb95332b66bf36f24cb0f04ff915
+block 256
+shared 0
+param attn ptr 2
+param qkv ptr 2
+param out ptr 2
+param rows i64 1
+const CORAL_QH 8
+const CORAL_D 256
+const CORAL_ROW 4608
+provenance source src/gate_mul.hip 8e11e0a3200c19fe17f18f7b337655dc6538b9089cd8c6f02d96d388f0067080
+provenance include bf16_rne.h 8a55c84fe6564d609dfb5506ad023197a4dd0f99c26b14c0e0a9a1f55c41fbc5
+provenance compiler hipcc 6.4.43483-a187df25c --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=gate_mul_bf16_qh8_d256 -O3 -DCORAL_QH=8 -DCORAL_D=256 -DCORAL_ROW=4608
+provenance environment toolchains.json hipcc 6.4.43483-a187df25c: ROCm 6.4.1 on the cluster login node under env -i (ROCM_PATH, HIP_PATH and PATH set to the 6.4.1 install, no LD_LIBRARY_PATH); not the rocm/dev-ubuntu image; two builds byte-identical
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8

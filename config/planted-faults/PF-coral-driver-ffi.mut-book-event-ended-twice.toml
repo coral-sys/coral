@@ -1,0 +1,8 @@
+# Control: an event that ended can end again. Verus refuses end.
+[planted_features.expect."PF-coral-driver-ffi.mut-book-event-ended-twice"]
+site = "std/drivers/ffi/src/checks/book.rs::EventBook::end"
+[[planted_features.expect."PF-coral-driver-ffi.mut-book-event-ended-twice".edit]]
+file = "std/drivers/ffi/src/checks/book.rs"
+fn = "EventBook::end"
+replace = "self.states.set(at, EventState::Ended);"
+with = ""

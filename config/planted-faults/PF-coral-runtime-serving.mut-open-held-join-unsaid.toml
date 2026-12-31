@@ -1,0 +1,8 @@
+# Control: the last GPU that is held is left out of what the operator is told. Verus refuses may_be_held.
+[planted_features.expect."PF-coral-runtime-serving.mut-open-held-join-unsaid"]
+site = "runtime/serving/src/refused.rs::may_be_held"
+[[planted_features.expect."PF-coral-runtime-serving.mut-open-held-join-unsaid".edit]]
+file = "runtime/serving/src/refused.rs"
+fn = "may_be_held"
+replace = '''while i < x.held.len()'''
+with = '''while i + 1 < x.held.len()'''

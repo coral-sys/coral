@@ -1,0 +1,8 @@
+# Control: as many batched requests as the table has words, and no word is left for the total.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-starts-one-word-short"]
+site = "runtime/table-checks/src/staged_facts/kept_block/room.rs::table_has_room"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-starts-one-word-short".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/room.rs"
+fn = "table_has_room"
+replace = 'ColumnContent::Starts => n < t.at.n,'
+with = 'ColumnContent::Starts => n <= t.at.n,'

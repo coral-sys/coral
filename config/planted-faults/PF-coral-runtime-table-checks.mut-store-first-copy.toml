@@ -1,0 +1,8 @@
+# Control: only the first copy of a store's tables is checked, so a second GPU's could be sent short.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-store-first-copy"]
+site = "runtime/table-checks/src/staged_facts/record_open_stores.rs::check_copies"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-store-first-copy".edit]]
+file = "runtime/table-checks/src/staged_facts/record_open_stores.rs"
+fn = "check_copies"
+replace = 'while y < ys.len()'
+with = 'while y < 1'

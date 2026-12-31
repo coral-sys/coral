@@ -1,0 +1,11 @@
+# engines/gemma3/mi210-policy (coral-gemma3-mi210-policy): what Gemma 3 decides of each step on two MI210s. It opens nothing: no root, no card and no kernel.
+# The list is exact: a right that no dependency uses is refused (report_unused_edges).
+# Controls: tools/lint_tests/test_applications.py.
+[[layer]]
+name = "engines/gemma3/mi210-policy"
+dir = "engines/gemma3/mi210-policy"
+may_depend_on = [
+  "server/startup",
+]
+external_allow = []
+external_build = true

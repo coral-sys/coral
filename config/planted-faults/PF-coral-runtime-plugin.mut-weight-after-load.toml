@@ -1,0 +1,12 @@
+# Control: a weight asked for after record 0 gets a name; HostAddresses::fresh must not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-weight-after-load"]
+site = "runtime/plugin/src/plugin/host_sources.rs::HostAddresses::fresh"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-weight-after-load".edit]]
+file = "runtime/plugin/src/plugin/host_sources.rs"
+fn = "fresh"
+replace = '''
+if weight && self.loaded {
+            return None;
+        }
+'''
+with = ''

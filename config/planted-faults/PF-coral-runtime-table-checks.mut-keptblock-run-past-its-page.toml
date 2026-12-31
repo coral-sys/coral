@@ -1,0 +1,8 @@
+# Control: the cells of a batched request go on after the end of a page.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-run-past-its-page"]
+site = "runtime/table-checks/src/staged_facts/kept_block/cells.rs::next_run"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-run-past-its-page".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/cells.rs"
+fn = "next_run"
+replace = 'if room < left { room } else { left }'
+with = 'left'

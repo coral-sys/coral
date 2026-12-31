@@ -1,0 +1,16 @@
+# Control: a port that a later unit's node stops passes for one read from an entry fact, and nobody asks its piece.
+[planted_features.expect."PF-coral-plan-dataflow.mut-from-entry-unasked"]
+site = "plan/dataflow/src/nodes_order.rs::check_port_from_entry"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-from-entry-unasked".edit]]
+file = "plan/dataflow/src/nodes_order.rs"
+fn = "check_port_from_entry"
+replace = '''
+let r = check_entry_piece(
+        d,
+        &ReadAt { q, c: u, at: (Some(u), p), ns, spans: &at.spans },
+        v,
+        t,
+        &at.writers,
+        steps,
+    );'''
+with = 'let r: Option<Result<(), Refusal>> = Some(Ok(()));'

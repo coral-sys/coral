@@ -1,0 +1,10 @@
+# Control of a check through both packages: it says of a refused rewrite too that the values stay. Verus has to refuse it.
+# refused with: error: precondition not satisfied
+# refused with: lemma_rewrites_keep_reference(
+[planted_features.expect."PF-external-std-rewrite.mut-refused-counts-as-kept"]
+site = "std-rewrite/src/lib.rs::check"
+[[planted_features.expect."PF-external-std-rewrite.mut-refused-counts-as-kept".edit]]
+file = "std-rewrite/src/lib.rs"
+fn = "check"
+replace = 'if r is Ok {'
+with = 'if true {'

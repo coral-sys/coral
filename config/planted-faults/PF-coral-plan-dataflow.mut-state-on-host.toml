@@ -1,0 +1,8 @@
+# Control: a state in host memory passes, where a buffer may have another address in the next record (expected refusal: kept_states.rs::state_reads).
+[planted_features.expect."PF-coral-plan-dataflow.mut-state-on-host"]
+site = "plan/dataflow/src/kept_states.rs::state_reads"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-state-on-host".edit]]
+file = "plan/dataflow/src/kept_states.rs"
+fn = "state_reads"
+replace = 'if !off_host_x(d, q, a, steps) {'
+with = 'if d.plans.is_empty() {'

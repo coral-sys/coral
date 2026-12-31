@@ -1,0 +1,8 @@
+# Control: a later pass may write over cached positions from before the first one, which count as they are; check_row_order must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-pass-stage-over-older-rows"]
+site = "runtime/session/src/execution_state/propose.rs::check_row_order"
+[[planted_features.expect."PF-coral-runtime-session.mut-pass-stage-over-older-rows".edit]]
+file = "runtime/session/src/execution_state/propose.rs"
+fn = "check_row_order"
+replace = '(request.count > 0 && request.old < first.old)'
+with = '(request.count > 0 && request.old < first.old && s == 0)'

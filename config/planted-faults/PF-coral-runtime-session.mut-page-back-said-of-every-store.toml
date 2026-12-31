@@ -1,0 +1,9 @@
+# Control: a record that brings a page of one store has to say one of every store's caches; an honest copy could not go.
+# Verus refuses lemma_restored_copies_fit.
+[planted_features.expect."PF-coral-runtime-session.mut-page-back-said-of-every-store"]
+site = "runtime/session/src/execution_state/copies_restored/submitted.rs::lemma_restored_copies_fit"
+[[planted_features.expect."PF-coral-runtime-session.mut-page-back-said-of-every-store".edit]]
+file = "runtime/session/src/execution_state/proved/pages_came.rs"
+fn = "says_what_came"
+replace = 'c.page_store == Some(unit_of_cache(z, i).store)'
+with = 'c.page_store is Some'

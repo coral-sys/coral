@@ -1,0 +1,101 @@
+{
+ "entry": "ds_latent_in_apart",
+ "compiler": "nvcc",
+ "reason": "own: ds_latent_in with the queries out of another place: they and the latent with its key are one row, which one product of the library gives, and the queries go where the attention wants them, turned, their other numbers copied bit for bit. The joined row is only read. One block a token, 128 threads.",
+ "file": "src/latent_in.cu",
+ "source_sha256": "3e3a91a1f491a9513ed6ef008e8cfac4f293e3a06e1cf892c5bc08359c37bb1b",
+ "kernel": "coral_ds_latent_in_apart",
+ "target": "cuda:90:32",
+ "block": 128,
+ "includes": [],
+ "headers": [],
+ "defines": {
+  "CORAL_APART": 1,
+  "CORAL_EPS_DEN": 1000000,
+  "CORAL_HEAD": 192,
+  "CORAL_NOPE": 128,
+  "CORAL_RANK": 512
+ },
+ "params": [
+  [
+   "q_in",
+   "ptr",
+   8
+  ],
+  [
+   "q",
+   "ptr",
+   8
+  ],
+  [
+   "kv",
+   "ptr",
+   2
+  ],
+  [
+   "w",
+   "ptr",
+   2
+  ],
+  [
+   "inv_freq",
+   "ptr",
+   4
+  ],
+  [
+   "pos",
+   "ptr",
+   8
+  ],
+  [
+   "cache",
+   "ptr",
+   2
+  ],
+  [
+   "slot",
+   "ptr",
+   8
+  ],
+  [
+   "rope_gain",
+   "f32",
+   1
+  ],
+  [
+   "heads",
+   "i64",
+   1
+  ],
+  [
+   "q_in_stride",
+   "i64",
+   1
+  ],
+  [
+   "q_stride",
+   "i64",
+   1
+  ],
+  [
+   "kv_stride",
+   "i64",
+   1
+  ],
+  [
+   "cells",
+   "i64",
+   1
+  ],
+  [
+   "page_stride",
+   "i64",
+   1
+  ],
+  [
+   "cell_stride",
+   "i64",
+   1
+  ]
+ ]
+}

@@ -1,0 +1,8 @@
+# Control: the unit that writes a block may stand behind the one that reads it (check_closed_blocks_newly_stored).
+[planted_features.expect."PF-coral-plan-dataflow.mut-closed-rows-after-read"]
+site = "plan/dataflow/src/closed_block_reads.rs::check_closed_blocks_newly_stored"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-closed-rows-after-read".edit]]
+file = "plan/dataflow/src/closed_block_reads.rs"
+fn = "check_closed_blocks_newly_stored"
+replace = 'x.0 >= on.0 as u64 || '
+with = 'x.0 >= d.plans[q].units.len() as u64 || '

@@ -1,0 +1,55 @@
+{
+ "entry": "ind_a35afd45",
+ "module": "k_a35afd45",
+ "ours": "The lines of PyTorch operations are ours; the kernel's text is TorchInductor's.",
+ "given": {
+  "op_file": "src/torch_ops/word_or_picture_row.py",
+  "op": "word_or_picture_row",
+  "image": "vllm-openai-rocm-v0.35.0.sif@sha256:20262ee1796fbc74f9f704719bd3e8f53fde88a184ada616ae5618e9bb1e6946",
+  "torch": "2.13.0+rocm10.1.0",
+  "torch_git": "a8ec1f47c5b233927bf23f5cd8f68db3475af226",
+  "triton": "3.8.0",
+  "backend": "inductor",
+  "options": {},
+  "dtype": {
+   "word": "int32",
+   "table": "bfloat16",
+   "pictures": "bfloat16"
+  },
+  "example_rows": {
+   "rows": 2048,
+   "vocab": 997,
+   "kept": 770
+  },
+  "inputs": {
+   "word": [
+    "rows"
+   ],
+   "table": [
+    "vocab",
+    5376
+   ],
+   "pictures": [
+    "kept",
+    5376
+   ]
+  },
+  "constants": {
+   "factor": 73.5
+  }
+ },
+ "given_sha256": "3fd8bd4ddc78e47e20f97b76f931b3f6202777cfca20bd2642d213c90de8c626",
+ "source_sha256": "a35afd454eea8d51eed9351601a6235a75da397fe928e994486e9a8a07b11ba0",
+ "choice": {
+  "XBLOCK": 4096,
+  "num_warps": 4,
+  "num_stages": 1
+ },
+ "tuner_picks": [
+  {
+   "XBLOCK": 4096,
+   "num_warps": 4,
+   "num_stages": 1
+  }
+ ]
+}

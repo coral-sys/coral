@@ -1,0 +1,9 @@
+# Control: wrap's ticket lets go of its staging slot. wrap must not verify.
+# Planted negative control `mut-simt-ticket-drops-slot`: the ticket lets go of its staging slot.
+[planted_features.expect."PF-coral-backend-gpu.mut-simt-ticket-drops-slot"]
+site = "std/backends/gpu/src/backend.rs::wrap"
+[[planted_features.expect."PF-coral-backend-gpu.mut-simt-ticket-drops-slot".edit]]
+file = "std/backends/gpu/src/backend.rs"
+fn = "wrap"
+replace = 'let drop = false;'
+with = 'let drop = true;'

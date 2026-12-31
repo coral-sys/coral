@@ -1,0 +1,9 @@
+# Control: a page that goes out is called by the number of the page behind it, so its cached positions would be another page's.
+# Verus refuses build_offload_list.
+[planted_features.expect."PF-coral-runtime-execution.mut-copy-out-page-one-further"]
+site = "runtime/execution/src/session/control/prefix_cache/transfers/offload.rs::build_offload_list"
+[[planted_features.expect."PF-coral-runtime-execution.mut-copy-out-page-one-further".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/transfers/offload.rs"
+fn = "build_offload_list"
+replace = 'kind: PAGE, text_position: (place - i) as u32'
+with = 'kind: PAGE, text_position: (place - i).saturating_add(1) as u32'

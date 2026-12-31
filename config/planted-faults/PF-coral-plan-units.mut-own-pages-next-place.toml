@@ -1,0 +1,8 @@
+# Control: a member may stand for the place behind the last one of its block, which the request may not have.
+[planted_features.expect."PF-coral-plan-units.mut-own-pages-next-place"]
+site = "plan/units/src/own_pages.rs::lemma_own_pages"
+[[planted_features.expect."PF-coral-plan-units.mut-own-pages-next-place".edit]]
+file = "plan/units/src/own_pages.rs"
+fn = "member_place"
+replace = 'closing_place(member_places(f), j)'
+with = 'closing_place(member_places(f), j) + 1'

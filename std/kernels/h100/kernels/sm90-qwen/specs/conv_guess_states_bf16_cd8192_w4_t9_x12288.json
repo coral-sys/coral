@@ -1,0 +1,67 @@
+{
+ "entry": "conv_guess_states_bf16_cd8192_w4_t9_x12288",
+ "compiler": "nvcc",
+ "reason": "own: the convolution's state after each row of a run of one to nine rows (a told word and up to eight guesses), Qwen3.6-35B-A3B at one H100, each into a unit of its own, and the window that gdn_conv_upd_v034_bf16_cd8192_w4_s11_t9_x12288 (vLLM's update kernel, unchanged) then runs on. vLLM keeps the states after the rows in one unit of 11 inputs, where they overlap; the store here has one state in a unit, so they are laid apart, and no vLLM kernel does that. Bytes in, the same bytes out, no arithmetic. CORAL_DIM 8192 channels, CORAL_TAPS 3 inputs a state (49152 bytes), CORAL_STEP 9 rows at most, CORAL_ROW 12288 channels from row to row of the fused projection. The window has 11 inputs a request, the unit of vLLM's build. Grid (requests, 10, 3), 256 threads; 16 bytes at a time, so every pointer to values starts at a multiple of 16.",
+ "file": "src/conv_guess_states.hip",
+ "source_sha256": "eaac7564ec1d3153fa4abaac86e91b0a2fa7d6e736f43b9f6ddd92af6e571bff",
+ "kernel": "coral_conv_guess_states",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "defines": {
+  "CORAL_DIM": 8192,
+  "CORAL_TAPS": 3,
+  "CORAL_STEP": 9,
+  "CORAL_ROW": 12288
+ },
+ "params": [
+  [
+   "pool",
+   "ptr",
+   16
+  ],
+  [
+   "from",
+   "ptr",
+   4
+  ],
+  [
+   "to",
+   "ptr",
+   4
+  ],
+  [
+   "starts",
+   "ptr",
+   4
+  ],
+  [
+   "x",
+   "ptr",
+   16
+  ],
+  [
+   "window",
+   "ptr",
+   16
+  ],
+  [
+   "seat",
+   "ptr",
+   4
+  ],
+  [
+   "front",
+   "ptr",
+   4
+  ],
+  [
+   "n",
+   "i64",
+   1
+  ]
+ ]
+}

@@ -1,0 +1,20 @@
+# Control: the feed table is checked for a list that is not the session's own list of kept outputs.
+# Planted control: the table is checked for a list that is not the session's own. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-block-other-list"]
+site = "runtime/session/src/execution_state/submit/block.rs::ExecutionState::build"
+[[planted_features.expect."PF-coral-runtime-session.mut-block-other-list".edit]]
+file = "runtime/session/src/execution_state/submit/block.rs"
+fn = "build"
+replace = '''
+        proof {
+            self.lemma_pages_looked(plan, parts@, *v);
+'''
+with = '''
+        let other: Vec<usize> = Vec::new();
+let feed = match feed {
+            Some(f) => Some(coral_runtime_table_checks::staged_facts::record_feed::TokenFeed { ups: f.ups, prev: other.as_slice() }),
+            None => None,
+        };
+        proof {
+            self.lemma_pages_looked(plan, parts@, *v);
+'''

@@ -1,0 +1,35 @@
+[package]
+name = "coral-plan-ir"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Coral plan verifier, part data: the plan data types a builder writes, their meaning in the core's types, the traits of number formats and decode rules, and refusals."
+
+[lib]
+name = "coral_plan_ir"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-graph-ir = { path = "../../graph/ir", version = "0.1.0" }
+coral-spec = { path = "../../core/spec", version = "0.1.0" }
+coral-theorems = { path = "../../core/theorems", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus. A new
+# control adds no line here: its name is the value of the compiler cfg `coral_mut`.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false

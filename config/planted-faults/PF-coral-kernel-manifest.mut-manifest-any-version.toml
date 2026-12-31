@@ -1,0 +1,8 @@
+# Control: a header of any version is accepted; step must not verify.
+[planted_features.expect."PF-coral-kernel-manifest.mut-manifest-any-version"]
+site = "std/kernels/manifest/src/lib.rs::step"
+[[planted_features.expect."PF-coral-kernel-manifest.mut-manifest-any-version".edit]]
+file = "std/kernels/manifest/src/lib.rs"
+fn = "step"
+replace = 'let version_ok = t.count == 2 && eq_bytes(b, t.s1, t.e1, KW_VERSION_1.as_slice());'
+with = 'let version_ok = t.count == 2;'

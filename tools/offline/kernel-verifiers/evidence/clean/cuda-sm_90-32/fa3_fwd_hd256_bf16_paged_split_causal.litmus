@@ -1,0 +1,309 @@
+{
+ "covered_rows": [
+  1,
+  8192
+ ],
+ "entry": "fa3_fwd_hd256_bf16_paged_split_causal",
+ "key": {
+  "code_sha256": "2624484929fae63277a4d7fc72d4378571e7a7ef6b4f36731ca8d9f4de87df41",
+  "decl_digest": "4caa0fe1195f5aef4a6925e4f53983f1777a871c9c0ccd81b2468d7c061952f7",
+  "entry": "fa3_fwd_hd256_bf16_paged_split_causal",
+  "launch_config": {
+   "block": [
+    384,
+    1,
+    1
+   ],
+   "cluster": null,
+   "covered": {
+    "max_pos": 262143,
+    "rows": [
+     1,
+     8192
+    ]
+   },
+   "grid_rule": "[p:hw_info_sm_count, 1, 1]",
+   "pdl": {
+    "enabled": false
+   },
+   "shared": 232448
+  },
+  "operands": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "ops": [
+   "attention.core"
+  ],
+  "output_match_summary": {
+   "group": "fa3_combine_bf16_k128_s32",
+   "mode": "member"
+  },
+  "rel_spec_runtime_encoding": "7b22657874656e7473223a7b7d2c2272656c6174696f6e73223a7b7d2c227772697474656e223a7b7d7d",
+  "target": "cuda:sm_90:32",
+  "vendor_config_bytes": "",
+  "view_digest": "ca9d9d08a3790e64bc524d9530cd6842f4048565af7ccc0d3c24df0b4133bb57"
+ },
+ "lines": [
+  "f21831ac049661d69fefec8f8250bae142b411a1ade407a4a986e091f8638355"
+ ],
+ "log_sha256": "fffd4d2f311e99763fa8092f32549c56ee555f00ad21099af9710b6ab9ab21d6",
+ "measured": {
+  "admissible": {
+   "controls": {
+    "cases": [],
+    "status": "pass"
+   },
+   "held": [],
+   "locality_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "nonfinite_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "shared": [
+    {
+     "operand": "kv_pool",
+     "reason": "fixed_span"
+    }
+   ],
+   "unowned": [],
+   "unperturbed": []
+  },
+  "numeric_controls": [],
+  "outputs": {},
+  "run": {
+   "derived": [],
+   "libs": [
+    {
+     "path": "/usr/local/nvidia/lib64/libcuda.so.580.196.07",
+     "sha256": "a5c77bf2de83c0ec06ecd368d224c3e0d653d658d6f99319921e976f21867b14"
+    }
+   ],
+   "libs_sha256": "e1096184fcebef9f67912f2f1710c7bb8876840b9559a58e8c5109256c730f5a",
+   "runner_sha256": "dc83855fdabb5c351452d20ec9d924b331291adc01adc4b4b387a58e2b24eed1",
+   "tool_commit": "78d822377a4e0959ec0fa39f66ec8410b8fb9932"
+  }
+ },
+ "obligations": {
+  "exec_ok": {
+   "cases": [
+    "rows1_tokens1_heads16_kvheads2_d256_seq262144_tp1"
+   ],
+   "status": "pass"
+  },
+  "frame_ok": {
+   "cases": [
+    "rows1_tokens1_heads16_kvheads2_d256_seq262144_tp1"
+   ],
+   "status": "pass"
+  },
+  "read_ok": {
+   "cases": [
+    "rows1_tokens1_heads16_kvheads2_d256_seq262144_tp1"
+   ],
+   "status": "pass"
+  },
+  "rho_ok": {
+   "cases": [
+    "rows1_tokens1_heads16_kvheads2_d256_seq262144_tp1"
+   ],
+   "status": "not_applicable"
+  }
+ },
+ "receipt_sha256": "f5fd1ced301880783344cab40792b730571af36ca5519488a4f42ea1af7516c9",
+ "report_sha256": "bbea54454934b8ca8b9a64b2b33b5a043d0c9bd23dcd0148d094638846de6b2b",
+ "runner": "h100-live",
+ "schema": "coral-litmus-receipt/1"
+}

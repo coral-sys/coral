@@ -1,0 +1,30 @@
+# Control: a root that says no more that all words are claimed once a record came back by request slots. Its caller cannot say it of what a client reads then, and take_record_back must not verify.
+# The root's other promises are passed on word for word (`deliver_completed_tokens` of runtime/root-session/src/lib.rs); planted here, for a change of the root itself builds every root anew.
+[planted_features.expect."PF-coral-witness-root-caller.mut-by-request-slots-unclaimed"]
+site = "tests/witness/root-caller/src/calls.rs::take_record_back"
+[[planted_features.expect."PF-coral-witness-root-caller.mut-by-request-slots-unclaimed".edit]]
+file = "tests/witness/root-caller/src/calls.rs"
+fn = "take_record_back"
+replace = '''
+let r = s.deliver_completed_tokens(active_requests, js);
+'''
+with = '''
+let r = delivers_less_said(s, active_requests, js);
+'''
+[[planted_features.expect."PF-coral-witness-root-caller.mut-by-request-slots-unclaimed".edit]]
+file = "tests/witness/root-caller/src/calls.rs"
+after = "take_record_back"
+with = '''
+fn delivers_less_said(s: &mut LmRunningSession, active_requests: &mut LmActiveRequests, js: &mut Vec<BatchedRequestResultWire>) -> (r: Result<(), CallErrWire>)
+    ensures
+        final(s).whole() == old(s).whole(),
+        forall|c: OpenConfig| #[trigger] final(s).opened_for(c) == old(s).opened_for(c),
+        final(s).target() == old(s).target(),
+        forall|c: SessionConfig| #[trigger] final(s).runs_as(c) == old(s).runs_as(c),
+        old(s).whole() ==> final(s).clients_at() == old(s).clients_at(),
+        old(s).whole() ==> final(s).gate() == old(s).gate(),
+        final(s).session().deliver_completed_tokens_says(&old(s).session(), old(active_requests).active_requests(), final(active_requests).active_requests(), final(js)@, r),
+{
+    s.deliver_completed_tokens(active_requests, js)
+}
+'''

@@ -1,0 +1,29 @@
+{
+ "entry": "ds_mla_kpe",
+ "compiler": "nvcc",
+ "reason": "own: DeepSeek-V2-Lite MLA prompt keys' rotary columns (vLLM v0.34 copies k_pe into every head with PyTorch at 16 heads, mla_attention.py:3139-3172; FlashInfer's concat_mla_k runs only at 128 heads; no kernel to adopt): each head's 64 rotary key columns from the row's rotated latent key",
+ "file": "src/ds_mla_kpe.cu",
+ "source_sha256": "eb8b89df89d0998707d9a4e3da30cd5e5b997a7db2df56850e46902d36c6ce86",
+ "kernel": "ds_mla_kpe",
+ "target": "cuda:90:32",
+ "block": 128,
+ "includes": [],
+ "headers": [],
+ "params": [
+  [
+   "kv",
+   "ptr",
+   16
+  ],
+  [
+   "k",
+   "ptr",
+   16
+  ],
+  [
+   "heads",
+   "i64",
+   1
+  ]
+ ]
+}

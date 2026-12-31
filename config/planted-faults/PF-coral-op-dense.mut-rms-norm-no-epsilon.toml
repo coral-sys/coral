@@ -1,0 +1,34 @@
+# `rms-norm` without epsilon.
+[planted_features.expect."PF-coral-op-dense.mut-rms-norm-no-epsilon"]
+site = "std/ops/dense/src/norm.rs::control_rms_norm_no_epsilon"
+[[planted_features.expect."PF-coral-op-dense.mut-rms-norm-no-epsilon".edit]]
+file = "std/ops/dense/src/norm.rs"
+replace = '''
+use vstd::prelude::*;
+'''
+with = '''
+#[cfg(verus_keep_ghost)]
+use crate::examples::{example_rms_norm, lemma_two_terms};
+#[cfg(verus_keep_ghost)]
+use coral_math::real::{lemma_root, lemma_square};
+use vstd::prelude::*;
+'''
+[[planted_features.expect."PF-coral-op-dense.mut-rms-norm-no-epsilon".edit]]
+file = "std/ops/dense/src/norm.rs"
+after = "lemma_norm_any_weight"
+with = '''
+/// Planted control `mut-rms-norm-no-epsilon`: the root of the mean square alone.
+proof fn control_rms_norm_no_epsilon() {
+    let (x, g) = (seq![7real, 1real], seq![7real, 14real]);
+    let q = Seq::new(2, |i: int| x[i] * x[i]);
+    lemma_two_terms(|j: int| q[j]);
+    assert(7real * 7real + 1real * 1real == 50real && 50real / 2real + 0real == 25real) by (compute);
+    lemma_square(5real);
+    lemma_root(2, 25real, 5real);
+    lemma_rmsnorm(x, g, 0real);
+    let changed = rmsnorm(x, g, 0real)->Some_0;
+    assert(changed[1] == 14real / 5real);
+    example_rms_norm();
+    assert(RmsNorm::exact(seq![1, 2, 24, 1, 0], seq![seq![x], seq![g]]) == Some(changed));
+}
+'''

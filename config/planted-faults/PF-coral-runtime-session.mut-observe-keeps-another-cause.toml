@@ -1,0 +1,8 @@
+# Control: the session keeps another cause than the call that stops it answers with.
+[planted_features.expect."PF-coral-runtime-session.mut-observe-keeps-another-cause"]
+site = "runtime/session/src/execution_state/observe.rs::ExecutionState::lose"
+[[planted_features.expect."PF-coral-runtime-session.mut-observe-keeps-another-cause".edit]]
+file = "runtime/session/src/execution_state/observe.rs"
+fn = "lose"
+replace = 'self.stop(why);'
+with = 'self.stop(SessionFault::GivenUp);'

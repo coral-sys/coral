@@ -1,0 +1,8 @@
+# Control: a pointer's multiple is read as 1, so the launch digest does not say it.
+[planted_features.expect."PF-coral-backend-gpu.mut-lines-multiple-dropped"]
+site = "std/backends/gpu/src/layout/lines.rs::field_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-lines-multiple-dropped".edit]]
+file = "std/backends/gpu/src/layout/lines.rs"
+fn = "field_of"
+replace = 'Some((8, Holds::Pointer { near: false, multiple: n }))'
+with = 'Some((8, Holds::Pointer { near: false, multiple: 1 }))'

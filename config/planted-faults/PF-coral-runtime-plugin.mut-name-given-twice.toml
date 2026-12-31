@@ -1,0 +1,14 @@
+# Control: the next name starts where the last one did, so two names or homes have the same
+# addresses; HostAddresses::next_range must not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-name-given-twice"]
+site = "runtime/plugin/src/plugin/host_sources.rs::HostAddresses::next_range"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-name-given-twice".edit]]
+file = "runtime/plugin/src/plugin/host_sources.rs"
+fn = "next_range"
+replace = '''
+        Some((base, next))
+'''
+with = '''
+        let next = self.next;
+        Some((base, next))
+'''

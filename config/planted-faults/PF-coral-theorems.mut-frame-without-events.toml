@@ -1,0 +1,8 @@
+# Control: nothing says that a call keeps to its bytes; lemma_mok_events must not verify.
+[planted_features.expect."PF-coral-theorems.mut-frame-without-events"]
+site = "core/theorems/src/execution/kernel_contract/unit_step_proof/facts.rs::lemma_mok_events"
+[[planted_features.expect."PF-coral-theorems.mut-frame-without-events".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "meets_frame"
+replace = 'let in_bytes = forall|j: int| 0 <= j < k.events.len() ==> event_ok(#[trigger] k.events[j], ev.args, ev.events[j]);'
+with = 'let in_bytes = true;'

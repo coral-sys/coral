@@ -1,0 +1,104 @@
+coral-code-object 1
+entry mamba2_ssd_chunk_scan_bf16_hd64_ds128_init_m64_n64_k64_w4_s1
+symbol _chunk_scan_fwd_kernel
+target cuda:sm_90:32
+code-sha256 f7c70b705129edd3bf4e715f4dcf07164b25ae67874f6eafad45fffc79271e45
+block 128
+shared 32768
+param cb_ptr ptr 16
+param x_ptr ptr 16
+param out_ptr ptr 16
+param dt_ptr ptr 16
+param dA_cumsum_ptr ptr 16
+param seq_idx_ptr ptr 16
+param C_ptr ptr 16
+param states_ptr ptr 16
+param D_ptr ptr 16
+param initstates_ptr ptr 16
+param cu_chunk_seqlens_ptr ptr 16
+param stride_cb_chunk i64 16
+param stride_cb_head i64 16
+param stride_cb_csize_m i64 16
+param stride_x_seqlen i64 16
+param stride_x_head i64 16
+param stride_z_seqlen i64 16
+param stride_z_head i64 16
+param stride_out_seqlen i64 16
+param stride_out_head i64 16
+param stride_dt_chunk i64 16
+param stride_dt_head i64 16
+param stride_dA_cs_chunk i64 16
+param stride_dA_cs_head i64 16
+param stride_C_seqlen i64 16
+param stride_C_head i64 16
+param stride_states_chunk i64 16
+param stride_states_head i64 16
+param stride_states_hdim i64 16
+param stride_init_states_batch i64 16
+param stride_init_states_head i64 16
+param stride_init_states_hdim i64 16
+param global_scratch null 1
+param profile_scratch null 1
+const BLOCK_SIZE_DSTATE 128
+const BLOCK_SIZE_K 64
+const BLOCK_SIZE_M 64
+const BLOCK_SIZE_N 64
+const D_HAS_HDIM false
+const HAS_D true
+const HAS_INITSTATES true
+const HAS_Z false
+const IS_CAUSAL true
+const IS_TRITON_22 true
+const chunk_size 256
+const dstate 128
+const hdim 64
+const nheads_ngroups_ratio 24
+const stride_C_dstate 1
+const stride_D_head 1
+const stride_cb_csize_k 1
+const stride_dA_cs_csize 1
+const stride_dt_csize 1
+const stride_init_states_dstate 1
+const stride_out_hdim 1
+const stride_seq_idx_chunk 1
+const stride_states_dstate 1
+const stride_x_hdim 1
+const stride_z_hdim 0
+const z_ptr null
+provenance source vllm.model_executor.layers.mamba.ops.ssd_chunk_scan a9acbf4cf8efd5d698edd39ca7a43e451938e3221e142ba13dd19ba691dd729f
+provenance compiler triton 3.8.0 warps 4 stages 1 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 8
+abi 88 8
+abi 96 8
+abi 104 8
+abi 112 8
+abi 120 8
+abi 128 8
+abi 136 8
+abi 144 8
+abi 152 8
+abi 160 8
+abi 168 8
+abi 176 8
+abi 184 8
+abi 192 8
+abi 200 8
+abi 208 8
+abi 216 8
+abi 224 8
+abi 232 8
+abi 240 8
+abi 248 8
+abi 256 8
+abi 264 8

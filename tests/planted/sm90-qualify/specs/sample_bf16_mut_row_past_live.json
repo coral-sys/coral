@@ -1,0 +1,53 @@
+{
+ "entry": "sample_bf16_mut_row_past_live",
+ "planted": "frame",
+ "refused_with": "Stray",
+ "compiler": "nvcc",
+ "reason": "planted control of sample_bf16 on sm_90 (never declared or deployed): the last row that the launch names also writes a word in the row behind it; `qualify` must refuse it",
+ "file": "../../../mi210/kernels/gfx90a/src/sample.cu",
+ "source_sha256": "9ebf93ba97d5d04a992dc6e7c29b346f16372db1222de8d7ebb1b9585fdf1558",
+ "kernel": "coral_sample_bf16",
+ "target": "cuda:90:32",
+ "block": 1024,
+ "headers": [
+  "sample.cuh"
+ ],
+ "defines": {},
+ "patch": [
+  "../../../mi210/kernels/gfx90a/src/sample.cu",
+  "  sample_row_bf16(logits + r * vocab, vocab, words + 7 * r, pos[r], reinterpret_cast<long long*>(out + r), sh);",
+  "  sample_row_bf16(logits + r * vocab, vocab, words + 7 * r, pos[r], reinterpret_cast<long long*>(out + r), sh);\n  if (r + 1 == rows && threadIdx.x == 0) out[rows] = 1;"
+ ],
+ "params": [
+  [
+   "logits",
+   "ptr",
+   2
+  ],
+  [
+   "words",
+   "ptr",
+   4
+  ],
+  [
+   "pos",
+   "ptr",
+   8
+  ],
+  [
+   "out",
+   "ptr",
+   8
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "vocab",
+   "i64",
+   1
+  ]
+ ]
+}

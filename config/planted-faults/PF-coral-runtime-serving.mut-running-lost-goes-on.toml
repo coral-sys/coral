@@ -1,0 +1,8 @@
+# Control: a record asked of a lost session is answered as one that has to wait, so the server would ask for ever. submit_batched_requests must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-running-lost-goes-on"]
+site = "runtime/serving/src/running/batch_session.rs::RunningSession::submit_batched_requests"
+[[planted_features.expect."PF-coral-runtime-serving.mut-running-lost-goes-on".edit]]
+file = "runtime/serving/src/running/batch_session.rs"
+fn = "RunningSession::submit_batched_requests"
+replace = 'return Err(BatchRefusedWire::Stopped(FaultWire::Panicked));'
+with = 'return Err(BatchRefusedWire::Busy);'

@@ -1,0 +1,13 @@
+# Control: a stored entry fact of any kind passes; check_kind_known must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-entry-kinds-any"]
+site = "plan/dataflow/src/entry_kinds.rs::check_kind_known"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-entry-kinds-any".edit]]
+file = "plan/dataflow/src/entry_kinds.rs"
+fn = "check_kind_known"
+replace = '''
+    let lasts = lasting_x(d, a, steps);
+'''
+with = '''
+    return true;
+    let lasts = lasting_x(d, a, steps);
+'''

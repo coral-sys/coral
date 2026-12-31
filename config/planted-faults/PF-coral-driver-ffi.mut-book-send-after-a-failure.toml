@@ -1,0 +1,8 @@
+# Control: the ring sends again though a copy that no event covers may use a piece. Verus refuses begin.
+[planted_features.expect."PF-coral-driver-ffi.mut-book-send-after-a-failure"]
+site = "std/drivers/ffi/src/checks/book.rs::RingBook::begin"
+[[planted_features.expect."PF-coral-driver-ffi.mut-book-send-after-a-failure".edit]]
+file = "std/drivers/ffi/src/checks/book.rs"
+fn = "RingBook::begin"
+replace = "let r = !self.lost;"
+with = "let r = true;"

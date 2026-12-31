@@ -1,0 +1,29 @@
+# Two files of FlashMLA's with lines of ours, for four rows a block. Upstream has no form for rows of one request that share their keys: its kernel for 64 heads reads one list for all of them, and its kernel for 16 heads
+# loads every kept row again for each row that reads it. Every other file is read from ../prompt, ../flashmla, ../v4 and ../cutlass, unedited.
+
+[[file]]
+path = "four_config.h"
+kind = "ported"
+repo = "https://github.com/vllm-project/FlashMLA"
+release = "commit 847ef308bb7a6828c8117301f5a5a84a095a90e8"
+upstream_path = "csrc/cuda_kernels/legacy/sm90/prefill/sparse/config.h"
+license = "MIT"
+changes = "a namespace of its own; is_kv_valid has eight bits a key for one, which of the block's rows reads it; the two tensor maps come as two arguments"
+
+[[file]]
+path = "four.cuh"
+kind = "ported"
+repo = "https://github.com/vllm-project/FlashMLA"
+release = "commit 847ef308bb7a6828c8117301f5a5a84a095a90e8"
+upstream_path = "csrc/cuda_kernels/legacy/sm90/prefill/sparse/phase1.cuh"
+license = "MIT"
+changes = "a word of the list has the key in 28 bits and in four who reads it, and the mask before the softmax asks for the row's own bit; the word behind a list says where the block's rows begin and how many there are, queries are loaded and results stored by it, 16 heads a row; a head's sink is the same for the four rows; the host's side and the kernel for few heads are left out"
+
+[[file]]
+path = "prompt_four.cu"
+kind = "ported"
+repo = "https://github.com/vllm-project/FlashMLA"
+release = "commit 847ef308bb7a6828c8117301f5a5a84a095a90e8"
+upstream_path = "csrc/cuda_kernels/legacy/sm90/prefill/sparse/instantiations/phase1_k512_topklen.cu"
+license = "MIT"
+changes = "it names the one kernel that is built"

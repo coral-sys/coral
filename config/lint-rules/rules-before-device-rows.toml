@@ -1,0 +1,19 @@
+# The proofs that a session keeps the submission rules use no statement about the devices that asks for those rules first.
+# device_respects_waits, completion_reports_truthful, device_ran_logged_calls, device_trace_wf_ok, device_safe and device_ok (core/spec) each hold only
+# behind submission_prefix_rules and invocations_args_ok, so a proof of one of those that names one of the six is circular. It
+# would verify on its own; the circle shows only where the session's lemma joins the parts (session/producer.rs).
+# The predicates that contain them are refused too (device_trace_ok, unfinished_physical, unfinished_serving, reachable,
+# e2e_physical, e2e_serving, walk_ctx, and ran_physical, the session's list of the rows), and the two lemmas that hand their content out (lemma_finished_invocations,
+# lemma_fence_source_ran). So are the conclusions the rows give (ops_in_events, back_to_back, staged_ops_ok, kernel_units_ok) and the
+# conditions they ask (engine_duties). So is what host work did to memory (host_memory_truthful, and host_back_to_back,
+# host_work_did and host_works_did, which it gives): it asks these rules and contracts_apart, which is proved from them and is
+# refused as well. The order of host work (host_thread_logged) asks three of the rules only, which the folder first/ proves without it,
+# so the other proofs may use it. Not seen: any other lemma of another file that rests on one of the six; the folder's header
+# asks each file to name such a premise. Comments are not judged.
+# Controls: tools/lint_tests/test_zone_rules.py (RulesBeforeDeviceRows).
+[ast.rules.rules-before-device-rows]
+level = "deny"
+kind = "crate_hygiene"
+include = ["runtime/execution/src/session/rules/**", "runtime/execution/src/session/homes.rs", "runtime/execution/src/session/homes/**"]
+tests = true
+forbid_identifiers = { pattern = '^(device_respects_waits|device_waits_ran|completion_reports_truthful|device_ran_logged_calls|device_trace_wf_ok|device_safe|device_ok|engine_duties|ops_in_events|back_to_back|staged_ops_ok|kernel_units_ok|device_trace_ok|host_memory_truthful|host_works_did|host_back_to_back|host_work_did|contracts_apart|ran_physical|unfinished_physical|unfinished_serving|reachable|e2e_physical|e2e_serving|walk_ctx|lemma_finished_invocations|lemma_fence_source_ran)$', strings = false, help = "this name stands behind the rules that this folder proves, so using it here is circular: use the logs, the session's facts, device_trace_logged or host_thread_logged (see session/rules/mod.rs)" }

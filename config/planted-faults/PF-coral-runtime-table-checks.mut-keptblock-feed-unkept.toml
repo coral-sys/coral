@@ -1,0 +1,8 @@
+# Control: a step may take in an output that is not kept.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-feed-unkept"]
+site = "runtime/table-checks/src/staged_facts/kept_block/feed.rs::feed_has_room"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-feed-unkept".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/feed.rs"
+fn = "feed_has_room"
+replace = 'None => return false,'
+with = 'None => {},'

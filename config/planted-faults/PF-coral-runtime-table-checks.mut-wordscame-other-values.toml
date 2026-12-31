@@ -1,0 +1,8 @@
+# Control: what the leaves held at verified startup may be something else at the close.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-wordscame-other-values"]
+site = "runtime/table-checks/src/staged_facts/kept_block/step.rs::BlockBuilder::close_block"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-wordscame-other-values".edit]]
+file = "runtime/table-checks/src/staged_facts/written/block.rs"
+fn = "tokens_came"
+replace = '    &&& env_grows(a.leaves.env@, b.leaves.env@)'
+with = ''

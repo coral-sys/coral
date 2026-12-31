@@ -1,0 +1,9 @@
+# Control: a struct is made from the first arguments and not from its own. launch_words must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-pack-struct-from-the-first"]
+site = "std/backends/gpu/src/pack.rs::launch_words"
+by = "proof"
+[[planted_features.expect."PF-coral-backend-gpu.mut-pack-struct-from-the-first".edit]]
+file = "std/backends/gpu/src/pack.rs"
+fn = "launch_words"
+replace = 'struct_word(slots, next, '
+with = 'struct_word(slots, 0, '

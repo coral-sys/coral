@@ -1,0 +1,8 @@
+# Control: a kernel may write into the table of first first positions (expected refusal: first_positions.rs::filled_by_copy_x).
+[planted_features.expect."PF-coral-plan-dataflow.mut-first-row-by-a-kernel"]
+site = "plan/dataflow/src/first_positions/copies.rs::filled_by_copy_x"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-first-row-by-a-kernel".edit]]
+file = "plan/dataflow/src/first_positions/copies.rs"
+fn = "filled_by_copy_x"
+replace = 'if w.0 >= u || !copies_alone_x(d, q, w.0) {'
+with = 'if w.0 >= u {'

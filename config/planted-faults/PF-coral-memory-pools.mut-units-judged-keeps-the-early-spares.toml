@@ -1,0 +1,12 @@
+# Control: The units of the steps before the last one that counts do not come back.
+# Verus refuses judged.
+[planted_features.expect."PF-coral-memory-pools.mut-units-judged-keeps-the-early-spares"]
+site = "std/memory/pools/src/units/proposed_steps.rs::RecurrentStatePool::judged"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-judged-keeps-the-early-spares".edit]]
+file = "std/memory/pools/src/units/proposed_steps.rs"
+fn = "RecurrentStatePool::judged"
+replace = '''
+        let ghost at = *self;
+        self.release_rejected_units(s, 0);'''
+with = '''
+        let ghost at = *self;'''

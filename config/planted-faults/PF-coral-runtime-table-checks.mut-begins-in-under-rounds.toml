@@ -1,0 +1,8 @@
+# Control: a request slot that follows rounds begins with the pages of another request, whose steps are not behind its last round; begins_in must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-begins-in-under-rounds"]
+site = "runtime/table-checks/src/request_cells/host_transfers.rs::RequestSlotPages::begins_in"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-begins-in-under-rounds".edit]]
+file = "runtime/table-checks/src/request_cells/host_transfers.rs"
+fn = "begins_in"
+replace = 'if self.by_round || r.out'
+with = 'if r.out'

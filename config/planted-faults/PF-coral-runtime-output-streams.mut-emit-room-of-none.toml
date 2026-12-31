@@ -1,0 +1,16 @@
+# Control: a request that is not served has room for one more output. Verus refuses can_reserve's
+# postcondition.
+[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-room-of-none"]
+site = "runtime/output-streams/src/emit.rs::Emitter::can_reserve"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-room-of-none".edit]]
+file = "runtime/output-streams/src/emit.rs"
+fn = "can_reserve"
+replace = '''
+        match self.live_requests.get(&q.0) {
+'''
+with = '''
+        if !self.live_requests.contains_key(&q.0) {
+            return true;
+        }
+        match self.live_requests.get(&q.0) {
+'''

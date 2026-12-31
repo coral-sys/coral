@@ -1,0 +1,8 @@
+# Control: a record goes to a plan without pieces with a batched request that no state stands before; its one state lies in the last place, where such a plan does not read. speaks_of must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-rows-unspoken-of"]
+site = "runtime/table-checks/src/staged_facts/record_states.rs::speaks_of"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-rows-unspoken-of".edit]]
+file = "runtime/table-checks/src/staged_facts/record_states.rs"
+fn = "speaks_of"
+replace = '(request.count <= keeps && request.old > 0)'
+with = 'request.count <= keeps'

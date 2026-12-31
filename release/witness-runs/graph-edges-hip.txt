@@ -1,0 +1,12 @@
+coral witness record v1
+witness: graph-edges-hip
+vendor: hip
+commit: 9e387ec6609fefe4789127001bfa15a36718967d
+harness: coral/tests/hardware/graph-replay/src/judge.rs git 0144aea6e1a4b6b54e4623865ca589910d609733
+harness: coral/tests/hardware/graph-replay/probe/graph_replay.cu git ab07d4eef812f852b5a08f9858f83fc2b6368a57
+code: graph-replay sha256:3871988b2df4b7593ee313041957ba700a98a31b821f2179fe637298cf282ce2
+code: graph_replay sha256:64efb1daf854370cf843d57812e2fb11e8e2d0531c11853c3cdd903b682cbb3b
+command: graph-replay --probe graph_replay --only drop-join
+control: drop-join-edge-check REFUSED
+verdict: 0 failure(s); states: REFUSED 1
+exit: 0

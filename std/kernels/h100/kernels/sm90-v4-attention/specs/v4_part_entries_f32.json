@@ -1,0 +1,74 @@
+{
+ "entry": "v4_part_entries_f32",
+ "compiler": "nvcc",
+ "reason": "This project's kernel, no vendor's: where each of several GPUs chooses among its share of the pages of DeepSeek-V4-Flash's index, it turns the places that vLLM's choice gives into the entries' numbers in the whole row and brings each one's score beside it. vLLM shares this choice over no GPUs.",
+ "file": "src/coral/v4_part_entries.cu",
+ "source_sha256": "c443131f131673060d2e84bf72b270a92b59725fa58ab1fe9be8968274d4d643",
+ "kernel": "coral_v4_part_entries",
+ "target": "cuda:90:32",
+ "block": 128,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "choice",
+   "ptr",
+   4
+  ],
+  [
+   "scores",
+   "ptr",
+   4
+  ],
+  [
+   "closed",
+   "ptr",
+   4
+  ],
+  [
+   "out",
+   "ptr",
+   4
+  ],
+  [
+   "stride",
+   "i32",
+   1
+  ],
+  [
+   "each",
+   "i32",
+   1
+  ],
+  [
+   "parts",
+   "i32",
+   1
+  ],
+  [
+   "part",
+   "i32",
+   1
+  ],
+  [
+   "columns",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows stride columns both",
+  "grid rows 1 1",
+  "launch_bounds 128",
+  "param choice buf read i32 row_major columns",
+  "param scores buf read f32 row_major stride",
+  "param closed buf read i32 contiguous rows",
+  "param out buf write f32 row_major both",
+  "param stride i32 stride",
+  "param each i32",
+  "param parts i32",
+  "param part i32",
+  "param columns i32 columns"
+ ]
+}

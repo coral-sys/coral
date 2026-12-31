@@ -1,0 +1,8 @@
+# Control: a handle may stand twice. Verus refuses of.
+[planted_features.expect."PF-coral-driver-ffi.mut-read-node-twice"]
+site = "std/drivers/ffi/src/checks/read.rs::NodeList::of"
+[[planted_features.expect."PF-coral-driver-ffi.mut-read-node-twice".edit]]
+file = "std/drivers/ffi/src/checks/read.rs"
+fn = "NodeList::of"
+replace = 'handles[order[i - 1] as usize] >= handles[p]'
+with = 'handles[order[i - 1] as usize] > handles[p]'

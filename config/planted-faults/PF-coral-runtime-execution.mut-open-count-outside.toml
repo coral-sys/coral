@@ -1,0 +1,8 @@
+# Control of the counts that a step brings home (session/startup/counts.rs): one beyond the bytes that the host reads is refused.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-count-outside"]
+site = "runtime/execution/src/session/startup/counts.rs::count_is_read_x"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-count-outside".edit]]
+file = "runtime/execution/src/session/startup/counts.rs"
+fn = "count_is_read_x"
+replace = 'let held = check_block_holds(f, &k.events[0].reads[0], &v, steps);'
+with = 'let held = true;'

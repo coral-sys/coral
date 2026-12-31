@@ -1,0 +1,40 @@
+coral-code-object 1
+entry dg1d2d_n4096_k2048_b128x128_s5_c1
+symbol _ZN9deep_gemm23sm90_fp8_gemm_1d2d_implILN4cute4UMMA5MajorE0ELj0ELj4096ELj2048ELj1ELj128ELj128ELj128ELj128ELj128ELj128ELj5ELj128ELj256ELj1ELb0ELj132ELNS_8GemmTypeE0EN7cutlass10bfloat16_tEEEvPfPijjj14CUtensorMap_stS9_S9_S9_
+target cuda:sm_90a:32
+code-sha256 57b38560a0f0dabc20780f2777dee2642baa1e781fd0ed003489dcad0a098b6c
+block 384
+shared 199488
+param sfb ptr 16
+param grouped_layout null 1
+param shape_m u32 1
+param shape_n u32 1
+param shape_k u32 1
+param tensor_map_a tmap 16
+param tensor_map_b tmap 16
+param tensor_map_d tmap 16
+param tensor_map_sfa tmap 16
+family dims rows
+family grid 132 1 1
+family launch_bounds 384
+family carry rows in shape_m 0
+family tmap tensor_map_a u8 dims 2048 rows strides packed box 128 128 swizzle 128b l2 256b read
+family tmap tensor_map_b u8 dims 2048 4096 strides packed box 128 128 swizzle 128b l2 256b read
+family tmap tensor_map_d bf16 dims 4096 rows strides packed box 64 128 swizzle 128b l2 256b write
+family tmap tensor_map_sfa f32 dims mul(ceil(rows,4),4) 16 strides packed box 128 1 swizzle none l2 256b read
+family shared-need 199312
+family end
+provenance source src/inst/sm90_fp8_gemm_1d2d_n4096_k2048.cu b0bad0a992be10035df35ae1a86a4825ea12fe65b25351625df0b2d9bc33f6a5
+provenance tree src/deepgemm/include 62dc45e2a91969290243b7a0906b33584b26baadde15073b244541feabcd3c06
+provenance tree src/cutlass/include 2c11f7d62e60469516ce3daecbea072778b20f6a545ffc413a4d3515a5dd734f
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3 -std=c++20 --compiler-options=-O3 --ptxas-options=--register-usage-level=10 --compiler-options=-fPIC --compiler-options=-fconcepts --expt-relaxed-constexpr --expt-extended-lambda --diag-suppress=39,161,174,177,186,940 --compiler-options=-Wno-deprecated-declarations,-Wno-abi -Isrc/deepgemm/include -Isrc/cutlass/include
+provenance image nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1 module-id _b0bad0a9_33_sm90_fp8_gemm_1d2d_n4096_k2048_cu
+abi 0 8
+abi 8 8
+abi 16 4
+abi 20 4
+abi 24 4
+abi 112 128
+abi 240 128
+abi 368 128
+abi 496 128

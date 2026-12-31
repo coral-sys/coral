@@ -1,0 +1,38 @@
+{
+ "entry": "first_largest_bf16",
+ "compiler": "nvcc",
+ "reason": "This project's kernel, no vendor's: the first place of a row's largest number, for any width. vLLM's pick (greedy_argmax.py) is two launches of a build for one vocabulary each.",
+ "file": "src/first_largest.cu",
+ "source_sha256": "1368c3bf3973d36358dc8a3b6ceb49cfa2abe0dab5942ae2f092e292cab5f92a",
+ "kernel": "coral_first_largest",
+ "target": "cuda:90:32",
+ "block": 1024,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "x",
+   "ptr",
+   2
+  ],
+  [
+   "out",
+   "ptr",
+   8
+  ],
+  [
+   "width",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows width",
+  "grid rows 1 1",
+  "launch_bounds 1024",
+  "param x buf read bf16 row_major width",
+  "param out buf write i64 row_major 1",
+  "param width i32 width"
+ ]
+}

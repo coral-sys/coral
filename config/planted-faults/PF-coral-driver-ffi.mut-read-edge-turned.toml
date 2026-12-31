@@ -1,0 +1,8 @@
+# Control: an edge comes back turned. Verus refuses edges.
+[planted_features.expect."PF-coral-driver-ffi.mut-read-edge-turned"]
+site = "std/drivers/ffi/src/checks/read.rs::NodeList::edges"
+[[planted_features.expect."PF-coral-driver-ffi.mut-read-edge-turned".edit]]
+file = "std/drivers/ffi/src/checks/read.rs"
+fn = "NodeList::edges"
+replace = 'out.push(EdgePlaces { from: a, to: b });'
+with = 'out.push(EdgePlaces { from: b, to: a });'

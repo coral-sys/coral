@@ -1,0 +1,12 @@
+# Control: the last item may be shown the row behind the last one that is read. check_above must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-shown-one-row-short"]
+site = "plan/devices/src/declared/shown.rs::check_above"
+[[planted_features.expect."PF-coral-plan-devices.mut-shown-one-row-short".edit]]
+file = "plan/devices/src/declared/shown.rs"
+fn = "check_above"
+replace = '''
+    if most > 0 && (rows.constant <= 0 || last >= rows.constant as u64) {
+'''
+with = '''
+    if most > 0 && (rows.constant <= 0 || last > rows.constant as u64) {
+'''

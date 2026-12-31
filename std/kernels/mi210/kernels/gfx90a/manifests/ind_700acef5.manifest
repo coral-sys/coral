@@ -1,0 +1,26 @@
+coral-code-object 1
+entry ind_700acef5
+symbol triton_poi_fused_mul_silu_slice_0
+target hip:gfx90a:64
+code-sha256 5d6ab4d8d02a1283198947bce9c93d4baf467f58fb15842761098b5d2f601520
+code-text-sha256 8d3209d696ba150150f1a1311026bc9d31038af959770fc5b6b73dfcd9f19c52
+block 256
+shared 0
+param in_ptr0 ptr 16
+param out_ptr0 ptr 16
+param ks0 i64 1
+param ks1 i64 1
+param xnumel i32 1
+param global_scratch null 1
+param profile_scratch null 1
+provenance source k_700acef5 700acef5e921774c2ba8406938148341a2e62e6e6dba512e3f087e8622403ecd
+provenance compiler triton 3.8.0 warps 4 stages 1 line-info off
+provenance triton-record-sha256 e9412a5d51c7fe3d451ef22633638ef4201f0e69df20144dbb01865f1c84eb69
+const XBLOCK 1024
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 4
+abi 40 8
+abi 48 8

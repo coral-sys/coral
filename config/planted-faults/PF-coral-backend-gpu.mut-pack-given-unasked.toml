@@ -1,0 +1,9 @@
+# Control: arguments of other sizes than the parameters are passed as they were given. launch_words must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-pack-given-unasked"]
+site = "std/backends/gpu/src/pack.rs::launch_words"
+by = "proof"
+[[planted_features.expect."PF-coral-backend-gpu.mut-pack-given-unasked".edit]]
+file = "std/backends/gpu/src/pack.rs"
+fn = "launch_words"
+replace = 'check_given::<E>(slots, sizes)?;'
+with = ''

@@ -1,0 +1,13 @@
+# server/frontends/traits (coral-frontend-traits): the plain traits between a frontend and what serves it. Plain data's neighbor, but
+# traits that plain Rust implements: a checked crate that took one would run that code inside checked code. So it has a layer
+# of its own, which only the frontends, the server crates (server/) and tests/fake-driver (a client of the served engine) list; no checked crate uses it, on
+# any kind of dependency.
+# Controls: tools/lint_tests/test_boundary_layers.py.
+[[layer]]
+name = "server/frontends/traits"
+dir = "server/frontends/traits"
+may_depend_on = [
+  "runtime/requests",
+]
+external_allow = []
+external_build = true

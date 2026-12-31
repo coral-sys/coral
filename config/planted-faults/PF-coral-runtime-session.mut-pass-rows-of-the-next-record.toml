@@ -1,0 +1,8 @@
+# Control: the cached positions of a pass are noted under the number of the record behind it, which no list has; send_built must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-pass-rows-of-the-next-record"]
+site = "runtime/session/src/execution_state/propose.rs::ExecutionState::send_built"
+[[planted_features.expect."PF-coral-runtime-session.mut-pass-rows-of-the-next-record".edit]]
+file = "runtime/session/src/execution_state/propose.rs"
+fn = "ExecutionState::send_built"
+replace = 'Ghost((k + 1) as nat));'
+with = 'Ghost((k + 2) as nat));'

@@ -1,0 +1,8 @@
+# Control: a graph is recorded whose edges were not held against the order of the ops. capture must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-capture-order-unasked"]
+site = "std/backends/gpu/src/backend/vendor.rs::capture"
+[[planted_features.expect."PF-coral-backend-gpu.mut-capture-order-unasked".edit]]
+file = "std/backends/gpu/src/backend/vendor.rs"
+fn = "capture"
+replace = 'if !keeps(edges.as_slice(), at.as_slice(), &order, Ghost(ops_sent(groups@)), Ghost(marks)) {'
+with = 'if false {'

@@ -1,0 +1,29 @@
+[package]
+name = "external-engine"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[features]
+# On only while a planted control runs.
+mutant = []
+
+[dependencies]
+vstd = { workspace = true }
+external-plugin = { path = "../plugin" }
+coral-graph-ir = { path = "CORAL_ROOT/graph/ir" }
+coral-spec = { path = "CORAL_ROOT/core/spec" }
+coral-frontend-traits = { path = "CORAL_ROOT/server/frontends/traits" }
+coral-runtime-requests = { path = "CORAL_ROOT/runtime/requests" }
+coral-runtime-plugin = { path = "CORAL_ROOT/runtime/plugin" }
+coral-plan-ir = { path = "CORAL_ROOT/plan/ir" }
+coral-plan-verifier = { path = "CORAL_ROOT/plan/verifier" }
+coral-runtime-execution = { path = "CORAL_ROOT/runtime/execution" }
+coral-runtime-executor = { path = "CORAL_ROOT/runtime/executor" }
+coral-server-worker = { path = "CORAL_ROOT/server/worker" }
+
+[package.metadata.verus]
+verify = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_keep_ghost)", "cfg(verus_keep_ghost_body)"] }

@@ -1,0 +1,8 @@
+# Control: a read box may lie in a buffer that the event does not read.
+[planted_features.expect."PF-coral-plan-devices.mut-box-read-unread"]
+site = "plan/devices/src/boxes.rs::check_box_argument"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-read-unread".edit]]
+file = "plan/devices/src/boxes.rs"
+fn = "check_box_argument"
+replace = '} else if !check_box_read(e, b.0, steps) {'
+with = '} else if false {'

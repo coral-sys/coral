@@ -1,0 +1,12 @@
+# Control: a buffer of which the declaration has no cell may stand in turns with another. check_in_turns must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-columns-of-nothing"]
+site = "plan/devices/src/declared/columns.rs::check_in_turns"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-columns-of-nothing".edit]]
+file = "plan/devices/src/declared/columns.rs"
+fn = "check_in_turns"
+replace = '''
+    if us.is_empty() || vs.is_empty() {
+'''
+with = '''
+    if false {
+'''

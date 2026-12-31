@@ -1,0 +1,17 @@
+# Control: the host reads a block of another length than the copy before it wrote; check_stores_block
+# must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-host-read-short"]
+site = "plan/devices/src/host_reads.rs::check_stores_block"
+[[planted_features.expect."PF-coral-plan-devices.mut-host-read-short".edit]]
+file = "plan/devices/src/host_reads.rs"
+fn = "check_stores_block"
+replace = '''
+rank != b.rank || w.bounds.len() != b.bounds.len() || !bounds_guards_eq(
+        &w.bounds,
+        &w.guards,
+        b,
+    ) {
+        return false;
+    }
+    if w.'''
+with = ''

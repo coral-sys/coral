@@ -1,0 +1,8 @@
+# Control: one tainted output takes the explanation from all others of the response: an output is explained only if every one is clean.
+[planted_features.expect."PF-coral-theorems.mut-mixed-response-all-or-nothing"]
+site = "core/theorems/src/serving/response/untainted_controls.rs::control_mixed_response"
+[[planted_features.expect."PF-coral-theorems.mut-mixed-response-all-or-nothing".edit]]
+file = "core/spec/src/model/explanation.rs"
+fn = "each_explained"
+replace = 'i < y.len() && #[trigger] clean.contains(i) ==>'
+with = 'i < y.len() && #[trigger] clean.contains(i) && (forall|j: nat| j < y.len() ==> clean.contains(j)) ==>'

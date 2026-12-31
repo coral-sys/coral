@@ -1,0 +1,15 @@
+# Control: a set of files is taken without its list's digest. pinned_files must not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-files-any-set"]
+site = "runtime/plugin/src/plugin/pinned.rs::pinned_files"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-files-any-set".edit]]
+file = "runtime/plugin/src/plugin/pinned.rs"
+fn = "pinned_files"
+replace = '''
+whole = whole && n > 0 && same_bytes(
+        set_digest(out.as_slice()).as_slice(),
+        list_sha256.as_slice(),
+    );
+    if'''
+with = '''
+whole = true;
+    if'''

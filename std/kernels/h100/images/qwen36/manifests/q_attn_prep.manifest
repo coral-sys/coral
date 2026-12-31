@@ -1,0 +1,58 @@
+coral-code-object 1
+entry q_attn_prep
+symbol q_attn_prep
+target cuda:sm_90:32
+code-sha256 dae1860fe828ca3f15474c6321c7a6e332b7c0d53ffb10e8afd85c6b41475434
+block 128x1x1
+shared 0
+family dims nb tt nq nkv hd rot cache_lanes maxp lastp bstride
+family grid add(nq,nkv) mul(nb,tt) 1
+family launch_bounds 1024
+family param tag tag
+family param proj buf read bf16 row_major add(mul(mul(mul(mul(nb,tt),2),hd),nq),mul(mul(mul(mul(nb,tt),2),hd),nkv))
+family param q_norm buf read bf16 contiguous hd
+family param k_norm buf read bf16 contiguous hd
+family param pos_p buf read i32 contiguous nb
+family param q_out buf write bf16 row_major mul(mul(mul(nb,tt),nq),hd)
+family param k_cache buf readwrite bf16 paged_kv add(mul(lastp,bstride),mul(mul(16,nkv),hd))
+family param v_cache buf readwrite bf16 paged_kv add(mul(lastp,bstride),mul(mul(16,nkv),hd))
+family param bt buf read i32 contiguous mul(cache_lanes,maxp)
+family param maxp i64 maxp
+family param bstride i64 bstride
+family param nq i64 nq
+family param nkv i64 nkv
+family param hd i64 hd
+family param rot i64 rot
+family param T i64 tt
+family param theta given32
+family param eps given32
+family rel Eq hd 256
+family rel AtMost rot hd
+family rel Divides 2 rot
+family rel AtMost mul(mul(16,nkv),hd) bstride
+family end
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 8
+abi 88 8
+abi 96 8
+abi 104 8
+abi 112 8
+abi 120 8
+abi 128 8
+abi 136 8
+abi 144 8
+abi 152 4
+abi 156 4
+provenance source qwen36.cu 76e91e6d4ef2eecce3bfe370bf8317084d82917e7c08e4d2290f8530709fcdc9
+provenance header coral_greedy.cuh 08c076bbfaec5d7dd3f6a24b81be453da44cf2199f70152a885edafdc80f6476
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _76e91e6d_9_qwen36_cu

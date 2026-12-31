@@ -1,0 +1,12 @@
+# Control: a pick is admitted whose manifest names another library. load_pick must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-simt-load-any-library"]
+site = "std/backends/gpu/src/backend/vendor.rs::load_pick"
+[[planted_features.expect."PF-coral-backend-gpu.mut-simt-load-any-library".edit]]
+file = "std/backends/gpu/src/backend/vendor.rs"
+fn = "load_pick"
+replace = '''
+if !same(parts.code_sha256.as_slice(), lib_digest.as_slice()) {
+        return Err(crate::backend::UNFIT);
+    }
+'''
+with = ''

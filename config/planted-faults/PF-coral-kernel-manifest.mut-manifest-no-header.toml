@@ -1,0 +1,17 @@
+# Control: the header check is skipped, so any first line is taken as the header; step must not
+# verify.
+[planted_features.expect."PF-coral-kernel-manifest.mut-manifest-no-header"]
+site = "std/kernels/manifest/src/lib.rs::step"
+[[planted_features.expect."PF-coral-kernel-manifest.mut-manifest-no-header".edit]]
+file = "std/kernels/manifest/src/lib.rs"
+fn = "step"
+replace = '''
+        let is_header = t.s0 < le && match key_of(b, t.s0, t.e0) {
+'''
+with = '''
+        {
+            st.header = true;
+            return Ok(());
+        }
+        let is_header = t.s0 < le && match key_of(b, t.s0, t.e0) {
+'''

@@ -1,0 +1,12 @@
+# Control: two blocks of an output may share a scale (expected refusal: check_shared_whole).
+[planted_features.expect."PF-coral-plan-units.mut-out-blocks-share"]
+site = "plan/units/src/one_output.rs::check_shared_whole"
+[[planted_features.expect."PF-coral-plan-units.mut-out-blocks-share".edit]]
+file = "plan/units/src/one_output.rs"
+fn = "check_shared_whole"
+replace = '''
+if !asked.meet_only(ps, facts, (a, a), MeetingRef::Says(&x, &x), steps) {
+                return false;
+            }
+'''
+with = ''

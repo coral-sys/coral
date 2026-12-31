@@ -1,0 +1,29 @@
+# rmsnorm.family: the MI210 (gfx90a) norm by `1 + w` `coral_rmsnorm` (src/rmsnorm.hip, this project's own kernel, built by
+# specs/rmsnorm_bf16.json with hipcc 6.4.1): what each parameter of the build without a residual add means. The contract's
+# table takes the pointers' formats from here: the source writes uint16_t, which is a width and no format.
+#
+# The operation, per row of n bf16 values: out = x / sqrt(mean(x^2) + eps) * (1 + w), in fp32, rounded once to bf16. The build
+# has CORAL_ADD=0, so there are no residual `h` and no `sum`, and CORAL_RESID_F32=0, which makes `xin_t` a uint16_t.
+#
+# Where each format is read in src/rmsnorm.hip: x by `val`, which is `bf16_f32` for a uint16_t (`input`); w by `bf16_f32(w[c])`
+# in the last loop; out is written by `bf16_rne`, the rounding to bf16.
+#
+# - rows * 256 < 2^32: HIP starts no launch with 2^32 threads or more in one dimension (hipModuleLaunchKernel).
+# Dims: rows = the launch's token rows; n = the row width (Gemma 3 27B: 5376). One 256-thread block per row; a block past rows
+# returns at once. eps is an f32, any value.
+
+entry rmsnorm_bf16
+dims rows n
+grid rows 1 1
+block 256
+param x buf read bf16 row_major rows*n
+param w buf read bf16 contiguous n
+param out buf write bf16 row_major rows*n
+param rows i64 rows
+param n i64 n
+param eps given32
+rel AtLeast rows 1
+rel AtLeast n 1
+rel AtMost rows 16777215
+built ROWS_MOST
+end

@@ -1,0 +1,11 @@
+# Control: an item lies where the reader looks, and no token of it was made.
+# A client would read what was not shown to the gate. The compiler refuses it: the reader's list holds tokens that a gate made, and an item is none.
+[planted_features.expect."PF-coral-runtime-output-streams.mut-item-readable-before-release"]
+site = "runtime/output-streams/src/handoff/output_queues.rs::out_one"
+by = "compiler"
+obligation = { says = ["error[E0308]: mismatched types", "s.words.push_back(x)"] }
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-item-readable-before-release".edit]]
+file = "runtime/output-streams/src/handoff/output_queues.rs"
+fn = "out_one"
+replace = 's.words.push_back(u);'
+with = 's.words.push_back(x);'

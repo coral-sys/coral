@@ -1,0 +1,3 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+owed coral/std/drivers/cuda/src/vendor.rs as 92057be92feac218dd5911a83c54930c39c392f3ba792cd47f031bbc157dd0dd since c063b3a9de8f19d030e206c46cadb40e1ff9311d: #25486: names only, coral_ffi_common Runtime is DriverRuntime; no launch, graph or plan changes
+owed coral/std/drivers/cuda/src/vendor.rs as f5185aa703f8bf0735731b6c6277d7680ddc2c538062963e497ac7a77fdcede0 since 863cf835f74cd06dd2db17b93cf6ab59a77a139d: #26802 which calls are refused before the vendor is asked, and the vendor's call, stand once for both cards; a call that was made is made with the same arguments

@@ -1,0 +1,13 @@
+# Control: the last item of a plain list is left out; list_of must not verify.
+[planted_features.expect."PF-coral-plan-verifier.mut-wire-list-last-lost"]
+site = "plan/verifier/src/model_wire.rs::list_of"
+[[planted_features.expect."PF-coral-plan-verifier.mut-wire-list-last-lost".edit]]
+file = "plan/verifier/src/model_wire.rs"
+fn = "list_of"
+replace = '''
+    proof {
+'''
+with = '''
+    m.pop();
+    proof {
+'''

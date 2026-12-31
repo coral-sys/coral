@@ -1,0 +1,17 @@
+# Control: a slot of the intake does not say by whose emitter its stream was made (expected refusal:
+# Answer::take).
+[planted_features.expect."PF-coral-runtime-execution.mut-intake-other-stream"]
+site = "runtime/execution/src/session/control/intake.rs::AnswerReader::take"
+[[planted_features.expect."PF-coral-runtime-execution.mut-intake-other-stream".edit]]
+file = "runtime/execution/src/session/control/intake.rs"
+replace = '''
+closed spec fn inv(self, s: AnswerSlot<W>) -> bool {
+        s.answer matches Some(Ok(x)) ==> answer_ok(self.serves, self.session, self.gate, self.q, x)
+    }
+'''
+with = '''
+/// Planted control: the slot does not say what its stream was made for, so `take` could hand out one of a request with other content.
+    closed spec fn inv(self, s: AnswerSlot<W>) -> bool {
+        s.answer matches Some(Ok(x)) ==> answer_ok(self.serves, self.session, self.gate, x.request_of(), x)
+    }
+'''

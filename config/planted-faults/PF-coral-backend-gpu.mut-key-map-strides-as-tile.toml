@@ -1,0 +1,9 @@
+# Control: a tensor map's strides are told as its tile. Map::put must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-key-map-strides-as-tile"]
+site = "std/backends/gpu/src/key.rs::Map::put"
+by = "proof"
+[[planted_features.expect."PF-coral-backend-gpu.mut-key-map-strides-as-tile".edit]]
+file = "std/backends/gpu/src/key.rs"
+fn = "Map::put"
+replace = 'put_each(k, self.strides.as_slice());'
+with = 'put_each(k, self.tile.as_slice());'

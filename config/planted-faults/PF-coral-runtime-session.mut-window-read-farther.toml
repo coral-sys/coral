@@ -1,0 +1,8 @@
+# Control: a store that the graph reads farther back than it was said to keep is taken; check_retention_windows must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-window-read-farther"]
+site = "runtime/session/src/execution_state/open.rs::check_retention_windows"
+[[planted_features.expect."PF-coral-runtime-session.mut-window-read-farther".edit]]
+file = "runtime/session/src/execution_state/open.rs"
+fn = "check_retention_windows"
+replace = 'Some(w) => w <= back,'
+with = 'Some(w) => true,'

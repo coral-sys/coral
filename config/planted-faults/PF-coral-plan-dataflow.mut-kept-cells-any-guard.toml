@@ -1,0 +1,8 @@
+# Control: a page fact has any guard beside its three, so it may leave a position out.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-any-guard"]
+site = "plan/dataflow/src/kept_cells_check.rs::check_count_and_page_guards"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-any-guard".edit]]
+file = "plan/dataflow/src/kept_cells_check.rs"
+fn = "check_count_and_page_guards"
+replace = '} else if !affine_eq(a, &up) && !affine_eq(a, &down) {'
+with = '} else if false {'

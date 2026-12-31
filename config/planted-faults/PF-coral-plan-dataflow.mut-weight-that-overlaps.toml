@@ -1,0 +1,8 @@
+# Control: a buffer that overlaps the rows of the tokens counts as another weight (expected refusal: token_tables.rs::check_has_token_rows).
+[planted_features.expect."PF-coral-plan-dataflow.mut-weight-that-overlaps"]
+site = "plan/dataflow/src/token_tables.rs::check_has_token_rows"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-weight-that-overlaps".edit]]
+file = "plan/dataflow/src/token_tables.rs"
+fn = "check_has_token_rows"
+replace = 'd.plans.len() || !beside ||'
+with = 'd.plans.len() ||'

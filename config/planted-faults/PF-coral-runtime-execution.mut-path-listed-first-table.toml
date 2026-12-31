@@ -1,0 +1,8 @@
+# The list of a submission says that the first block table's update plans sent every run, those of the other tables too.
+[planted_features.expect."PF-coral-runtime-execution.mut-path-listed-first-table"]
+site = "runtime/execution/src/session/path/submit/listed.rs::lemma_new_listed"
+[[planted_features.expect."PF-coral-runtime-execution.mut-path-listed-first-table".edit]]
+file = "runtime/execution/src/session/path/submit/listed.rs"
+fn = "run_listed"
+replace = 'run_sent(p0.update@[g.table_at(i)], g.width_at(i), g.runs[i], x, s.plan)'
+with = 'run_sent(p0.update@[0], g.width_at(i), g.runs[i], x, s.plan)'

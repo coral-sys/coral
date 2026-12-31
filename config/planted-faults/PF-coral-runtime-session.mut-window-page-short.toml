@@ -1,0 +1,8 @@
+# Control: one request is given as many pages as its last steps fill, and lists one more; rooms_fit must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-window-page-short"]
+site = "runtime/session/src/execution_state/rooms.rs::rooms_fit"
+[[planted_features.expect."PF-coral-runtime-session.mut-window-page-short".edit]]
+file = "runtime/session/src/execution_state/rooms.rs"
+fn = "rooms_fit"
+replace = 'if one >= count_allocatable_units(x.units as u64, x.reserved_pages as u64) || one >= x.width as u64 {'
+with = 'if one > count_allocatable_units(x.units as u64, x.reserved_pages as u64) || one > x.width as u64 {'

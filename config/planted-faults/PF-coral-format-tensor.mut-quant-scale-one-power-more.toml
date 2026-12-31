@@ -1,0 +1,8 @@
+# Control: beside E4M3 codes a scale of up to 2^120 is taken, so 448 times it is above f32's end.
+[planted_features.expect."PF-coral-format-tensor.mut-quant-scale-one-power-more"]
+site = "std/formats/tensor/src/quant.rs::e4m3_pairs"
+[[planted_features.expect."PF-coral-format-tensor.mut-quant-scale-one-power-more".edit]]
+file = "std/formats/tensor/src/quant.rs"
+fn = "e4m3_pairs"
+replace = '0 => magnitudes_within(scales, 4, MAX_SCALE_EXPONENT, Ghost(f32_layout()), Ghost(scale)),'
+with = '0 => magnitudes_within(scales, 4, MAX_SCALE_EXPONENT + 1, Ghost(f32_layout()), Ghost(scale)),'

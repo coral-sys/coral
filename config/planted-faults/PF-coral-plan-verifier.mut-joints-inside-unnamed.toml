@@ -1,0 +1,13 @@
+# Control: two collectives of one kernel pass though the later one does not name the earlier; check_events_in_line must
+# not verify.
+[planted_features.expect."PF-coral-plan-verifier.mut-joints-inside-unnamed"]
+site = "plan/verifier/src/joints_ordered.rs::check_events_in_line"
+[[planted_features.expect."PF-coral-plan-verifier.mut-joints-inside-unnamed".edit]]
+file = "plan/verifier/src/joints_ordered.rs"
+fn = "check_events_in_line"
+replace = '''
+ && !names_predecessor(&es[j], i, steps)
+'''
+with = '''
+ && false
+'''

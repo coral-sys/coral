@@ -1,0 +1,46 @@
+{
+ "entry": "rmsnorm_bf16",
+ "compiler": "hipcc",
+ "reason": "custom: zero-centered (1 + w) RMSNorm, bitwise to its oracle (same reason as rmsnorm_add_bf16)",
+ "file": "src/rmsnorm.hip",
+ "source_sha256": "876061ed1eaea695c596b9fcf518bbf938059343647d64a0d90411d7b1cfb184",
+ "kernel": "coral_rmsnorm",
+ "target": "hip:gfx90a:64",
+ "block": 256,
+ "defines": {
+  "CORAL_ADD": 0,
+  "CORAL_RESID_F32": 0
+ },
+ "params": [
+  [
+   "x",
+   "ptr",
+   16
+  ],
+  [
+   "w",
+   "ptr",
+   16
+  ],
+  [
+   "out",
+   "ptr",
+   16
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "n",
+   "i64",
+   1
+  ],
+  [
+   "eps",
+   "f32",
+   1
+  ]
+ ]
+}

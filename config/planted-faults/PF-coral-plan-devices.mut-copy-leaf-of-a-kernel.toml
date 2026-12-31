@@ -1,0 +1,8 @@
+# Control: a kernel whose output names no byte that it stores in passes as if it were a copy (expected refusal: check_forms).
+[planted_features.expect."PF-coral-plan-devices.mut-copy-leaf-of-a-kernel"]
+site = "plan/devices/src/copy.rs::check_forms"
+[[planted_features.expect."PF-coral-plan-devices.mut-copy-leaf-of-a-kernel".edit]]
+file = "plan/devices/src/copy.rs"
+fn = "check_forms"
+replace = 'else if check_has_leaf(k) {'
+with = 'else if false {'

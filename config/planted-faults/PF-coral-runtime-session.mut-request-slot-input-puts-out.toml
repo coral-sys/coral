@@ -1,0 +1,16 @@
+# Control: a record that takes a request's whole input in goes out although its last batch token is the
+# first output step, which the record's names do not have (expected refusal:
+# ExecutionState::buffer_part_for).
+# Planted control: such a record goes out, and its output is of a step that its names do not have. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-request-slot-input-puts-out"]
+site = "runtime/session/src/execution_state/submit/checks.rs::ExecutionState::buffer_part_for"
+[[planted_features.expect."PF-coral-runtime-session.mut-request-slot-input-puts-out".edit]]
+file = "runtime/session/src/execution_state/submit/checks.rs"
+fn = "buffer_part_for"
+replace = '''
+        if takes_input && !silent {
+'''
+with = '''
+        let silent = true;
+        if takes_input && !silent {
+'''

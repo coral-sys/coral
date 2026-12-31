@@ -1,0 +1,11 @@
+# What tests/plans/tests/served/vendor_grids.rs asks of every launch of the served plans: that it has as many blocks as its kernel's formula says. A longer step or another build needs its rule there, and an edit of an engine brings
+# both; no crate of an engine has such a test. One test for the H100, one a model for the MI210, and DeepSeek-V4's own. They stand in ci/bar_gate_tests.tsv too: one that a limit cuts is asked again and is no pass. The test of the H100 asks
+# FlashAttention-3's launches too, by the rule of the test that has them alone. The crates of a session and of the pins make no plan.
+[claim]
+"coral/engines/llama31/mi210/src/*" = ["coral-test-plans/served=vendor_grids::each_launch_of_llama_on_an_mi210_has_the_blocks_of_its_kernels_formula"]
+"coral/engines/gemma3/mi210/src/*" = ["coral-test-plans/served=vendor_grids::each_launch_of_gemma_text_on_an_mi210_has_the_blocks_of_its_kernels_formula", "coral-test-plans/served=vendor_grids::each_launch_of_gemma_with_pictures_on_an_mi210_has_the_blocks_of_its_kernels_formula"]
+"coral/engines/shared/mi210/src/*" = ["coral-test-plans/served=vendor_grids::each_launch_of_llama_on_an_mi210_has_the_blocks_of_its_kernels_formula", "coral-test-plans/served=vendor_grids::each_launch_of_gemma_text_on_an_mi210_has_the_blocks_of_its_kernels_formula", "coral-test-plans/served=vendor_grids::each_launch_of_gemma_with_pictures_on_an_mi210_has_the_blocks_of_its_kernels_formula"]
+"coral/engines/*/h100/src/*" = ["coral-test-plans/served=vendor_grids::each_launch_on_an_h100_has_the_blocks_of_its_kernels_formula"]
+"coral/engines/*/h100-fp8/src/*" = ["coral-test-plans/served=vendor_grids::each_launch_on_an_h100_has_the_blocks_of_its_kernels_formula"]
+"coral/engines/deepseek4/h100/src/*" = ["coral-test-plans/served=vendor_grids::each_launch_of_deepseek_v4_has_the_blocks_of_its_kernels_formula"]
+"coral/engines/deepseek4/h100-policy/src/*" = ["coral-test-plans/served=vendor_grids::each_launch_of_deepseek_v4_has_the_blocks_of_its_kernels_formula", "coral-test-plans/served=vendor_grids::each_launch_on_an_h100_has_the_blocks_of_its_kernels_formula"]

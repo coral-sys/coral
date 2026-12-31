@@ -1,0 +1,19 @@
+# A root (a crate at any depth under engines/shared or in a folder engines/<model>/<card>-session) is what plain Rust sees of the checked engine: functions on concrete types, and values it cannot look into. No
+# public trait (a caller could implement it), no type parameter, no open field or enum, no trait impl (`Deref` hands out what a
+# type closes over) but of `RootPicks`, by which a
+# root says which plugins it picks: so none has a session (`BatchExecutor`) of its own, which no line about the claim would bind; it hands on the one of coral-runtime-root-session. A public item, and every alias, is written with numbers, `types`, this crate's own types, the session's (coral-runtime-root-session) and Layer 1's:
+# so no `dyn`, `impl Trait`, function pointer or `Waker`, which bring the caller's code in or hide a type. And no build but
+# the server's: no `cfg` but the ghost forms and `test`. Data that both sides read is a type of Layer 1 (runtime/requests).
+# The session of every root (coral-runtime-root-session) is judged as strictly, by root-session-surface.toml.
+# tools/api_safety.py checks the rest with Verus and rustc, which see none of these. A feature in a root's manifest is
+# refused there. uw-syfi/verus-lint `closed_surface`. Controls: tools/lint_tests/test_serving_surface.py.
+[ast.rules.serving-surface]
+kind = "closed_surface"
+include = ["engines/*/*-session/**/src/**", "engines/shared/**/src/**"]
+types = ["Option", "Result", "String", "Vec"]
+traits = ["RootPicks"]
+reexport = ["coral_plan_schema", "coral_runtime_root_session", "coral_runtime_requests"]
+globs = ["vstd::prelude"]
+cfg = ["test", "verus_keep_ghost"]
+macros = ["assert", "proof", "verus"]
+help = "show a function on a concrete type; put open data into runtime/requests; keep the rest `pub(crate)`"

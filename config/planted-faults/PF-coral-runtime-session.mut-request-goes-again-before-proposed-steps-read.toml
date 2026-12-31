@@ -1,0 +1,8 @@
+# Control: a batched request goes again though the outputs of its proposed steps have not been read back; first_no must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-request-goes-again-before-proposed-steps-read"]
+site = "runtime/session/src/execution_state/checked_execution/go.rs::first_no"
+[[planted_features.expect."PF-coral-runtime-session.mut-request-goes-again-before-proposed-steps-read".edit]]
+file = "runtime/session/src/execution_state/checked_execution/go.rs"
+fn = "first_no"
+replace = 'if !can || !s.open.is_empty() {'
+with = 'if !can || s.open.len() > 9 {'

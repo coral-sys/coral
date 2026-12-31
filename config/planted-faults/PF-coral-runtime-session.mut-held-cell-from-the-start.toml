@@ -1,0 +1,8 @@
+# Control: the cached position of a place is looked up by the page of the text and not by its place in the list; cell_of must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-held-cell-from-the-start"]
+site = "runtime/session/src/execution_state/propose/held.rs::ExecutionState::cell_of"
+[[planted_features.expect."PF-coral-runtime-session.mut-held-cell-from-the-start".edit]]
+file = "runtime/session/src/execution_state/propose/held.rs"
+fn = "ExecutionState::cell_of"
+replace = 'let held = (at as u64 - from) as u32;'
+with = 'let held = at;'

@@ -1,0 +1,23 @@
+# Qwen3.6-35B-A3B FP8's fused-MoE tile table, one H100: 256 experts, block FP8 W8A8 with 128 x 128 scales
+# (coral_model_fused_moe::FusedMoeSet form: `<site> <lo> <hi> <up-entry> <down-entry>`, rows = the launch's tokens).
+#
+# The tiles are vLLM 0.34's get_default_config for block FP8 on CUDA: no tuned file exists for E=256,N=512 block FP8
+# on the H100 (configs/ has H200, B200 and GB10 ones; the H100 file without a dtype is BF16 and is not read). vLLM picks
+# one config from the token count and runs both GEMMs on it. SWAP_AB is on where vLLM turns it on (BLOCK_SIZE_M < 64
+# and BLOCK_SIZE_N >= 64 on sm90). Both sites take the same ladder; decode stops at the 128 rows a decode step holds
+# (32 lanes x 4 with three drafts), prefill at the 8192 a wide pass takes.
+#
+# The images are the builds vLLM itself runs: the weights passed as a TMA descriptor (USE_TMA_B, `_tma`), and up to 8
+# tokens the naive block assignment (no moe_align_block_size, M * top_k * 4 <= E, `_naive_`).
+#
+decode 1 4 q36_fp8_up_naive_m16_n64_k128_g1_w4_s4_swap_tma q36_fp8_dn_naive_m16_n64_k128_g1_w4_s4_swap_tma  # M <= 4
+decode 5 8 q36_fp8_up_naive_m16_n64_k128_g1_w4_s3_swap_tma q36_fp8_dn_naive_m16_n64_k128_g1_w4_s3_swap_tma  # M <= 8
+decode 9 16 q36_fp8_up_m16_n128_k128_g1_w4_s3_swap_tma q36_fp8_dn_m16_n128_k128_g1_w4_s3_swap_tma  # M <= 16
+decode 17 64 q36_fp8_up_m16_n128_k128_g32_w4_s3_swap_tma q36_fp8_dn_m16_n128_k128_g32_w4_s3_swap_tma  # M <= 64
+decode 65 128 q36_fp8_up_m64_n128_k128_g32_w4_s3_tma q36_fp8_dn_m64_n128_k128_g32_w4_s3_tma  # M > 64
+#
+prefill 1 4 q36_fp8_up_naive_m16_n64_k128_g1_w4_s4_swap_tma q36_fp8_dn_naive_m16_n64_k128_g1_w4_s4_swap_tma
+prefill 5 8 q36_fp8_up_naive_m16_n64_k128_g1_w4_s3_swap_tma q36_fp8_dn_naive_m16_n64_k128_g1_w4_s3_swap_tma
+prefill 9 16 q36_fp8_up_m16_n128_k128_g1_w4_s3_swap_tma q36_fp8_dn_m16_n128_k128_g1_w4_s3_swap_tma
+prefill 17 64 q36_fp8_up_m16_n128_k128_g32_w4_s3_swap_tma q36_fp8_dn_m16_n128_k128_g32_w4_s3_swap_tma
+prefill 65 8192 q36_fp8_up_m64_n128_k128_g32_w4_s3_tma q36_fp8_dn_m64_n128_k128_g32_w4_s3_tma

@@ -1,0 +1,12 @@
+# Control: the GPUs open with a plan that was not asked for its marked pointers.
+[planted_features.expect."PF-coral-backend-gpu-init.mut-target-marks-unasked"]
+site = "std/backends/gpu-init/src/target.rs::openers_by"
+[[planted_features.expect."PF-coral-backend-gpu-init.mut-target-marks-unasked".edit]]
+file = "std/backends/gpu-init/src/target.rs"
+fn = "openers_by"
+replace = '''
+if let Err(why) = asked_of(f.kernels.as_slice(), f.picks.as_slice(), d, most, together) {
+        return Err(TargetRefused::Files { group: "kernel manifests".to_owned(), why, held: None });
+    }
+'''
+with = ''

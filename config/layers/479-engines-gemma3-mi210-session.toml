@@ -1,0 +1,25 @@
+# engines/gemma3/mi210-session (coral-gemma3-mi210-session): the root of Gemma 3 with pictures on two MI210s. It links what the card's common root does (474-engines-shared-mi210.toml) and picks another
+# prefix cache. Its application is engines/gemma3/mi210.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+# Controls: tools/lint_tests/test_tiers.py (PluginKinds).
+[[layer]]
+name = "engines/gemma3/mi210-session"
+dir = "engines/gemma3/mi210-session"
+report_unused = false
+may_depend_on = [
+  "plan/dataflow",
+  "plan/schema",
+  "runtime/executor",
+  "runtime/requests",
+  "runtime/root-session",
+  "runtime/serving",
+  "std/decode",
+  "std/devices/mi210",
+  "std/formats",
+  "std/kernels",
+  "std/ops",
+  "std/policies",
+  "std/rewrites",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

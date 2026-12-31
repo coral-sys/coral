@@ -1,0 +1,8 @@
+# Control: the write units of two outputs are compared by their offsets though they lie in two buffers (check_stores_in_one_buffer).
+[planted_features.expect."PF-coral-plan-units.mut-pair-two-buffers"]
+site = "plan/units/src/unit_pairs.rs::check_stores_in_one_buffer"
+[[planted_features.expect."PF-coral-plan-units.mut-pair-two-buffers".edit]]
+file = "plan/units/src/unit_pairs.rs"
+fn = "check_stores_in_one_buffer"
+replace = 'v.write_units[c].buffer.0 != b || '
+with = ''

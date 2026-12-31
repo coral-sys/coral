@@ -1,0 +1,15 @@
+# Control: an upload may write other bytes than its destination's (expected refusal:
+# uploads_staged.rs::lemma_writes_range).
+# Planted control: an upload may write other bytes than its destination's. Verus refuses lemma_writes_range.
+[planted_features.expect."PF-coral-runtime-execution.mut-uploads-write-anywhere"]
+site = "runtime/execution/src/session/rules/uploads_staged.rs::lemma_writes_range"
+[[planted_features.expect."PF-coral-runtime-execution.mut-uploads-write-anywhere".edit]]
+file = "runtime/execution/src/session/rules/uploads_staged.rs"
+fn = "writes_range"
+replace = '''
+    let ok = forall|m: Mem| #[trigger] views_write_bytes(m, r.invocations[e.step as int].args, event_of(d, r, e).writes) == dst.addrs();
+'''
+with = '''
+    let ok = forall|m: Mem| #[trigger] views_write_bytes(m, r.invocations[e.step as int].args, event_of(d, r, e).writes) == dst.addrs();
+    let ok = true;
+'''

@@ -1,0 +1,40 @@
+[package]
+name = "coral-rewrite-deepseek4"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Coral split law for DeepSeek-V4: attention by heads, the output by groups, the shared expert by columns."
+
+[lib]
+name = "coral_rewrite_deepseek4"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-format-tensor = { path = "../../formats/tensor", version = "0.1.0" }
+coral-graph-ir = { path = "../../../graph/ir", version = "0.1.0" }
+coral-rewrite-quant = { path = "../quant", version = "0.1.0" }
+coral-rewrite-dense = { path = "../dense", version = "0.1.0" }
+coral-math = { path = "../../../support/math", version = "0.1.0" }
+coral-op-dense = { path = "../../ops/dense", version = "0.1.0" }
+coral-op-hyper-connections = { path = "../../ops/hyper-connections", version = "0.1.0" }
+coral-op-quant = { path = "../../ops/quant", version = "0.1.0" }
+coral-op-shaped = { path = "../../ops/shaped", version = "0.1.0" }
+coral-op-sparse-attention = { path = "../../ops/sparse-attention", version = "0.1.0" }
+coral-plan-ir = { path = "../../../plan/ir", version = "0.1.0" }
+coral-real-axioms = { path = "../../../support/real-axioms", version = "0.1.0" }
+coral-spec = { path = "../../../core/spec", version = "0.1.0" }
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false

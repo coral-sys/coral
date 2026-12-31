@@ -1,0 +1,9 @@
+# Control: A state that was let go gives its unit back though a request slot has still to read it.
+# Verus refuses let_out.
+[planted_features.expect."PF-coral-memory-pools.mut-units-let-go-frees-what-is-read"]
+site = "std/memory/pools/src/units/entries.rs::RecurrentStatePool::let_out"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-let-go-frees-what-is-read".edit]]
+file = "std/memory/pools/src/units/entries.rs"
+fn = "RecurrentStatePool::let_out"
+replace = 'if !self.kept[i].gone || self.is_read(u) {'
+with = 'if !self.kept[i].gone {'

@@ -1,0 +1,8 @@
+# A part's matrices may have any size, not its run's: halves of different widths whose partial sums are added.
+[planted_features.expect."PF-coral-rewrite-dense.mut-halves-other-width"]
+site = "std/rewrites/dense/src/partition/products.rs::product_row"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-halves-other-width".edit]]
+file = "std/rewrites/dense/src/partition/products.rs"
+fn = "product_row"
+replace = 'Some(z) => z.out == out && z.inner == inner && same_words(&z.rest, rest),'
+with = 'Some(z) => same_words(&z.rest, rest),'

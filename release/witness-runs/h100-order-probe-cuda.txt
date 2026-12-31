@@ -1,0 +1,26 @@
+coral witness record v1
+witness: h100-order-probe
+vendor: cuda
+commit: 77792a264a809e7885eff91351a540a408c629ef
+harness: coral/tests/hardware/simt-capture git 91fb687f777512cfca1db0087e3041d47655ebd7
+code: order_probe sha256:10d851b8fd2c9145dbdbf81dab613c82c054d39bf1e78dbaef1aef3c223f169d
+code: ind_86034d73_sm90.cubin sha256:9662980b881b46cfb9e7d8855bdc3438c60201ff3aa420a5e11e263d132289fd
+code: libcublasLt.so.13 sha256:5cd9d979d72807f61cd22a5583659a3a0e7988a50e9b051416c46d1d8be31cc8
+command: order_probe --vendor cuda --case one --only <12|3> --trials 20 --repo <repo> --objects <objects> --root <root> --lt-root <cuBLASLt>, one GPU, one process a statement
+result: 4400 runs, no order broken
+result: one GPU, statement 12: what a second copy queue rests on, on pages side by side: PASS held 3200/3200 in 8 cells, earlier work still running 3200
+result: one GPU, statement 12, a kernel writes, a copy out waits for it, from stream 0 to 1: held 400/400
+result: one GPU, statement 12, a copy fills, a kernel waits for it, from stream 0 to 1: held 400/400
+result: one GPU, statement 12, kernels beside a copy out of the pages between, from stream 0 to 1: held 400/400
+result: one GPU, statement 12, kernels beside a copy into the pages between, from stream 0 to 1: held 400/400
+result: one GPU, statement 12, a kernel writes, a copy out waits for it, from stream 1 to 0: held 400/400
+result: one GPU, statement 12, a copy fills, a kernel waits for it, from stream 1 to 0: held 400/400
+result: one GPU, statement 12, kernels beside a copy out of the pages between, from stream 1 to 0: held 400/400
+result: one GPU, statement 12, kernels beside a copy into the pages between, from stream 1 to 0: held 400/400
+result: one GPU, statement 3: an entry that waits on a ticket starts after the ticket's entry finished: PASS held 1200/1200 in 60 cells, earlier work still running 1200
+result: one GPU, statement 3: in 0 of 60 cells the order held without the wait too
+control: one GPU, statement 12, the wait left out, or the copy one page over: 3200 of 3200 CAUGHT
+control: one GPU, statement 3, the two calls swapped: 1200 of 1200 CAUGHT
+verdict: VERDICT PASS start 2026-12-27T10:13:16Z
+exit: 0
+source: log sha256:540567d384e5ff097e62a1591524997cf228dc86ce1b0d84299ab8ad7124a936

@@ -1,0 +1,11 @@
+# Control: a build of a list claims more rows than its file says.
+[planted_features.expect."PF-coral-backend-gpu-init.mut-tables-rows-unasked"]
+site = "std/backends/gpu-init/src/tables.rs::check_build"
+[[planted_features.expect."PF-coral-backend-gpu-init.mut-tables-rows-unasked".edit]]
+file = "std/backends/gpu-init/src/tables.rs"
+fn = "check_build"
+replace = '''
+    if each && !check_rows(b, f.said.rows) {
+        return Err(TableField::Rows);
+    }'''
+with = ''

@@ -1,0 +1,8 @@
+# Control: a range that ends where the other begins is refused. Verus refuses raw_copy_ok.
+[planted_features.expect."PF-coral-driver-ffi.mut-read-ranges-that-touch"]
+site = "std/drivers/ffi/src/checks/read.rs::raw_copy_ok"
+[[planted_features.expect."PF-coral-driver-ffi.mut-read-ranges-that-touch".edit]]
+file = "std/drivers/ffi/src/checks/read.rs"
+fn = "raw_copy_ok"
+replace = 'de <= src || se <= dst'
+with = 'de < src || se < dst'

@@ -1,0 +1,12 @@
+# An operator is found by its type: `operators!` writes the list and the type that finds in it, and a call lets the compiler find a
+# rule's place (`_`). Every place that is counted by hand starts at `Pos0`, so only the traits and the macro that count for us say it.
+# Control: tools/lint_tests/test_counted_places.py.
+[ast.rules.counted-places]
+kind = "quarantined_syntax"
+level = "deny"
+tests = true
+patterns = ["Pos0"]
+exclude = ["graph/ir/src/plugin/op.rs", "plan/ir/src/plugin/decode.rs"]
+report_unused_exclude = true
+reason = "counts an operator's or a rule's place by hand"
+help = "`operators!` with `PlaceIn<Held, Operator>`, or `_` in a call"

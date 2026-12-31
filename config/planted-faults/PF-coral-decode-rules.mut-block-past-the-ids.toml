@@ -1,0 +1,19 @@
+# Control: a block may hold the vocabulary's own size and more. The run-time check and its loop are planted with the statement, so that they agree. Then a client's block may hold a
+# number that is no token, and BlockRefine::lemma_answer_read must not verify.
+[planted_features.expect."PF-coral-decode-rules.mut-block-past-the-ids"]
+site = "std/decode/rules/src/block/refine/answer.rs::BlockRefine::lemma_answer_read"
+[[planted_features.expect."PF-coral-decode-rules.mut-block-past-the-ids".edit]]
+file = "std/decode/rules/src/block/rule.rs"
+fn = "block_tensor"
+replace = '0 <= #[trigger] t.words()[j] < p.unmask.vocab'
+with = '0 <= #[trigger] t.words()[j]'
+[[planted_features.expect."PF-coral-decode-rules.mut-block-past-the-ids".edit]]
+file = "std/decode/rules/src/block/refine.rs"
+fn = "BlockRefine::is_block"
+replace = 'if w < 0 || w >= self.vocab as i128 {'
+with = 'if w < 0 {'
+[[planted_features.expect."PF-coral-decode-rules.mut-block-past-the-ids".edit]]
+file = "std/decode/rules/src/block/refine.rs"
+fn = "BlockRefine::is_block"
+replace = '0 <= #[trigger] out@.words()[j] < self.vocab'
+with = '0 <= #[trigger] out@.words()[j]'

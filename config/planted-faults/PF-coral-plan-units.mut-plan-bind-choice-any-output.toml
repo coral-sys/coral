@@ -1,0 +1,8 @@
+# Control: an output that is another body node counts as the choice.
+[planted_features.expect."PF-coral-plan-units.mut-plan-bind-choice-any-output"]
+site = "plan/units/src/bind_graph.rs::is_output"
+[[planted_features.expect."PF-coral-plan-units.mut-plan-bind-choice-any-output".edit]]
+file = "plan/units/src/bind_graph.rs"
+fn = "is_output"
+replace = 'if c == bi as u64 &&'
+with = 'if c >= bi as u64 &&'

@@ -1,0 +1,8 @@
+# Control: a first pass counts whose steps inside the row share a coordinate or stand under a guard, so that it writes less than a later one (expected refusal: first_fills.rs::check_covers).
+[planted_features.expect."PF-coral-plan-dataflow.mut-first-pass-of-the-diagonal"]
+site = "plan/dataflow/src/first_fills.rs::check_covers"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-first-pass-of-the-diagonal".edit]]
+file = "plan/dataflow/src/first_fills.rs"
+fn = "check_covers"
+replace = 'if !same || !check_runs_free(by, n) {'
+with = 'if !same {'

@@ -1,0 +1,8 @@
+# Control: a place that a word of memory says counts as a fixed one (expected refusal: first_positions.rs::in_first_page).
+[planted_features.expect."PF-coral-plan-dataflow.mut-first-page-by-a-word"]
+site = "plan/dataflow/src/first_positions.rs::in_first_page"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-first-page-by-a-word".edit]]
+file = "plan/dataflow/src/first_positions.rs"
+fn = "in_first_page"
+replace = 'if ws.is_empty() || c.offset.words.len() != 0 || !check_cell_in_prefix'
+with = 'if ws.is_empty() || !check_cell_in_prefix'

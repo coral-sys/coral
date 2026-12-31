@@ -1,0 +1,35 @@
+//! The cos and sin rows of a step's positions.
+use crate::binaries::code::*;
+use coral_kernel_contract_forms::kernel_contract;
+use coral_kernel_contract_parts::table::rope_rows;
+
+/// This project's gather, one block a token.
+#[kernel_contract(
+    { binary: ROPE_ROWS_GATHER_BF16, TABLE_ROWS: 131_072, HALF: 64, TIMES: 2, on: [ONE_GPU, TWO_GPU_COPY] },
+)]
+pub fn rope<
+    const TABLE_ROWS: usize,
+    const HALF: usize,
+    const TIMES: usize,
+    tokens: Live<ROWS>,
+    ROWS_MOST: Of<binary>,
+>(
+    io: rope_rows::Buffers<bf16, TABLE_ROWS, HALF, TIMES, tokens>,
+) {
+    let l = launch(
+        [ROWS],
+        binary {
+            positions: &io.pos,
+            table: &io.rope_table,
+            err: both(io.err),
+            cos_out: &mut io.cos,
+            sin_out: &mut io.sin,
+            rows: ROWS,
+            half: HALF,
+            table_rows: TABLE_ROWS,
+        },
+    );
+    rope_rows(l, io);
+    in_ranges![];
+    requires![ROWS <= ROWS_MOST];
+}

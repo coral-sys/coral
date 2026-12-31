@@ -1,0 +1,15 @@
+# Control: a record goes on although as many are on their way as may be
+# (expected refusal: runtime/session/src/execution_state/submit.rs::ExecutionState::submit_rows).
+# Planted control: a record goes on although as many are on their way as may be. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-submit-way-full"]
+site = "runtime/session/src/execution_state/submit.rs::ExecutionState::submit_rows"
+[[planted_features.expect."PF-coral-runtime-session.mut-submit-way-full".edit]]
+file = "runtime/session/src/execution_state/submit.rs"
+fn = "submit_rows"
+replace = '''
+        if full {
+'''
+with = '''
+        let full = false;
+        if full {
+'''

@@ -1,0 +1,9 @@
+# Control: the fact on the lengths may cover fewer requests than a launch has; check_window_args must not
+# verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-slid-few-requests"]
+site = "plan/dataflow/src/values_in_window.rs::check_window_args"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-slid-few-requests".edit]]
+file = "plan/dataflow/src/values_in_window.rs"
+fn = "check_window_args"
+replace = ' || ps[kv.live_request_count_param.0 as usize].1 > b || kv.max_rows_per_request < 1'
+with = ' || kv.max_rows_per_request < 1'

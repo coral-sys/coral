@@ -1,0 +1,12 @@
+# Control: a declaration may mask cells that none of its events reads. check_instance must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-masks-unread"]
+site = "plan/devices/src/declared.rs::check_instance"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-masks-unread".edit]]
+file = "plan/devices/src/declared.rs"
+fn = "check_instance"
+replace = '''
+    if !check_masked_read(x) {
+'''
+with = '''
+    if false {
+'''

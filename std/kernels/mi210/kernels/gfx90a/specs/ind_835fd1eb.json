@@ -1,0 +1,21 @@
+{
+ "entry": "ind_835fd1eb",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "the turn of 4 keys a row that a draft head only keeps, on each of two cards (src/torch_ops/turned_key.py): what TorchInductor makes of PyTorch's own operations (the recipe: src/inductor/k_835fd1eb.recipe.json, run by tools/kbuild/inductor_op.py in vLLM's pinned ROCm image on one MI210); block, warps and stages as Inductor's tuner chose them",
+ "path": "src/inductor",
+ "module": "k_835fd1eb",
+ "source_sha256": "835fd1eb6509335cd9190b33f44dfad23784cfcd9a0d543633ec5db92faf064d",
+ "kernel": "triton_poi_fused__to_copy_add_cat_mul_neg_slice_unsqueeze_view_0",
+ "target": "hip:gfx90a:64",
+ "num_warps": 4,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "in_ptr1": "*bf16:16",
+  "in_ptr2": "*bf16:16",
+  "out_ptr0": "*bf16:16",
+  "xnumel": "i32:16",
+  "XBLOCK": 8192
+ }
+}

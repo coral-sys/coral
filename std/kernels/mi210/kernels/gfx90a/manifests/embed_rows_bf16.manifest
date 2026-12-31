@@ -1,0 +1,23 @@
+coral-code-object 1
+entry embed_rows_bf16
+symbol coral_embed_rows
+target hip:gfx90a:64
+code-sha256 c6b78d5579b13397d0f5c09b0bfbc1221beaa4b2f69015dfd3dde71332e4fb47
+block 256
+shared 0
+param tok ptr 4
+param held ptr 16
+param out ptr 16
+param rows i64 1
+param n i64 1
+param first i64 1
+param rows_held i64 1
+provenance source src/embed_rows.hip 94ddc21e37f44a9456ca7e1f25da2adc98b08c08a82f620ea35ac37fdf79b0a6
+provenance compiler hipcc 7.1.25424-4179531dcd --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=embed_rows_bf16 -O3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8

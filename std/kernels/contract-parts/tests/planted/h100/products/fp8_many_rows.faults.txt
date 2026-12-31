@@ -1,0 +1,48 @@
+# The weight's two sizes exchanged. The rows' codes in the place of the weight's compile, for both have one format: that is for a run on
+# a card.
+fault fp8_many1
+- tensor_map_b: tmap(io.w, [K, N0]),
++ tensor_map_b: tmap(io.w, [N0, K]),
+says the build fixes a size of the tensor map at another number
+
+# The rows' scales in the place of the weight's.
+fault fp8_many1
+- sfb: io.w_scale,
+-             shape_m: ROWS,
+-             shape_n: N0,
++ sfb: io.a_scale,
++             shape_m: ROWS,
++             shape_n: N0,
+says a launch reads a view of a buffer that it is not given
+
+# The rows' codes in the place of their scales.
+fault fp8_many1
+- tensor_map_d: tmap(io.d, [N0, 0]),
+-             tensor_map_sfa: tmap(io.a_scale, [0, K / GROUP]),
++ tensor_map_d: tmap(io.d, [N0, 0]),
++             tensor_map_sfa: tmap(io.a, [0, K / GROUP]),
+says the buffer's format is not the tensor map's element
+
+# The build of the queries, keys and values on the recurrent layers' weight.
+fault fp8_many2
+- DG1D2D_N12288_K2048_B128X192_S4_C2B, K: 2048,
++ DG1D2D_N9216_K2048_B128X144_S5_C2B, K: 2048,
+says the build fixes a size of the tensor map at another number
+
+# One block of outputs too few in the second weight.
+fault fp8_many2
+- DG1D2D_N12288_K2048_B32X96_S13_C1, K: 2048, N0: 8192, N1: 4096,
++ DG1D2D_N12288_K2048_B32X96_S13_C1, K: 2048, N0: 8192, N1: 3968,
+says the build fixes a size of the tensor map at another number
+
+# The weight's scales as the file stores them, not widened.
+fault fp8_many3
+- block_times_three_weights::Buffers<
+-         bf16,
+-         fp8_e4m3,
+-         f32,
++ block_times_three_weights::Buffers<
++         bf16,
++         fp8_e4m3,
++         bf16,
+says a buffer is given to a pointer to another format

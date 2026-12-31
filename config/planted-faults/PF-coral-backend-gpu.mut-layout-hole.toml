@@ -1,0 +1,9 @@
+# Control: a table whose runs leave a byte out between them is taken.
+# Planted negative control `mut-layout-hole`: a table whose spans leave a byte out between them is taken.
+[planted_features.expect."PF-coral-backend-gpu.mut-layout-hole"]
+site = "std/backends/gpu/src/layout.rs::check_struct"
+[[planted_features.expect."PF-coral-backend-gpu.mut-layout-hole".edit]]
+file = "std/backends/gpu/src/layout.rs"
+fn = "check_struct"
+replace = 'let follows = x.at == at;'
+with = 'let follows = x.at >= at;'

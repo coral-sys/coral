@@ -1,0 +1,8 @@
+# Control: the claim lets a client ask by the number of a later run, or one number be a run of two requests. That such a server is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-again-number-of-two"]
+site = "core/theorems/src/serving/segments.rs::control_number_of_two"
+[[planted_features.expect."PF-coral-theorems.mut-again-number-of-two".edit]]
+file = "core/spec/src/claim.rs"
+fn = "session_trace_consistent"
+replace = ' && resumption_ids_unique_and_fresh(t)'
+with = ''

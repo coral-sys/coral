@@ -1,0 +1,9 @@
+# Control: the captured graphs leave out the first graph of each GPU.
+# Verus refuses lemma_given_and_captured.
+[planted_features.expect."PF-coral-runtime-execution.mut-world-graph-left-out"]
+site = "runtime/execution/src/session/producer.rs::lemma_given_and_captured"
+[[planted_features.expect."PF-coral-runtime-execution.mut-world-graph-left-out".edit]]
+file = "runtime/execution/src/session/producer.rs"
+fn = "captures_of"
+replace = 'matches Some(c) && c.contains_key(k.1),'
+with = 'matches Some(c) && c.contains_key(k.1) && k.1 > 0,'

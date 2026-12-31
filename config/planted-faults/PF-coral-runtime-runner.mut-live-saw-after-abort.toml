@@ -1,0 +1,24 @@
+# Control of a session that was drained (runner/sides/drain.rs): a `Saw` after the drain that begins every abort. It stands beside `drain`,
+# which only the teardown sees.
+[planted_features.expect."PF-coral-runtime-runner.mut-live-saw-after-abort"]
+site = "runtime/runner/src/runner/sides/drain.rs::control_saw_after_abort"
+[[planted_features.expect."PF-coral-runtime-runner.mut-live-saw-after-abort".edit]]
+file = "runtime/runner/src/runner/sides/drain.rs"
+after = "drained"
+with = '''
+/// `mut-live-saw-after-abort`: a drain begins every abort first, so the session is over once it is back; a `Saw` of device `d` must be
+/// refused after it, here at `control_saw_after_abort`, though everything else it asks holds.
+proof fn control_saw_after_abort<B: Backend>(s0: Sides<B>, s: &mut Sides<B>, d: usize, done: Tracked<Seq<&B::Completed>>, begun: AllAbortsBegun<B>)
+    requires
+        s0.live(),
+        call_ensures(Sides::<B>::drain, (s0,), Ok((*s, begun))),
+        s.inv(),
+        d < s.devices().len() && s.devices()[d as int].view().usable,
+        forall|i: int|
+            0 <= i < done@.len() ==> (#[trigger] done@[i]).done().sid() == s.sid() && done@[i].done().dev() == s.devices()[d as int].view().device,
+        known_named(s.logs(), s.sid(), known_of(Seq::empty(), done_sets(done@))),
+    ensures
+        call_requires(Sides::<B>::saw, (s, d, done)),
+{
+}
+'''

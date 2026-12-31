@@ -1,0 +1,15 @@
+# Control of a client of any device: it gives a ticket back and then waits on it. The compiler refuses: the ticket was moved.
+# refused with: error[E0382]: borrow of moved value: `t`
+[planted_features.expect."PF-external-simulator-client.mut-ticket-used-twice"]
+site = "simulator/client/src/lib.rs::control_used_twice"
+by = "compiler"
+[[planted_features.expect."PF-external-simulator-client.mut-ticket-used-twice".edit]]
+file = "simulator/client/src/lib.rs"
+after = "settle"
+with = '''
+/// Waits on a ticket that it gave back.
+fn control_used_twice<B: DeviceStream>(b: &mut B, t: B::Ticket, done: Tracked<B::Completed>) {
+    let _slot = b.recycle_event(t, Tracked(done.borrow()));
+    let _again = b.host_wait(&t);
+}
+'''

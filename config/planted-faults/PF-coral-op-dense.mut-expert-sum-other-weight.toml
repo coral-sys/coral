@@ -1,0 +1,15 @@
+# Experts: each result with the other's weight.
+[planted_features.expect."PF-coral-op-dense.mut-expert-sum-other-weight"]
+site = "std/ops/dense/src/experts/examples.rs::control_expert_sum_other_weight"
+[[planted_features.expect."PF-coral-op-dense.mut-expert-sum-other-weight".edit]]
+file = "std/ops/dense/src/experts/examples.rs"
+after = "example_expert_sum"
+with = '''
+/// Planted control `mut-expert-sum-other-weight`: each result with the other's weight.
+proof fn control_expert_sum_other_weight() {
+    example_expert_sum();
+    let changed = seq![203real, 2030real];
+    assert(changed[0] == 203real);
+    assert(ExpertSum::exact(seq![2, 2, 0], two_results()) == Some(changed));
+}
+'''

@@ -1,0 +1,14 @@
+# Control: a guard is enough to bound a word, though the last row that it admits may lie past the
+# buffer's end (pages_fit); check_cell_fits_by_guard must not verify.
+[planted_features.expect."PF-coral-plan-analysis.mut-word-top-unchecked"]
+site = "plan/analysis/src/paged.rs::check_cell_fits_by_guard"
+[[planted_features.expect."PF-coral-plan-analysis.mut-word-top-unchecked".edit]]
+file = "plan/analysis/src/paged.rs"
+fn = "check_cell_fits_by_guard"
+replace = '''
+            if fits {
+'''
+with = '''
+            let fits = true;
+            if fits {
+'''

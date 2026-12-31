@@ -1,0 +1,9 @@
+# Control: a struct may have another size than the kernel's parameter.
+# Planted negative control `mut-layout-size`: a struct may be of another size than the kernel's parameter.
+[planted_features.expect."PF-coral-backend-gpu.mut-layout-size"]
+site = "std/backends/gpu/src/layout.rs::check_layout"
+[[planted_features.expect."PF-coral-backend-gpu.mut-layout-size".edit]]
+file = "std/backends/gpu/src/layout.rs"
+fn = "check_layout"
+replace = 'let whole = (b.param as usize) < sizes.len() && sizes[b.param as usize] == b.fields.bytes as usize;'
+with = 'let whole = (b.param as usize) < sizes.len();'

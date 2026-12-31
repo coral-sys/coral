@@ -1,0 +1,8 @@
+# Control: a plan of batch tokens that computes a value beside its batch tokens is taken, and nobody notes the unit that it writes.
+[planted_features.expect."PF-coral-runtime-execution.mut-value-made-beside-rows"]
+site = "runtime/execution/src/session/opened_plans/value_unit.rs::kind_made"
+[[planted_features.expect."PF-coral-runtime-execution.mut-value-made-beside-rows".edit]]
+file = "runtime/execution/src/session/opened_plans/value_unit.rs"
+fn = "kind_made"
+replace = 'k.is_some() == matches!(kind, InvocationKind::TakesValue)'
+with = 'k.is_some() || !matches!(kind, InvocationKind::TakesValue)'

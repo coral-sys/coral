@@ -1,0 +1,13 @@
+# Control: a tensor map's bytes stand at the place of another map.
+[planted_features.expect."PF-coral-backend-gpu.mut-fields-next-map"]
+site = "std/backends/gpu/src/layout/fields.rs::struct_bytes"
+[[planted_features.expect."PF-coral-backend-gpu.mut-fields-next-map".edit]]
+file = "std/backends/gpu/src/layout/fields.rs"
+fn = "struct_bytes"
+replace = 'if maps >= encoded.len() {'
+with = 'if maps + 1 >= encoded.len() {'
+[[planted_features.expect."PF-coral-backend-gpu.mut-fields-next-map".edit]]
+file = "std/backends/gpu/src/layout/fields.rs"
+fn = "struct_bytes"
+replace = 'encoded[maps].as_slice()'
+with = 'encoded[maps + 1].as_slice()'

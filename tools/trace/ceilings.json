@@ -1,0 +1,35 @@
+{
+ "_doc": "trace_check.py ceilings, one profile per model, device and workload (see README.md). Each profile names the trace it was recorded from (commit, GPU, nsys version, trace path and sha256); values are recorded, never raised to make a run pass. A check with no value prints NA (FAIL under --require-ceilings or --require).",
+ "profiles": {
+  "gemma3-27b-h100-c32-graph": {
+   "_basis": {
+    "commit": "2a6c356156ed5bd76c9df8fb9de3c1c4f4db8049",
+    "gpu": "1x H100 80GB HBM3",
+    "nsys": "2025.5.2",
+    "workload": "coral-serve --max-slots 32 --max-ctx 1024; 16 warm-up requests, then 64 measured at c=32 (bench_openai s8-inferencex-256); job.sh",
+    "trace": "graph.sqlite sha256 a20109e48991b6a2bb5f062364c39b8071616ee97817fdc5afce78bbe02d7212",
+    "rule": "counts as measured (19 calls, 1 stream, 0 event waits); gaps = the largest of the two graph traces (main 55263e06: p50 323, p99 1979 us; 2a6c3561: p50 333, p99 1495 us) plus 20% for run-to-run noise. sync.in_loop has no ceiling (limit 1) and FAILs today (4 per step)."
+   },
+   "gap.inter_step.p50_us": 400,
+   "gap.inter_step.p99_us": 2400,
+   "api.per_step.p99": 19,
+   "streams": 1,
+   "event_edges.per_step": 0
+  },
+  "gemma3-27b-h100-c32-node": {
+   "_basis": {
+    "commit": "2a6c356156ed5bd76c9df8fb9de3c1c4f4db8049",
+    "gpu": "1x H100 80GB HBM3",
+    "nsys": "2025.5.2",
+    "workload": "coral-serve --max-slots 32 --max-ctx 1024; 16 warm-up requests, then 64 measured at c=32 (bench_openai s8-inferencex-256); job.sh",
+    "trace": "node.sqlite sha256 d88267ef1a0efc455e967d803afcbfb7418c8c33d8da6fb169d4d12b878ce212",
+    "rule": "intra-step kernel gaps measured p50 0, p99 0.26 us: ceilings at the trace's 0.5 us / 1 us resolution; counts as measured. The inter-step gap is not judged on a node trace (node tracing inflates it to p50 975 us)."
+   },
+   "gap.intra_step.p50_us": 0.5,
+   "gap.intra_step.p99_us": 1.0,
+   "api.per_step.p99": 19,
+   "streams": 1,
+   "event_edges.per_step": 0
+  }
+ }
+}

@@ -1,0 +1,25 @@
+{
+ "entry": "sigmoid_gate_mul_bf16_h2048",
+ "compiler": "triton",
+ "reason": "vLLM 0.34.0's fused sigmoid-gate multiply (_fused_sigmoid_gate_mul_kernel, out = x * sigmoid(gate)), verbatim, the kernel vLLM's CUDA Qwen3.5/3.6 model runs after every full-attention layer's attention (Qwen3_5DecoderLayer sets use_fused_output_gate; Qwen3NextAttention.forward calls fused_sigmoid_gate_mul(attn_output, gate), then o_proj; the CUDA model runs eagerly, no Inductor), at Qwen3.6-35B-A3B's two GPUs (TP2), one rank: 8 query heads of 256 (hidden 2048), BF16 o_proj (QUANT_FP8 off; vLLM passes x as scale_ptr), in vLLM's launch: hidden <= 4096 gives BLOCK 1024 and 4 warps, default stages, grid (rows, 2). x, gate and out are contiguous [rows][2048] (the strides at run time, 2048); integer arguments specialized as vLLM's Triton JIT does at these values (divisible by 16); Triton 3.8.0, as the sm90 set's vLLM 0.34 entries.",
+ "path": "src/vllm034_tree",
+ "module": "vllm.kernels.triton.fused_sigmoid_gate_mul",
+ "source_sha256": "500408e73eb7a3633e74a0d31ba137657f61976cc1a8dfaa72a123304da0aad0",
+ "kernel": "_fused_sigmoid_gate_mul_kernel",
+ "target": "cuda:90:32",
+ "num_warps": 4,
+ "num_stages": 3,
+ "triton": "3.8.0",
+ "params": {
+  "x_ptr": "*bf16:16",
+  "gate_ptr": "*bf16:16",
+  "out_ptr": "*bf16:16",
+  "scale_ptr": "*bf16:16",
+  "hidden": "i32:16",
+  "x_stride_t": "i32:16",
+  "gate_stride_t": "i32:16",
+  "out_stride_t": "i32:16",
+  "BLOCK": 1024,
+  "QUANT_FP8": false
+ }
+}

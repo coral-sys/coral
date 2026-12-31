@@ -1,0 +1,4 @@
+RESULT coral pair c=1 ok=16/16 out_tok/s=36.7 ttft_p50=87ms tpot_p50=27.01ms tpot_p90=27.05ms
+RESULT coral pair c=8 ok=32/32 out_tok/s=186.2 ttft_p50=717ms tpot_p50=40.29ms tpot_p90=41.91ms
+RESULT coral pair c=16 ok=64/64 out_tok/s=343.6 ttft_p50=984ms tpot_p50=42.87ms tpot_p90=44.09ms
+RESULT coral pair c=32 ok=128/128 out_tok/s=595.4 ttft_p50=1574ms tpot_p50=47.83ms tpot_p90=50.94ms

@@ -1,0 +1,36 @@
+# A type (two capitals and small letters between them) or a lemma that a comment or a page names is a word of the code: of any
+# language here, a key or a field of a wire format, a file's name. A rename then takes the comments and pages along, which the
+# compiler does not read, and no list of old names is kept. Pages and scripts beside coral/ are read too.
+# `known` holds the names of others; the files of this folder are no code, or their lists would make every name one. Delete an entry when the rule says that it keeps out no finding.
+# Not seen: a name of one word that stands without backticks, and a name that is code elsewhere.
+# Controls: tools/lint_tests/test_names_in_text.py.
+[ast.rules.type-names-in-text]
+kind = "names_in_text"
+level = "deny"
+tests = true
+files = ["**/*.{rs,rs.txt,py,sh,toml,yml,cu,cuh,h,hip,hpp,c,cpp,md}"]
+beside = ["../ci", "../.claude", "../.github", "../tools", "../docs"]
+vendored = "UPSTREAM.toml"
+not_code = ["config/lint-rules/**", "tools/lint_tests/test_names_in_text.py"]
+names = ['[A-Z][a-z0-9]+[A-Z]\w*', '(lemma|theorem|axiom)_\w+']
+known = [
+  { names = ["BlinkDL", "CacheBlend", "CodeEditorBench", "CuTe", "DeepGEMM", "DeltaNet", "EmbarkStudios", "FlashAttention", "FlashMLA", "GitLab", "GraphQL", "LaTeX", "MessagePack", "NeoX", "NousResearch", "NumPy", "OpenAI", "PyPI", "PyTorch", "PyYAML", "QuaRot", "RustSec", "SafeAILab", "SentencePiece", "ShareGPT", "SigLIP", "StableHLO", "TensorLean", "TensorRT", "ThreadSanitizer", "TileLang", "TorchInductor", "TraceLab", "VerCors", "VerusSync"], reason = "a project, a product, a model or a data set" },
+  { names = ["FineGrainedFP8", "GeGLU", "GiB", "KiB", "LoRA", "MiB", "NaNs", "RoPE", "SiLU", "SplitMix64", "SwiGLU", "TiB", "W8A8", "YaRN"], reason = "a unit, a method or a number format, as the field writes it" },
+  { names = ["AddedToken", "AssistantTracker", "AutoProcessor", "AvgPool2d", "Deepseek*", "Gemma3*", "LlamaMLP", "MergeModulelist", "MergedColumnParallelLinear", "Mixer2RMSNormGated", "ModuleList", "PunicaWrapperGPU", "Qwen2Moe*", "Qwen3Next*", "ReasoningEffort", "ReplicatedLinear", "RotaryEmbedding", "RowParallel*", "Siglip*", "TokenizersBackend"], reason = "a class of the model's authors, of Hugging Face or of vLLM" },
+  { names = ["AccUnit", "ClampedSiLU", "CompileCallable", "CompileOptions", "ComputeDSparkNoncausalSWAIndicesKernel", "ComputeGlobalTopkIndicesAndLensKernel", "FlashAttentionImpl", "FlashAttnMLAImpl", "FlashAttnPrefillBackend", "FlashInfer*", "FlashMLAImpl", "GridSize", "HashMapWithView", "UpSampleKernel*"], reason = "an item of the kernel library or the crate that the text is about" },
+  { names = ["CanMapHostMemory", "ComputeCapability*", "ElfW", "MaxSharedMemoryPerMultiprocessor", "MultiProcessorCount", "PageableMemoryAccess"], reason = "the end of a vendor's or the C library's name" },
+  { names = ["AlreadyExists", "CreatedAt", "DocsOnly", "FileCopyrightText", "PreToolUse"], reason = "a word of a tool outside: Docker, containerd, GitHub, Claude Code, REUSE" },
+  { names = ["CamelCase"], reason = "the name of a way to write names" },
+  { names = ["BlasLtPick", "CodeDigest", "DraftModel", "ElemLayout", "ExFoo", "ExT", "FlashMla", "Foo*", "FromLatent", "GdnLane", "LegacyPlan", "ProtoV11Core"], files = ["config/lint-rules/*.toml", "tools/lint_tests/*.py", "{graph,plan}/**/*.rs"], reason = "an example of a form of names" },
+  { names = ["MetaKind", "World1Plan", "lemma_calls_picks_held_intro", "lemma_x_world1"], files = ["tools/stop_list.py", "tools/lint.sh"], reason = "an example of what the stop list refuses" },
+  { names = ["Day0Presence", "Planted*", "lemma_serves"], files = ["tools/**/test_*.py"], reason = "a name that a test plants or builds" },
+  { names = ["AbiArg", "DraftRow", "LaunchExt", "PinnedCode", "RegionReq"], files = ["tools/test_*.py", "../ci/*.py", "trust/assumptions/pinned-code.md"], reason = "an incident that is told with the names of its day" },
+  { names = ["E0A0C000", "Lb0E", "Li32E", "Lj32E", "XxY", "XxYxZ"], files = ["tools/**"], reason = "a piece of a mangled name, a machine word or a form" },
+  { names = ["ModelCoveragePlan", "SeatTurn", "lemma_eviction_preserves_live_pages"], files = ["docs/architecture.d/*.md", "../docs/issue-authoring.md"], reason = "an example in the naming rules" },
+  { names = ["EntryDecl", "EntryShape", "InputsMark", "KernelDischarge", "KeyDecl", "KeyRow", "LitmusRho", "LiveProgram", "NoKey", "NumericControl", "PtxSem", "ReceiptKey", "ResultLine", "SentryWardDischarge", "TensorLeanDischarge"], files = ["tools/offline/kernel-verifiers/**", "tools/hygiene.py", "tests/hardware/bench/results/*.md"], reason = "a form of the kernel verifiers' records or of a tool that is no part of this repository" },
+  { names = ["Mi210Mfma"], files = ["std/kernels/**"], reason = "said in a kernel's source, whose digest the manifests hold" },
+  { names = ["BarSkips"], files = ["tools/bar_tests/*.py"], reason = "a test in ci/, which the text names with its file" },
+  { names = ["KilledByProof"], files = ["tools/cli/src/mutants_costs.rs"], reason = "a word that the mutation tool prints" },
+  { names = ["HadamardRotate"], files = ["tests/hardware/bench/hadamard/**"], reason = "a rule in the tag archive/pre-v11-cutover, as the text says" },
+  { names = ["lemma_*"], files = ["../ci/test_*.py", "tools/**/test_*.py", "tools/stop_list.py", "tools/contract_items.py"], reason = "an example in a test or a tool" },
+]

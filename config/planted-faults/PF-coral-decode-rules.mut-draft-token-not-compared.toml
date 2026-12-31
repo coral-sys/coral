@@ -1,0 +1,9 @@
+# Control: the rule takes every draft token for a match, without a look at the token that the step before
+# it gave; matches_target must fail.
+[planted_features.expect."PF-coral-decode-rules.mut-draft-token-not-compared"]
+site = "std/decode/rules/src/token/counted.rs::matches_target"
+[[planted_features.expect."PF-coral-decode-rules.mut-draft-token-not-compared".edit]]
+file = "std/decode/rules/src/token/counted.rs"
+fn = "matches_target"
+replace = 'Some(u) => u == n - 1 && words_same(&fed[i], &c.outs[i - 1]),'
+with = 'Some(u) => u == n - 1,'

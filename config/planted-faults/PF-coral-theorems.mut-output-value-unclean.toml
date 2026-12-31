@@ -1,0 +1,8 @@
+# Control: the value of a token in a client's output is claimed of an output computed from a missed value too; lemma_output_valued must not verify.
+[planted_features.expect."PF-coral-theorems.mut-output-value-unclean"]
+site = "core/theorems/src/serving/client_output_values.rs::lemma_output_valued"
+[[planted_features.expect."PF-coral-theorems.mut-output-value-unclean".edit]]
+file = "core/theorems/src/serving/client_output_values.rs"
+fn = "output_valued"
+replace = 'clean(world, taint, v) ==> env'
+with = 'env'

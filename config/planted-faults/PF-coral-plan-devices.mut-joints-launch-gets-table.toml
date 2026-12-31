@@ -1,0 +1,13 @@
+# Control: a launch of a collective may get the table, or read the parameter, that one of its facts
+# for names only reads; check_event_avoids must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-joints-launch-gets-table"]
+site = "plan/devices/src/joints_plain.rs::check_event_avoids"
+[[planted_features.expect."PF-coral-plan-devices.mut-joints-launch-gets-table".edit]]
+file = "plan/devices/src/joints_plain.rs"
+fn = "check_event_avoids"
+replace = '''
+if !check_launch_avoids(fr, av, &e.launches[l], steps) {
+            return false;
+        }
+'''
+with = ''

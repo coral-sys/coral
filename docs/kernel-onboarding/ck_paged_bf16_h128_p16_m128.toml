@@ -1,0 +1,51 @@
+entry = "ck_paged_bf16_h128_p16_m128"
+contracts = ["attention::mixed_ck"]
+device = "hip:gfx90a"
+date = 2026-12-28
+case = "new"
+agent = "turned-law"
+
+[minutes]
+source = 15
+build = 20
+contract = 20
+checks = 30
+oracle = 0
+hardware = 25
+land = 0
+
+[lines]
+contract = 165
+part = 12
+oracle = 0
+other = 60
+
+[scaffold]
+slots = 3
+filled = 0
+corrected = 0
+
+[[outside]]
+path = "coral/std/kernels/mi210/src/declared.rs"
+why = "the table of the card's kernels has a line for each contract, written by hand"
+
+[[outside]]
+path = "coral/std/devices/mi210/src/pins.rs"
+why = "the pin of the kernel folder counts the new manifest"
+
+[[outside]]
+path = "coral/tests/plans/tests/served/vendor_grids/mi210.rs"
+why = "the rule of a launch's blocks, by the vendor's own source"
+
+[[fault]]
+what = "a value that is not finite behind the end of a text spoils up to 128 batch tokens of a prompt: the kernel multiplies it by 0"
+caught = "review"
+
+[[fault]]
+what = "the library's own entry takes its arguments in a struct, which this card's backend does not launch"
+caught = "check"
+
+[[friction]]
+kind = "build"
+minutes = 10
+note = "without a word of the build the library cuts its results to 16 bits and does not round them"

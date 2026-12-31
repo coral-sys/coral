@@ -1,0 +1,7 @@
+# Control: a page of a chat whose first pages left is taken by its place in the text, not in the list.
+[planted_features.expect."PF-coral-memory-pools.mut-first-page-by-list"]
+site = "std/memory/pools/src/request_slots.rs::Stores::offer"
+[[planted_features.expect."PF-coral-memory-pools.mut-first-page-by-list".edit]]
+file = "std/memory/pools/src/request_slots.rs"
+replace = '.keep(m.request_slot, k, e < whole,'
+with = '.keep(m.request_slot, m.page_index, e < whole,'

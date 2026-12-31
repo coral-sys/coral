@@ -1,0 +1,68 @@
+{
+ "entry": "vllm034_silu_mul_fp8_bf16_g128_mut_least_of_a_row",
+ "planted": "contract",
+ "refused_with": "one-number-under-the-least",
+ "compiler": "nvcc",
+ "reason": "planted control of vllm034_silu_mul_fp8_bf16_g128 on sm_90 (never declared or deployed): the least magnitude of a group is 1e-10, as in the rounding of a row, and not 1/512: only a group whose numbers are all under 1/512 shows it",
+ "patch": [
+  "src/vllm/csrc/quantization/fused_kernels/fused_silu_mul_block_quant.cu",
+  "group_scale = fmaxf(group_scale, min_scaling_factor<scalar_out_t>::val());\n  if (!valid) {",
+  "group_scale = fmaxf(group_scale, 1e-10f / quant_type_max_v<scalar_out_t>);\n  if (!valid) {"
+ ],
+ "file": "src/vllm/csrc/quantization/fused_kernels/fused_silu_mul_block_quant.cu",
+ "source_sha256": "43725817b4c4b261721d2601a8745ace7c8388a9ecdc8fdc44af01c358bf6c90",
+ "kernel": "_ZN4vllm39silu_and_mul_per_block_quant_vec_kernelIN3c108BFloat16ENS1_13Float8_e4m3fnELb0ELi128EEEvPT0_PfPKT_PKfiil",
+ "target": "cuda:90:32",
+ "block": 256,
+ "shared": 0,
+ "trees": [
+  "src/torch/include",
+  "src/vllm/csrc"
+ ],
+ "flags": [
+  "-std=c++20",
+  "-DNDEBUG",
+  "--expt-relaxed-constexpr",
+  "-DENABLE_FP8",
+  "-DTORCH_TARGET_VERSION=0x020B000000000000ULL",
+  "-DUSE_CUDA",
+  "-DTORCH_EXTENSION_NAME=_C_stable_libtorch"
+ ],
+ "params": [
+  [
+   "out",
+   "ptr",
+   16
+  ],
+  [
+   "scales",
+   "ptr",
+   16
+  ],
+  [
+   "input",
+   "ptr",
+   16
+  ],
+  [
+   "scale_ub",
+   "ptr",
+   16
+  ],
+  [
+   "hidden_size",
+   "i32",
+   1
+  ],
+  [
+   "num_groups",
+   "i32",
+   1
+  ],
+  [
+   "num_tokens",
+   "i64",
+   1
+  ]
+ ]
+}

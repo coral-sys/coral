@@ -1,0 +1,9 @@
+# Control: a prompt's piece may name a unit in any place, or in none, where its one state belongs in the last.
+# Verus refuses piece_kept.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-give-piece-without-unit"]
+site = "runtime/table-checks/src/staged_facts/written/rows_give.rs::piece_kept"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-give-piece-without-unit".edit]]
+file = "runtime/table-checks/src/staged_facts/written/rows_give.rs"
+fn = "piece_kept"
+replace = '(w >= 1) != (j == at.1 - 1)'
+with = 'false'

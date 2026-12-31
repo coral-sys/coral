@@ -1,0 +1,15 @@
+# Control: another session's name passes for an output or a request of that number.
+# Planted control: another session's name passes, and names the output or request of that number here. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-held-other-session"]
+site = "runtime/session/src/execution_state/looks.rs::ExecutionState::is_ours"
+[[planted_features.expect."PF-coral-runtime-session.mut-held-other-session".edit]]
+file = "runtime/session/src/execution_state/looks.rs"
+fn = "is_ours"
+replace = '''
+        session == self.session_num
+    }
+'''
+with = '''
+        true
+    }
+'''

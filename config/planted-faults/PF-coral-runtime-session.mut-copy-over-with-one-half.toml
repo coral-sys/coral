@@ -1,0 +1,9 @@
+# Control: a copy is told as over with one record taken in fewer than it has, so GPU 1 may still write its half of the last page.
+# Verus refuses lemma_copy_over.
+[planted_features.expect."PF-coral-runtime-session.mut-copy-over-with-one-half"]
+site = "runtime/session/src/execution_state/proved/readouts_lines.rs::lemma_copy_over"
+[[planted_features.expect."PF-coral-runtime-session.mut-copy-over-with-one-half".edit]]
+file = "runtime/session/src/execution_state/proved/readouts_lines.rs"
+fn = "lemma_copy_over"
+replace = 'of.1 <= s.reads.collected()'
+with = 'of.1 <= s.reads.collected() + 1'

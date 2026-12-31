@@ -1,0 +1,266 @@
+# The box of a fact or a view, its coordinates, and what may stand behind it.
+text views with one_build
+#[derive(Clone, Copy)]
+pub struct Pages { pub PAGE: usize, pub KV: usize }
+pub const POOL: Pages = Pages { PAGE: 16, KV: 64 };
+pub const ALL: Binary = of_(&[
+    ptr_("kv"), ptr_("table"), ptr_("lens"), ptr_("starts"), ptr_("x"), ptr_("pick"), ptr_("has"), ptr_("src"), ptr_("rows"), ptr_("out"),
+]);
+#[part]
+pub fn p<F: Format, const S: Pages, const WIDTH: usize, const GROUP: usize, const TOP_K: usize, const ON: bool, n: Live<ROWS>, s: Live<REQS>, pages: Live<PAGES, 1>>(
+    l: Launch,
+    kv: Pool![F; pages],
+    table: In![i32; REQS],
+    lens: In![i32; REQS],
+    starts: In![i32; REQS + 1],
+    x: In![F; ROWS, WIDTH],
+    pick: In![i32; n],
+    has: In![i32; n],
+    src: In![i32; n],
+    ids: Facts![i32; n, TOP_K],
+    rows: Table![i32; REQS of n <= WIDTH, TOP_K],
+    out: Out![F; n, WIDTH],
+) {
+    requires![at l: forall |r < REQS| 0 <= table[r] && table[r] <= 0, forall |t < n| 0 <= pick[t] && pick[t] < REQS];
+    requires![at l: forall |t < n| 0 <= has[t] && has[t] <= 1, forall |r < REQS| 0 <= lens[r] && lens[r] <= S.PAGE];
+    reads![at l: kv[size(F) * k][_ < 1, _ < 1, k < S.KV]];
+    requires![at l: 0 <= src[0], 0 <= starts[0], 0 <= rows[0]];
+    items![n];
+    if ON {
+        requires![at l: 0 <= src[0]];
+    }
+    let v = port![x[size(F) * (WIDTH * t + k)][t < n, _ < 1, k < WIDTH] members 1];
+    out = op("o/all", [1], [v]);
+}
+#[kernel_contract({ binary: ALL, S: POOL, WIDTH: 64, GROUP: 8, TOP_K: 4, ON: true, on: ONE },)]
+pub fn c<const S: Pages, const WIDTH: usize, const GROUP: usize, const TOP_K: usize, const ON: bool, rows: Live<ROWS>, requests: Live<REQS>, pages: Live<PAGES, 1>>(
+    io: p::Buffers<bf16, S, WIDTH, GROUP, TOP_K, ON, rows, requests, pages>,
+) {
+    let l = launch([1], binary {
+        kv: io.kv, table: &io.table, lens: &io.lens, starts: &io.starts, x: &io.x, pick: &io.pick, has: &io.has, src: &io.src, rows: &io.rows, out: &mut io.out,
+    });
+    p(l, io);
+    in_ranges![];
+}
+end
+asks c 0 4 2 8
+fault ast/1bc7f9 of views
+- if ON {
++ if WIDTH {
+says rustc mismatched types
+fault coords/147f63 of views
+- items![n];
++ items![n];
++     let f = |t| has[t] * t;
+says rustc annotations needed
+fault coords/677023 of views
+- items![n];
++ items![n];
++     let f = |t| t <= 0;
+says rustc annotations needed
+fault coords/7c0128 of views
+- items![n];
++ items![n];
++     let f = |t| t + 1;
++     let g = |t| f(t);
+says rustc annotations needed
+text counted of views
+- port![x[size(F) * (WIDTH * t + k)][t < n, _ < 1, k < WIDTH] members 1]
++ port![x[size(F) * (WIDTH * t + k)][t < n, j < ROWS, k < WIDTH] where j <= t members t + 1]
+fault coords/02fbf5 of counted
+- port![x[size(F) * (WIDTH * t + k)][t < n, j < ROWS, k < WIDTH] where j <= t members t + 1]
++ port![x[size(F) * (WIDTH * t + k)][t < n, j < ROWS, k < WIDTH]]
+says nothing says how many members this port has
+fault coords/05cec6 of counted
+- port![x[size(F) * (WIDTH * t + k)][t < n, j < ROWS, k < WIDTH] where j <= t members t + 1]
++ port![x[size(F) * (WIDTH * t + k)][t < n, j < ROWS, k < WIDTH] where 0 <= j]
+says nothing says how many members this port has
+fault coords/2fbcad of counted
+- port![x[size(F) * (WIDTH * t + k)][t < n, j < ROWS, k < WIDTH] where j <= t members t + 1]
++ port![x[size(F) * (WIDTH * t + k)][t < n, j < ROWS, k < WIDTH] where j <= t && j <= k]
+says nothing says how many members this port has
+fault coords/784757 of counted
+- port![x[size(F) * (WIDTH * t + k)][t < n, j < ROWS, k < WIDTH] where j <= t members t + 1]
++ port![x[size(F) * (WIDTH * t + k)][t < n, j < ROWS, k < WIDTH] where j == t]
+says nothing says how many members this port has
+fault coords/b14ad8 of counted
+- port![x[size(F) * (WIDTH * t + k)][t < n, j < ROWS, k < WIDTH] where j <= t members t + 1]
++ port![x[size(F) * (WIDTH * t + k)][t < n, j < ROWS, k < WIDTH] where j <= t && j < k]
+says nothing says how many members this port has
+text of_a_pool of views
+- items![n];
++ reads![at l: kv[size(F) * (S.KV * (S.PAGE * table[r] + i) + el)][r < s, i < S.PAGE, el < S.KV] where i < lens[r]];
++     requires![at l: forall |r < REQS + 1| 0 <= starts[r] && starts[r] <= n];
++     items![n];
+- port![x[size(F) * (WIDTH * t + k)][t < n, _ < 1, k < WIDTH] members 1]
++ port![kv[size(F) * (S.KV * (S.PAGE * table[r] + i) + el)][t < n, j < S.PAGE, el < S.KV, r < s, (q, i) = split(j, 16)] pin r (starts[r] <= t && t < starts[r + 1]) where j < lens[r] members S.PAGE]
+- out = op("o/all", [1], [v]);
++ let seen = port![x[size(F) * (WIDTH * t + k)][t < n, _ < 1, k < WIDTH] members 1];
++     out = op("o/all", [1], [v, seen]);
+fault coords/112c13 of of_a_pool
+- reads![at l: kv[size(F) * (S.KV * (S.PAGE * table[r] + i) + el)][r < s, i < S.PAGE, el < S.KV] where i < lens[r]];
++ reads![at l: kv[size(F) * (S.KV * (S.PAGE * table[r] + i) + el)][r < s, i < S.PAGE, el < S.KV] where i / S.PAGE < lens[r]];
+says only constants are divided
+fault coords/14e8a4 of of_a_pool
+- pin r (starts[r] <= t && t < starts[r + 1]) where j < lens[r] members S.PAGE]
++ pin r (starts[r] <= t && t < starts[r + 1]) where j < lens[r] members S.PAGE key(kept, j / S.PAGE)]
+says only constants are divided
+right coords/1a274c of of_a_pool
+- reads![at l: kv[size(F) * (S.KV * (S.PAGE * table[r] + i) + el)][r < s, i < S.PAGE, el < S.KV] where i < lens[r]];
++ reads![at l: kv[size(F) * (S.KV * (S.PAGE * table[r] + i) + el)][r < WIDTH % 63, i < S.PAGE, el < S.KV] where i < lens[r]];
+for a remainder or a quotient of constants is a constant and may bound a coordinate: the old refusal was about parts of cells, which divided by themselves, and there are none
+right coords/334227 of of_a_pool
+- reads![at l: kv[size(F) * (S.KV * (S.PAGE * table[r] + i) + el)][r < s, i < S.PAGE, el < S.KV] where i < lens[r]];
++ reads![at l: kv[size(F) * (S.KV * (S.PAGE * table[r] + i) + el)][r < s, i < S.PAGE, el < S.KV] where i < WIDTH / GROUP];
+for a remainder or a quotient of constants is a constant and may bound a coordinate: the old refusal was about parts of cells, which divided by themselves, and there are none
+right coords/8683c8 of of_a_pool
+- reads![at l: kv[size(F) * (S.KV * (S.PAGE * table[r] + i) + el)][r < s, i < S.PAGE, el < S.KV] where i < lens[r]];
++ reads![at l: kv[size(F) * (S.KV * (S.PAGE * table[r] + i) + el)][r < WIDTH / 64, i < S.PAGE, el < S.KV] where i < lens[r]];
+for a remainder or a quotient of constants is a constant and may bound a coordinate: the old refusal was about parts of cells, which divided by themselves, and there are none
+fault coords/32df79 of of_a_pool
+- pin r (starts[r] <= t && t < starts[r + 1]) where j < lens[r] members S.PAGE]
++ pin r (starts[r] <= t % S.PAGE && t < starts[r + 1]) where j < lens[r] members S.PAGE]
+says only constants are divided
+fault coords/418d3f of of_a_pool
+- reads![at l: kv[size(F) * (S.KV * (S.PAGE * table[r] + i) + el)][r < s, i < S.PAGE, el < S.KV] where i < lens[r]];
++ reads![at l: kv[r / S.PAGE][r < s, i < S.PAGE, el < S.KV] where i < lens[r]];
+says only constants are divided
+cannot coords/63a80d there is no part of cells: a view is written out where it stands, with the bounds of its coordinates
+cannot coords/7fa5b8 there is no part of cells: a view is written out where it stands, with the bounds of its coordinates
+cannot coords/971fd1 there is no part of cells: a view is written out where it stands, with the bounds of its coordinates
+cannot coords/9d0a35 there is no part of cells: a view is written out where it stands, with the bounds of its coordinates
+cannot coords/a3b7e1 there is no part of cells: a view is written out where it stands, with the bounds of its coordinates
+cannot coords/d68179 there is no part of cells: a view is written out where it stands, with the bounds of its coordinates
+cannot coords/fad9d6 there is no part of cells: a view is written out where it stands, with the bounds of its coordinates
+fault coords/6a9335 of of_a_pool
+- pin r (starts[r] <= t && t < starts[r + 1]) where j < lens[r] members S.PAGE]
++ pin r (starts[r] <= t && t < starts[r + 1]) where j < lens[r] members j % S.PAGE]
+says only constants are divided
+text of_an_output of views
+- out = op("o/all", [1], [v]);
++ output![out[size(F) * (WIDTH * t + k)][t < n, _ < 1, k < WIDTH] live (0 <= t)] = op("o/all", [1], [v]);
+fault coords/b937e0 of of_an_output
+- live (0 <= t)
++ live (0 <= t % GROUP)
+says only constants are divided
+text a_member_that_may_be_there of views
+- port![x[size(F) * (WIDTH * t + k)][t < n, _ < 1, k < WIDTH] members 1]
++ port![x[size(F) * (WIDTH * t + k)][t < n, _ < 1, k < WIDTH] when has[t]]
+fault coords/bd3426 of a_member_that_may_be_there
+- when has[t]
++ when has[t % GROUP]
+says only constants are divided
+fault coords/f7284b of of_a_pool
+- reads![at l: kv[size(F) * (S.KV * (S.PAGE * table[r] + i) + el)][r < s, i < S.PAGE, el < S.KV] where i < lens[r]];
++ let f = |j| j / S.PAGE;
++     reads![at l: kv[size(F) * (S.KV * (S.PAGE * table[r] + i) + el)][r < s, i < S.PAGE, el < S.KV] where f(i) <= r];
+says only constants are divided
+fault coords/00d6f6 of views
+- port![x[size(F) * (WIDTH * t + k)][t < n, _ < 1, k < WIDTH] members 1]
++ port![x[size(F) * (WIDTH * t + k)][t < n, _ < 1, k < WIDTH] live (0 <= t) members 1]
+says `live` belongs to what is written
+text masks of views
+-     p(l, io);
++     masked![io.x[size(bf16) * (WIDTH * t + k)][t < rows, _ < 1, k < WIDTH] where t < 0];
++     p(l, io);
+fault coords/042c23 of masks
+- where t < 0]
++ live (t < 0)]
+says `live` belongs to what is written
+fault coords/091f9a of views
+- items![n];
++ requires![at l: lens[0][0][0] <= 0];
++     items![n];
+says form 
+fault coords/2ed31e of of_an_output
+- live (0 <= t)]
++ when has[t]]
+says `members` and `when` belong to an input
+text by_a_word of views
+- items![n];
++ requires![at l: forall |t < n, w = equal(pick[t], REQS)| starts[w] <= n];
++     items![n];
+fault coords/27f7fb of by_a_word
+- forall |t < n, w = equal(pick[t], REQS)| starts[w] <= n
++ forall |t < n| starts[pick[t] + t] <= n
+says a word that is read at a place which another word names
+fault coords/568925 of by_a_word
+- forall |t < n, w = equal(pick[t], REQS)| starts[w] <= n
++ forall |t < n| starts[pick[t] + pick[t]] <= n
+says a word that is read at a place which another word names
+fault coords/646a57 of by_a_word
+- forall |t < n, w = equal(pick[t], REQS)| starts[w] <= n
++ forall |t < n| lens[pick[t]] <= starts[pick[t]]
+says a word that is read at a place which another word names
+fault coords/d488fa of by_a_word
+- forall |t < n, w = equal(pick[t], REQS)| starts[w] <= n
++ forall |t < n| starts[pick[t] - 1] <= n
+says a word that is read at a place which another word names
+fault coords/e96870 of by_a_word
+- forall |t < n, w = equal(pick[t], REQS)| starts[w] <= n
++ forall |t < n| starts[S.PAGE * pick[t]] <= n
+says a word that is read at a place which another word names
+fault coords/7e08bf of by_a_word
+- forall |t < n, w = equal(pick[t], REQS)| starts[w] <= n
++ forall |t < n| rows[pick[t]] <= n
+says a word that is read at a place which another word names
+fault coords/bdc0d7 of by_a_word
+- forall |t < n, w = equal(pick[t], REQS)| starts[w] <= n
++ forall |t < n| rows[TOP_K * pick[t]] <= n
+says a word that is read at a place which another word names
+fault coords/62a6d2 of views
+- port![x[size(F) * (WIDTH * t + k)][t < n, _ < 1, k < WIDTH] members 1]
++ port![x[t][0][0][t < n]]
+says form the end
+fault coords/6df278 of by_a_word
+- forall |t < n, w = equal(pick[t], REQS)| starts[w] <= n
++ forall |t < n| ids[t][0][0] <= n
+says form 
+fault coords/69898e of of_a_pool
+- [t < n, j < S.PAGE, el < S.KV, r < s, (q, i) = split(j, 16)]
++ [t < n, j < S.PAGE, el < S.KV, (q, i) = split(j, 16), r < s]
+says the pinned coordinate is the fourth of its box
+fault coords/bc9682 of of_a_pool
+- port![kv[size(F) * (S.KV * (S.PAGE * table[r] + i) + el)][t < n, j < S.PAGE, el < S.KV, r < s, (q, i) = split(j, 16)]
++ port![x[size(F) * (WIDTH * t + k)][t < n, k < WIDTH, r < s]
+- pin r (starts[r] <= t && t < starts[r + 1]) where j < lens[r]
++ pin r (r <= t)
+says the pinned coordinate is the fourth of its box
+text of_a_store_like_view of views
+- items![n];
++ writes![at l: out[size(F) * (WIDTH * t + k)][t < n, _ < 1, k < WIDTH]];
++     reads![at l: x[size(F) * (WIDTH * t + k)][t < n, _ < 1, k < WIDTH, r < s]];
++     items![n];
+fault coords/77b8ab of of_a_store_like_view
+- writes![at l: out[size(F) * (WIDTH * t + k)][t < n, _ < 1, k < WIDTH]]
++ writes![at l: out[size(F) * (WIDTH * t + k)][t < n, _ < 1, k < WIDTH] key(kept, t)]
+says `key` belongs to an input
+fault coords/7bb19b of of_a_store_like_view
+- x[size(F) * (WIDTH * t + k)][t < n, _ < 1, k < WIDTH, r < s]]
++ x[size(F) * (WIDTH * t + k)][t < n, _ < 1, k < WIDTH, r < s] pin r (r <= t)]
+says `pin` belongs to an input or an output
+fault coords/9152b0 of of_a_pool
+- reads![at l: kv[size(F) * (S.KV * (S.PAGE * table[r] + i) + el)][r < s, i < S.PAGE, el < S.KV] where i < lens[r]];
++ reads![at l: kv[r][0][0][r < s]];
+says form 
+fault coords/af5d59 of of_an_output
+- live (0 <= t)]
++ members t]
+says `members` and `when` belong to an input
+fault coords/f69077 of of_an_output
+- live (0 <= t)]
++ holds fp8_e4m3]
+says holds
+fault coords/f89b9a of a_member_that_may_be_there
+- when has[t]]
++ when has[t] members t]
+says how many members a port has is said twice
+text goes_on of views
+- out = op("o/all", [1], [v]);
++ let prev = carry(v, item() - 1);
++     let turned: [_; WIDTH] = op("o/all", [1], [prev]);
++     out = turned;
+fault coords/fe7067 of goes_on
+- item() - 1
++ starts[pick[item()] + item()]
+says a word that is read at a place which another word names

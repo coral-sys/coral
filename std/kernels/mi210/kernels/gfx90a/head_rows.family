@@ -1,0 +1,22 @@
+# head_rows.family: the rows of a step that emit, taken out by the MI210's embedding gather `coral_embed_gather`
+# (src/embed.hip): its code object under an entry of its own, so it has no build spec. What each parameter means and why
+# the rows end where they do stands in embed.family; here `table` is the rows of the step and `tok` the rows that emit
+# (the served contract is in the crate's src/contracts/rows/head_rows.rs).
+
+entry head_rows_bf16
+dims rows n vocab
+grid rows 1 1
+block 256
+param tok buf read i32 contiguous rows
+param table buf read bf16 row_major vocab*n
+param out buf write bf16 row_major rows*n
+param err buf readwrite u32 contiguous 1
+param rows i64 rows
+param n i64 n
+param vocab i64 vocab
+rel AtLeast rows 1
+rel AtLeast n 1
+rel AtLeast vocab 1
+rel AtMost rows 16777215
+built ROWS_MOST
+end

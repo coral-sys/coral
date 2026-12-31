@@ -1,0 +1,13 @@
+# FP8's quantizer with the scale multiplied in twice.
+[planted_features.expect."PF-coral-op-quant.mut-quant-scale-twice"]
+site = "std/ops/quant/src/edges.rs::control_quant_scale_twice"
+[[planted_features.expect."PF-coral-op-quant.mut-quant-scale-twice".edit]]
+file = "std/ops/quant/src/edges.rs"
+after = "refuse_mistakes"
+with = '''
+/// Planted control `mut-quant-scale-twice`: the scale multiplied in twice.
+proof fn control_quant_scale_twice() {
+    refuse_mistakes();
+    assert(QuantFp8::exact(hand_words(2, 0), hand_input()) == Some(seq![9real / 448real, 81real / 12_544real, 448real, 7real]));
+}
+'''

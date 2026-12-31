@@ -1,0 +1,8 @@
+# Control: a buffer that only a later pass writes counts as filled by the first one (expected refusal: first_fills.rs::check_pass_stores).
+[planted_features.expect."PF-coral-plan-dataflow.mut-first-pass-by-any-lengths"]
+site = "plan/dataflow/src/first_fills.rs::check_pass_stores"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-first-pass-by-any-lengths".edit]]
+file = "plan/dataflow/src/first_fills.rs"
+fn = "check_pass_stores"
+replace = '== al && check_writes_by_one(d, q, w, ts) {'
+with = '== al {'

@@ -1,0 +1,8 @@
+# Control: the block of a pass is checked with the positions of its first stage alone, also for the stages behind it; held_stages must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-held-rows-of-the-first-stage"]
+site = "runtime/session/src/execution_state/propose/held.rs::ExecutionState::held_stages"
+[[planted_features.expect."PF-coral-runtime-session.mut-held-rows-of-the-first-stage".edit]]
+file = "runtime/session/src/execution_state/propose/held.rs"
+fn = "ExecutionState::held_stages"
+replace = 'let requests = stages[x].requests.as_slice();'
+with = 'let requests = stages[0].requests.as_slice();'

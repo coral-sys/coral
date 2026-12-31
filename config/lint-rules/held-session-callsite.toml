@@ -1,0 +1,184 @@
+# coral-runtime-execution keeps some running functions for one caller, the checked execution (runtime/session). They are `pub` only because that is a crate of
+# its own: most ask for what only the session's own state can show (`requires`), or change a part of a session that the session's invariant is about.
+# So no other crate calls them, whatever it depends on. No policy holds the engine: the session asks its prefix cache
+# (`coral_runtime_execution::session::control::prefix_cache`), and the cache's tree sees marks alone. `EngineHandle::open` makes a session of its own, which only the checked execution starts.
+#
+# Every crate of the workspace is judged, a new one too. Kept out are coral-runtime-execution, which has the functions, the checked execution, which is their caller,
+# and the crates of tests/ but three (the simulated device, its backend and the block-diffusion plugins, which hold proofs), since tests/ serves nothing. None is excepted from `held-session-callsite`; one file may call one function by a rule of its own
+# (`held-session-chain-stores`). The outer net is the crate graph:
+# only the layers whose `may_depend_on` names runtime/execution may depend on coral-runtime-execution at all (config/layers/: 410 held-session, 411 serving,
+# 490 policy), and strata.toml denies every other kind under std/, but for roots and targets, a way to it through another crate.
+#
+# A call is found by the function's name, since the tool knows no types: `h.note_broken()` counts whatever `h` is. A function that is called through
+# its type (`EngineHandle::open`) is matched with the type, and a rename or an alias of that type is refused too. `SubmissionReceiver::stop`, `front` and `waiting`,
+# and `RequestBuffers::note_output_in_part`, `took_in` and `place_for`, are matched with their type alone: as methods they would hit functions of the same name in the policies,
+# the serving crate and others. `b.stop()` is therefore not seen; but `pair` alone makes a `SubmissionReceiver` (the last rule below), `RequestBuffers::new` a `RequestBuffers`, and
+# both makers have a line. The methods of the trait `ReadoutCalls` have none for the same reason: its `new` alone makes a `Readouts`, and has one.
+# `ServedRequestLookup::is_served` only reads whether a request is live.
+# A new caller is the Core lead's to allow. Controls: tools/lint_tests/test_held_session_callsite.py.
+[ast.rules.held-session-callsite]
+kind = "restricted_constructors"
+exclude = [
+  "runtime/execution/**",
+  "runtime/session/**",
+  "tests/control-evidence/**",
+  "tests/cpu-kernels/**",
+  "tests/external/**",
+  "tests/fake-driver/**",
+  "tests/ffi-fakes/**",
+  "tests/h100-starts/**",
+  "tests/hardware/**",
+  "tests/host-model/**",
+  "tests/made-up/**",
+  "tests/openai-goldens/**",
+  "tests/plans/**",
+  "tests/premise-checker/**",
+  "tests/skeleton/**",
+  "tests/witness/**",
+]
+constructors = [
+  { name = "RuleLeaves::max_values_per_step", function = "max_values_per_step" },
+  { name = "SubmissionReceiver::admit_next", function = "admit_next" },
+  { name = "EngineHandle::deliver_record_outputs", function = "deliver_record_outputs" },
+  { name = "Delivery::emit_ref", function = "emit_ref" },
+  { name = "EngineHandle::end_request_outputs", function = "end_request_outputs" },
+  { name = "LastPicks::feed_rows", function = "feed_rows" },
+  { name = "PathParts::look_free_outboxes", function = "look_free_outboxes" },
+  { name = "PathParts::inspect_plan_replay", function = "inspect_plan_replay" },
+  { name = "Readouts::valid_ended_outputs", function = "valid_ended_outputs" },
+  { name = "in_table_order", function = "in_table_order" },
+  { name = "Readouts::is_good_over", function = "is_good_over" },
+  { name = "PathParts::allocation_ranges_snapshot", function = "allocation_ranges_snapshot" },
+  { name = "PathParts::look_names", function = "look_names" },
+  { name = "PathParts::look_no_graph", function = "look_no_graph" },
+  { name = "PathParts::plan_allocation_ranges_snapshot", function = "plan_allocation_ranges_snapshot" },
+  { name = "PathParts::look_rows", function = "look_rows" },
+  { name = "EngineHandle::note_broken", function = "note_broken" },
+  { name = "EngineHandle::note_collected", function = "note_collected" },
+  { name = "EngineHandle::record_batched_requests_in_slots", function = "record_batched_requests_in_slots" },
+  { name = "EngineHandle::record_steps", function = "record_steps" },
+  { name = "EngineHandle::return_output_place", function = "return_output_place" },
+  { name = "EngineHandle::reserve_output_place", function = "reserve_output_place" },
+  { name = "EngineHandle::resolve_apart", function = "resolve_apart" },
+  { name = "EngineHandle::resolve_batched_requests_in_slots", function = "resolve_batched_requests_in_slots" },
+  { name = "EngineHandle::resolve_batched_requests_in_slots_late", function = "resolve_batched_requests_in_slots_late" },
+  { name = "EngineHandle::resolve_steps", function = "resolve_steps" },
+  { name = "EngineHandle::rule_ref", function = "rule_ref" },
+  { name = "EngineHandle::start_delivery", function = "start_delivery" },
+  { name = "EngineHandle::step_parents", function = "step_parents" },
+  { name = "EngineHandle::step_stage", function = "step_stage" },
+  { name = "steps_left", function = "steps_left" },
+  { name = "EngineHandle::steps_ref", function = "steps_ref" },
+  { name = "VerifiedStartup::take_rule", function = "take_rule" },
+  { name = "find_fed_steps", function = "find_fed_steps" },
+  { name = "LastPicks::wrote", function = "wrote" },
+  { name = "EngineHandle::open", type = "EngineHandle", function = "open" },
+  { name = "RequestBuffers::new", type = "RequestBuffers", function = "new" },
+  { name = "LastPicks::none", type = "LastPicks", function = "none" },
+  { name = "Readouts::new", type = "Readouts", function = "new" },
+  { name = "ReadoutCalls::new", type = "ReadoutCalls", function = "new" },
+  { name = "SubmissionReceiver::stop", type = "SubmissionReceiver", function = "stop" },
+  { name = "SubmissionReceiver::front", type = "SubmissionReceiver", function = "front" },
+  { name = "SubmissionReceiver::waiting", type = "SubmissionReceiver", function = "waiting" },
+  { name = "RequestBuffers::note_output_in_part", type = "RequestBuffers", function = "note_output_in_part" },
+  { name = "RequestBuffers::took_in", type = "RequestBuffers", function = "took_in" },
+  { name = "RequestBuffers::place_for", type = "RequestBuffers", function = "place_for" },
+]
+
+# Four of the functions have a common name, and some crates have one of their own with it: these stand as exceptions, by function and by crate. None
+# calls coral-runtime-execution's, and none can: those marked "below" are parts coral-runtime-execution is built from (Cargo refuses the circle), and to the others strata
+# refuses the edge. The lists only fall: an exception that keeps out nothing is itself a finding (`report_unused_exclude`). So a crate of `tests/` stands
+# only where a test of it has the name, and coral-runtime-execution where it calls the function itself.
+[ast.rules.held-session-pair]
+kind = "restricted_constructors"
+report_unused_exclude = true
+exclude = [
+  "runtime/session/**",
+  "tests/cpu-kernels/**",
+  "tests/fake-driver/**",
+  "tests/witness/**",
+  "runtime/plugin/**",           # below; a planted control's two steps
+  "server/frontends/openai/**",         # its own module `pair`
+  "tools/coral-oracle/**",           # local names
+]
+constructors = [{ name = "pair", function = "pair" }]
+
+[ast.rules.held-session-single]
+kind = "restricted_constructors"
+report_unused_exclude = true
+exclude = [
+  "runtime/execution/**",
+  "runtime/session/**",
+  "tests/witness/**",
+  "plan/dataflow/**",       # below; a local name
+  "std/kernels/host/**",             # coral-op-dense's `single`
+  "std/rewrites/deepseek4/src/by_rows.rs",  # coral-op-dense's `single`
+  "std/rewrites/deepseek4/src/quant_mx.rs",  # coral-op-dense's `single`
+  "std/rewrites/quant/**",               # coral-op-dense's `single`
+  "std/rewrites/dense/**",            # coral-op-dense's `single`
+  "std/ops/dense/**",                # its own: every input is one tensor
+  "tools/cli/**",                    # a local name
+]
+constructors = [{ name = "single", function = "single" }]
+
+[ast.rules.held-session-place-of]
+kind = "restricted_constructors"
+report_unused_exclude = true
+exclude = [
+  "runtime/execution/**",
+  "runtime/session/**",
+  "tests/cpu-kernels/**",
+  "tests/witness/**",
+  "runtime/table-checks/**",   # below
+  "runtime/runner/**",  # below
+  "plan/dataflow/**",    # below
+  "plan/verifier/**",  # below
+  "runtime/plugin/**",        # below
+]
+constructors = [{ name = "RequestBuffers::place_of", function = "place_of" }]
+
+[ast.rules.held-session-check-kept]
+kind = "restricted_constructors"
+report_unused_exclude = true
+exclude = [
+  "runtime/session/**",
+  "runtime/session-tables/src/lineage/check.rs",  # `Lineage::check_kept`, private to it; the rest of the crate is read
+]
+constructors = [{ name = "LastPicks::check_kept", function = "check_kept" }]
+
+# Which stores the steps read only a window back: the checked execution alone asks. coral-runtime-execution does not call it itself, so it is no exception here.
+[ast.rules.held-session-chain-stores]
+kind = "restricted_constructors"
+report_unused_exclude = true
+exclude = [
+  "runtime/session/**",
+]
+constructors = [{ name = "EngineHandle::chain_stores_ref", function = "chain_stores_ref" }]
+
+# The session's end of the queue is made once, by `pair`, which hands out both ends together. So no function gives a `SubmissionReceiver` out in another form, in
+# coral-runtime-execution and in every other crate. The field of a `SubmissionReceiver` is private to its module (session/control/intake.rs), so another module cannot write one
+# down; within that module, a maker that returns `Self` or a second pair of ends is not seen.
+[ast.rules.held-session-back-maker]
+kind = "forbid_type_pattern"
+exclude = [
+  "tests/control-evidence/**",
+  "tests/cpu-kernels/**",
+  "tests/external/**",
+  "tests/fake-driver/**",
+  "tests/ffi-fakes/**",
+  "tests/h100-starts/**",
+  "tests/hardware/**",
+  "tests/host-model/**",
+  "tests/made-up/**",
+  "tests/openai-goldens/**",
+  "tests/plans/**",
+  "tests/premise-checker/**",
+  "tests/skeleton/**",
+  "tests/witness/**",
+]
+patterns = ["SubmissionReceiver<_>", "(_, SubmissionReceiver<_>)", "(SubmissionReceiver<_>, _)", "Option<SubmissionReceiver<_>>", "Result<SubmissionReceiver<_>, _>"]
+accept = ["(SubmissionSender<W>, SubmissionReceiver<W>)"]
+positions = ["return"]
+public_only = false
+nested = false
+help = "take the two ends from coral-runtime-execution's `pair`; a second maker is the Core lead's to allow"

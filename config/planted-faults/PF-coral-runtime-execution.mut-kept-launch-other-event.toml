@@ -1,0 +1,10 @@
+# Control: what verified startup keeps for a launch is another event's (expected refusal:
+# session/control/record_works.rs::keep_launches).
+# Planted control: every entry is the first event's. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-kept-launch-other-event"]
+site = "runtime/execution/src/session/control/record_works.rs::keep_launches"
+[[planted_features.expect."PF-coral-runtime-execution.mut-kept-launch-other-event".edit]]
+file = "runtime/execution/src/session/control/record_works.rs"
+fn = "keep_launches"
+replace = 'let p = &pe.events[i];'
+with = 'let p = &pe.events[0];'

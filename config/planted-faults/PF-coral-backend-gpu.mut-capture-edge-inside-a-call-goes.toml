@@ -1,0 +1,8 @@
+# Control: an edge inside one call goes too, and one at a node of no call. needless must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-capture-edge-inside-a-call-goes"]
+site = "std/backends/gpu/src/capture/needless.rs::needless"
+[[planted_features.expect."PF-coral-backend-gpu.mut-capture-edge-inside-a-call-goes".edit]]
+file = "std/backends/gpu/src/capture/needless.rs"
+fn = "needless"
+replace = 'let round = between && goes_round(es, height, k);'
+with = 'let round = goes_round(es, height, k);'

@@ -1,0 +1,17 @@
+# Control: a refused start drops the open devices, and tells of the end of no device at all; start
+# must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-start-refused-drops"]
+site = "runtime/serving/src/start.rs::start"
+[[planted_features.expect."PF-coral-runtime-serving.mut-start-refused-drops".edit]]
+file = "runtime/serving/src/start.rs"
+fn = "start"
+replace = 'Err(why) => return Err(NotStarted { why, closed: close_result_out(t.close()) }),'
+with = '''
+Err(why) => {
+            proof {
+                reveal(coral_runtime_plugin::plugin::open::tokens_right);
+            }
+            let _dropped = t;
+            return Err(NotStarted { why, closed: close_result_out(coral_runtime_plugin::plugin::close::close_devices::<T::B>(Vec::new(), coral_runtime_plugin::plugin::joined::SealedCommunicators::none())) });
+        },
+'''

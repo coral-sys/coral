@@ -1,0 +1,21 @@
+# Control of the teardown (runner/sides/teardown.rs): the graphs end with only one of two GPUs drained.
+[planted_features.expect."PF-coral-runtime-runner.mut-teardown-one-gpu-drained"]
+site = "runtime/runner/src/runner/sides/teardown.rs::control_one_gpu_drained"
+[[planted_features.expect."PF-coral-runtime-runner.mut-teardown-one-gpu-drained".edit]]
+file = "runtime/runner/src/runner/sides/teardown.rs"
+after = "lemma_graphs_may_end"
+with = '''
+/// `mut-teardown-one-gpu-drained`: of two GPUs only the first was drained; its graphs may not end either, refused here.
+proof fn control_one_gpu_drained<B: Backend>(s: Sides<B>, gs: NestedLists<RunGraph<B>>)
+    requires
+        s.inv(),
+        s.devices().len() == 2,
+        at_rest(s.devices().take(1)),
+        graphs_owned(gs, s.devices()),
+    ensures
+        call_requires(Sides::<B>::end_graphs, (s, gs)),
+{
+    reveal(at_rest);
+    assert(s.devices().take(1)[0] == s.devices()[0]);
+}
+'''

@@ -1,0 +1,33 @@
+# Every integer key of an uninterpreted function that trusted code pins names where it comes from. An `uninterp spec fn`
+# (or a `spec fn` under `external_body`, the same thing) is one function for the whole deployment, so a trusted ensures
+# that pins it (`root_sent(key, step) == bytes`) makes
+# each integer argument a key, and a caller-chosen or repeating key lets a proof carry a fact pinned for one holder to
+# another (two communicators given one number, two runtimes issuing one registry id). Each pinned, integer-keyed
+# function of the files below has one note in the trust assumption that pins it:
+#   Key `f(p1, p2)`: p1 minted by `Item`; p2 index.
+# with each integer parameter's origin: minted by a function (issued once per process, never reused), content, index
+# (a position inside the keys before it), or caller-chosen (open: owner, date) while its fix is in flight. A bare
+# caller-chosen key, a missing, stale or duplicate note, and a minted-by naming no function are refused.
+[ast.rules.uninterp-keys]
+kind = "pinned_uninterp_keys"
+include = [
+  "core/**",
+  "runtime/submission/**",
+  "std/kernels/manifest/**",
+  "support/**",
+  "graph/ir/**",
+  "plan/ir/**",
+  "std/drivers/ffi/**",
+  "std/drivers/cuda/**",
+  "std/drivers/hip/**",
+  "tests/simulated-driver/**",
+  "std/backends/gpu/src/backend/vendor/raw.rs",
+  "std/backends/gpu/src/backend/vendor/raw/comm.rs",
+  "std/backends/gpu/src/backend/vendor/raw/launch.rs",
+  "std/backends/gpu/src/backend/vendor/raw/lt.rs",
+  "std/backends/gpu/src/backend/vendor/raw/mem.rs",
+  "std/backends/gpu/src/backend/vendor/raw/run.rs",
+  "std/backends/cuda/src/vendor/raw.rs",
+  "std/backends/hip/src/vendor/raw.rs",
+]
+ledger = "trust/assumptions"

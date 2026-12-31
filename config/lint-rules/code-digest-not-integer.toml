@@ -1,0 +1,15 @@
+# A kernel's code identity is its full 32-byte SHA-256, never an integer or a truncated prefix: a 64-bit prefix pins a code object only up
+# to a collision a vendor can choose. A parameter or field named `code_sha256` takes all 32 bytes.
+# The spec's `int` and the full 32 raw bytes (`[u8; 32]`) are
+# legal; only whole integer types and short byte arrays are refused. std/drivers/ is the C ABI boundary. Control: tools/lint_tests/test_soundness.py
+# (test_integer_code_digest: a planted `code_sha256: u64` parameter is refused; test_code_digest_newtype_passes: `CodeDigest` passes).
+[ast.rules.code-digest-not-integer]
+kind = "forbid_type_pattern"
+level = "deny"
+tests = true
+exclude = ["support/sha256/**", "support/real-axioms/**", "std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**"]
+public_only = false
+patterns = ["u8", "u16", "u32", "u64", "u128", "usize", "i64", "[u8; 8]", "[u8; 16]"]
+nested = false
+names = ["code_sha256"]
+help = "use CodeDigest (archive/pre-v11-cutover:coral/core/runtime/core/src/contracts/ids.rs), the full SHA-256"

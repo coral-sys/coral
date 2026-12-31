@@ -1,0 +1,24 @@
+{
+ "entry": "ind_2e3ec014_sm90",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "the word that each row of a step computes on, the host's or the one that the sampler of the step before wrote, 0 for a word outside the vocabulary: what TorchInductor makes of PyTorch's own operations (src/torch_ops/fed_word.py; the recipe: src/inductor/k_2e3ec014.recipe.json, run by tools/kbuild/inductor_op.py in vLLM's pinned ROCm image on one MI210). No published kernel does this whole: vLLM's _combine_sampled_and_draft_tokens_kernel takes any word, also one outside the vocabulary. A row that the host feeds loads entry 0 of the kept words and does not use it. Its device_assert is compiled in debug builds alone, so not here. Generated for the MI210, compiled for sm_90; block, warps and stages are the MI210's.",
+ "path": "../../../mi210/kernels/gfx90a/src/inductor",
+ "module": "k_2e3ec014",
+ "source_sha256": "2e3ec01489699d15aff37fa869abb6f288c5b8fb0f120e140a9672418e9b3142",
+ "kernel": "triton_poi_fused__to_copy_bitwise_and_eq_gather_ge_lt_scalar_tensor_where_0",
+ "target": "cuda:90:32",
+ "num_warps": 4,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*i32:16",
+  "in_ptr1": "*i32:16",
+  "in_ptr2": "*i64:16",
+  "in_ptr3": "*i32:16",
+  "out_ptr0": "*i32:16",
+  "ks0": "i64",
+  "ks1": "i64",
+  "xnumel": "i32",
+  "XBLOCK": 2048
+ }
+}

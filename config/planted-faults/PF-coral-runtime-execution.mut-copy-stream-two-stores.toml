@@ -1,0 +1,8 @@
+# Control: the copies go to the copy stream though a chat's pages lie in two stores, and a window gives a page back while its writer runs.
+[planted_features.expect."PF-coral-runtime-execution.mut-copy-stream-two-stores"]
+site = "runtime/execution/src/session/opened_plans/copy_stream_eligible.rs::keeps"
+[[planted_features.expect."PF-coral-runtime-execution.mut-copy-stream-two-stores".edit]]
+file = "runtime/execution/src/session/opened_plans/copy_stream_eligible.rs"
+fn = "keeps"
+replace = 'po.table_places().cells.len() > 1'
+with = 'po.table_places().cells.len() > 2'

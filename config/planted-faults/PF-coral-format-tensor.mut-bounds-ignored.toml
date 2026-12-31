@@ -1,0 +1,8 @@
+# A byte with bounds: the bounds are not looked at, so the byte below the lower one is read as a number.
+[planted_features.expect."PF-coral-format-tensor.mut-bounds-ignored"]
+site = "std/formats/tensor/src/bounded.rs::lemma_bounds_at_their_edges"
+[[planted_features.expect."PF-coral-format-tensor.mut-bounds-ignored".edit]]
+file = "std/formats/tensor/src/bounded.rs"
+fn = "decode"
+replace = 'u8_within(w[0], w[1], cells[0][0])'
+with = 'Scalar::Finite(cells[0][0] as real)'

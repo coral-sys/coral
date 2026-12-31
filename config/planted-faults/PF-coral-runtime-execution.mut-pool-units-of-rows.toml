@@ -1,0 +1,10 @@
+# Control of the caches' check (session/homes/pools.rs): the pages before the last are counted as cached positions (expected
+# refusal: pools.rs::holds_units).
+# Planted control: the pages before the last are counted as rows. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-pool-units-of-rows"]
+site = "runtime/execution/src/session/homes/pools.rs::holds_units"
+[[planted_features.expect."PF-coral-runtime-execution.mut-pool-units-of-rows".edit]]
+file = "runtime/execution/src/session/homes/pools.rs"
+fn = "holds_units"
+replace = 'let one = c.layout.page_bytes;'
+with = 'let one = c.layout.row_bytes;'

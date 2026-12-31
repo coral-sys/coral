@@ -1,0 +1,17 @@
+# std/kernels/h100-products (coral-kernel-h100-products): contracts of the H100's kernels: the matrix products. Plain Rust, a piece of std/kernels/h100
+# that builds beside the others: it may use Layer 1 (runtime/requests), the contract attributes, the builds, the parts, and no other checked or trusted crate, so none of the other pieces.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+[[layer]]
+name = "std/kernels/h100-products"
+dir = "std/kernels/h100-products"
+report_unused = false
+may_depend_on = [
+  "plan/contract-builders",
+  "plan/schema",
+  "runtime/requests",
+  "std/kernels/contract-forms",
+  "std/kernels/contract-parts",
+  "std/kernels/h100-builds",
+]
+external_allow = []
+external_build = true

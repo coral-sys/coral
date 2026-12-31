@@ -1,0 +1,8 @@
+# Control: an internal node of a law may read any internal node, itself included.
+[planted_features.expect."PF-coral-graph-verifier.mut-law-any-order"]
+site = "graph/verifier/src/law.rs::check_input"
+[[planted_features.expect."PF-coral-graph-verifier.mut-law-any-order".edit]]
+file = "graph/verifier/src/law.rs"
+fn = "check_input"
+replace = 'let lower = s == 0 || from.sub < s;'
+with = 'let lower = true;'

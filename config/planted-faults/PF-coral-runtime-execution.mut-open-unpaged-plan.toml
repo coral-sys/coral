@@ -1,0 +1,10 @@
+# Control of the plans' pages (session/opened_plans/pages.rs): a plan with cached positions and no page table is opened in a deployment with a
+# page pool (expected refusal: pages.rs::check_pages).
+# Planted control: a plan with rows and no page table is opened. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-unpaged-plan"]
+site = "runtime/execution/src/session/opened_plans/pages.rs::check_pages"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-unpaged-plan".edit]]
+file = "runtime/execution/src/session/opened_plans/pages.rs"
+fn = "check_pages"
+replace = '!runs || !pool || reads_pages_at(d, p)'
+with = 'true'

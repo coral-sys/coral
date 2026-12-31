@@ -1,0 +1,8 @@
+# Control: two stores of pages may name one block table, so each has the other's plans of a trip.
+[planted_features.expect."PF-coral-runtime-execution.mut-trip-one-table-for-two"]
+site = "runtime/execution/src/session/path/open/copies.rs::tables_of"
+[[planted_features.expect."PF-coral-runtime-execution.mut-trip-one-table-for-two".edit]]
+file = "runtime/execution/src/session/path/open/copies.rs"
+fn = "tables_of"
+replace = 'if has_table(l.as_slice(), t) {'
+with = 'if has_table(l.as_slice(), t) && false {'

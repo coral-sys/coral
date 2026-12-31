@@ -1,0 +1,9 @@
+# Control: the session goes on after a device failed (expected refusal: ExecutionState::send).
+# Planted control: the session goes on after a device failed. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-send-goes-on"]
+site = "runtime/session/src/execution_state/submit/send.rs::ExecutionState::send"
+[[planted_features.expect."PF-coral-runtime-session.mut-send-goes-on".edit]]
+file = "runtime/session/src/execution_state/submit/send.rs"
+fn = "send"
+replace = 'self.stop(why);'
+with = ''

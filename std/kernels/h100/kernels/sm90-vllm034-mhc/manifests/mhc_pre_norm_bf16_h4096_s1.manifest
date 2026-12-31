@@ -1,0 +1,36 @@
+coral-code-object 1
+entry mhc_pre_norm_bf16_h4096_s1
+symbol mhc_pre_big_fuse_with_norm_tilelang_kernel
+target cuda:sm_90a:32
+code-sha256 22d0cf8d2a261e33b0fea3b44d7eb513058cb1089af6eadd3f43de78b90fb6b4
+block 96
+shared 29040
+param comb_mix ptr 4
+param gemm_out_mul ptr 4
+param gemm_out_sqrsum ptr 4
+param hc_base ptr 4
+param hc_scale ptr 4
+param layer_input ptr 16
+param norm_weight ptr 16
+param post_mix ptr 4
+param residual ptr 16
+param num_tokens i32 1
+family dims rows
+family grid rows 1 1
+family launch_bounds 96
+family shared-need 29040
+family end
+provenance source src/inst/mhc_pre_norm_bf16_h4096_s1.cu 0a9461e7b02326a953398f35c235f646882cc7203b206df006c853bc5dc20d29
+provenance tree src/tilelang/include cb9819e8ae3fa685954fb215e82edece2fe0f0e3f59cc795f50462009c2db39c
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3 -std=c++20 --ptxas-options=--register-usage-level=10 -Isrc/tilelang/include
+provenance image nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1 module-id _0a9461e7_29_mhc_pre_norm_bf16_h4096_s1_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 4

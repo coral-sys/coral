@@ -1,0 +1,10 @@
+# Control: A request slot ends before its verdict, and the units of its steps do not come back.
+# Verus refuses end.
+[planted_features.expect."PF-coral-memory-pools.mut-units-end-forgets-the-spares"]
+site = "std/memory/pools/src/units.rs::RecurrentStatePool::end"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-end-forgets-the-spares".edit]]
+file = "std/memory/pools/src/units.rs"
+fn = "RecurrentStatePool::end"
+replace = '''
+            self.judged(s, 1);'''
+with = ''

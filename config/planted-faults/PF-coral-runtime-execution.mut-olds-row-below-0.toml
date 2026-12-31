@@ -1,0 +1,8 @@
+# Control: the row of a unit of a copy may be -1, which is the load step.
+[planted_features.expect."PF-coral-runtime-execution.mut-olds-row-below-0"]
+site = "runtime/execution/src/session/opened_plans/olds.rs::row_param_not_negative"
+[[planted_features.expect."PF-coral-runtime-execution.mut-olds-row-below-0".edit]]
+file = "runtime/execution/src/session/opened_plans/olds.rs"
+fn = "row_param_not_negative"
+replace = ' && f.params[p.0 as usize].0 >= 0'
+with = ''

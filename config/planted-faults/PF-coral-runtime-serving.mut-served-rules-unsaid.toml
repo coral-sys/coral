@@ -1,0 +1,8 @@
+# Control: a client has its answer although nobody found that the decode rules fit the graph; theorem_served must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-served-rules-unsaid"]
+site = "runtime/serving/src/claim.rs::theorem_served"
+[[planted_features.expect."PF-coral-runtime-serving.mut-served-rules-unsaid".edit]]
+file = "runtime/serving/src/claim.rs"
+fn = "theorem_served"
+replace = 'lemma_opened_fits(s, c);'
+with = ''

@@ -1,0 +1,8 @@
+# Control: a value may be judged by two calls, so the miss of the second excuses the first (lemma_never_both).
+[planted_features.expect."PF-coral-theorems.mut-run-judged-twice"]
+site = "core/theorems/src/execution/run/emissions_explained/serve_proof.rs::lemma_never_both"
+[[planted_features.expect."PF-coral-theorems.mut-run-judged-twice".edit]]
+file = "core/theorems/src/execution/run/emissions_explained/named_holds.rs"
+fn = "named_serve_holds"
+replace = '&&& run_judged_once(d, r)'
+with = '&&& true'

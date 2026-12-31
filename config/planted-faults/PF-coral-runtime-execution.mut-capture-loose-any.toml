@@ -1,0 +1,8 @@
+# Control: no plan is asked for its graphs, though another submission may be on its way.
+[planted_features.expect."PF-coral-runtime-execution.mut-capture-loose-any"]
+site = "runtime/execution/src/session/path/capture.rs::capture_plans"
+[[planted_features.expect."PF-coral-runtime-execution.mut-capture-loose-any".edit]]
+file = "runtime/execution/src/session/path/capture.rs"
+fn = "capture_plans"
+replace = 'let graph_asked = depth > 1 && first_collective(d, q).is_some();'
+with = 'let graph_asked = false;'

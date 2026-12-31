@@ -1,0 +1,74 @@
+{
+ "entry": "flashmla_decode_bf16_d576",
+ "compiler": "nvcc",
+ "reason": "vLLM's FlashMLA (vllm-project/FlashMLA at the commit vLLM v0.34.0 pins, GIT_TAG 847ef308bb7a in cmake/external_projects/flashmla.cmake), built as vLLM builds _flashmla_C: sm_90a, C++20, -O3, VLLM_GPU_FLAGS (torch's nvcc flags: --expt-relaxed-constexpr; CUDA 12+ drops the -D__CUDA_NO_HALF* defines; -DENABLE_FP8), FlashMLA's FLASH_MLA_IS_BUILD_ON_CUDA and torch's USE_CUDA; no fast math (vLLM gives --use_fast_math only to _flashmla_extension_C, the fp8 path). legacy::sm90::decode::dense::flash_fwd_splitkv_mla_kernel<Traits<bfloat16_t, 576>, TmaParams<...>> (csrc/cuda_kernels/legacy/sm90/decode/dense/splitkv_mla.cuh, instantiated by instantiations/bf16.cu), the kernel flash_mla_with_kvcache runs for vLLM's FlashMLAImpl.forward_mqa on a bf16 cache: absorbed q [b, s_q, 16, 576], latent cache [pages, 64, 1, 576] by block table, cache_seqlens, head_dim_v 512, split KV by the scheduler's tile metadata. Two by-value arguments: DenseAttnDecodeParams (240 bytes: sizes, pointers, i64 element strides, the host stream handle) and TmaParams (1152 bytes, 128-byte aligned: the cute shapes and three TMA descriptors, Q load, K load, O store, built on the host by cute::make_tma_copy). Grid (ceil(s_q * 16 / 64), 1, num_sm_parts), block 256 (two warpgroups), dynamic shared memory sizeof(Traits::SharedMemoryPlan), launched with programmatic dependent launch.",
+ "file": "src/flashmla/csrc/cuda_kernels/legacy/sm90/decode/dense/instantiations/bf16.cu",
+ "source_sha256": "6c11cbfa601efd4d06bf37abeea6864e5157fd404d6d5555950d029257d5180e",
+ "kernel": "_ZN6legacy4sm906decode5dense28flash_fwd_splitkv_mla_kernelINS2_6TraitsIN7cutlass10bfloat16_tELi576EEENS2_9TmaParamsIN4cute5tupleIJiiiiEEENS9_9TiledCopyINS9_9Copy_AtomIJNS9_11Copy_TraitsINS9_13SM90_TMA_LOADEJNS9_1CILi65536EEENS9_12AuxTmaParamsINSA_IJNS9_11ScaledBasisINSG_ILi1EEEJLi1EEEENSJ_ISK_JLi0EEEENSJ_ISK_JLi2EEEENSJ_ISK_JLi3EEEEEEERKNS9_6LayoutINSA_IJNSG_ILi64EEESR_SK_SK_EEESP_EERKNS9_7SwizzleILi3ELi4ELi3EEEEEEEES6_EEENSQ_INSA_IJSK_NSA_IJNSA_IJNSA_IJSR_SR_EEENSG_ILi9EEEEEEEEEEEENSA_IJNSG_ILi0EEENSA_IJNSA_IJNSA_IJSR_SK_EEENSG_ILi4096EEEEEEEEEEEEEENSA_IJSR_NSG_ILi576EEEEEEEENSA_IJSR_S1F_iiEEENSC_IS12_NSQ_INSA_IJSK_NSA_IJNSA_IJS13_SK_EEEEEEEEENSA_IJS18_NSA_IJNSA_IJS19_S18_EEEEEEEEEEES13_EESB_NSC_INSD_IJNSE_INS9_14SM90_TMA_STOREEJSH_S10_EEES6_EEENSQ_INSA_IJSK_NSA_IJNSA_IJS13_NSG_ILi8EEEEEEEEEEEES1D_EENSA_IJSR_NSG_ILi512EEEEEEEEEEEEv21DenseAttnDecodeParamsT0_",
+ "target": "cuda:90a:32",
+ "block": 256,
+ "index64": {
+  "params.k_ptr": "src/flashmla/csrc/cuda_kernels/legacy/sm90/decode/dense/splitkv_mla.cuh:1321, src/flashmla/csrc/params.h:205, src/flashmla/csrc/params.h:223"
+ },
+ "multiple": {
+  "params.q_ptr": [16, "src/flashmla/csrc/cuda_kernels/legacy/sm90/decode/dense/splitkv_mla.cuh:1306"],
+  "params.k_ptr": [16, "src/flashmla/csrc/cuda_kernels/legacy/sm90/decode/dense/splitkv_mla.cuh:1321"],
+  "params.o_ptr": [16, "src/flashmla/csrc/cuda_kernels/legacy/sm90/decode/dense/splitkv_mla.cuh:1339"],
+  "params.softmax_lse_ptr": [4, "src/flashmla/csrc/params.h:220"],
+  "params.block_table": [4, "src/flashmla/csrc/params.h:232"],
+  "params.seqlens_k_ptr": [4, "src/flashmla/csrc/params.h:235"],
+  "params.tile_scheduler_metadata_ptr": [32, "src/flashmla/csrc/params.h:102, src/flashmla/csrc/params.h:237, src/flashmla/csrc/cuda_kernels/legacy/sm90/decode/dense/splitkv_mla.cuh:1033"],
+  "params.num_splits_ptr": [4, "src/flashmla/csrc/params.h:239"],
+  "params.softmax_lseaccum_ptr": [4, "src/flashmla/csrc/params.h:242"],
+  "params.oaccum_ptr": [16, "src/flashmla/csrc/cuda_kernels/legacy/sm90/decode/dense/splitkv_mla.cuh:685, src/flashmla/csrc/cuda_kernels/legacy/sm90/decode/dense/splitkv_mla.cuh:1258"]
+ },
+ "shared": 230816,
+ "trees": [
+  "src/flashmla/csrc",
+  "src/flashmla/csrc/3rdparty/kerutils/include",
+  "src/cutlass/include"
+ ],
+ "flags": [
+  "-std=c++20",
+  "--expt-relaxed-constexpr",
+  "-DENABLE_FP8",
+  "-DFLASH_MLA_IS_BUILD_ON_CUDA",
+  "-DUSE_CUDA",
+  "-DNDEBUG"
+ ],
+ "params": [
+  [
+   "params",
+   "b240",
+   1
+  ],
+  [
+   "tma_params",
+   "b1152",
+   1
+  ]
+ ],
+ "pdl": "wait-first trigger-after-wait",
+ "family": [
+  "dims qs hk b nb qrow qhead qbatch krow khead kbatch orow ohead obatch",
+  "param params blob 240",
+  "param tma_params blob 1152",
+  "carry qbatch in params 80",
+  "carry kbatch in params 88",
+  "carry obatch in params 96",
+  "carry qrow in params 104",
+  "carry krow in params 112",
+  "carry orow in params 120",
+  "carry qhead in params 128",
+  "carry khead in params 136",
+  "carry ohead in params 144",
+  "carry qs in tma_params 0",
+  "carry hk in tma_params 8",
+  "carry b in tma_params 12",
+  "carry nb in tma_params 388",
+  "tmap tma_params.tma_Q.tma_desc bf16 dims 576 qs hk b strides mul(qrow,2) mul(qhead,2) mul(qbatch,2) box 64 64 1 1 swizzle 128b l2 128b in tma_params 128 read",
+  "tmap tma_params.tma_K.tma_desc bf16 dims 576 64 hk nb strides mul(krow,2) mul(khead,2) mul(kbatch,2) box 64 64 1 1 swizzle 128b l2 128b in tma_params 512 read",
+  "tmap tma_params.tma_O.tma_desc bf16 dims 512 qs hk b strides mul(orow,2) mul(ohead,2) mul(obatch,2) box 64 64 1 1 swizzle 128b l2 128b in tma_params 896 write"
+ ],
+ "family_note": "The family block states the two by-value structs (DenseAttnDecodeParams `blob 240` and TmaParams `blob 1152`, their fields in structs/<entry>.fields) and TmaParams' three TMA descriptors as FlashMLA's host code builds them (run_flash_splitkv_mla_kernel, splitkv_mla.cuh: cute::make_tma_copy over a K-major 128-byte-swizzle tile): Q over [576, q_seq_per_hk, h_k, b] and O (a TMA store) over [512, q_seq_per_hk, h_k, b], each a 64-column by BLOCK_SIZE_M (64) row box; K over the paged latent pool [576, 64, h_k, num_blocks], a 64 x 64 box (one page, one 64-column tile); bf16, L2 promotion 128 bytes (CuTe's default), no OOB fill. Each dimension is TmaParams' own shape_* field and each stride the params struct's *_row/_head/_batch_stride, so the map follows the layout the launch binds."
+}

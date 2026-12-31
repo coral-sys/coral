@@ -1,0 +1,15 @@
+# The load plan may read something back: no outbox is counted for it, and the host reads none.
+# Planted control `mut-open-load-reads`: a load plan that reads something back is accepted, and
+# nobody reads its outbox.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-load-reads"]
+site = "runtime/execution/src/session/path/open/checked.rs::check_plan"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-load-reads".edit]]
+file = "runtime/execution/src/session/path/open/checked.rs"
+fn = "check_plan"
+replace = '''
+    if has_readbacks {
+'''
+with = '''
+    let has_readbacks = false;
+    if has_readbacks {
+'''

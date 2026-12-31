@@ -1,0 +1,8 @@
+# The norm's weight read sliced by each part of a split by heads, though every head is scaled by all of it.
+[planted_features.expect."PF-coral-rewrite-dense.mut-norm-weight-sliced"]
+site = "std/rewrites/dense/src/partition/law.rs::check_rows"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-norm-weight-sliced".edit]]
+file = "std/rewrites/dense/src/partition/law.rs"
+fn = "check_rows"
+replace = 'Read::Whole(_) => if u.in_slices[i].is_some() {'
+with = 'Read::Whole(_) => if false {'

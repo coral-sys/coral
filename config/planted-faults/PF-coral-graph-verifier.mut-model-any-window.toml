@@ -1,0 +1,13 @@
+# Control: an input whose window ends elsewhere than the model's is accepted.
+[planted_features.expect."PF-coral-graph-verifier.mut-model-any-window"]
+site = "graph/verifier/src/model_graph.rs::same_input"
+[[planted_features.expect."PF-coral-graph-verifier.mut-model-any-window".edit]]
+file = "graph/verifier/src/model_graph.rs"
+fn = "same_input"
+replace = '''
+    a.source.base.0 == b.source.base.0 && a.source.sub == b.source.sub && a.edge == b.edge && a.lo == b.lo && hi && pick
+'''
+with = '''
+    let hi = true;
+    a.source.base.0 == b.source.base.0 && a.source.sub == b.source.sub && a.edge == b.edge && a.lo == b.lo && hi && pick
+'''

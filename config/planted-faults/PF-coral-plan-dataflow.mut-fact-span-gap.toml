@@ -1,0 +1,8 @@
+# Control: the units between where a fact was walked to and its next reader are left out, so one of them may write a word that the fact reads.
+[planted_features.expect."PF-coral-plan-dataflow.mut-fact-span-gap"]
+site = "plan/dataflow/src/fact_spans.rs::add_span"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-fact-span-gap".edit]]
+file = "plan/dataflow/src/fact_spans.rs"
+fn = "add_span"
+replace = 'from = *hi;'
+with = 'from = c;'

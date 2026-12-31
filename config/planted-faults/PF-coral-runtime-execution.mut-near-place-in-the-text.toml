@@ -1,0 +1,8 @@
+# Control: a windowed page is taken by its place in the text and not in the list.
+[planted_features.expect."PF-coral-runtime-execution.mut-near-place-in-the-text"]
+site = "runtime/execution/src/session/control/prefix_cache/windowed_pools.rs::adopt_windowed_pages"
+[[planted_features.expect."PF-coral-runtime-execution.mut-near-place-in-the-text".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/windowed_pools.rs"
+fn = "adopt_windowed_pages"
+replace = '[m.page_index - s.first_page_index(e, m.request_slot)]'
+with = '[m.page_index]'

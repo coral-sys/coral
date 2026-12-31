@@ -1,0 +1,8 @@
+# Control: two values may lie over one another in a page.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-two-over-one"]
+site = "plan/dataflow/src/kept_cells_places.rs::check_values_apart"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-two-over-one".edit]]
+file = "plan/dataflow/src/kept_cells_places.rs"
+fn = "check_values_apart"
+replace = 'layouts_apart_x(c.layout.page_bytes, &page_layout_of_x(c), &page_layout_of_x(e))'
+with = 'c.layout.first_row_offset != e.layout.first_row_offset'

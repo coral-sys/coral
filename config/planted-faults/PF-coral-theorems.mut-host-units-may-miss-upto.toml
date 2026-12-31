@@ -1,0 +1,9 @@
+# Control: for a run that is still open, host_built_ok_through asks the engine's own units for their bytes and copies alone;
+# lemma_cut_host_built must not verify.
+[planted_features.expect."PF-coral-theorems.mut-host-units-may-miss-upto"]
+site = "core/theorems/src/execution/run/unfinished_run/serving_a.rs::lemma_cut_host_built"
+[[planted_features.expect."PF-coral-theorems.mut-host-units-may-miss-upto".edit]]
+file = "core/spec/src/execution/run/unfinished_run.rs"
+fn = "host_built_ok_through"
+replace = 'meets(c, sem, r.invocations[k2].units[u])'
+with = 'meets_frame(c, sem.codecs, r.invocations[k2].units[u])'

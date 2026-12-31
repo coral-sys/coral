@@ -1,0 +1,8 @@
+# Control: a caller that names a request slot twice has two batched requests at it; each_once must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-request-slot-named-twice"]
+site = "runtime/session/src/execution_state/checked_execution.rs::each_once"
+[[planted_features.expect."PF-coral-runtime-session.mut-request-slot-named-twice".edit]]
+file = "runtime/session/src/execution_state/checked_execution.rs"
+fn = "each_once"
+replace = 'if request_slots[j] == request_slots[i] {'
+with = 'if false {'

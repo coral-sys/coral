@@ -1,0 +1,9 @@
+# Control: of a transfer of two records the places that the second one filled are told the first one's number.
+# Verus refuses submit_offload_batch: that record did not copy there what ends at that step.
+[planted_features.expect."PF-coral-runtime-session.mut-offload-place-given-the-record-before"]
+site = "runtime/session/src/execution_state/checked_execution/host_offload/submit_offload.rs::submit_offload_batch"
+[[planted_features.expect."PF-coral-runtime-session.mut-offload-place-given-the-record-before".edit]]
+file = "runtime/session/src/execution_state/checked_execution/host_offload/submit_offload.rs"
+fn = "submit_offload_batch"
+replace = 'FilledBy { record, plan, step: v.step, page_index: i as u32 }'
+with = 'FilledBy { record: record.saturating_sub(1), plan, step: v.step, page_index: i as u32 }'

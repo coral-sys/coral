@@ -1,0 +1,8 @@
+# Control: every slot that takes a box is held to the first.
+[planted_features.expect."PF-coral-plan-devices.mut-box-first-alone"]
+site = "plan/devices/src/slot_asks.rs::check_arguments"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-first-alone".edit]]
+file = "plan/devices/src/slot_asks.rs"
+fn = "check_arguments"
+replace = 'next += 1;'
+with = ''

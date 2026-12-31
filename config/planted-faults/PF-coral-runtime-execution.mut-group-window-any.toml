@@ -1,0 +1,8 @@
+# Control: an input of the graph that reads a group by another window than the plan passes (expected refusal: group_windows.rs::check_reads_back).
+[planted_features.expect."PF-coral-runtime-execution.mut-group-window-any"]
+site = "runtime/execution/src/session/names/group_windows.rs::check_reads_back"
+[[planted_features.expect."PF-coral-runtime-execution.mut-group-window-any".edit]]
+file = "runtime/execution/src/session/names/group_windows.rs"
+fn = "check_reads_back"
+replace = '&& !same {'
+with = '&& false {'

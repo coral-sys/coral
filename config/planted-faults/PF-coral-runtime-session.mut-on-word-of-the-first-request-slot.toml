@@ -1,0 +1,8 @@
+# Control: each batched request goes on from the token of the first request slot; `name_tokens` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-on-word-of-the-first-request-slot"]
+site = "runtime/session/src/execution_state/checked_execution/go/named.rs::name_tokens"
+[[planted_features.expect."PF-coral-runtime-session.mut-on-word-of-the-first-request-slot".edit]]
+file = "runtime/session/src/execution_state/checked_execution/go/named.rs"
+fn = "name_tokens"
+replace = '= active_requests[i].goes_on_from()'
+with = '= active_requests[order[0] as usize].goes_on_from()'

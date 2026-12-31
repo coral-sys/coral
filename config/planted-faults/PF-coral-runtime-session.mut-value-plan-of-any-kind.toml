@@ -1,0 +1,8 @@
+# Control: a value of kind 0 goes out by the plan of kind 1, so a unit of kind 1 is written and the one of kind 0 noted.
+[planted_features.expect."PF-coral-runtime-session.mut-value-plan-of-any-kind"]
+site = "runtime/session/src/execution_state/values.rs::check_aux_input_plan"
+[[planted_features.expect."PF-coral-runtime-session.mut-value-plan-of-any-kind".edit]]
+file = "runtime/session/src/execution_state/values.rs"
+fn = "check_aux_input_plan"
+replace = 'Some(made)) if made == kind as u64'
+with = 'Some(_))'

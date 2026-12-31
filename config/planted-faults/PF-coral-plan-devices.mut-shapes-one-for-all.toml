@@ -1,0 +1,8 @@
+# Control: the shape of the first tensor is written for every list.
+[planted_features.expect."PF-coral-plan-devices.mut-shapes-one-for-all"]
+site = "plan/devices/src/model_bytes.rs::Shapes::alike"
+[[planted_features.expect."PF-coral-plan-devices.mut-shapes-one-for-all".edit]]
+file = "plan/devices/src/model_bytes.rs"
+fn = "Shapes::alike"
+replace = 'if !same_words(self.0[i].shape.as_slice(), self.0[0].shape.as_slice()) {'
+with = 'if false {'

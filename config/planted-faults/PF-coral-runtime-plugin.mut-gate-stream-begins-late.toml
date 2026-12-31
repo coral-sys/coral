@@ -1,0 +1,19 @@
+# Control: a stream that is handed out with tokens already read.
+# Its client never sees the first ones, and nobody says so.
+[planted_features.expect."PF-coral-runtime-plugin.mut-gate-stream-begins-late"]
+site = "runtime/plugin/src/plugin/serving/stream.rs::control_begins_late"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-gate-stream-begins-late".edit]]
+file = "runtime/plugin/src/plugin/serving/stream.rs"
+after = "lemma_reads_on"
+with = '''
+proof fn control_begins_late<S: TokenReader>(s: &S, g: &Gate, other: &Gate, q: ReqId, p: ReqId, r: &Request)
+    requires
+        Gate::asked(g).contains_key(q) && Gate::asked(g)[q] == Request::den(r),
+        s.gate() == Gate::id(g),
+        s.req() == q,
+        s.read().len() == 3,
+    ensures
+        handed_out(s, g, q, r),
+{
+}
+'''

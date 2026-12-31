@@ -1,0 +1,8 @@
+# Control: a write view whose cells share tiles with the state is taken for one that misses it (expected refusal: kept_state_writes.rs::check_view_misses_state).
+[planted_features.expect."PF-coral-plan-dataflow.mut-state-other-write"]
+site = "plan/dataflow/src/kept_state_writes.rs::check_view_misses_state"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-state-other-write".edit]]
+file = "plan/dataflow/src/kept_state_writes.rs"
+fn = "check_view_misses_state"
+replace = 'if !check_tile_lists_apart(&ws, &ts, steps) {'
+with = 'if !check_tile_lists_apart(&ws, &ts, steps) && ws.len() == 0 {'

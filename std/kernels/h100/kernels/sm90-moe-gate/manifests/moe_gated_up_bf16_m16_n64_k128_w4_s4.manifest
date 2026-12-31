@@ -1,0 +1,94 @@
+coral-code-object 1
+entry moe_gated_up_bf16_m16_n64_k128_w4_s4
+symbol fused_moe_gated_kernel
+target cuda:sm_90:32
+code-sha256 c0f5422733fb68fa4e79e8a08433f9cf4c5793b73f7b1e60417cfe9ab4ed31ec
+block 128
+shared 61440
+param a_ptr ptr 16
+param b_ptr ptr 16
+param c_ptr ptr 16
+param topk_weights_ptr ptr 16
+param sorted_token_ids_ptr ptr 16
+param expert_ids_ptr ptr 16
+param num_tokens_post_padded_ptr ptr 16
+param N i32 16
+param K i32 16
+param EM i32 16
+param num_valid_tokens i32 1
+param stride_am i32 16
+param stride_be i32 16
+param stride_bn i32 16
+param stride_cm i32 16
+param stride_asm i32 16
+param stride_ask i32 16
+param stride_bse i32 16
+param stride_bsk i32 16
+param stride_bsn i32 16
+param stride_bbe i32 16
+param stride_bbn i32 16
+param global_scratch null 1
+param profile_scratch null 1
+const BLOCK_SIZE_K 128
+const BLOCK_SIZE_M 16
+const BLOCK_SIZE_N 64
+const C_IS_SORTED false
+const GATED true
+const GROUP_SIZE_M 1
+const HAS_BIAS false
+const MUL_ROUTED_WEIGHT false
+const SPLIT_K 1
+const SWAP_AB false
+const USE_TD false
+const USE_TMA_A false
+const USE_TMA_B false
+const a_desc null
+const a_scale_ptr null
+const b_bias_ptr null
+const b_desc null
+const b_scale_ptr null
+const compute_type bf16
+const group_k 0
+const group_n 0
+const naive_block_assignment false
+const per_channel_quant false
+const stride_ak 1
+const stride_bk 1
+const stride_cn 1
+const top_k 8
+const use_fp8_w8a8 false
+const use_int8_w8a16 false
+const use_int8_w8a8 false
+family dims P EM E
+family grid mul(ceil(EM,16),44) 1 1
+family launch_bounds 128
+family rel Divides 16 EM
+family shared-need 61440
+family end
+provenance source src/fused_moe_gated.py b18ae5b715ca969ba781a12f67ff55bbb80f0a31c7890141948cf4c73fff9bf5
+provenance compiler triton 3.8.0 warps 4 stages 4 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 4
+abi 60 4
+abi 64 4
+abi 68 4
+abi 72 4
+abi 76 4
+abi 80 4
+abi 84 4
+abi 88 4
+abi 92 4
+abi 96 4
+abi 100 4
+abi 104 4
+abi 108 4
+abi 112 4
+abi 120 8
+abi 128 8

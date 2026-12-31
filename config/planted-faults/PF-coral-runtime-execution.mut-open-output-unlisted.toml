@@ -1,0 +1,16 @@
+# Control: an exit fact whose outputs are counted by a parameter that the plan does not have, so that it states none, passes (expected
+# refusal: session/opened_plans/outputs.rs::check_exit).
+# Planted control: a bound by a parameter that the plan does not have passes. Verus refuses
+# this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-output-unlisted"]
+site = "runtime/execution/src/session/opened_plans/outputs.rs::check_exit"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-output-unlisted".edit]]
+file = "runtime/execution/src/session/opened_plans/outputs.rs"
+fn = "check_exit"
+replace = '''
+        if !listed || param_of(&view.bounds[0]) != Some(n) {
+'''
+with = '''
+        let listed = true;
+        if !listed || param_of(&view.bounds[0]) != Some(n) {
+'''

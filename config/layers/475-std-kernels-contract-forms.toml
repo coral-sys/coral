@@ -1,0 +1,10 @@
+# std/kernels/contract-forms (coral-kernel-contract-forms): the attributes of a contract as a rewriting of syntax alone, a proc-macro crate. It runs inside
+# the compiler, so it uses no crate at all, on every kind of dependency. What it writes calls plan/contract-builders, which the crate of a text names itself.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+[[layer]]
+name = "std/kernels/contract-forms"
+dir = "std/kernels/contract-forms"
+report_unused = false
+may_depend_on = []
+external_allow = []
+external_build = true

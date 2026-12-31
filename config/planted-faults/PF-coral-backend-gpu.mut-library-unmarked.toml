@@ -1,0 +1,8 @@
+# Control: a capture records a graph with none of its library calls marked, so that the rule on them says nothing. capture must not verify: it promises that all of them are marked.
+[planted_features.expect."PF-coral-backend-gpu.mut-library-unmarked"]
+site = "std/backends/gpu/src/backend/vendor.rs::capture"
+[[planted_features.expect."PF-coral-backend-gpu.mut-library-unmarked".edit]]
+file = "std/backends/gpu/src/backend/vendor.rs"
+fn = "capture"
+replace = 'let ghost marks = library_nodes(groups@);'
+with = 'let ghost marks = ISet::<nat>::empty();'

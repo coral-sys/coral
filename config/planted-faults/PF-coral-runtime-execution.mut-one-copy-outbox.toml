@@ -1,0 +1,9 @@
+# The opening asks for an outbox that is for one copy. A readback goes into it, and of its bytes nothing would be said.
+# `load_only_slots` must refuse.
+[planted_features.expect."PF-coral-runtime-execution.mut-one-copy-outbox"]
+site = "runtime/execution/src/session/path/open/sizes.rs::load_only_slots"
+[[planted_features.expect."PF-coral-runtime-execution.mut-one-copy-outbox".edit]]
+file = "runtime/execution/src/session/path/open/sizes.rs"
+fn = "load_only_slots"
+replace = 'out.push(!t.is_outbox && none_takes('
+with = 'out.push(none_takes('

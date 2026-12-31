@@ -1,0 +1,9 @@
+# Control: an entry fact about outputs kept in place may count its entries by any parameter;
+# check_pick_form must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-picks-any-prev"]
+site = "plan/dataflow/src/kept_picks.rs::check_pick_form"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-picks-any-prev".edit]]
+file = "plan/dataflow/src/kept_picks.rs"
+fn = "check_pick_form"
+replace = 'let last = counted == Some(n.prev) && n.prev != n.token_count_param && n.prev != n.picks;'
+with = 'let last = counted.is_some();'

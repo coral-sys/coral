@@ -1,0 +1,9 @@
+# Control: a parameter passed by value that the kernel does not have is passed over in silence. launch_words must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-pack-by-value-left-over"]
+site = "std/backends/gpu/src/pack.rs::launch_words"
+by = "proof"
+[[planted_features.expect."PF-coral-backend-gpu.mut-pack-by-value-left-over".edit]]
+file = "std/backends/gpu/src/pack.rs"
+fn = "launch_words"
+replace = 'if listed < by_value.len() {'
+with = 'if false && listed < by_value.len() {'

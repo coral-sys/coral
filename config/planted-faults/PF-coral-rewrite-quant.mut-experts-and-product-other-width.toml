@@ -1,0 +1,11 @@
+# A part's product may have the width of the whole. Refused where the halves are pushed: the row of the product is not that of the part's words.
+[planted_features.expect."PF-coral-rewrite-quant.mut-experts-and-product-other-width"]
+site = "std/rewrites/quant/src/experts_and_product.rs::push_halves"
+[[planted_features.expect."PF-coral-rewrite-quant.mut-experts-and-product-other-width".edit]]
+file = "std/rewrites/quant/src/experts_and_product.rs"
+replace = '''
+    let four = [1u64, words[2], words[14], words[11]];
+'''
+with = '''
+    let four = [1u64, words[2], words[3], words[11]];
+'''

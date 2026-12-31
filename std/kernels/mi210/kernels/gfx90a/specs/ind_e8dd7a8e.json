@@ -1,0 +1,24 @@
+{
+ "entry": "ind_e8dd7a8e",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "what TorchInductor makes of vLLM's own ops rms_norm and fused_add_rms_norm (vllm/ir/ops/layernorm.py at a2bcb5657, unchanged) in vLLM's pinned ROCm image, chained in one expression (the recipe: src/inductor/k_e8dd7a8e.recipe.json, run by tools/kbuild/inductor_op.py); Gemma 3 27B: the norm before the MLP, y = norm(r + norm(a)), the sum not stored, weights by 1 + w, eps 1e-6; block, warps and stages as Inductor's tuner chose them",
+ "path": "src/inductor",
+ "module": "k_e8dd7a8e",
+ "source_sha256": "e8dd7a8ea11ce87dd2cf8eb8dfce3427f5dfb35b8986c5ae408ef975724cc597",
+ "kernel": "triton_red_fused__to_copy_add_mean_mul_pow_rsqrt_0",
+ "target": "hip:gfx90a:64",
+ "num_warps": 4,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "in_ptr1": "*bf16:16S",
+  "in_ptr2": "*bf16:16",
+  "in_ptr3": "*bf16:16S",
+  "out_ptr2": "*bf16:16",
+  "xnumel": "i32",
+  "r0_numel": "i32:16",
+  "XBLOCK": 1,
+  "R0_BLOCK": 1024
+ }
+}

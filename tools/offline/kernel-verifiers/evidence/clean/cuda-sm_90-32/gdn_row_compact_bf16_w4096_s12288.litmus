@@ -1,0 +1,124 @@
+{
+ "covered_rows": [
+  8,
+  8
+ ],
+ "entry": "gdn_row_compact_bf16_w4096_s12288",
+ "key": {
+  "code_sha256": "b81d42d9f78918dfb75ad3857b867df453d77debcb4a497c7f7350f47f9e0bb9",
+  "decl_digest": "33df4d25774ebdbd0c439d3082f2d581e5feaf268581fc97645c37c17f1e9c0e",
+  "entry": "gdn_row_compact_bf16_w4096_s12288",
+  "launch_config": {
+   "block": [
+    256,
+    1,
+    1
+   ],
+   "cluster": null,
+   "fixes": [
+    [
+     "CORAL_W",
+     4096
+    ],
+    [
+     "stride_src_row",
+     12288
+    ]
+   ],
+   "grid_rule": "[p:rows, 1, 1]",
+   "pdl": {
+    "enabled": false
+   },
+   "shared": 0
+  },
+  "operands": [
+   null,
+   null,
+   null
+  ],
+  "ops": [
+   "gdn.proj"
+  ],
+  "output_match_summary": {
+   "group": "fla_gnorm_rows_bf16_v128_rpb1",
+   "mode": "member"
+  },
+  "rel_spec_runtime_encoding": "7b22657874656e7473223a7b7d2c2272656c6174696f6e73223a7b7d2c227772697474656e223a7b7d7d",
+  "target": "cuda:sm_90:32",
+  "vendor_config_bytes": "",
+  "view_digest": "08090fdbf6b58f057f99e99dc66ca969a42b174387bc2127ceffed83c184edad"
+ },
+ "lines": [
+  "0b1344fe72c6414c4a1e2f9d6fad6cc03265998837b1bd78dcf8bec16bbdcc9d"
+ ],
+ "log_sha256": "d6bac8ecdc6cf8978a61c9ab9e1371d09451458e80a9b7cfce96a801e1e71a40",
+ "measured": {
+  "admissible": {
+   "controls": {
+    "cases": [],
+    "status": "pass"
+   },
+   "held": [],
+   "locality_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "nonfinite_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "shared": [
+    {
+     "operand": "norm_w",
+     "reason": "fixed_span"
+    }
+   ],
+   "unowned": [],
+   "unperturbed": []
+  },
+  "numeric_controls": [],
+  "outputs": {},
+  "run": {
+   "derived": [],
+   "libs": [
+    {
+     "path": "/usr/local/nvidia/lib64/libcuda.so.580.196.07",
+     "sha256": "a5c77bf2de83c0ec06ecd368d224c3e0d653d658d6f99319921e976f21867b14"
+    }
+   ],
+   "libs_sha256": "e1096184fcebef9f67912f2f1710c7bb8876840b9559a58e8c5109256c730f5a",
+   "runner_sha256": "fbde7391545297b9f25a27371e19ba8fd7fa39c34a302dbe0ecbb50db4ed747b",
+   "tool_commit": "42ace26cb76535aeb270771eacc6a70a9af19404"
+  }
+ },
+ "obligations": {
+  "exec_ok": {
+   "cases": [
+    "tokens8_kheads16_vheads32_tp1"
+   ],
+   "status": "pass"
+  },
+  "frame_ok": {
+   "cases": [
+    "tokens8_kheads16_vheads32_tp1"
+   ],
+   "status": "pass"
+  },
+  "read_ok": {
+   "cases": [
+    "tokens8_kheads16_vheads32_tp1"
+   ],
+   "status": "pass"
+  },
+  "rho_ok": {
+   "cases": [
+    "tokens8_kheads16_vheads32_tp1"
+   ],
+   "status": "not_applicable"
+  }
+ },
+ "receipt_sha256": "872ed14e83a75f024db09fcce5a3fcb2f526633dba01b2c87ca1da56f0504edc",
+ "report_sha256": "03386a23a490b6b797a58b44b657c0e7863ff9a4edfa1ccb2759612cb9350117",
+ "runner": "h100-live",
+ "schema": "coral-litmus-receipt/1"
+}

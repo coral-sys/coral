@@ -1,0 +1,42 @@
+{
+ "entry": "gdn_row_compact_bf16_w4096_s12288_mut_next_row_by_zero",
+ "planted": "contract",
+ "refused_with": "another row's NaN",
+ "compiler": "nvcc",
+ "reason": "planted control of gdn_row_compact_bf16_w4096_s12288 on sm_90 (never declared or deployed): each value is as if the next row of the launch's, times 0, were added to it: right beside finite rows, a NaN beside a NaN or an infinity (written by the bits, since a sum would turn -0 to 0)",
+ "patch": [
+  "../../../mi210/kernels/gfx90a/src/gdn_z_compact.hip",
+  "d[j] = s[j];",
+  "const uint4 a = s[j], n = r + 1 < rows ? s[j + stride_src_row / 8] : make_uint4(0, 0, 0, 0);\n    auto f = [](uint32_t own, uint32_t by) {\n      if ((by & 0x7f80u) == 0x7f80u) own = (own & 0xffff0000u) | 0x7fc0u;\n      if ((by & 0x7f800000u) == 0x7f800000u) own = (own & 0xffffu) | 0x7fc00000u;\n      return own;\n    };\n    d[j] = make_uint4(f(a.x, n.x), f(a.y, n.y), f(a.z, n.z), f(a.w, n.w));"
+ ],
+ "file": "../../../mi210/kernels/gfx90a/src/gdn_z_compact.hip",
+ "source_sha256": "e1d0cd0bbae91d09ce491689cbee585c25393ebb3886a31413f99af1038edf6a",
+ "kernel": "coral_gdn_z_compact",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "defines": {
+  "CORAL_W": 4096,
+  "stride_src_row": 12288
+ },
+ "params": [
+  [
+   "src",
+   "ptr",
+   16
+  ],
+  [
+   "dst",
+   "ptr",
+   16
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

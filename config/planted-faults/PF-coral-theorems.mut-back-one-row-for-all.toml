@@ -1,0 +1,8 @@
+# Control: the claim lets two steps of one record be read off one item. That more words than items break the claim must not verify.
+[planted_features.expect."PF-coral-theorems.mut-back-one-row-for-all"]
+site = "core/theorems/src/end_to_end/controls/came.rs::control_more_steps_than_items"
+[[planted_features.expect."PF-coral-theorems.mut-back-one-row-for-all".edit]]
+file = "core/spec/src/execution/session.rs"
+fn = "emission_items_apart"
+replace = '==> r.emitted[i].value.step == r.emitted[j].value.step'
+with = '==> r.emitted[i].value.step == r.emitted[i].value.step'

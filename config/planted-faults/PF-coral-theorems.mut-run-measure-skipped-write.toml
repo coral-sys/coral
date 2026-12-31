@@ -1,0 +1,8 @@
+# Control: a call vouches for the numbers that stand in its outputs at the end, also where it stored none of them. That a call which skipped a write is no witness must not verify.
+[planted_features.expect."PF-coral-theorems.mut-run-measure-skipped-write"]
+site = "core/theorems/src/serving/run_measure.rs::control_skipped_write"
+[[planted_features.expect."PF-coral-theorems.mut-run-measure-skipped-write".edit]]
+file = "core/spec/src/serving/any_relation.rs"
+fn = "item_whole"
+replace = '0 <= o < c.outputs.len() && from_body('
+with = '0 <= o < 0 && from_body('

@@ -1,0 +1,8 @@
+# Control: nobody asks whether each op's own calls run one after the other. keeps must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-kept-calls-out-of-line"]
+site = "std/backends/gpu/src/capture/kept.rs::keeps"
+[[planted_features.expect."PF-coral-backend-gpu.mut-kept-calls-out-of-line".edit]]
+file = "std/backends/gpu/src/capture/kept.rs"
+fn = "keeps"
+replace = 'let r = in_line(&g, at) && ops_before(&g, at, order);'
+with = 'let r = ops_before(&g, at, order);'

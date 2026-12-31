@@ -1,0 +1,8 @@
+# The last writer of a pair need not be the last: a record since then may have overwritten the cell.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-cells-written-between"]
+site = "runtime/session-tables/src/cells.rs::lemma_pair_kept"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-cells-written-between".edit]]
+file = "runtime/session-tables/src/cells.rs"
+fn = "wrote_last"
+replace = '!cell_overwritten(#[trigger] h.records[m], h.overwrite_rule, p.0)'
+with = '#[trigger] h.records[m] == h.records[m]'

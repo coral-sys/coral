@@ -1,0 +1,8 @@
+# Control: every windowed store gets the pages of the first one.
+[planted_features.expect."PF-coral-runtime-execution.mut-near-list-of-first-store"]
+site = "runtime/execution/src/session/control/prefix_cache/windowed_pages.rs::WindowedPages::list"
+[[planted_features.expect."PF-coral-runtime-execution.mut-near-list-of-first-store".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/windowed_pages.rs"
+fn = "list"
+replace = 'self.pages_by_mark[way[k] as usize][i]'
+with = 'self.pages_by_mark[way[k] as usize][0]'

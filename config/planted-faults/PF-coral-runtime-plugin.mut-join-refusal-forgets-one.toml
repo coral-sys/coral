@@ -1,0 +1,17 @@
+# Control: a refused start of a group drops a device that joined after the refusal, and does not
+# tell its place; join_all must not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-join-refusal-forgets-one"]
+site = "runtime/plugin/src/plugin/open_group.rs::join_all"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-join-refusal-forgets-one".edit]]
+file = "runtime/plugin/src/plugin/open_group.rs"
+fn = "join_all"
+replace = '''
+            Ok(Ok((b, c))) => {
+'''
+with = '''
+            Ok(Ok((b, c))) => {
+                if failed.is_some() {
+                    i += 1;
+                    continue;
+                }
+'''

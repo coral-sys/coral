@@ -1,0 +1,38 @@
+coral-code-object 1
+entry vllm_kv_gather_mla_bf16_e576
+symbol _ZN4vllm35gather_and_maybe_dequant_cache_pageI13__nv_bfloat16S1_LNS_18Fp8KVCacheDataTypeE0ELi576EEEvPKT0_PT_PKiS9_iiillllPKfS9_
+target cuda:sm_90:32
+code-sha256 6e05d76529931539c008cf0d3b16bd8321d70fe3236552086487de108f470f32
+block 256
+shared 0
+param src_cache ptr 2
+param dst ptr 2
+param block_table ptr 4
+param cu_seq_lens ptr 4
+param num_reqs i32 1
+param num_tokens i32 1
+param block_size i32 1
+param block_table_stride i64 1
+param cache_block_stride i64 1
+param cache_entry_stride i64 1
+param dst_entry_stride i64 1
+param scale null 1
+param seq_starts null 1
+provenance source src/vllm/csrc/cache_kernels.cu 28feb96a5d6bdadcb85116d0adb416dc08521567d0675144bd30951d5808a8db
+provenance tree src/vllm/csrc a802c8e071678a433de90c61c25293389cdffce3adaf7179f7a31da00435011f
+provenance tree src/torch/include 9cdffcab30858aa50d63c0645b7c0378e9c1ec018d3c240ce28612081ac52547
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -std=c++20 --expt-relaxed-constexpr -DENABLE_FP8 -DUSE_CUDA -DNDEBUG -Isrc/vllm/csrc -Isrc/torch/include
+provenance image nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1 module-id _28feb96a_16_cache_kernels_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 4
+abi 36 4
+abi 40 4
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 8
+abi 88 8

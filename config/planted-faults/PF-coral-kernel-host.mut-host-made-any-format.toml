@@ -1,0 +1,8 @@
+# Control: the kernel that makes bytes takes no weight in a number format that it cannot find: such a format may read a byte as another number.
+[planted_features.expect."PF-coral-kernel-host.mut-host-made-any-format"]
+site = "std/kernels/host/src/made.rs::means_by"
+[[planted_features.expect."PF-coral-kernel-host.mut-host-made-any-format".edit]]
+file = "std/kernels/host/src/made.rs"
+fn = "means_by"
+replace = '!whole && !reads_a_byte_within::<C, PlaceIn<N, U8Within>>(codecs, u.codec)'
+with = 'false'

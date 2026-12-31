@@ -1,0 +1,9 @@
+# Control: the filler counts as a token that the host knows, so an input could follow a step fed on the GPU
+# (expected refusal: `lineage/steps.rs::Lineage::lemma_new_known_input_tokens`).
+[planted_features.expect."PF-coral-runtime-session-tables.mut-feed-words-known"]
+site = "runtime/session-tables/src/lineage/steps.rs::Lineage::lemma_new_known_input_tokens"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-feed-words-known".edit]]
+file = "runtime/session-tables/src/lineage/feed.rs"
+fn = "host_knows"
+replace = 'let known = w is Known;'
+with = 'let known = true;'

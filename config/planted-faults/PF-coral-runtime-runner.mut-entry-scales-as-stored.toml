@@ -1,0 +1,8 @@
+# Control: the buffer gets the scales as the file has them, whatever form the view reads.
+[planted_features.expect."PF-coral-runtime-runner.mut-entry-scales-as-stored"]
+site = "runtime/runner/src/loader/entry_scaled.rs::made_scales"
+[[planted_features.expect."PF-coral-runtime-runner.mut-entry-scales-as-stored".edit]]
+file = "runtime/runner/src/loader/entry_scaled.rs"
+fn = "made_scales"
+replace = 'if same_words(from, words) {'
+with = 'if from.len() == words.len() {'

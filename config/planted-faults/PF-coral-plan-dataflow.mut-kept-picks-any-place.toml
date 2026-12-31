@@ -1,0 +1,26 @@
+# Control: an entry fact may read a kept output at a place that differs between records;
+# check_cells_fixed must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-picks-any-place"]
+site = "plan/dataflow/src/kept_picks.rs::check_cells_fixed"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-picks-any-place".edit]]
+file = "plan/dataflow/src/kept_picks.rs"
+fn = "check_cells_fixed"
+replace = '''
+while c < cs.len()
+        invariant
+            c <= cs@.len(),
+            forall|j: int|
+                0 <= j < c ==> term_of_point(
+                    d.den(),
+                    (#[trigger] cells_den(cs@)[j]).offset,
+                    n as nat,
+                ),
+        decreases cs@.len() - c,
+    {
+        if !check_term_of_point(d, &cs[c].offset, n, steps) {
+            return false;
+        }
+        assert(cells_den(cs@)[c as int] == cs@[c as int].den());
+        c += 1;
+    }'''
+with = ''

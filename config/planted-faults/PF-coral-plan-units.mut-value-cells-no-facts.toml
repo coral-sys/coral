@@ -1,0 +1,8 @@
+# Control: what a plan says to be stored on entry is not looked at.
+[planted_features.expect."PF-coral-plan-units.mut-value-cells-no-facts"]
+site = "plan/units/src/value_cells.rs::check_plan_cells_apart"
+[[planted_features.expect."PF-coral-plan-units.mut-value-cells-no-facts".edit]]
+file = "plan/units/src/value_cells.rs"
+fn = "check_plan_cells_apart"
+replace = 'if let Err((i, a, b)) = check_facts_cells_apart(&p.frame, &p.entry, asked, steps) {'
+with = 'if let Err((i, a, b)) = check_facts_cells_apart(&p.frame, &p.exit, asked, steps) {'

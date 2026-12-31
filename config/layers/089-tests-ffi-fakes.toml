@@ -1,0 +1,11 @@
+# tests/ffi-fakes: the FFI crates' test fakes (a fake vendor runtime and a stub vendor library), out of the trusted crates so they
+# are not trusted code. Only the vendor-ffi crates' [dev-dependencies] name it (never a serving build); it may name only
+# common-ffi, whose types the fakes fill in.
+[[layer]]
+name = "tests/ffi-fakes"
+dir = "tests/ffi-fakes"
+may_depend_on = [
+  "std/drivers/ffi",
+  "tests/ffi-fakes",
+]
+external_build = true

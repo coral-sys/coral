@@ -1,0 +1,8 @@
+# Control: a step of one token says that it follows no step (expected refusal: `lineage/lines.rs::Lines::write_fed_token`).
+[planted_features.expect."PF-coral-runtime-session-tables.mut-line-word-no-parent"]
+site = "runtime/session-tables/src/lineage/lines.rs::Lines::write_fed_token"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-line-word-no-parent".edit]]
+file = "runtime/session-tables/src/lineage/lines.rs"
+fn = "write_fed_token"
+replace = 'parents[self.form.input] = was.line.number;'
+with = 'parents[self.form.input] = number;'

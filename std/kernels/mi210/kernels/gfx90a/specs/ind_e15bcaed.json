@@ -1,0 +1,25 @@
+{
+ "entry": "ind_e15bcaed",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "vLLM v0.35.0's generated kernel triton_poi_fused_3 (l31tp1, Inductor, the W3 12-13 MI210 compile dump), verbatim; Llama 3.1 8B one rank: rotary embedding (rotate-half) of q (32 heads) and k (8 heads) from the fused QKV row with the step cos and sin rows, one launch for both; block sizes, warps and stages as vLLM's autotuner chose them",
+ "path": "src/inductor",
+ "module": "k_e15bcaed",
+ "source_sha256": "e15bcaedfa92b5958a44c88e4697f542179213d59f135799ed861d6c6d9e5916",
+ "kernel": "triton_poi_fused_3",
+ "target": "hip:gfx90a:64",
+ "num_warps": 8,
+ "num_stages": 2,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "in_ptr1": "*bf16:16",
+  "in_ptr2": "*bf16:16",
+  "out_ptr1": "*bf16:16",
+  "out_ptr3": "*bf16:16",
+  "ks0": "i64",
+  "xnumel_0": "i32:16",
+  "xnumel_1": "i32:16",
+  "XBLOCK": 2048
+ },
+ "vllm_object_sha256": "96c9cb5fde4616b61e5f0554355c0a4ffb774a4b6d82d9368dd74101aa4bbeef"
+}

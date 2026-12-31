@@ -1,0 +1,19 @@
+[package]
+name = "coral-format-fp4-tiles"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral tensor format plugin: the form in which a card's kernel reads the FP4 weights of experts, codes in tiles and scales in blocks, as data for a plan builder."
+
+[lib]
+name = "coral_format_fp4_tiles"
+path = "src/lib.rs"
+
+[dependencies]
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+
+[lints]
+workspace = true

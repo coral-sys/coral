@@ -1,0 +1,10 @@
+# Control: a session with records on their way is called quiet; that a look says what the session's parts are (`shows`) must not verify.
+# Planted control: a session is called quiet while records are in flight. Verus refuses
+# this function.
+[planted_features.expect."PF-coral-runtime-session.mut-look-quiet-unread"]
+site = "runtime/session/src/execution_state/look.rs::ExecutionState::take_snapshot"
+[[planted_features.expect."PF-coral-runtime-session.mut-look-quiet-unread".edit]]
+file = "runtime/session/src/execution_state/look.rs"
+fn = "take_snapshot"
+replace = 'let quiet = self.fault.is_none() && flying == 0;'
+with = 'let quiet = self.fault.is_none();'

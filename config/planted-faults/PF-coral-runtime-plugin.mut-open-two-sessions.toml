@@ -1,0 +1,15 @@
+# Control: the devices of two startups, taken as one session's.
+[planted_features.expect."PF-coral-runtime-plugin.mut-open-two-sessions"]
+site = "runtime/plugin/src/plugin/open.rs::control_two_sessions"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-open-two-sessions".edit]]
+file = "runtime/plugin/src/plugin/open.rs"
+after = "open_all"
+with = '''
+/// `mut-open-two-sessions`: the devices of two startups, taken as one session's.
+fn control_two_sessions<B: Backend>(x: OpenedDevices<B>, y: OpenedDevices<B>) {
+    let ghost (d, e) = (x.d(), y.d());
+    let (p, q) = (x.into_parts(), y.into_parts());
+    assert(p.right(d) && q.right(e));
+    assert(p.session.sid() == q.session.sid());
+}
+'''

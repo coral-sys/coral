@@ -1,0 +1,8 @@
+# Control: the written-down result has in each row the word that the host read of the row after it. Then the host's read does not find in the run what it brought back.
+[planted_features.expect."PF-coral-witness-one-layer.mut-words-of-the-next-row"]
+site = "tests/witness/one-layer/src/wished.rs::lemma_words"
+[[planted_features.expect."PF-coral-witness-one-layer.mut-words-of-the-next-row".edit]]
+file = "tests/witness/one-layer/src/wished.rs"
+fn = "stored_words"
+replace = "row_bytes(b, pt[0])"
+with = "row_bytes(b, pt[0] + 1)"

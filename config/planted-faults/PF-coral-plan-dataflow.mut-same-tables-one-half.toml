@@ -1,0 +1,8 @@
+# Control: a copy is taken for a link though only one of its two facts is known: each word at least the slot's, but not at most (check_link).
+[planted_features.expect."PF-coral-plan-dataflow.mut-same-tables-one-half"]
+site = "plan/dataflow/src/card_rows/same_tables.rs::check_link"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-same-tables-one-half".edit]]
+file = "plan/dataflow/src/card_rows/same_tables.rs"
+fn = "check_link"
+replace = 'x.1 != c.from || y.0 != c.from || y.1 != a'
+with = 'x.1 != c.from'

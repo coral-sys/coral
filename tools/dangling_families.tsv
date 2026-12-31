@@ -1,0 +1,9 @@
+# The file kinds hygiene.py rule 16 (dangling-deletion) reads, as data: suffix, definition family (its definition
+# patterns in DANGLING_DEFS; - for none), and whether its values are quoted (a path refuses there only as a whole
+# quoted string). Data, so the rule names no source suffix in its code (lint_tests NoRustInPython).
+#suffix	family	quoted
+.rs	rs	yes
+.py	py	yes
+.sh	sh	no
+.toml	toml	yes
+.json	-	yes

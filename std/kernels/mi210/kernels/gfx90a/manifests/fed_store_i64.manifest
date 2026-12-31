@@ -1,0 +1,22 @@
+coral-code-object 1
+entry fed_store_i64
+symbol coral_fed_store
+target hip:gfx90a:64
+code-sha256 015c0e2fee8626cfee5537c36f2ad1a79ff025818a36b92685c79872b475371f
+block 256
+shared 0
+param pick ptr 8
+param pool ptr 8
+param words ptr 8
+param rows i64 1
+param starts ptr 8
+param nstarts i64 1
+provenance source src/fed_store.hip e3a553a537aec1120a536c87972f09f87de8be76e0d0e267bda16663dc98c6d7
+provenance compiler hipcc 6.4.43483-a187df25c --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=fed_store_i64 -O3
+provenance environment toolchains.json hipcc 6.4.43483-a187df25c: ROCm 6.4.1 on the cluster login node under env -i (ROCM_PATH, HIP_PATH and PATH set to the 6.4.1 install, no LD_LIBRARY_PATH); not the rocm/dev-ubuntu image; two builds byte-identical
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8

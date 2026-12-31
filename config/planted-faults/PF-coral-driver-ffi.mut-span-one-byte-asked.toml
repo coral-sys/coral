@@ -1,0 +1,8 @@
+# Control: the last bytes of a range are not asked for. Verus refuses covers.
+[planted_features.expect."PF-coral-driver-ffi.mut-span-one-byte-asked"]
+site = "std/drivers/ffi/src/checks/span.rs::LiveSet::covers"
+[[planted_features.expect."PF-coral-driver-ffi.mut-span-one-byte-asked".edit]]
+file = "std/drivers/ffi/src/checks/span.rs"
+fn = "LiveSet::covers"
+replace = 'if to <= self.spans.at(i).end'
+with = 'if at < self.spans.at(i).end'

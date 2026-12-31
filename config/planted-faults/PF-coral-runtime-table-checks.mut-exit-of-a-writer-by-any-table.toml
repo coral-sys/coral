@@ -1,0 +1,8 @@
+# Control: a plan that writes into the pages may count its exit's rows by any table, so what its records leave would be told by lengths that nobody compared with the batch.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-exit-of-a-writer-by-any-table"]
+site = "runtime/table-checks/src/staged_facts/exit_lens.rs::open_exit_lens"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-exit-of-a-writer-by-any-table".edit]]
+file = "runtime/table-checks/src/staged_facts/exit_lens.rs"
+fn = "open_exit_lens"
+replace = 'matches!(decide_only_reads_pages(d, q), Some(true))'
+with = 'true'

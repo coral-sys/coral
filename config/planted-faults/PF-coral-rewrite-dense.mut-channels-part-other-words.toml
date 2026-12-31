@@ -1,0 +1,31 @@
+# A part of a split by channels with other words behind its channels, as another number format. Refused at the assertion.
+[planted_features.expect."PF-coral-rewrite-dense.mut-channels-part-other-words"]
+site = "std/rewrites/dense/src/partition/channels.rs::control_channels_part_other_words"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-channels-part-other-words".edit]]
+file = "std/rewrites/dense/src/partition/channels.rs"
+after = "lemma_channels_split"
+with = '''
+/// `mut-channels-part-other-words`: the parts are the op with words of their own, not the whole's.
+proof fn control_channels_part_other_words<A: ChannelOp>(x: SplitAxis, u: PartUseData, more: Seq<u64>, own: Seq<u64>, ws: Seq<nat>)
+    requires
+        A::takes(more) && A::takes(own) && own.len() == more.len(),
+        op_is::<A>(x.ops@, OpId(u.op as nat), channel_words(sections_of(x, 1, ws).at().width(), more)),
+        u.ops@.len() == x.parts@.len(),
+        forall|k: int|
+            0 <= k < u.ops@.len() ==> op_is::<A>(
+                x.ops@,
+                OpId(#[trigger] u.ops@[k] as nat),
+                channel_words(sections_of(x, 1, ws).at().part_width(k), own),
+            ),
+        u.in_slices@.len() == A::form(more).reads.len(),
+        forall|i: int|
+            0 <= i < u.in_slices@.len() ==> (#[trigger] u.in_slices@[i] matches Some(l) && section_slices_are(
+                x,
+                l.ops@,
+                A::form(more).reads[i].cut(sections_of(x, 1, ws)),
+            )),
+{
+    reveal(channel_ops);
+    assert(channel_ops::<A>(x, u, more, ws));
+}
+'''

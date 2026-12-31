@@ -1,0 +1,8 @@
+# Control: a block in which a number is an infinity or a NaN counts as good.
+[planted_features.expect."PF-coral-format-tensor.mut-finite-block-ignored"]
+site = "std/formats/tensor/src/finite.rs::blocks_finite"
+[[planted_features.expect."PF-coral-format-tensor.mut-finite-block-ignored".edit]]
+file = "std/formats/tensor/src/finite.rs"
+fn = "blocks_finite"
+replace = 'ok = ok && good;'
+with = 'ok = ok && (good || true);'

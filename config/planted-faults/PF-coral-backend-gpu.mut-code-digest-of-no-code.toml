@@ -1,0 +1,9 @@
+# Control: a kernel gets a digest that is not of what its file holds. code_digest must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-code-digest-of-no-code"]
+site = "std/backends/gpu/src/backend/vendor/code.rs::code_digest"
+by = "proof"
+[[planted_features.expect."PF-coral-backend-gpu.mut-code-digest-of-no-code".edit]]
+file = "std/backends/gpu/src/backend/vendor/code.rs"
+fn = "code_digest"
+replace = 'CodeFile::Kernel(k) => kernel_digest(k),'
+with = 'CodeFile::Kernel(_) => Some([0; 32]),'

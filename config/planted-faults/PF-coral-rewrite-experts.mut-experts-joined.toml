@@ -1,0 +1,11 @@
+# The parts' results may be joined in place of added. Refused at the postcondition.
+[planted_features.expect."PF-coral-rewrite-experts.mut-experts-joined"]
+site = "std/rewrites/experts/src/law.rs::check_experts"
+[[planted_features.expect."PF-coral-rewrite-experts.mut-experts-joined".edit]]
+file = "std/rewrites/experts/src/law.rs"
+replace = '''
+    if !check_op_is::<Add>(x.ops, u.combine, &sum) {
+'''
+with = '''
+    if !check_op_is::<Add>(x.ops, u.combine, &sum) && !check_join(x, u.combine, z.chosen, z.out) {
+'''

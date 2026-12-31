@@ -1,0 +1,36 @@
+# The minutes are read from the clock of the mails and of the card's runs, without the waits; no server runs the contract yet.
+entry = "last_pages"
+contracts = ["attention_last::split_kv_last"]
+device = "hip:gfx90a"
+date = 2026-12-29
+case = "new"
+agent = "fp8-prompt-step"
+
+[minutes]
+source = 6
+build = 4
+contract = 14
+checks = 5
+oracle = 0
+hardware = 14
+land = 0
+
+[lines]
+contract = 119
+part = 88
+oracle = 0
+other = 60
+
+[scaffold]
+slots = 0
+filled = 0
+corrected = 0
+
+[[fault]]
+what = "vLLM's split attention writes no result for a request of length 0, so what stood there would stay"
+caught = "hardware"
+
+[[friction]]
+kind = "infra"
+minutes = 5
+note = "the pinned hipcc stands on the cluster alone, so the object came home as text in a job's log"

@@ -1,0 +1,16 @@
+# One exact rule, one operator: no two operators of std/ops/ and std/decode/ give the same body for `exact`. A second operator with the same exact
+# value differs from the first only in what stands beside it, and every plan, law and test then has to know both. Where a faster kernel needs
+# something else, that is its own contract or a row of the tester's policy, never a new operator.
+#
+# The rule compares text: comments, layout, the names of the parameters and the path before a function's name do not count, and the same rule in other words passes. So it keeps an
+# honest copy out, and the reader of the pull request still asks what a new operator computes that no other does.
+# `None` may repeat: an operator without one exact value.
+# Control: tools/lint_tests/test_contract_core.py.
+[ast.rules.one-exact-one-op]
+kind = "one_impl_per_body"
+level = "deny"
+include = ["std/ops/**", "std/decode/**"]
+trait_name = "OpSpec"
+function = "exact"
+ignore = ["None"]
+help = "use the operator that is there. The rule compares text, so another wording of the same value passes, and is no cure"

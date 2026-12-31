@@ -1,0 +1,9 @@
+# Control: a device that failed at the close is told as a session that the server gave up;
+# RunningSession::close must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-running-close-other-fault"]
+site = "runtime/serving/src/running.rs::RunningSession::close"
+[[planted_features.expect."PF-coral-runtime-serving.mut-running-close-other-fault".edit]]
+file = "runtime/serving/src/running.rs"
+fn = "close"
+replace = 'Err(why) => Err(fault_out(why)),'
+with = 'Err(_) => Err(FaultWire::GivenUp),'

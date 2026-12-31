@@ -1,0 +1,13 @@
+# Control: an event of several launches may state an integer fact at its end; first_bad_event must
+# not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-post-of-many-launches"]
+site = "plan/devices/src/post_launch.rs::first_bad_event"
+[[planted_features.expect."PF-coral-plan-devices.mut-post-of-many-launches".edit]]
+file = "plan/devices/src/post_launch.rs"
+fn = "first_bad_event"
+replace = '''
+if !e.int_post.is_empty() && e.launches.len() != 1 {
+            return Err((j, e.launches.len()));
+        }
+'''
+with = ''

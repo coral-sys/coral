@@ -1,0 +1,23 @@
+{
+ "entry": "add_rms_bf16_h_n2048",
+ "compiler": "triton",
+ "reason": "sm_90 build of the gfx90a entry of the same name (same source and constants): off-the-shelf: the bespoke MI250 engine's residual add + zero-centered RMSNorm (kernels.py _add_rms_kernel); its reference-engine role makes it the parity baseline (R28/R29); residual add then norm, hidden 2048",
+ "file": "../../../mi210/kernels/gfx90a/src/add_rms.py",
+ "source_sha256": "ca638f4511421cbd91b613d1795cd346eb40d34c423a7e809e576b0c5d9b0ed1",
+ "kernel": "coral_add_rms",
+ "target": "cuda:90:32",
+ "num_warps": 4,
+ "num_stages": 2,
+ "triton": "3.6.0",
+ "params": {
+  "x_ptr": "*bf16:16",
+  "h_ptr": "*bf16:16",
+  "w_ptr": "*bf16:16",
+  "sum_ptr": "*bf16:16",
+  "out_ptr": "*bf16:16",
+  "eps": "fp32",
+  "N": 2048,
+  "BLOCK": 2048,
+  "HAS_H": 1
+ }
+}

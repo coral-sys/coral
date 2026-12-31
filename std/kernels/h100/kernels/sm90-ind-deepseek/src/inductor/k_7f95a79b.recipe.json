@@ -1,0 +1,47 @@
+{
+ "entry": "ind_7f95a79b_sm90",
+ "module": "k_7f95a79b",
+ "ours": "The op's text is vLLM's; ours is only that it is compiled alone, for a 2048-wide bf16 row and eps 1e-6.",
+ "given": {
+  "op_file": "../../../mi210/kernels/gfx90a/src/vllm_rocm/vllm/ir/ops/layernorm.py",
+  "op": "rms_norm",
+  "vllm_commit": "a2bcb5657a881a002e79d0adab3c6b5e39436121",
+  "image": "vllm-openai-rocm-nightly-20261105.sif@sha256:532008022292fcca612e430063fec025a47bdc1185fc5095202d02bf66b19475",
+  "image_path": "vllm/ir/ops/layernorm.py",
+  "torch": "2.13.0+rocm10.0.0",
+  "torch_git": "6596a0dea537c1c78520c73cc6678214781a9d06",
+  "triton": "3.8.0",
+  "backend": "inductor",
+  "options": {},
+  "dtype": "bfloat16",
+  "example_rows": 2048,
+  "inputs": {
+   "x": [
+    "rows",
+    2048
+   ],
+   "weight": [
+    2048
+   ]
+  },
+  "constants": {
+   "epsilon": 1e-06
+  }
+ },
+ "given_sha256": "cd960d30f03d7f3cc278e73392c4fa1596ef11d5de3d5596a8e6dc946b8eb62a",
+ "source_sha256": "7f95a79bd1f2c8a59bb46a00b3318f2eef7381c927327ca054bd2a6e22fb92bb",
+ "choice": {
+  "XBLOCK": 2,
+  "R0_BLOCK": 2048,
+  "num_warps": 8,
+  "num_stages": 1
+ },
+ "tuner_picks": [
+  {
+   "XBLOCK": 2,
+   "R0_BLOCK": 2048,
+   "num_warps": 8,
+   "num_stages": 1
+  }
+ ]
+}

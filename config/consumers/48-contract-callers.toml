@@ -1,0 +1,4 @@
+# What the builder refuses of a contract that a catalog asks for (trusted: contract_entry.rs), against a caller that is no served catalog: the small test kernels
+# of an encoder of pictures (tests/cpu-kernels/src/aux_inputs.rs). A stricter rule there refuses what such a caller asks, and no edited crate's own tests show it.
+[claim]
+"coral/plan/schema/src/contract_entry.rs" = ["coral-test-plans/gemma3_encoder=two_cards::one_card_leaves_the_published_rows"]

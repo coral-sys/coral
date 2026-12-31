@@ -1,0 +1,43 @@
+# Control: in both branches, the earlier op's own log order up to the waited-on entry is not used. Verus
+# refuses this function's postcondition.
+[planted_features.expect."PF-coral-runtime-runner.mut-hostbuf-skip-first-log"]
+site = "runtime/runner/src/runner/order/parts.rs::lemma_two_logs_hb"
+[[planted_features.expect."PF-coral-runtime-runner.mut-hostbuf-skip-first-log".edit]]
+file = "runtime/runner/src/runner/order/parts.rs"
+fn = "lemma_two_logs_hb"
+replace = '''
+        if j != i {
+            lemma_hb_join(d, run_fences(r), r.trace, i, j, i2);
+        }
+    } else {
+        let mc = choose|mc: int| 0 <= mc <= nc && entry_stream(r.logs[c][mc]) == entry_stream(r.logs[c][nc]) && #[trigger] entry_waits(r.logs[c][mc]).contains(Wait::HostObserved(o, a));
+'''
+with = '''
+        
+    } else {
+        let mc = choose|mc: int| 0 <= mc <= nc && entry_stream(r.logs[c][mc]) == entry_stream(r.logs[c][nc]) && #[trigger] entry_waits(r.logs[c][mc]).contains(Wait::HostObserved(o, a));
+'''
+[[planted_features.expect."PF-coral-runtime-runner.mut-hostbuf-skip-first-log".edit]]
+file = "runtime/runner/src/runner/order/parts.rs"
+fn = "lemma_two_logs_hb"
+replace = '''
+            if j != i {
+                lemma_hb_join(d, run_fences(r), r.trace, i, j, i2);
+            }
+        } else {
+            let f = lemma_waiting_entry(r, c, mc, Wait::HostObserved(o, a));
+'''
+with = '''
+            
+        } else {
+            let f = lemma_waiting_entry(r, c, mc, Wait::HostObserved(o, a));
+'''
+[[planted_features.expect."PF-coral-runtime-runner.mut-hostbuf-skip-first-log".edit]]
+file = "runtime/runner/src/runner/order/parts.rs"
+fn = "lemma_two_logs_hb"
+replace = '''
+if j != i {
+                lemma_hb_join(d, run_fences(r), r.trace, i, j, k);
+            }
+'''
+with = ''

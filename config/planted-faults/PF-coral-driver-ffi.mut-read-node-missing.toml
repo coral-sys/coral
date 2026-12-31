@@ -1,0 +1,8 @@
+# Control: a node that is not listed counts as listed. Verus refuses has_all.
+[planted_features.expect."PF-coral-driver-ffi.mut-read-node-missing"]
+site = "std/drivers/ffi/src/checks/read.rs::NodeList::has_all"
+[[planted_features.expect."PF-coral-driver-ffi.mut-read-node-missing".edit]]
+file = "std/drivers/ffi/src/checks/read.rs"
+fn = "NodeList::has_all"
+replace = 'return false;'
+with = 'return true;'

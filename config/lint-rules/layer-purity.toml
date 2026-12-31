@@ -1,0 +1,20 @@
+# Core, the serving blocks, the shared server and the `coral` binary stay kernel-family- and reference-engine-neutral: no
+# identifier in core/, in a serving block (runtime/: docs/architecture.md), in the plain data they exchange (runtime/requests/), in the shared server
+# (server/) or in the `coral` binary (cli/) names a kernel or op family (fa3, flashmla, gdn, moe, mla), a decoding
+# mode (mtp), a model family the model-name rule does not cover (mamba, rwkv), or a reference engine or kernel toolkit
+# (vllm, sglang, flashinfer, triton, cutlass). An application (engines/<model>/) is of one model and may name its families. Such code belongs in leaf plugins (std/models, std/kernels,
+# std/ops) that the core reads as data. A name counts as a word of an identifier, in any case: a snake_case or UPPER_CASE part (`gdn_lane`,
+# `MOE_ROWS`) or a CamelCase part (`GdnLane`, `FlashMla`), never a run of letters inside another word (`ElemLayout`,
+# `SimtPacked`). Model names are rule model-name's and vendor libraries rule vendor-symbols' (both deny), so this rule
+# does not repeat them.
+# Two files are left out, and tools/hygiene.py (STRUCTURAL_RULES) pins them: the HTTP frontend's answers and errors follow vLLM's and say so by name. No other file may name a family.
+# Control: tools/lint_tests/test_layer_purity.py.
+# The rule also reads std/drivers/ and the test of the image manifests (std/backends/gpu/tests/image_manifests/):
+# code that moves out of core/ keeps its guards (tools/move_rights.py).
+[ast.rules.layer-purity]
+kind = "crate_hygiene"
+level = "deny"
+exclude = ["server/frontends/openai/src/render/chat.*", "server/frontends/openai/src/render/errors.*"]
+include = ["core/**", "runtime/**", "std/memory/**", "std/kernels/manifest/**", "support/**", "plan/**", "graph/**", "std/drivers/**", "tests/simulated-driver/**", "server/**", "cli/**", "std/backends/gpu/tests/image_manifests/**"]
+tests = true
+forbid_identifiers = { pattern = '(^|_)(?i:fa3|flashmla|gdn|moe|mla|mtp|mamba|rwkv|vllm|sglang|flashinfer|triton|cutlass)[0-9]*(_|$)|(Fa3|FlashMla|Gdn|Moe|MoE|Mla|Mtp|Mamba|Rwkv|Vllm|Sglang|SgLang|FlashInfer|Triton|Cutlass)([A-Z0-9_]|$)', strings = false, help = "move the family-specific part into its leaf plugin (std/models, std/kernels or archive/pre-v11-cutover:coral/std/ops) and pass it to the core as data (archive/pre-v11-cutover:coral/docs/designs/op-spec.md)" }

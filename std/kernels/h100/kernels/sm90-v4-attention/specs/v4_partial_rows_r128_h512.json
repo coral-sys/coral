@@ -1,0 +1,31 @@
+{
+ "entry": "v4_partial_rows_r128_h512",
+ "compiler": "triton",
+ "reason": "vLLM 0.34.0's SavePartialStatesKernel.kernel, verbatim: a row's values and its gates, each gate plus the weight's for the row's place in its block, kept in f32 until an entry is made of them. DeepSeek-V4-Flash runs it in the layers with entries of 128 words, 512 numbers. In vLLM's launch: grid (rows), Triton's own numbers of warps and stages, no dependent launch. A page of ours has 128 positions; vLLM's has 4 or 8, which is an argument.",
+ "path": "src/vllm034_tree",
+ "module": "vllm.models.deepseek_v4.common.ops.save_partial_states",
+ "source_sha256": "cff29750c4cd098cae608b22c6645446c373c85fd664eeaca64aa16489e0ec71",
+ "kernel": "kernel",
+ "target": "cuda:90:32",
+ "num_warps": 4,
+ "num_stages": 3,
+ "triton": "3.8.0",
+ "params": {
+  "kv_ptr": "*fp32:16",
+  "kv_stride": "i32:16",
+  "score_ptr": "*fp32:16",
+  "score_stride": "i32:16",
+  "ape_ptr": "*fp32:16",
+  "ape_stride": "i32:16",
+  "positions_ptr": "*i64:16",
+  "state_cache_ptr": "*fp32:16",
+  "state_cache_stride0": "i32:16",
+  "state_cache_stride1": "i32:16",
+  "slot_mapping_ptr": "*i64:16",
+  "block_size": "i32:16",
+  "HEAD_SIZE": 512,
+  "TRITON_BLOCK_SIZE": 512,
+  "STATE_WIDTH": 512,
+  "COMPRESS_RATIO": 128
+ }
+}

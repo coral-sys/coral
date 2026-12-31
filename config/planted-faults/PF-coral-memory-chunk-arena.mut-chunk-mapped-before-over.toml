@@ -1,0 +1,9 @@
+# Control: A chunk that is not free is mapped at another place, while a launch in flight may touch it.
+# Verus refuses fill.
+[planted_features.expect."PF-coral-memory-chunk-arena.mut-chunk-mapped-before-over"]
+site = "std/memory/chunk-arena/src/arena/leases.rs::ChunkArena::fill"
+[[planted_features.expect."PF-coral-memory-chunk-arena.mut-chunk-mapped-before-over".edit]]
+file = "std/memory/chunk-arena/src/arena/leases.rs"
+fn = "ChunkArena::fill"
+replace = 'let c = self.free[i];'
+with = 'let c = 0;'

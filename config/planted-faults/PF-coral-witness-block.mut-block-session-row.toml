@@ -1,0 +1,9 @@
+# Control: one more assumption about what ran says that something ran which was never submitted, so no run
+# meets them all; lemma_rows must not verify.
+[planted_features.expect."PF-coral-witness-block.mut-block-session-row"]
+site = "tests/witness/block/src/session/together.rs::lemma_rows"
+[[planted_features.expect."PF-coral-witness-block.mut-block-session-row".edit]]
+file = "tests/witness/block/src/session/together.rs"
+fn = "rows_hold"
+replace = 'let more = true;'
+with = 'let more = !device_trace_logged(d, r);'

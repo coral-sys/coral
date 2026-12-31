@@ -1,0 +1,10 @@
+# Control of a client of any device: the second launch is handed over without the first one's ticket. Verus has to refuse the promise that it waits.
+# refused with: error: postcondition not satisfied
+# refused with: waits_on(final(b).view().log.last(), first.at@, old(b).view().device)
+[planted_features.expect."PF-external-simulator-client.mut-wait-left-out"]
+site = "simulator/client/src/lib.rs::one_after_other"
+[[planted_features.expect."PF-external-simulator-client.mut-wait-left-out".edit]]
+file = "simulator/client/src/lib.rs"
+fn = "one_after_other"
+replace = 'before.push(&x);'
+with = ''

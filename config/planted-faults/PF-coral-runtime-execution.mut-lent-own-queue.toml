@@ -1,0 +1,9 @@
+# Control: a record is lent the newest end of its own queue, not the other's: its own queue orders it behind
+# that one anyway, and of the other queue it knows nothing. Verus refuses submit_prepared_record.
+[planted_features.expect."PF-coral-runtime-execution.mut-lent-own-queue"]
+site = "runtime/execution/src/session/path/send.rs::submit_prepared_record"
+[[planted_features.expect."PF-coral-runtime-execution.mut-lent-own-queue".edit]]
+file = "runtime/execution/src/session/path/send.rs"
+fn = "submit_prepared_record"
+replace = '.lend(is_copy(p0, a.plan as int))'
+with = '.lend(!is_copy(p0, a.plan as int))'

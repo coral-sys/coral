@@ -1,0 +1,2 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+owed coral/std/drivers/cuda/src/nccl/fake.rs as 67600e13fbd42e75525ddf23113bca2ba1198732f46e31e84c0e2ae08b6a4316 since 863cf835f74cd06dd2db17b93cf6ab59a77a139d: #26802 which calls are refused before the vendor is asked, and the vendor's call, stand once for both cards; a call that was made is made with the same arguments

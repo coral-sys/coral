@@ -1,0 +1,8 @@
+# Control: a part of codes that takes the scales of the block before its own is refused.
+[planted_features.expect."PF-coral-kernel-host.mut-host-scales-block-before"]
+site = "std/kernels/host/src/scaled.rs::runs_in"
+[[planted_features.expect."PF-coral-kernel-host.mut-host-scales-block-before".edit]]
+file = "std/kernels/host/src/scaled.rs"
+fn = "runs_in"
+replace = '(run.first / q).checked_mul(g)?'
+with = '(if run.first >= q { run.first / q - 1 } else { 0 }).checked_mul(g)?'

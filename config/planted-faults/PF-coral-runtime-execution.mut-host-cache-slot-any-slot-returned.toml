@@ -1,0 +1,8 @@
+# Control: the slot that comes back is not compared with the one that the copy held.
+[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-slot-any-slot-returned"]
+site = "runtime/execution/src/session/path/host_cache_slot_table.rs::HostCacheSlots::put"
+[[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-slot-any-slot-returned".edit]]
+file = "runtime/execution/src/session/path/host_cache_slot_table.rs"
+fn = "put"
+replace = '|| !B::slot_range(&kept[p].slot).same(&self.homes[i])'
+with = ''

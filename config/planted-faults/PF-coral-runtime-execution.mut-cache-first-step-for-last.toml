@@ -1,0 +1,9 @@
+# Control: A full page waits with the number of its first step in the place of its last one, so the cache would say that a request goes on from there.
+# Verus refuses EndsAhead::note_page_ends.
+[planted_features.expect."PF-coral-runtime-execution.mut-cache-first-step-for-last"]
+site = "runtime/execution/src/session/control/ahead.rs::EndsAhead::note_page_ends"
+[[planted_features.expect."PF-coral-runtime-execution.mut-cache-first-step-for-last".edit]]
+file = "runtime/execution/src/session/control/ahead.rs"
+fn = "EndsAhead::note_page_ends"
+replace = 'x.number_at(q, p * size + (size - 1))'
+with = 'x.number_at(q, p * size)'

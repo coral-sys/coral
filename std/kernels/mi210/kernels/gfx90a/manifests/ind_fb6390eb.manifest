@@ -1,0 +1,28 @@
+coral-code-object 1
+entry ind_fb6390eb
+symbol triton_poi_fused_arange_bitwise_and_eq_index_lt_remainder_select_split_where_5
+target hip:gfx90a:64
+code-sha256 e99abed3b45ddcc99cfcc935083ab237a4d07d11737dd710487f6f1fccf7ebb9
+code-text-sha256 70c0990a004a6003b7cec8ed357436f8e32094196a925d1c9fa54dc1ac2309d3
+block 256
+shared 0
+param in_ptr0 ptr 16
+param in_ptr1 ptr 16 range32
+param out_ptr0 ptr 16 range32
+param out_ptr1 ptr 16 range32
+param ks0 i64 1
+param xnumel i32 16
+param global_scratch null 1
+param profile_scratch null 1
+provenance source k_fb6390eb fb6390ebf72b10006c15c97d4bb5d91bb6751b8f6ac2eb71bf449dac78137d18
+provenance compiler triton 3.8.0 warps 4 stages 1 line-info off
+provenance triton-record-sha256 e9412a5d51c7fe3d451ef22633638ef4201f0e69df20144dbb01865f1c84eb69
+const XBLOCK 1024
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 4
+abi 48 8
+abi 56 8

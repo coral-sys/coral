@@ -1,0 +1,21 @@
+# Control: a crate outside runtime/submission builds a device registration; the compiler refuses.
+[planted_features.expect."PF-coral-simulated-backend.mut-cpu-forge-registration"]
+site = "tests/simulated-backend/src/backend.rs::control_forge_registration"
+by = "compiler"
+obligation = { says = ["with struct literal syntax due to private fields"] }
+[[planted_features.expect."PF-coral-simulated-backend.mut-cpu-forge-registration".edit]]
+file = "tests/simulated-backend/src/backend.rs"
+replace = '''
+} // verus!
+
+#[cfg(test)]
+'''
+with = '''
+/// Moves a registration's records to another device id by a struct literal.
+fn control_forge_registration(log: coral_runtime_submission::tokens::Log, caps: coral_runtime_submission::tokens::Captures) {
+    let _ = coral_runtime_submission::registration::DeviceRegistration { log, caps, device_id: 1 };
+}
+} // verus!
+
+#[cfg(test)]
+'''

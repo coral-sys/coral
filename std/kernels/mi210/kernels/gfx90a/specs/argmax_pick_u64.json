@@ -1,0 +1,35 @@
+{
+ "entry": "argmax_pick_u64",
+ "compiler": "hipcc",
+ "reason": "custom: decodes the larger of two ranks' argmax keys (argmax_pack_f32) to a token id",
+ "file": "src/argmax.hip",
+ "source_sha256": "0ee03aa0af6a57f26f98b2d2e5f780dc2511a0a39ecbab0df3082f44e94867d8",
+ "kernel": "coral_argmax_pick",
+ "target": "hip:gfx90a:64",
+ "block": 256,
+ "defines": {
+  "CORAL_ENTRY": 2
+ },
+ "params": [
+  [
+   "a",
+   "ptr",
+   8
+  ],
+  [
+   "b",
+   "ptr",
+   8
+  ],
+  [
+   "out",
+   "ptr",
+   8
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

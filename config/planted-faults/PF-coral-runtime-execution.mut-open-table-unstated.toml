@@ -1,0 +1,11 @@
+# Control of the plans' pages (session/opened_plans/pages.rs): a plan is opened that finds its pages by a table no integer entry fact of it reads
+# (expected refusal: pages.rs::check_tables).
+# Planted control: a plan whose page table no fact of its entry speaks of is opened.
+# Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-table-unstated"]
+site = "runtime/execution/src/session/opened_plans/pages.rs::check_tables"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-table-unstated".edit]]
+file = "runtime/execution/src/session/opened_plans/pages.rs"
+fn = "check_tables"
+replace = 'let stated = states_table(d, p, k.table);'
+with = 'let stated = true;'

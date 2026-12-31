@@ -1,0 +1,34 @@
+coral-code-object 1
+entry v4_topk6_f32_e256
+symbol _dsv4_topk_kernel
+target cuda:sm_90:32
+code-sha256 364933cc2b18e41a0927a225b95c63a7ce1c0c4a95e829b7a191de1d4d8c085d
+block 32
+shared 0
+param gating_output_ptr ptr 16
+param correction_bias_ptr ptr 16
+param topk_weights_ptr ptr 16
+param topk_ids_ptr ptr 16
+param routed_scaling_factor f32 1
+param image_sentinel_lo i32 16
+param global_scratch null 1
+param profile_scratch null 1
+const BLOCK_N 256
+const HAS_PADDING false
+const HAS_VL false
+const NUM_EXPERTS 256
+const bias_vl_ptr null
+const input_ids_ptr null
+const is_padding_ptr null
+const launch_pdl true
+provenance source vllm.model_executor.layers.fused_moe.router.dsv4_topk 4827aaac56a54edc54e47fa50bfe08cc62188dc83d9949f415d1e774b3edb4e7
+provenance compiler triton 3.8.0 warps 1 stages 3 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 4
+abi 36 4
+abi 40 8
+abi 48 8

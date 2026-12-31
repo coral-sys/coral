@@ -1,0 +1,12 @@
+# Control: invocations_complete without "every event of these records has a trace op"; lemma_event_op must not verify.
+[planted_features.expect."PF-coral-theorems.mut-complete-no-op"]
+site = "core/theorems/src/execution/run/submit.rs::lemma_event_op"
+[[planted_features.expect."PF-coral-theorems.mut-complete-no-op".edit]]
+file = "core/spec/src/execution/run/submit.rs"
+fn = "invocations_complete"
+replace = '''
+let ops = forall|k2: int, u: int, j: int|
+        0 <= k2 <= k && k2 < r.invocations.len() && 0 <= u < r.invocations[k2].units.len() && 0 <= j < r.invocations[k2].units[u].events.len()
+            ==> #[trigger] has_op(r, k2, u, j);
+'''
+with = 'let ops = true;'

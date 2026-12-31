@@ -1,0 +1,26 @@
+# A store that keeps nothing: it says yes and gives the kernels their words, says that no unit holds a step, and lists of no record what it reads or leaves. (That it gives no words at all is mut-store-names-nothing.)
+# Each of the store's other promises can be shown of it, and here is. Refused is what it lists: the words of a row name a unit that it reads and one that it leaves its step in.
+# refused with: error: postcondition not satisfied
+# refused with: says_batch(UnitStore::lists(actions), UnitStore::words_of(actions), batch, keeps as int),
+[planted_features.expect."PF-external-unit-state.mut-store-holds-nothing"]
+site = "unit-state/src/store.rs::lemma_says"
+[[planted_features.expect."PF-external-unit-state.mut-store-holds-nothing".edit]]
+file = "unit-state/src/store.rs"
+fn = "UnitStore::holds"
+replace = 'self.cells()'
+with = '|at: StoreCell| None'
+[[planted_features.expect."PF-external-unit-state.mut-store-holds-nothing".edit]]
+file = "unit-state/src/store.rs"
+fn = "UnitStore::lists"
+replace = 'entry_of(said(actions.rows@), actions.batch@, 1)'
+with = 'untouched()'
+[[planted_features.expect."PF-external-unit-state.mut-store-holds-nothing".edit]]
+file = "unit-state/src/store.rs"
+fn = "UnitStore::submit"
+replace = 'lemma_no_rows(self.cells(), rows@, actions.batch@);'
+with = 'lemma_no_rows(self.holds(), rows@, actions.batch@);'
+[[planted_features.expect."PF-external-unit-state.mut-store-holds-nothing".edit]]
+file = "unit-state/src/store.rs"
+fn = "UnitStore::submit"
+replace = 'lemma_rows_gone(*old(self), *self, rows@, actions.batch@);'
+with = 'lemma_rows_gone(*old(self), *self, rows@, actions.batch@); assert(rows_of(Seq::<UnitRow>::empty(), Seq::<BatchedRequest>::empty())) by { reveal(rows_of); } lemma_no_rows(self.holds(), Seq::empty(), Seq::empty()); assert(old(self).holds() =~= self.holds());'

@@ -1,0 +1,8 @@
+# Control: a graph whose load stage does not exist may take values; control_value_leaf_at_the_load must not verify.
+[planted_features.expect."PF-coral-theorems.mut-auxiliary-input-without-load-stage"]
+site = "core/theorems/src/end_to_end/controls/aux_input.rs::control_value_leaf_at_the_load"
+[[planted_features.expect."PF-coral-theorems.mut-auxiliary-input-without-load-stage".edit]]
+file = "core/spec/src/serving/aux_inputs.rs"
+fn = "aux_input_kinds_ok"
+replace = '&&& g.stages.contains_key(l.load_stage)'
+with = ''

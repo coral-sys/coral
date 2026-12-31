@@ -1,0 +1,20 @@
+# ---------------------------------------------------------------- trusted computing base
+
+# `unsafe` only in the FFI crates, test and spike crates included: device access goes through std/drivers. Two test
+# crates are listed: tests/ffi-fakes holds the FFI crates' fake vendor runtime and stub library, and tests/fake-driver
+# builds the SIMT device on it (its library holds the unsafe fake-driver constructor calls of `fake_device`) and tests the
+# backend there (the fake's callbacks). Both are outside the trusted base because no serving build links them
+# (strata.toml: coral-fake-driver is denied to every crate, and only it and cuda-ffi's and hip-ffi's [dev-dependencies]
+# name the fakes).
+[ast.rules.tcb-unsafe]
+kind = "tcb_boundary"
+forbid = ["unsafe"]
+exclude = [
+  "std/drivers/cuda/**",  # the CUDA driver (assumption std/drivers/cuda)
+  "std/drivers/ffi/**",  # what the vendor drivers share (assumption std/drivers/ffi)
+  "std/drivers/hip/**",  # the HIP driver (assumption std/drivers/hip)
+  "tests/fake-driver/**",  # the fake device's unsafe constructors (library) and the backend's tests on it; deny_reach: never shipped
+  "tests/ffi-fakes/**",  # FFI test fakes; strata.toml deny_reach + cuda/hip-ffi allow: dev edges only, never shipped
+]
+tests = true
+reason = "outside the trusted crates of support/, and there only in the paths this rule's exclude lists"

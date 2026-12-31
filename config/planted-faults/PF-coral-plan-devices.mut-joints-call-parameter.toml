@@ -1,0 +1,13 @@
+# Control: a fact for names only may bound a parameter that the collective reads; check_param_avoids must
+# not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-joints-call-parameter"]
+site = "plan/devices/src/joints_plain.rs::check_param_avoids"
+[[planted_features.expect."PF-coral-plan-devices.mut-joints-call-parameter".edit]]
+file = "plan/devices/src/joints_plain.rs"
+fn = "check_param_avoids"
+replace = '''
+if p == n {
+            return false;
+        }
+'''
+with = ''

@@ -1,0 +1,8 @@
+# `integer_ring` hands a proof to another solver than the one that judges everything else. Nobody writes it, not even coral-math, nor a crate from outside. Controls: tools/lint_tests/test_quarantine.py.
+[ast.rules.one-solver]
+kind = "quarantined_syntax"
+patterns = ["integer_ring"]
+absent = ["integer_ring"]  # Verus's word; nobody writes it
+tests = true
+reason = "anywhere"
+help = "prove it with Verus's own solver"

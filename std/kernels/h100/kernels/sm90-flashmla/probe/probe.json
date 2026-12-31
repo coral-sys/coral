@@ -1,0 +1,7 @@
+{
+ "note": "The struct layout probe (tools/kbuild/cuda_rebuild.py): built with this spec's nvcc flags, defines and include trees in the pinned image (the three entries share them), run, and written as each entry's by-value struct field table, structs/<entry>.fields. Every leaf names its own parameter (the decode kernel takes two structs, params and tma_params).",
+ "spec": "flashmla_decode_bf16_d576",
+ "source": "probe/layout_probe.cu",
+ "elements": "probe/elements_probe.cu",
+ "param": "params"
+}

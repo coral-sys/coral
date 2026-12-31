@@ -1,0 +1,9 @@
+# Control: the next log entry may reuse the newest number (tokens_ok); lemma_next_num must not
+# verify.
+[planted_features.expect."PF-coral-runtime-submission.mut-entry-num-reused"]
+site = "runtime/submission/src/entry_facts.rs::lemma_next_num"
+[[planted_features.expect."PF-coral-runtime-submission.mut-entry-num-reused".edit]]
+file = "runtime/submission/src/entry_facts.rs"
+fn = "next_num"
+replace = 'let after = 1nat;'
+with = 'let after = 0nat;'

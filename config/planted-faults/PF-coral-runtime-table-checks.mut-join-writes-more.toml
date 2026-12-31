@@ -1,0 +1,8 @@
+# A record may leave another step in a cell than its plan's exit fact speaks of.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-join-writes-more"]
+site = "runtime/table-checks/src/cell_join.rs::lemma_writer_carries"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-join-writes-more".edit]]
+file = "runtime/table-checks/src/cell_join.rs"
+fn = "leaves_are"
+replace = '#[trigger] rec.leaves(p) ==> listed(w, st.names, l, p)'
+with = '#[trigger] rec.leaves(p) ==> exists|q: (int, ItemKey)| #[trigger] l.contains(q) && cell_of(w, q.0) == p.0'

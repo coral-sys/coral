@@ -1,0 +1,8 @@
+# Control: a slot goes back to the pool while a ticket names it. recycles must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-life-slot-free-with-a-ticket"]
+site = "std/backends/gpu/src/device/life/slots.rs::recycles"
+[[planted_features.expect."PF-coral-backend-gpu.mut-life-slot-free-with-a-ticket".edit]]
+file = "std/backends/gpu/src/device/life/slots.rs"
+fn = "recycles"
+replace = 'if n > 1 {'
+with = 'if n > 2 {'

@@ -1,0 +1,1 @@
+world=2;own:1376256;ar:0:344064:tree:ll;ar:344065:max:tree:simple;ag:0:max:ring:simple;bc:0:max:ring:ll

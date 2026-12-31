@@ -1,0 +1,8 @@
+# Control: a fact whose cache the list has twice gets one of the two.
+[planted_features.expect."PF-coral-plan-dataflow.mut-cache-at-twice"]
+site = "plan/dataflow/src/cache_writers.rs::cache_at"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-cache-at-twice".edit]]
+file = "plan/dataflow/src/cache_writers.rs"
+fn = "cache_at"
+replace = 'if found.is_some() {'
+with = 'if false {'

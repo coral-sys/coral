@@ -1,0 +1,17 @@
+# plan/contract-builders (coral-plan-contract-builders): the words a kernel's contract is written with, proved functions that make a contract's data.
+# It names the core's types, the plan's data and its proved copies, and the plain types that the catalogs take; no kernel, no card.
+[[layer]]
+name = "plan/contract-builders"
+dir = "plan/contract-builders"
+may_depend_on = [
+  "core/spec",
+  "graph/ir",
+  "plan/analysis",
+  "plan/devices",
+  "plan/ir",
+  "plan/schema",
+  "plan/verifier",
+  "support/collections",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

@@ -1,0 +1,9 @@
+# Control: the kernel of the short requests is told the unit of a prompt's piece too.
+# Verus refuses compute_split_word.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-prompt-piece-unit-given-to-short-requests"]
+site = "runtime/table-checks/src/staged_facts/kept_block/beside.rs::compute_split_word"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-prompt-piece-unit-given-to-short-requests".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/beside.rs"
+fn = "compute_split_word"
+replace = 'if is_short(batch, reads, t, r) {'
+with = 'if r < n {'

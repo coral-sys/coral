@@ -1,0 +1,9 @@
+# Control: an event's needs leave out the events of other units, so a graph of two lines may run two launches at once that
+# the plan orders by a wait. needs_of must not verify: its list lacks an event that comes first.
+[planted_features.expect."PF-coral-runtime-runner.mut-need-of-other-unit-lost"]
+site = "runtime/runner/src/runner/run_order.rs::needs_of"
+[[planted_features.expect."PF-coral-runtime-runner.mut-need-of-other-unit-lost".edit]]
+file = "runtime/runner/src/runner/run_order.rs"
+fn = "needs_of"
+replace = 'clocks.comes_first(us, from.0, to.0)'
+with = 'false && clocks.comes_first(us, from.0, to.0)'

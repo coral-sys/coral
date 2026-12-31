@@ -1,0 +1,8 @@
+# Control: the valuation behind a client's tokens may call a value a fault only where one shows, and not where a kernel missed. The claim and its two conditions do not rule a miss out, so lemma_release_client_output_values_ok must not verify.
+[planted_features.expect."PF-coral-theorems.mut-output-explained-by-faults-alone"]
+site = "core/theorems/src/serving/client_output_values.rs::lemma_release_client_output_values_ok"
+[[planted_features.expect."PF-coral-theorems.mut-output-explained-by-faults-alone".edit]]
+file = "core/theorems/src/serving/client_output_values.rs"
+fn = "lemma_release_client_output_values_ok"
+replace = 'run_taint(t.opened.sem, t.opened.d, read_run(t, w).r),'
+with = 'coral_spec::execution::run::run_faults(t.opened.sem.codecs, t.opened.d, read_run(t, w).r),'

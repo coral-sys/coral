@@ -1,0 +1,44 @@
+{
+ "entry": "ds_mla_rope_pos",
+ "compiler": "nvcc",
+ "reason": "own: DeepSeek-V2-Lite's MLA rotary embedding for the mixed ragged step (vLLM v0.34 runs DeepseekScalingRotaryEmbedding.forward_static as torch ops compiled by Inductor; no kernel to adopt): GPT-J interleaved pairs of every query head's 64 rotary columns and of the latent key's, in place, at each row's position, one word a row, by the YaRN inverse frequencies and gain (the rotation of ds_mla_qrope and ds_mla_latent)",
+ "file": "src/ds_mla_rope_pos.cu",
+ "source_sha256": "cef4219bb0ba420d4a984b614159a7eab608a6cd9ce37f1e6e5f4eda324789bb",
+ "kernel": "ds_mla_rope_pos",
+ "target": "cuda:90:32",
+ "block": 128,
+ "includes": [],
+ "headers": [],
+ "params": [
+  [
+   "q",
+   "ptr",
+   2
+  ],
+  [
+   "kv",
+   "ptr",
+   2
+  ],
+  [
+   "inv_freq",
+   "ptr",
+   4
+  ],
+  [
+   "pos",
+   "ptr",
+   8
+  ],
+  [
+   "rope_gain",
+   "f32",
+   1
+  ],
+  [
+   "heads",
+   "i64",
+   1
+  ]
+ ]
+}

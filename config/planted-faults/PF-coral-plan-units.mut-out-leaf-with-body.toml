@@ -1,0 +1,8 @@
+# Control: a kernel names no byte that it stores in, as if it were a copy (expected refusal: check_copy_leaf).
+[planted_features.expect."PF-coral-plan-units.mut-out-leaf-with-body"]
+site = "plan/units/src/one_output.rs::check_copy_leaf"
+[[planted_features.expect."PF-coral-plan-units.mut-out-leaf-with-body".edit]]
+file = "plan/units/src/one_output.rs"
+fn = "check_copy_leaf"
+replace = 'k.body.is_empty() && k.outputs[o].view.write_units.is_empty()'
+with = 'k.outputs[o].view.write_units.is_empty()'

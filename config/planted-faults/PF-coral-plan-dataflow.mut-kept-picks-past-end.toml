@@ -1,0 +1,13 @@
+# Control: an entry fact about outputs kept in place may name an entry past the end of its buffer;
+# check_pick must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-picks-past-end"]
+site = "plan/dataflow/src/kept_picks.rs::check_pick"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-picks-past-end".edit]]
+file = "plan/dataflow/src/kept_picks.rs"
+fn = "check_pick"
+replace = '''
+if !check_view_fits(&d.plans[q].frame, v, steps) {
+        return Err(refuse_pick(q, CAUSE_PICKS_FIT, vec![x as i64]));
+    }
+'''
+with = ''

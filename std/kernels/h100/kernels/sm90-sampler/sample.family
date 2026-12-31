@@ -1,0 +1,22 @@
+# sample.family: what each parameter of this project's device sampler `coral_sample_bf16` means, for the H100's build of it
+# (specs/sample_bf16.json, from sample.cu over sample.cuh). The MI210's build comes from another source file, sample.hip over the same
+# header, and has its own declaration (../../../mi210/kernels/gfx90a/sample.family). The binary's symbol is a plain C name and the
+# source writes `uint16_t *` for the logits, so neither says that they are bf16; the head of sample.cu does. The contract generator
+# reads the pointers' formats here (tools/contract-scaffold/src/declared.rs).
+#
+# Dims: rows = the sampled rows of the step; vocab = the logits row's width. `words` is seven u32 words a row, the sampling
+# operation's settings; `pos` and `out` are one i64 word a row. Grid: one 1024-thread block a row.
+
+entry sample_bf16
+dims rows vocab
+grid rows 1 1
+block 1024
+param logits buf read bf16 contiguous rows*vocab
+param words buf read u32 contiguous rows*7
+param pos buf read i64 contiguous rows
+param out buf write i64 contiguous rows
+param rows i64 rows
+param vocab i64 vocab
+rel AtLeast rows 1
+rel AtLeast vocab 1
+end

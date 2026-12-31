@@ -1,0 +1,50 @@
+{
+ "entry": "add_rows_bf16",
+ "compiler": "nvcc",
+ "reason": "This project's kernel, no vendor's: a row and another, or one row for all as a bias is. PyTorch adds a bias inside its product, which is a pick of cuBLASLt's of its own for each shape.",
+ "file": "src/add_rows.cu",
+ "source_sha256": "a3d1d24ef236e11f7e58523fe145414a01526d5713821f2afb7af6e0335c9c0f",
+ "kernel": "coral_add_rows",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "a",
+   "ptr",
+   4
+  ],
+  [
+   "b",
+   "ptr",
+   4
+  ],
+  [
+   "y",
+   "ptr",
+   4
+  ],
+  [
+   "width",
+   "i32",
+   2
+  ],
+  [
+   "b_stride",
+   "i32",
+   2
+  ]
+ ],
+ "family": [
+  "dims rows width",
+  "grid rows 1 1",
+  "launch_bounds 256",
+  "param a buf read bf16 row_major width",
+  "param b buf read bf16 row_major width",
+  "param y buf write bf16 row_major width",
+  "param width i32 width",
+  "param b_stride i32"
+ ]
+}

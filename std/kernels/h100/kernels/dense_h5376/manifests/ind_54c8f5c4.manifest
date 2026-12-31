@@ -1,0 +1,29 @@
+coral-code-object 1
+entry ind_54c8f5c4
+symbol triton_per_fused__to_copy_add_cat_index_select_mul_rms_norm_split_split_with_sizes_sub_unsqueeze_view_4
+target cuda:sm_90:32
+code-sha256 67f2cbed705c9d371263dec747de52f515f3b2295073cb187e36d0c53eff5f4f
+block 64
+shared 0
+param in_ptr0 ptr 16
+param in_ptr1 ptr 16
+param in_ptr2 ptr 16
+param in_ptr3 ptr 16
+param out_ptr1 ptr 16
+param xnumel i32 16
+param r0_numel i32 16
+param global_scratch null 1
+param profile_scratch null 1
+const XBLOCK 8
+provenance source k_54c8f5c4 54c8f5c47ac059752a2411a31146962bff0dafc5d18a4e14b36dc042f03dd3ec
+provenance compiler triton 3.8.0 warps 2 stages 1 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 4
+abi 44 4
+abi 48 8
+abi 56 8

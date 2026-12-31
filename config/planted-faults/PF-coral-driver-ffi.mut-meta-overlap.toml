@@ -1,0 +1,8 @@
+# Control: an argument may begin before the one before it ends. Verus refuses argument.
+[planted_features.expect."PF-coral-driver-ffi.mut-meta-overlap"]
+site = "std/drivers/ffi/src/checks/meta.rs::argument"
+[[planted_features.expect."PF-coral-driver-ffi.mut-meta-overlap".edit]]
+file = "std/drivers/ffi/src/checks/meta.rs"
+fn = "argument"
+replace = 'offset < last as u64'
+with = 'false'

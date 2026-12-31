@@ -1,0 +1,5 @@
+# The build of the norm that reads an f32 residual, where the weight is the third pointer.
+fault norm_plus_one
+- CORAL_RESID_F32: 0
++ CORAL_RESID_F32: 1
+says the build was compiled with another number than the contract says

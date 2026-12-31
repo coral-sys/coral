@@ -1,0 +1,8 @@
+# tests/control-evidence: the negative-control helper that records executed evidence for the refusal-site census.
+# std only, a leaf, so the trusted crates' tests may use it too; only [dev-dependencies] name it
+# (strata.toml deny_reach keeps it out of every normal build).
+[[layer]]
+name = "tests/control-evidence"
+dir = "tests/control-evidence"
+may_depend_on = ["tests/control-evidence"]
+external_allow = []

@@ -1,0 +1,11 @@
+# The scales that a GPU reads may be one less again than its operator counts, half of every weight. Refused at the loop's invariant.
+[planted_features.expect."PF-coral-rewrite-quant.mut-rounded-experts-shift-one-more"]
+site = "std/rewrites/quant/src/experts_law.rs::check_scales"
+[[planted_features.expect."PF-coral-rewrite-quant.mut-rounded-experts-shift-one-more".edit]]
+file = "std/rewrites/quant/src/experts_law.rs"
+replace = '''
+        let words = [sizes.0, sizes.1, all, first, count, shift];
+'''
+with = '''
+        let words = [sizes.0, sizes.1, all, first, count, shift.saturating_add(1)];
+'''

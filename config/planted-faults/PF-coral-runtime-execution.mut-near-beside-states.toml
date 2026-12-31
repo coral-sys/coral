@@ -1,0 +1,8 @@
+# Control: a cache with a sliding window for a model that keeps states, whose units nobody would tell of a mark that left.
+[planted_features.expect."PF-coral-runtime-execution.mut-near-beside-states"]
+site = "runtime/execution/src/session/control/prefix_cache/calls.rs::EngineHandle::cache_new"
+[[planted_features.expect."PF-coral-runtime-execution.mut-near-beside-states".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/calls.rs"
+fn = "cache_new"
+replace = '} else if x.stores_now().keeps_states() {'
+with = '} else if false {'

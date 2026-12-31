@@ -1,0 +1,19 @@
+[package]
+name = "coral-gemma3-mi210-policy"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "What Gemma 3 decides of each step on two MI210s, with text alone and with pictures: who is read next, and how many tokens a step takes."
+
+[lib]
+name = "coral_gemma3_mi210_policy"
+path = "src/lib.rs"
+
+[dependencies]
+coral-server-startup = { path = "../../../server/startup", version = "0.1.0" }
+
+[lints]
+workspace = true

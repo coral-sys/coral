@@ -1,0 +1,8 @@
+# Control: the claim does not say of which stage a later step is; the control that refuses a step of another one must not verify.
+[planted_features.expect."PF-coral-theorems.mut-goes-on-any-stage"]
+site = "core/theorems/src/end_to_end/controls/goes_on.rs::control_other_stage"
+[[planted_features.expect."PF-coral-theorems.mut-goes-on-any-stage".edit]]
+file = "core/spec/src/serving/session.rs"
+fn = "goes_on"
+replace = 'w.r.step_graph.steps[s.0 as int].stage == l.stage'
+with = 'true'

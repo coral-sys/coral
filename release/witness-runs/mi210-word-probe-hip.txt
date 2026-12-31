@@ -1,0 +1,25 @@
+coral witness record v1
+witness: mi210-word-probe
+vendor: hip
+commit: c5ddbae73c33d3c9526dfa796052fa83ced2d4b2
+harness: coral/tests/hardware/simt-capture git f40e6262484f60d4ce4741fc56399c35442d71e7
+code: word_probe sha256:3320ded6c59bff9dea438e5edfc10656a4e56f7375f4732f53f0f622cad4f9da
+code: embed_gather_bf16.hsaco sha256:8fa05e19a06610e247a3593f738bf0f27d5caf18f700b977faf23df334091ab4
+command: word_probe --vendor hip --gpus 2 --seconds <s> --commit c5ddbae73c33d3c9526dfa796052fa83ced2d4b2 --repo <repo> --objects <objects> --root <root>, 4 processes one after another, their numbers added up
+result: 11838208 records, 189411328 words, every one compared, none wrong
+result: a graph, one record, 4 KiB: 6041856 records, 96669696 words, 0 wrong
+result: a graph, three records over one slot, 4 KiB: 1982464 records, 31719424 words, 0 wrong
+result: a graph, one record, 32 KiB, the host busy: 1036800 records, 16588800 words, 0 wrong
+result: a graph, one record, 256 KiB, the host busy: 599040 records, 9584640 words, 0 wrong
+result: a plain launch, one record, 4 KiB: 1769856 records, 28317696 words, 0 wrong
+result: a graph, one record, 4 KiB, large copies on the second stream: 151168 records, 2418688 words, 0 wrong
+result: a graph, three records over two slots, 32 KiB, both: 257024 records, 4112384 words, 0 wrong
+control: planted LastRow: 1600 of 1600 CAUGHT
+control: planted Filled: 1600 of 1600 CAUGHT
+control: planted NoWait: 1600 of 1600 CAUGHT
+verdict: VERDICT PASS start 2026-12-27T12:13:43Z
+exit: 0
+source: log sha256:2d19226fe1ae97280848c0a8a8c28e6aa98699d1824b1dab4cafee4d15e50876
+source: log sha256:4dd525f843975807eb3f529ad4241c4eb6528a2a80cd4e4e65c0297b2336f72b
+source: log sha256:2150e0274eec8a64687899253e3a3390cbb4558b481977da5e27955bd0f061e8
+source: log sha256:d93e884a9f01826f73c9828738dca577e7b9a2d448347458b0ff656843dde974

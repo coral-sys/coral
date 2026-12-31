@@ -1,0 +1,13 @@
+# Control: an event that leaves a fact is not put behind one that asked it, so a recorded graph may run the two side
+# by side; lists_of must not verify.
+[planted_features.expect."PF-coral-plan-analysis.mut-met-fact-lost"]
+site = "plan/analysis/src/meets_earlier.rs::lists_of"
+[[planted_features.expect."PF-coral-plan-analysis.mut-met-fact-lost".edit]]
+file = "plan/analysis/src/meets_earlier.rs"
+fn = "lists_of"
+replace = '''
+        mark(&k.askers, &e.leaves, &mut row, steps);
+'''
+with = '''
+
+'''

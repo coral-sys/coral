@@ -1,0 +1,8 @@
+# Control: the lengths of the first pass are taken from the first GPU's copy of the block alone (expected refusal: staged_facts/record_writer/plain.rs::on_each_gpu).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-first-gpu-alone"]
+site = "runtime/table-checks/src/staged_facts/record_writer/plain.rs::on_each_gpu"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-first-gpu-alone".edit]]
+file = "runtime/table-checks/src/staged_facts/record_writer/plain.rs"
+fn = "on_each_gpu"
+replace = 'ts.push(new);'
+with = ''

@@ -1,0 +1,8 @@
+# Control: copies go to the copy stream, and a step may load a chat's state by another word than its record's: nobody asked whose unit each place is.
+[planted_features.expect."PF-coral-runtime-execution.mut-copy-stream-states-unchecked"]
+site = "runtime/execution/src/session/opened_plans.rs::open_plans"
+[[planted_features.expect."PF-coral-runtime-execution.mut-copy-stream-states-unchecked".edit]]
+file = "runtime/execution/src/session/opened_plans.rs"
+fn = "open_plans"
+replace = '!check_states_all::<L::Kinds, K::Unit>(d, plans.as_slice(), &mut 0)'
+with = 'false'

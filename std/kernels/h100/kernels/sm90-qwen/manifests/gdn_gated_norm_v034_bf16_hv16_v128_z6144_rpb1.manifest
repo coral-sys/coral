@@ -1,0 +1,37 @@
+coral-code-object 1
+entry gdn_gated_norm_v034_bf16_hv16_v128_z6144_rpb1
+symbol _fused_gdn_gated_rms_norm_kernel
+target cuda:sm_90:32
+code-sha256 10a2bd9eb1956894038bdc8307a054f472d66d905aff49bf5b0faf1c27e44685
+block 32
+shared 0
+param x_ptr ptr 16
+param z_ptr ptr 16
+param w_ptr ptr 16
+param out_ptr ptr 16
+param scale_ptr ptr 16
+param M i32 1
+param eps f32 1
+param global_scratch null 1
+param profile_scratch null 1
+const ACTIVATION "silu"
+const BLOCK_N 128
+const N 128
+const NORM_BEFORE_GATE true
+const QUANT_FP8 false
+const ROWS_PER_BLOCK 1
+const stride_out_tok 2048
+const stride_x_tok 2048
+const stride_z_tok 6144
+provenance source vllm.models.qwen3_5.nvidia.ops.fused_gdn_gated_norm b781b8e6d6bbeaa4332978ed9f309c4177d125a53de1c509427e779a8b1facfa
+provenance compiler triton 3.8.0 warps 1 stages 2 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 4
+abi 44 4
+abi 48 8
+abi 56 8

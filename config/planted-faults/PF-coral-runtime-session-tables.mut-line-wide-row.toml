@@ -1,0 +1,8 @@
+# Control: a row of more than eight bytes is taken for one that a line has room for (expected refusal: lineage/lines.rs::Form::of).
+[planted_features.expect."PF-coral-runtime-session-tables.mut-line-wide-row"]
+site = "runtime/session-tables/src/lineage/lines.rs::Form::of"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-line-wide-row".edit]]
+file = "runtime/session-tables/src/lineage/lines.rs"
+fn = "of"
+replace = 'wide: edges > INLINE_EDGES || width > HERE,'
+with = 'wide: edges > INLINE_EDGES,'

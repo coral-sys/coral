@@ -1,0 +1,127 @@
+# The cuBLASLt products the H100 deployments run, one per line (kernel-litmus cublaslt_record's input; the manifests
+# under manifests/ are generated from it on the H100, never edited by hand). A product the serving code calls that is
+# not here has no pick, and the device refuses to open (fail closed), so this list cannot silently fall short.
+#
+# dense <name> <n> <k> <out> <max rows>: y[m x n] = x[m x k] W[n x k]^T (Gpu::add_cublas_gemm / Gpu::lt_gemm).
+# dense_ld <name> <n> <k> <lda> <out> <max rows>: the same with W's rows lda elements apart (a column slice).
+# dense_ldb <name> <n> <k> <lda> <ldb> <out> <max rows>: W's rows lda apart and x's rows ldb apart; _acc: D += (beta 1).
+# dense_ldd <name> <n> <k> <ldd> <out> <max rows>: the dense product with y's rows ldd apart (it writes n columns of a
+# wider row; C is D).
+# batched <name> <ta> <n> <k> <lda> <sa> <ldb> <sb> <ldd> <sd> <count> <out> <max rows>: `count` products, each
+# D[n x m] = op_ta(A) B in cuBLASLt's column-major terms (D's leading dimension ldd; C is D), matrix i of A, B and D
+# starting i * sa, i * sb and i * sd elements after the first (cublasGemmStridedBatchedEx, as torch.bmm calls it).
+# `ta` is `n` (A is n x k, leading dimension lda) or `t` (A is k x n, read transposed); B is k x m with ldb.
+
+# Qwen3.6-35B-A3B-FP8, one H100, plain and MTP (the FP8 weights are dequantized to BF16, then these BF16 products run;
+# the head runs on emitting rows: up to 1024, vLLM's default 256 sequences x (3 drafts + 1) when verifying; prefill
+# passes up to 8192 rows).
+dense q36_head 248320 2048 bf16 1024
+dense q36_qkvz 12288 2048 bf16 8192
+dense q36_qkv 9216 2048 bf16 8192
+dense q36_out 2048 4096 bf16 8192
+dense q36_shared_gu 1024 2048 bf16 8192
+dense q36_shared_down 2048 512 bf16 8192
+dense warmup 64 64 bf16 64
+
+# DeepSeek-V2-Lite, one H100 (the head runs on emitting rows: up to 256, vLLM's default 256 sequences; prefill passes
+# up to 16384 rows).
+dense dsv2_q 3072 2048 bf16 16384
+dense dsv2_kv_a 576 2048 bf16 16384
+dense dsv2_o 2048 2048 bf16 16384
+dense dsv2_gate_up 10944 2048 bf16 8192
+dense dsv2_down 2048 10944 bf16 16384
+dense dsv2_head 102400 2048 bf16 256
+dense dsv2_router 64 2048 bf16 8192
+# The same into f32, as the model's graph asks for it (std/models/deepseek2). tools/kbuild/lt_rec.py recorded it.
+dense dsv2_router_f32 64 2048 f32 16384
+dense dsv2_shared_gu_cat 5632 2048 bf16 8192
+# The dense layer 0 MLP's merged gate/up ([2 x 10944][2048], vLLM's gate_up_proj: each token's row the gate then the up
+# outputs, as silu_and_mul reads it).
+dense dsv2_gate_up_cat 21888 2048 bf16 16384
+# The shared experts' down projection over the uncut shared_experts.down_proj ([2048][2816]): the wide prefill's
+# one product (one rounding, as vLLM). No accumulating (beta-1) DeepSeek product is deployed.
+dense dsv2_shared_down 2048 2816 bf16 8192
+# MLA's kv_b up-projection over a prefill context chunk: up to coral_kernels_h100::fa3::chunks::CONTEXT_CHUNK_MAX_ROWS
+# rows.
+dense dsv2_kv_b 4096 512 bf16 65536
+# MLA's absorbed products, one per head (16), as vLLM 0.34's mla_attention.py runs them with torch.bmm, BF16 in and out,
+# FP32 compute: q_nope x W_UK_T into the latent space, then the attention output's latent x W_UV. W_UK_T is
+# W_UK.permute(1, 2, 0) and W_UV is W_UV.transpose(0, 1), both views into kv_b_proj's weight (one head's block is 256
+# rows of 512: stride 131072). The call shapes were measured with cuBLAS API logging on the H100: q_nope is a view of q
+# ([rows][16][192]: ld 3072, stride 192), the latent is [rows][16][512] (uk's D and uv's B: ld 8192, stride 512) and
+# the output [rows][16][128] (ld 2048, stride 128).
+batched dsv2_mla_uk n 512 128 512 131072 3072 192 8192 512 16 bf16 16384
+batched dsv2_mla_uv t 128 512 512 131072 8192 512 2048 128 16 bf16 16384
+
+# Gemma 3 27B, one H100 (decode rows up to 32 lanes; prefill passes up to the 8192-token budget).
+dense g3_qkv 8192 5376 bf16 8192
+dense g3_o 5376 4096 bf16 8192
+dense g3_gate_up 43008 5376 bf16 8192
+dense g3_down 5376 21504 bf16 8192
+# The full-vocabulary head (262208 x 5376) runs on emitting rows only: one per request, up to vLLM's default 256
+# sequences.
+dense g3_head 262208 5376 bf16 256
+
+# Gemma 3 27B, two H100s (TP2), per rank: attention and the dense MLP split on axis 0.
+# q, k, v merged (16 + 8 + 8 heads of 128); o and down row-split (k halved); gate and up merged (half of 43008). The
+# vocab-parallel head, g3_tp2_head, is half the 262208 vocabulary rows per rank. Same row budget as one H100.
+dense g3_tp2_qkv 4096 5376 bf16 8192
+dense g3_tp2_o 5376 2048 bf16 8192
+dense g3_tp2_gate_up 21504 5376 bf16 8192
+dense g3_tp2_down 5376 10752 bf16 8192
+dense g3_tp2_head 131104 5376 bf16 8192
+
+# Qwen3.6-35B-A3B BF16 (vLLM 0.34 runs every BF16 linear as F.linear, the cuBLAS heuristic). One H100 reuses the q36_*
+# products above (same n, k, BF16 out) and adds the MoE router (GateLinear: no out dtype set, so F.linear with BF16 out).
+# The GDN b/a projection (in_proj_b + in_proj_a stacked, 2 x 32 value heads, 64 x 2048) is dsv2_router's shape: its two
+# products, by D's row stride, are q36_ba and q36_ba_dense below. The shared expert's gate (1 x 2048) has an
+# FP32 output: at n = 1 with a BF16 output the pinned matmul refuses every candidate the library offers (vendor error
+# 1), and with FP32 it accepts them; the gate's sigmoid reads the FP32 logit.
+dense q36_router 256 2048 bf16 8192
+dense q36_shared_gate 1 2048 f32 8192
+# Two H100s (GDN and attention split on axis 0, MoE expert-parallel, the router
+# replicated), per rank: the GDN qkvz and attention qkv halves, the b/a half, and vLLM's vocab-parallel head (half the
+# 248320 rows). The GDN out and attention o with k halved (both 2048 x 2048) are dsv2_o's shape and take its picks. The
+# shared expert is split across the ranks as vLLM v0.34's Qwen3NextMLP splits it (MergedColumnParallelLinear gate/up,
+# RowParallelLinear down): per rank the gate and up halves (2 x 256 rows) and the down projection over its 256 columns.
+dense q36_tp2_qkvz 6144 2048 bf16 8192
+dense q36_tp2_qkv 4608 2048 bf16 8192
+dense q36_tp2_ba 32 2048 bf16 8192
+dense q36_tp2_head 124160 2048 bf16 1024
+# Qwen3.6's packed GDN decode (qgdnmix, approved 12-16): the qkvz projection and the b/a projection write one row per
+# token at column offsets, qkvz at 0 and b/a at n(qkvz), so D's rows are the packed row apart: 12352 on one H100
+# (12288 + 64), 6176 per TP2 rank (6144 + 32). The compact products above (D's rows n apart) stay for every other use.
+# The one-H100 b/a product is q36_ba (64 x 2048, D's rows 12352 apart). The FP8 program writes b/a into a buffer of its
+# own instead: q36_ba_dense, D's rows 64 apart, with dsv2_router's recorded picks (the same product, README.md).
+dense_ldd q36_qkvz_pk 12288 2048 12352 bf16 8192
+dense_ldd q36_ba 64 2048 12352 bf16 8192
+dense q36_ba_dense 64 2048 bf16 8192
+dense_ldd q36_tp2_qkvz_pk 6144 2048 6176 bf16 8192
+dense_ldd q36_tp2_ba_pk 32 2048 6176 bf16 8192
+dense q36_tp2_shared_gu 512 2048 bf16 8192
+dense q36_tp2_shared_down 2048 256 bf16 8192
+
+# Llama 3.1 8B, one H100. Up to 256 rows a step is filled up to the next bucket top; above, to one of eight classes, 512, 640,
+# 768, 944, 1280, 1536, 1872 and 2048 rows, each with a pick for exactly that count (`rows N-1 N`). The classes are none of the
+# usual buckets: README.md, "Llama 3.1 8B". The head runs on emitting rows only, up to vLLM's default 256 sequences.
+dense l31_qkv 6144 4096 bf16 2048
+dense l31_o 4096 4096 bf16 2048
+dense l31_gate_up 28672 4096 bf16 2048
+dense l31_down 4096 14336 bf16 2048
+dense l31_head 128256 4096 bf16 256
+# The same model on two H100s, one GPU's half of each product; buckets and classes as on one.
+dense l31_tp2_qkv 3072 4096 bf16 2048
+dense l31_tp2_gate_up 14336 4096 bf16 2048
+dense l31_tp2_o 4096 2048 bf16 2048
+dense l31_tp2_down 4096 7168 bf16 2048
+dense l31_tp2_head 64128 4096 bf16 256
+# DeepSeek-V4-Flash on one of four H100s: the router's scores and the compressors' values and gates in f32, for entries of 4 (alone in a layer without an
+# index) and of 128 words; the products of the row of a layer with an index as one (the values and gates for entries of 4 words, those for the index's, the index's weights of the heads); and a quarter of the head.
+dense v4_router_f32 256 4096 f32 8192
+dense v4_blocks4_f32 2048 4096 f32 8192
+dense v4_blocks128_f32 1024 4096 f32 8192
+dense v4_three_of_a_row_f32 2624 4096 f32 4096
+dense v4_head 32320 4096 bf16 1024
+dense v4_head_whole 129280 4096 bf16 256
+# The chain of its drafter, whole on each GPU: a word's 256 numbers to one for each word, a row a request.
+dense v4_markov 129280 256 bf16 32

@@ -1,0 +1,19 @@
+# Control of the plans' pages (session/opened_plans/pages.rs): a plan that writes pages of other cached positions than another plan reads is opened
+# (expected refusal: pages.rs::check_rows).
+# Planted control: a plan that writes pages of other rows than another reads is
+# opened. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-other-page-rows"]
+site = "runtime/execution/src/session/opened_plans/pages.rs::check_rows"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-other-page-rows".edit]]
+file = "runtime/execution/src/session/opened_plans/pages.rs"
+fn = "check_rows"
+replace = '''
+let same = match (&found, each) {
+                    (Some(k), Some(n)) => match k.rows.checked_mul(n as i64) {
+                        Some(cells) => cells == positions,
+                        None => false,
+                    },
+                    _ => false,
+                };
+'''
+with = 'let same = found.is_some() && each.is_some();'

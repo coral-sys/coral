@@ -1,0 +1,11 @@
+# Every GPU may read the codes of the first GPU's experts. Refused at the loop's invariant.
+[planted_features.expect."PF-coral-rewrite-quant.mut-rounded-experts-tiles-of-the-first"]
+site = "std/rewrites/quant/src/experts_law.rs::check_tiles"
+[[planted_features.expect."PF-coral-rewrite-quant.mut-rounded-experts-tiles-of-the-first".edit]]
+file = "std/rewrites/quant/src/experts_law.rs"
+replace = '''
+        let words = [shape.0, shape.1, all, first, count];
+'''
+with = '''
+        let words = [shape.0, shape.1, all, first - first, count];
+'''

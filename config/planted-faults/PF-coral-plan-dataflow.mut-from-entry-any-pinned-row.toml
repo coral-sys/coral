@@ -1,0 +1,10 @@
+# Control: the point that stores a pinned member may be of any row, not of the one that the pin selects.
+[planted_features.expect."PF-coral-plan-dataflow.mut-from-entry-any-pinned-row"]
+site = "plan/dataflow/src/reach_values_entry.rs::lemma_member_point"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-from-entry-any-pinned-row".edit]]
+file = "plan/dataflow/src/reach_values_entry.rs"
+fn = "lemma_member_point"
+replace = '''
+lemma_bok_pin_in(w, k, b, args, names, m, r.port, pt);
+'''
+with = ''

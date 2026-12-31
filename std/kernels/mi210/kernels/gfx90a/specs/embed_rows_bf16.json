@@ -1,0 +1,48 @@
+{
+ "entry": "embed_rows_bf16",
+ "compiler": "hipcc",
+ "hipcc": "7.1.25424-4179531dcd",
+ "reason": "own: one card's part of the embedding gather where the table is split over the cards; vLLM makes it of four launches, two that mask the tokens, the framework's gather and a masked fill",
+ "file": "src/embed_rows.hip",
+ "source_sha256": "94ddc21e37f44a9456ca7e1f25da2adc98b08c08a82f620ea35ac37fdf79b0a6",
+ "kernel": "coral_embed_rows",
+ "target": "hip:gfx90a:64",
+ "block": 256,
+ "params": [
+  [
+   "tok",
+   "ptr",
+   4
+  ],
+  [
+   "held",
+   "ptr",
+   16
+  ],
+  [
+   "out",
+   "ptr",
+   16
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "n",
+   "i64",
+   1
+  ],
+  [
+   "first",
+   "i64",
+   1
+  ],
+  [
+   "rows_held",
+   "i64",
+   1
+  ]
+ ]
+}

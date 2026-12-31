@@ -1,0 +1,12 @@
+# gdn_z_compact.family: what each pointer of coral_gdn_z_compact is to (src/gdn_z_compact.hip, this project's own kernel): it copies the
+# gate's columns of each fused projection row next to one another. The source takes bf16 values as their 16-bit patterns (lines 15 to 17)
+# and reads no value: rows of `src` stand stride_src_row values apart (line 20), those of `dst` CORAL_W (line 21).
+
+entry gdn_z_compact_bf16_hv16_v128
+dims rows
+grid rows 1 1
+block 256
+param src buf read bf16 row_major rows*stride_src_row
+param dst buf write bf16 row_major rows*CORAL_W
+param rows i64 rows
+end

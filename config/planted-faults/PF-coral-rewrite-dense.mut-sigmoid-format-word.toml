@@ -1,0 +1,13 @@
+# The sigmoid gate names its second word as its format: with one number a gate, every gate would count as f32, halves of any format too.
+[planted_features.expect."PF-coral-rewrite-dense.mut-sigmoid-format-word"]
+site = "std/rewrites/dense/src/partition/law.rs::example_sigmoid_format"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-sigmoid-format-word".edit]]
+file = "std/rewrites/dense/src/partition/format.rs"
+fn = "GatedSigmoid::format"
+replace = 'FormatRule::Word(2)'
+with = 'FormatRule::Word(1)'
+[[planted_features.expect."PF-coral-rewrite-dense.mut-sigmoid-format-word".edit]]
+file = "std/rewrites/dense/src/partition/format.rs"
+fn = "GatedSigmoid::format_exec"
+replace = 'FormatRule::Word(2)'
+with = 'FormatRule::Word(1)'

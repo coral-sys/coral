@@ -1,0 +1,12 @@
+# Control: a coordinate with two places may be taken for 0. own_of must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-masked-two-places-are-one"]
+site = "plan/devices/src/declared/read.rs::own_of"
+[[planted_features.expect."PF-coral-plan-devices.mut-masked-two-places-are-one".edit]]
+file = "plan/devices/src/declared/read.rs"
+fn = "own_of"
+replace = '''
+            Some(t) => t <= 1,
+'''
+with = '''
+            Some(t) => t <= 2,
+'''

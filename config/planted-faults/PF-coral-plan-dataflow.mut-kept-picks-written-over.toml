@@ -1,0 +1,12 @@
+# Control: a plan that does not compute a kept output may write over it; check_pick must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-picks-written-over"]
+site = "plan/dataflow/src/kept_picks.rs::check_pick"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-picks-written-over".edit]]
+file = "plan/dataflow/src/kept_picks.rs"
+fn = "check_pick"
+replace = '''
+if !check_pick_unwritten(d, p, a, steps) {
+                return Err(refuse_pick(q, CAUSE_PICKS_OVER, vec![x as i64, p as i64]));
+            }
+'''
+with = ''

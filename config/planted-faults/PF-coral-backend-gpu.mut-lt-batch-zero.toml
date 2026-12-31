@@ -1,0 +1,13 @@
+# Control: the BLASLt reader admits a batch of no products. batch must not verify.
+# Planted control `mut-lt-batch-zero`: admit a batch of no products.
+[planted_features.expect."PF-coral-backend-gpu.mut-lt-batch-zero"]
+site = "std/backends/gpu/src/lt/lines.rs::batch"
+[[planted_features.expect."PF-coral-backend-gpu.mut-lt-batch-zero".edit]]
+file = "std/backends/gpu/src/lt/lines.rs"
+fn = "batch"
+replace = '''
+if n == 0 {
+        return None;
+    }
+'''
+with = ''

@@ -1,0 +1,8 @@
+# Control: a request that its last token ended keeps its place in the record; `hears_one` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-over-keeps-row"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests/heard.rs::ActiveRequestTable::hears_one"
+[[planted_features.expect."PF-coral-runtime-session.mut-over-keeps-row".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests/heard.rs"
+fn = "ActiveRequestTable::hears_one"
+replace = 'matches!(got, RuleVerdict::Goes)'
+with = 'true'

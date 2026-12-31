@@ -1,0 +1,17 @@
+# Control: an answer goes into another request's slot (expected refusal: Back::admit_next).
+# Planted control: the answer goes to the next request that waits. Verus refuses the precondition of `Reply::write`.
+[planted_features.expect."PF-coral-runtime-execution.mut-intake-other-slot"]
+site = "runtime/execution/src/session/control/intake.rs::SubmissionReceiver::admit_next"
+[[planted_features.expect."PF-coral-runtime-execution.mut-intake-other-slot".edit]]
+file = "runtime/execution/src/session/control/intake.rs"
+fn = "admit_next"
+replace = '''
+        match out.admit(h, request, aux_inputs, gate, Ghost(g), Ghost(w)) {
+'''
+with = '''
+        let reply = match self.next() {
+            Some(other) => other.reply,
+            None => reply,
+        };
+        match out.admit(h, request, aux_inputs, gate, Ghost(g), Ghost(w)) {
+'''

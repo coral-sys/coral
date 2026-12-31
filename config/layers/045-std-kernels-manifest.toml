@@ -1,0 +1,8 @@
+# std/kernels/manifest: the verified parser for `coral-code-object 1` kernel manifests; a leaf on vstd alone.
+[[layer]]
+name = "std/kernels/manifest"
+dir = "std/kernels/manifest"
+report_unused = false
+may_depend_on = []
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

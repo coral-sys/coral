@@ -1,0 +1,3 @@
+# The build of the NVIDIA driver that a server opens, and no other. tests/served_driver.rs holds it to the pins. By it tools/hygiene.py
+# and tools/driver_runs.py ask whether a run on a card (release/hardware-witnesses.toml) was on the driver that serves.
+build = "580.196.07"

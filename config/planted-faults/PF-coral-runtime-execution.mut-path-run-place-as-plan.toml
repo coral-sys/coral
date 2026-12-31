@@ -1,0 +1,8 @@
+# A run is sent by the place of its update plan in the table's own list, taken for the plan's number.
+[planted_features.expect."PF-coral-runtime-execution.mut-path-run-place-as-plan"]
+site = "runtime/execution/src/session/path/submit.rs::PathParts::send_run"
+[[planted_features.expect."PF-coral-runtime-execution.mut-path-run-place-as-plan".edit]]
+file = "runtime/execution/src/session/path/submit.rs"
+fn = "send_run"
+replace = 'let (plan, ints) = (u.plan, u.ints_of(run, size, d));'
+with = 'let (plan, ints) = (n, u.ints_of(run, size, d));'

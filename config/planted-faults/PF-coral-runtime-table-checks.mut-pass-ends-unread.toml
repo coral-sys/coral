@@ -1,0 +1,8 @@
+# Control: the lengths by which reads of kept cached positions end are held against the cached positions of the first pass, whichever pass they are of (expected refusal: staged_facts/record_check/plain_pages.rs::check_upload_passes).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-pass-ends-unread"]
+site = "runtime/table-checks/src/staged_facts/record_check/plain_pages.rs::check_upload_passes"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-pass-ends-unread".edit]]
+file = "runtime/table-checks/src/staged_facts/record_check/plain_pages.rs"
+fn = "check_upload_passes"
+replace = 'check_ends(block, p.passes[n], &ids, fs, u)'
+with = 'check_ends(block, p.passes[0], &ids, fs, u)'

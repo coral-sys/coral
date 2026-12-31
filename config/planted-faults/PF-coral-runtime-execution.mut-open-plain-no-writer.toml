@@ -1,0 +1,8 @@
+# Control: a plan that only proposes is opened without the writer of its blocks, so nobody could build its records; open_plan_block must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-plain-no-writer"]
+site = "runtime/execution/src/session/opened_plans.rs::open_plan_block"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-plain-no-writer".edit]]
+file = "runtime/execution/src/session/opened_plans.rs"
+fn = "open_plan_block"
+replace = 'Ok(w) => Some(w),'
+with = 'Ok(_) => None,'

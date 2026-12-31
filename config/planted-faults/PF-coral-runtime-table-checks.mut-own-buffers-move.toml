@@ -1,0 +1,8 @@
+# A store may lie at another address in a later record.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-own-buffers-move"]
+site = "runtime/table-checks/src/served_shown.rs::lemma_first_record"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-own-buffers-move".edit]]
+file = "runtime/table-checks/src/served_shown.rs"
+fn = "store_shown"
+replace = '&&& cells_stay(st, r.invocations[0], S::cells(d, n)[g])'
+with = ''

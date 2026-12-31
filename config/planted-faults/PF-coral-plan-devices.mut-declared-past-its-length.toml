@@ -1,0 +1,12 @@
+# Control: a kernel may read or write past the length that its declaration states of a buffer. check_instance must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-past-its-length"]
+site = "plan/devices/src/declared.rs::check_instance"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-past-its-length".edit]]
+file = "plan/devices/src/declared.rs"
+fn = "check_instance"
+replace = '''
+    if !check_lengths_kept(x, &d.plans[p].frame, o) {
+'''
+with = '''
+    if false {
+'''

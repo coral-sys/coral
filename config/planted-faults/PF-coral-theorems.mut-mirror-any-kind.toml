@@ -1,0 +1,8 @@
+# Control: a mirror of a value of any kind need not be read by every node. A computed value may be a fault, and then its copies differ: that they agree must not verify.
+[planted_features.expect."PF-coral-theorems.mut-mirror-any-kind"]
+site = "core/theorems/src/execution/kernel_contract/unit_step_proof/unit_step.rs::lemma_leaf_no_fault"
+[[planted_features.expect."PF-coral-theorems.mut-mirror-any-kind".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "names_leaf"
+replace = 'kinds[ns[t.node].op] is Weight'
+with = 'true'

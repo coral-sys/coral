@@ -1,0 +1,118 @@
+{
+ "entry": "v4_index_score_h64_p32",
+ "compiler": "nvcc",
+ "reason": "DeepGEMM sm90_fp8_paged_mqa_logits<1, 64, 128, 32, true, false, 3, 3, 256, 128, 512, 1, float> (vllm-project/DeepGEMM 82ca617e5879d0efb0aba5b91b1c81852588af6f, the commit vLLM v0.34.0 pins), the score of every entry of DeepSeek-V4-Flash's index for each row, on pages: for row q and entry j, the sum over 64 heads of weight[q][h] times the positive part of (query[q][h] . codes[j]), times scale[j]; the queries and codes 128 numbers of FP8, weights, scales and scores f32. vLLM's own build differs in one argument, a page of 64 entries for 32. A page is 32 rows of 128 codes and, behind them, 32 scales. Grid 132, a cluster of 1, 512 threads for the products and 128 for loading, shared memory as its launch asks for it (csrc/jit_kernels/impls/sm90_fp8_mqa_logits.hpp:203-213).",
+ "file": "src/inst/v4_index_score_h64_p32.cu",
+ "source_sha256": "f90a365c7d84122ed909d96d19261913018be8d37c34e56a59fcf726aa86698b",
+ "kernel": "_ZN9deep_gemm25sm90_fp8_paged_mqa_logitsILj1ELj64ELj128ELj32ELb1ELb0ELj3ELj3ELj256ELj128ELj512ELj1EfEEvjjjPKjPT11_S2_S2_S2_14CUtensorMap_stS5_S5_S5_",
+ "target": "cuda:90a:32",
+ "block": 640,
+ "shared": 143428,
+ "shared_need": {
+  "bytes": 143360,
+  "lines": "src/index/deepgemm/include/deep_gemm/impls/sm90_fp8_paged_mqa_logits.cuh:71, src/index/deepgemm/include/deep_gemm/impls/sm90_fp8_paged_mqa_logits.cuh:77, src/index/deepgemm/include/deep_gemm/impls/sm90_fp8_paged_mqa_logits.cuh:101"
+ },
+ "includes": [],
+ "trees": [
+  "src/index/deepgemm/include",
+  "src/index/cutlass/include",
+  "src/deepgemm/include",
+  "src/cutlass/include"
+ ],
+ "flags": [
+  "-std=c++20",
+  "--compiler-options=-O3",
+  "--ptxas-options=--register-usage-level=10",
+  "--compiler-options=-fPIC",
+  "--compiler-options=-fconcepts",
+  "--expt-relaxed-constexpr",
+  "--expt-extended-lambda",
+  "--diag-suppress=39,161,174,177,186,940",
+  "--compiler-options=-Wno-deprecated-declarations,-Wno-abi"
+ ],
+ "params": [
+  [
+   "batch_size",
+   "u32",
+   1
+  ],
+  [
+   "logits_stride",
+   "u32",
+   1
+  ],
+  [
+   "block_table_stride",
+   "u32",
+   1
+  ],
+  [
+   "context_lens",
+   "ptr",
+   4
+  ],
+  [
+   "logits",
+   "ptr",
+   4
+  ],
+  [
+   "block_table",
+   "ptr",
+   4
+  ],
+  [
+   "indices",
+   "null",
+   1
+  ],
+  [
+   "schedule_meta",
+   "ptr",
+   8
+  ],
+  [
+   "tensor_map_q",
+   "b128",
+   1
+  ],
+  [
+   "tensor_map_kv",
+   "b128",
+   1
+  ],
+  [
+   "tensor_map_kv_scales",
+   "b128",
+   1
+  ],
+  [
+   "tensor_map_weights",
+   "b128",
+   1
+  ]
+ ],
+ "maps_note": "The four maps as the launch builds them (sm90_fp8_mqa_logits.hpp:183-199), innermost size first, L2 promotion 256 bytes. tensor_map_q: FP8, [128, 64 x rows], stride 128 bytes, box 128 by 64, swizzle 128 bytes. tensor_map_kv: FP8, [128, 32, pages], strides 128 and 4,224 bytes, box 128 by 32 by 1, swizzle 128 bytes. tensor_map_kv_scales: f32, [32, pages], stride 4,224 bytes, box 32 by 1, from byte 4,096 of the pool. tensor_map_weights: f32, [64, rows], stride 256 bytes, box 64 by 1. `pages` is the number of pages of the target's pool, 35840, which no argument holds: a target has one pool, and `V4_INDEX_PAGES` in the crate's pools.rs is the same number. A change of it is a change of the block below and of the manifest, not of the object.",
+ "family": [
+  "dims rows",
+  "grid 132 1 1",
+  "launch_bounds 640",
+  "param batch_size u32 rows",
+  "param logits_stride u32 131072",
+  "param block_table_stride u32 4096",
+  "param context_lens buf read i32 row_major rows",
+  "param logits buf write f32 row_major mul(rows,131072)",
+  "param block_table buf read i32 row_major mul(rows,4096)",
+  "param indices null",
+  "param schedule_meta buf read i32 row_major 266",
+  "param tensor_map_q tmap read fp8e4m3 row_major mul(rows,8192)",
+  "param tensor_map_kv tmap read fp8e4m3 row_major 207618048",
+  "param tensor_map_kv_scales tmap read f32 row_major 1572864",
+  "param tensor_map_weights tmap read f32 row_major mul(rows,64)",
+  "tmap tensor_map_q u8 dims 128 mul(rows,64) strides packed box 128 64 swizzle 128b l2 256b",
+  "tmap tensor_map_kv u8 dims 128 32 35840 strides 128 4224 box 128 32 1 swizzle 128b l2 256b",
+  "tmap tensor_map_kv_scales f32 dims 32 35840 strides 4224 box 32 1 swizzle none l2 256b",
+  "tmap tensor_map_weights f32 dims 64 rows strides packed box 64 1 swizzle none l2 256b",
+  "end"
+ ]
+}

@@ -1,0 +1,125 @@
+{
+ "about": "Text prompts for text_compare.py (record): plain completions, chats (one turn, a system message, several turns; the served model needs a chat template, for Meta-Llama-3.1-8B prompts/llama31_chat_template.jinja staged as the model directory's chat_template.jinja for both servers), a long logbook prompt, two prompts at the record and page edge (2,048 ids, a multiple of the 64-row record and the 16-row page, and 2,049), and two that share a long logbook prefix, sent one after the other. `tokens` is the exact prompt length under Llama 3.1's tokenizer (with its BOS); record refuses another length, so the edges stay edges.",
+ "cases": [
+  {
+   "id": "plain-capital",
+   "prompt": "The capital of France is"
+  },
+  {
+   "id": "plain-code",
+   "prompt": "def fibonacci(n):\n    \"\"\"Return the n-th Fibonacci number.\"\"\"\n"
+  },
+  {
+   "id": "plain-accents",
+   "prompt": "Le café de la gare ouvre à six heures. In English, this sentence means"
+  },
+  {
+   "id": "chat-one-turn",
+   "messages": [
+    {
+     "role": "user",
+     "content": "What is the boiling point of water at sea level, in degrees Celsius?"
+    }
+   ]
+  },
+  {
+   "id": "chat-system",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You are a concise assistant. Answer in one sentence."
+    },
+    {
+     "role": "user",
+     "content": "Why is the sky blue?"
+    }
+   ]
+  },
+  {
+   "id": "chat-turns",
+   "messages": [
+    {
+     "role": "system",
+     "content": "You keep track of the user's fruit."
+    },
+    {
+     "role": "user",
+     "content": "I have 3 apples and 2 pears."
+    },
+    {
+     "role": "assistant",
+     "content": "Noted: 3 apples and 2 pears."
+    },
+    {
+     "role": "user",
+     "content": "I eat one apple and buy four pears. What do I have now?"
+    }
+   ]
+  },
+  {
+   "id": "chat-poem",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Let's write a short poem about the sea, one line at a time. You start."
+    },
+    {
+     "role": "assistant",
+     "content": "The tide comes in with silver light,"
+    },
+    {
+     "role": "user",
+     "content": "Good. Next line, please."
+    },
+    {
+     "role": "assistant",
+     "content": "And gulls are calling out of sight;"
+    },
+    {
+     "role": "user",
+     "content": "Now finish the poem with two more lines."
+    }
+   ]
+  },
+  {
+   "id": "long-4000",
+   "logbook": {
+    "chars": 15974,
+    "seed": 41
+   },
+   "tokens": 4000
+  },
+  {
+   "id": "edge-2048",
+   "logbook": {
+    "chars": 8215,
+    "seed": 42
+   },
+   "tokens": 2048
+  },
+  {
+   "id": "edge-2049",
+   "logbook": {
+    "chars": 8189,
+    "seed": 43
+   },
+   "tokens": 2049
+  },
+  {
+   "id": "shared-first",
+   "logbook": {
+    "chars": 6000,
+    "seed": 44,
+    "suffix": "\n\nQuestion: which vault was noted first?\nAnswer: Vault"
+   }
+  },
+  {
+   "id": "shared-last",
+   "logbook": {
+    "chars": 6000,
+    "seed": 44,
+    "suffix": "\n\nQuestion: which vault was noted last?\nAnswer: Vault"
+   }
+  }
+ ]
+}

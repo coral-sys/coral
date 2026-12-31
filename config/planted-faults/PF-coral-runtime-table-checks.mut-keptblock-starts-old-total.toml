@@ -1,0 +1,8 @@
+# Control: behind the last batched request the total of the last record is left, when this one has another total.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-starts-old-total"]
+site = "runtime/table-checks/src/staged_facts/kept_block/cells.rs::write_starts"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-starts-old-total".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/cells.rs"
+fn = "write_starts"
+replace = 'if total == was.1 && was.0 <= n'
+with = 'if was.0 <= n'

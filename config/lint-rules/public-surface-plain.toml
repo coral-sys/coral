@@ -1,0 +1,26 @@
+# Every caller sees one public API. No `pub` item in core/, std/, engines/ or cli/ is hidden (`#[doc(hidden)]`, also through
+# `cfg_attr`) (public-surface-hidden), and none, nor any `impl` block, exists only under a cargo feature
+# (`#[cfg(feature = ..)]`, also inside `any(..)`/`all(..)` and through `cfg_attr`) (public-surface-plain), so a
+# third-party plugin or engine builds against exactly what a first-party one uses (tests/external/ checks that it
+# builds). No crate declares a feature but `mutant`, and the binary and the server one for tests (tools/hygiene.py crate-features). Test code is not
+# judged. Both rules' scope is pinned in tools/hygiene.py STRUCTURAL_RULES, and there is no allow list. One file is left out of public-surface-plain, by its name: std/src/lib.rs, the whole
+# source of the standard library's facade. It holds names of other crates and no item of its own, which crate-features asks, so a feature there chooses which crates are linked and changes the API of none.
+# Controls: tools/lint_tests/test_zone_rules.py (PublicSurface).
+[ast.rules.public-surface-hidden]
+level = "deny"
+kind = "attributes"
+include = ["core/**", "runtime/**", "support/**", "plan/**", "graph/**", "std/**", "tests/simulated-backend/**", "tests/simulated-driver/**", "tests/block-diffusion-plugins/**", "server/**", "engines/**", "cli/**"]
+tests = false
+public_only = true
+forbid = ["doc(hidden)"]
+help = "make the item part of the one public API (not hidden), or make it private"
+
+[ast.rules.public-surface-plain]
+level = "deny"
+kind = "attributes"
+include = ["core/**", "runtime/**", "support/**", "plan/**", "graph/**", "std/**", "tests/simulated-backend/**", "tests/simulated-driver/**", "tests/block-diffusion-plugins/**", "server/**", "engines/**", "cli/**"]
+exclude = ["std/src/lib.rs"]
+tests = false
+public_only = true
+forbid = ["cfg(feature)"]
+help = "make the item part of the one public API (no feature), or make it private"

@@ -1,0 +1,9 @@
+# Control: a batch token may read positions on pages that its request lists no more; check_window_facts must not
+# verify.
+[planted_features.expect."PF-coral-plan-units.mut-plan-slid-left-page"]
+site = "plan/units/src/window_read_check.rs::check_window_facts"
+[[planted_features.expect."PF-coral-plan-units.mut-plan-slid-left-page".edit]]
+file = "plan/units/src/window_read_check.rs"
+fn = "check_window_facts"
+replace = 'if !there {'
+with = 'let there = true; if !there {'

@@ -1,0 +1,901 @@
+[package]
+name = "coral-fake-driver"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "The SIMT backend on the recording fake vendor (tests/ffi-fakes): the fake device for CPU dry runs of test binaries, and tests of the backend on it; compiled only under --cfg coral_fake_driver. Never in a serving build: no crate reaches it through a normal edge (strata.toml deny_reach); test binaries name it as a dev-dependency under that cfg."
+
+[features]
+# Turned on by run.sh, and by nothing else. A program below that needs it is empty in a build without the flag that run.sh gives (--cfg coral_fake_driver), and `cargo test` would run it with
+# "0 passed" and end green. With this feature required cargo refuses to run it by its name and leaves it out of a run of the whole crate. The feature alone compiles nothing in.
+# tests/which_run_here.rs holds the rows to the files.
+only-by-run-sh = []
+
+[lib]
+name = "coral_fake_driver"
+path = "src/lib.rs"
+
+[[bin]]
+name = "fake-serve"
+path = "src/bin/fake-serve/main.rs"
+
+# These open a card the real way (the first over a stand-in for the HIP runtime), and that startup demands a process with one
+# thread: each has a `main` of its own, which runs its one test (ffi-fakes's `alone`).
+[[test]]
+name = "first_kernel"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "graph_order"
+harness = false
+
+# The same program with the target for two of the cards.
+[[test]]
+name = "graph_order_two"
+harness = false
+
+# And with Gemma's model file.
+[[test]]
+name = "graph_order_gemma3"
+harness = false
+
+# And that with the model whose requests may bring pictures.
+[[test]]
+name = "graph_order_gemma3_pictures"
+harness = false
+
+# And that with Llama and a drafter: the passes behind its steps are asked too.
+[[test]]
+name = "graph_order_mi210_drafter"
+harness = false
+
+# The same program with an H100's card file.
+[[test]]
+name = "graph_order_h100"
+harness = false
+
+# And that with a second model.
+[[test]]
+name = "graph_order_h100_qwen36"
+harness = false
+
+[[test]]
+name = "graph_order_h100_qwen36_fp8"
+harness = false
+
+[[test]]
+name = "graph_order_h100_qwen36_fp8_drafts"
+harness = false
+
+# And with a third.
+[[test]]
+name = "graph_order_h100_deepseek"
+harness = false
+
+# The same model with its trained draft head.
+[[test]]
+name = "graph_order_h100_deepseek_head"
+harness = false
+
+# And with a fourth, cut to what one GPU of four has.
+[[test]]
+name = "graph_order_h100_deepseek4"
+harness = false
+
+# And whole, on four.
+[[test]]
+name = "graph_order_h100_deepseek4_four"
+harness = false
+
+[[test]]
+name = "graph_order_h100_deepseek4_four_drafts"
+harness = false
+
+[[test]]
+name = "open_cuda"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_h100"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "starts_h100"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_h100_qwen36"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_h100_qwen36_wait"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_h100_deepseek"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_h100_deepseek4"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_h100_deepseek4_four"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_h100_deepseek4_own_choice"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_h100_deepseek4_drafts"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "record_h100_deepseek4"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_h100_fp8"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_h100_fp8_wait"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_mi210_two"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "pictures_mi210_two"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "pictures_mi210_two_refused"
+required-features = ["only-by-run-sh"]
+harness = false
+
+# The server of Llama 3.1 on two MI210s whose kernels the card's own table declares.
+[[test]]
+name = "card_table_mi210_two"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "newcomers_mi210_two"
+required-features = ["only-by-run-sh"]
+harness = false
+
+# The servers of each target, asked by chats that begin with the same tokens (tests/support/shared_prefixes.rs).
+[[test]]
+name = "alike_h100"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "alike_h100_deepseek"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "alike_h100_fp8"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "alike_h100_qwen36"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "alike_mi210"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "alike_mi210_window"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "stalls_mi210"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_mi210_two_host_cache"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_mi210_two_host_cache_comes_back"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_mi210_two_host_cache_loads"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_mi210_two_host_cache_loads_more"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_mi210_two_host_cache_planted"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_mi210_two_host_cache_planted_places"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_h100_deepseek_text_drafts"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_h100_deepseek_head"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_mi210_text_drafts"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_mi210_rule_width"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_mi210_two_llama_head"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_mi210_two_llama_text_drafts"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_mi210_two_pictures_text_drafts"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_mi210_two_text_drafts"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_mi210_two_host_cache_drafts"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_mi210_two_host_cache_drafts_planted"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "fake_serve_h100_fp8_speculative"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "drafts_beside_h100_fp8"
+required-features = ["only-by-run-sh"]
+harness = false
+
+[[test]]
+name = "open_h100"
+harness = false
+
+# The server itself on the targets that are not served: its exit code is the program's.
+[[test]]
+name = "unserved"
+harness = false
+
+# Under libtest, and empty without the flag of run.sh. In the order of the alphabet, so that two requests that add one do not clash.
+[[test]]
+name = "abort"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "aborted_read"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "arena_refused"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "blaslt_calls"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "capture"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "capture_collective"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "capture_lanes"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "close"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "code_on_each_gpu"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "coll_calls_nccl"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "coll_calls_rccl"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "collective_digests"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "collective_digests_nccl"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "communicator"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "copy_refusals"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "counts"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "cuda_device"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "device"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "device_serials"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "drain_limit"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "ended_comm"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "engine_planted"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "engine_waits"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "fake_serve"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "fake_serve_end"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "fake_serve_log"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "fake_serve_tokens"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "fake_serve_waits"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "fed_tokens"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "first_calls"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "first_calls_nccl"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "gathered_copies"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "gathered_copies_late_card"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "h100_plans_asked"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "half_collective"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "handle_numbers"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "held_requests"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "host_cache_copies"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "host_cache_judged"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "host_wait"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "hung_step"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "late_gpu"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "late_step"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "marked_pointers"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "matrix_library"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "mixed_steps"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "nccl"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "needless_edges"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "one_launch_two_gpus"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "open_four_gpus"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "open_four_h100s"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "open_h100_again"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "open_h100_refused"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "open_mi210"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "open_mi210_refused"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "open_says_why"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "open_two_gpus"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "open_two_gpus_failed"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "own_handle"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "pack_checks"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "panic"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "path"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "picture_two_gpus"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "placement"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "plan_kinds_on_sides"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "preempted_requests_resume"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "queuing"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "received_words"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "record_slices"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "recorded_replays"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "refused_file_named"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "refused_join"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "refused_launch"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "refused_open"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "replay_collective"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "replay_cost"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "replay_record"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "replay_ticket"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "root_close"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "running"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "running_two"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "scheduler_chats"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "scheduler_cost"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "scheduler_deep"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "scheduler_faults"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "scheduler_gemma"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "scheduler_loop"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "scheduler_random"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "scheduler_two_gpus"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "session_over"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "start"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "start_refused"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "step_four_gpus"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "step_limit"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "struct_tables"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "structs_received"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "teardown"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "teardown_four"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "tensor_map"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "two_gpus"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "two_h100s"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "typed_ids"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "upload_event"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "watched_calls"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "weights_checked"
+required-features = ["only-by-run-sh"]
+
+[[test]]
+name = "one_copy"
+required-features = ["only-by-run-sh"]
+
+# The library (src/lib.rs, `fake_device`) builds the SIMT device on the fake vendor: the fake, each vendor's runtime's and
+# BLASLt library's fake constructors, and the device.
+[dependencies]
+coral-driver-ffi = { path = "../../std/drivers/ffi", version = "0.1.0" }
+coral-ffi-fakes = { path = "../ffi-fakes", version = "0.1.0" }
+coral-driver-cuda = { path = "../../std/drivers/cuda", version = "0.1.0" }
+coral-driver-hip = { path = "../../std/drivers/hip", version = "0.1.0" }
+coral-backend-cuda = { path = "../../std/backends/cuda", version = "0.1.0" }
+coral-backend-hip = { path = "../../std/backends/hip", version = "0.1.0" }
+coral-backend-gpu = { path = "../../std/backends/gpu", version = "0.1.0" }
+# src/startup.rs: the MI210's startup on the fake, by the generic startup and the plugins of the root coral-shared-mi210.
+coral-format-tensor = { path = "../../std/formats/tensor", version = "0.1.0" }
+coral-kernel-host = { path = "../../std/kernels/host", version = "0.1.0" }
+coral-device-mi210 = { path = "../../std/devices/mi210", version = "0.1.0" }
+coral-backend-gpu-init = { path = "../../std/backends/gpu-init", version = "0.1.0" }
+coral-plan-schema = { path = "../../plan/schema", version = "0.1.0" }
+coral-kernel-manifest = { path = "../../std/kernels/manifest", version = "0.1.0" }
+coral-runtime-serving = { path = "../../runtime/serving", version = "0.1.0" }
+coral-runtime-plugin = { path = "../../runtime/plugin", version = "0.1.0" }
+# src/small.rs: the small model's plans, on the MI210 catalog.
+coral-kernel-mi210 = { path = "../../std/kernels/mi210", version = "0.1.0" }
+# src/h100.rs, src/h100_boot.rs: the same of the H100, from its own catalog, startup and target.
+coral-kernel-h100 = { path = "../../std/kernels/h100", version = "0.1.0" }
+coral-device-h100 = { path = "../../std/devices/h100", version = "0.1.0" }
+coral-deepseek2-h100 = { path = "../../engines/deepseek2/h100", version = "0.1.0" }
+coral-llama31-h100 = { path = "../../engines/llama31/h100", version = "0.1.0" }
+coral-server-device-h100 = { path = "../../server/devices/h100", version = "0.1.0" }
+coral-qwen36-h100 = { path = "../../engines/qwen36/h100", version = "0.1.0" }
+# tests/unserved.rs starts it for tests.
+coral-deepseek4-h100-kernels = { path = "../../engines/deepseek4/h100-kernels", version = "0.1.0" }
+coral-deepseek4-h100 = { path = "../../engines/deepseek4/h100", version = "0.1.0" }
+# src/h100_boot.rs: the target of 8-bit weights.
+coral-qwen36-h100-fp8 = { path = "../../engines/qwen36/h100-fp8", version = "0.1.0" }
+# src/bin/fake-serve: the MI210 target and the server's boot order over the fake.
+coral-model-llama31 = { path = "../../std/models/llama31", version = "0.1.0" }
+coral-planner-lm = { path = "../../std/planners/lm", version = "0.1.0" }
+coral-policy-prefix-cache = { path = "../../std/policies/prefix-cache", version = "0.1.0" }
+coral-server-worker = { path = "../../server/worker", version = "0.1.0" }
+coral-server-command = { path = "../../server/command", version = "0.1.0" }
+# src/bin/fake-serve: the certified block-diffusion deployment the fake opens for.
+coral-plan-ir = { path = "../../plan/ir", version = "0.1.0" }
+coral-plan-devices = { path = "../../plan/devices", version = "0.1.0" }
+coral-plan-verifier = { path = "../../plan/verifier", version = "0.1.0" }
+coral-test-plans = { path = "../plans", version = "0.1.0" }
+coral-server-startup = { path = "../../server/startup", version = "0.1.0" }
+coral-gemma3-mi210 = { path = "../../engines/gemma3/mi210", version = "0.1.0" }
+coral-llama31-mi210 = { path = "../../engines/llama31/mi210", version = "0.1.0" }
+coral-server-device-mi210 = { path = "../../server/devices/mi210", version = "0.1.0" }
+coral-tcb = { path = "../../support/sha256", version = "0.1.0" }
+
+# src/bin/fake-serve and tests/graph_order start for tests alone. Under their cfgs, so that no plain build beside this crate gets the flag.
+[target.'cfg(any(coral_fake_driver, coral_graph_probe))'.dependencies]
+coral-server-command = { path = "../../server/command", version = "0.1.0", features = ["unverified-test-build"] }
+coral-server-startup = { path = "../../server/startup", version = "0.1.0" }
+
+# The tests (tests/*.rs) also use the backend's trait and the fake code object's digest.
+[dev-dependencies]
+coral-graph-ir = { path = "../../graph/ir", version = "0.1.0" }
+coral-rewrite-quant = { path = "../../std/rewrites/quant", version = "0.1.0" }
+coral-rewrite-dense = { path = "../../std/rewrites/dense", version = "0.1.0" }
+# tests/qualify_covers.rs: every target that `coral serve` lists.
+coral-cli = { path = "../../cli", version = "0.1.0" }
+coral-op-quant = { path = "../../std/ops/quant", version = "0.1.0" }
+# tests/fake_serve_h100_fp8.rs, tests/fake_serve_h100_fp8_speculative.rs: the two roots of 8-bit weights, by their own sources.
+coral-graph-rewrites = { path = "../../graph/rewrites", version = "0.1.0" }
+coral-plan-analysis = { path = "../../plan/analysis", version = "0.1.0" }
+coral-plan-dataflow = { path = "../../plan/dataflow", version = "0.1.0" }
+coral-plan-units = { path = "../../plan/units", version = "0.1.0" }
+# tests/running.rs, tests/running_two.rs: the loop's calls of a session, and the traits that the root's own source implements; tests/foreign_engine: an engine.
+coral-runtime-executor = { path = "../../runtime/executor", version = "0.1.0" }
+coral-server-worker = { path = "../../server/worker", version = "0.1.0" }
+vstd.workspace = true
+# tests/plan_kinds_on_sides.rs: the launch digests of the kernels' files.
+coral-contract-scaffold = { path = "../../tools/contract-scaffold", version = "0.1.0" }
+# The one tool of tests/graph_order: what is right, and the listed mistakes.
+coral-oracle = { path = "../../tools/coral-oracle", version = "0.1.0" }
+# tests/graph_order: the integer facts on real memory.
+coral-tester-facts = { path = "../../tools/tester-facts", version = "0.1.0" }
+coral-op-dense = { path = "../../std/ops/dense", version = "0.1.0" }
+coral-model-gemma3 = { path = "../../std/models/gemma3", version = "0.1.0" }
+# tests/graph_order_h100_deepseek4: DeepSeek-V4's model, library and root, which the target that it takes in by its path names.
+coral-model-deepseek4 = { path = "../../std/models/deepseek4", version = "0.1.0" }
+coral-rewrite-deepseek4 = { path = "../../std/rewrites/deepseek4", version = "0.1.0" }
+coral-deepseek4-h100-session = { path = "../../engines/deepseek4/h100-session", version = "0.1.0" }
+# tests/graph_order_h100_*/model.rs: the files that a server of one model opens.
+coral-deepseek4-h100-pins = { path = "../../engines/deepseek4/h100-pins", version = "0.1.0" }
+coral-qwen36-h100-fp8-pins = { path = "../../engines/qwen36/h100-fp8-pins", version = "0.1.0" }
+# tests/graph_order/qualify/two_steps.rs: the list beside the files of the calls.
+serde.workspace = true
+serde_json.workspace = true
+# tests/struct_tables.rs: the H100's own checks of its files, and the contract of its attention.
+# tests/one_launch_two_gpus.rs, tests/plan_kinds_on_sides.rs: the engine runner's own path (`Sides`).
+coral-runtime-runner = { path = "../../runtime/runner", version = "0.1.0" }
+# tests/half_collective.rs: the graphs of each GPU, as the runner's teardown takes them.
+coral-collections = { path = "../../support/collections", version = "0.1.0" }
+coral-plan-schema = { path = "../../plan/schema", version = "0.1.0" }
+# tests/plan_kinds_on_sides.rs: the real plans (the served Llama plans, the block-diffusion plans on the CPU catalog) and
+# the host kernels their host units run.
+coral-cpu-kernels = { path = "../cpu-kernels", version = "0.1.0" }
+coral-kernel-host = { path = "../../std/kernels/host", version = "0.1.0" }
+coral-model-diffusion = { path = "../../std/models/diffusion", version = "0.1.0" }
+# tests/support/two_gpus: a small Llama on two fake GPUs, opened and run as the engine opens and runs a session.
+coral-decode-rules = { path = "../../std/decode/rules", version = "0.1.0" }
+coral-runtime-execution = { path = "../../runtime/execution", version = "0.1.0" }
+coral-runtime-session = { path = "../../runtime/session", version = "0.1.0" }
+coral-runtime-table-checks = { path = "../../runtime/table-checks", version = "0.1.0" }
+# tests/engine_units.rs: which request each unit of a recurrent state belongs to.
+coral-memory-pools = { path = "../../std/memory/pools", version = "0.1.0" }
+coral-format-tensor = { path = "../../std/formats/tensor", version = "0.1.0" }
+# tests/open_mi210.rs: the fault that a startup gives plain code.
+coral-runtime-requests = { path = "../../runtime/requests", version = "0.1.0" }
+# tests/recorded_replays.rs: the premise checker, and what its recorder (../premise-checker/tests/support, read by path) names;
+# tests/running.rs: a host kernel that panics when a test says so (coral-spec).
+coral-premise-checker = { path = "../premise-checker", version = "0.1.0" }
+coral-runtime-submission = { path = "../../runtime/submission", version = "0.1.0" }
+coral-spec = { path = "../../core/spec", version = "0.1.0" }
+# tests/root_close.rs compiles the root's own source, which names its policy and the session that every root shares.
+coral-runtime-root-session = { path = "../../runtime/root-session", version = "0.1.0" }
+coral-policy-prefix-cache = { path = "../../std/policies/prefix-cache", version = "0.1.0" }
+
+# tests/support/scheduler_run.rs: the knobs of the server's scheduler over the session.
+coral-server-scheduling-policy = { path = "../../server/scheduling-policy", version = "0.1.0" }
+# tests/hung_step.rs: a client's calls of the served engine; tests/foreign_engine: where it listens.
+coral-frontend-traits = { path = "../../server/frontends/traits", version = "0.1.0" }
+
+[package.metadata.coral]
+reads = ["../planted", "../premise-checker/tests/support", "../witness/root-caller/src", "../plans/tests/support", "../../engines/shared/mi210/src", "../../engines/shared/h100/src", "../../std/kernels/mi210/kernels", "../../std/kernels/h100", "../../std/models/configs"]
+
+[package.metadata.verus]
+# No Verus code: plain-Rust tests of the backend on a fake vendor.
+verify = false
+
+# The library and the tests call the fake-driver constructors (`unsafe fn LiveHipFfi::with_syms`,
+# `HipblasLt::with_entries`) and give the fake vendor a parameter callback (`unsafe extern "C"`), so the crate cannot
+# inherit `[workspace.lints]` (whose `unsafe_code = "forbid"`
+# cannot be relaxed per crate); lint rule tcb-unsafe excludes this one directory. The table is tests/ffi-fakes'.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_keep_ghost)", "cfg(verus_keep_ghost_body)", "cfg(coral_mutant_check)", "cfg(coral_fake_driver)", "cfg(coral_graph_probe)"] }
+unused_imports = "deny"
+dead_code = "deny"
+
+[lints.clippy]
+let_underscore_must_use = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+ptr_arg = "deny"
+cast_possible_truncation = "deny"
+cast_sign_loss = "deny"
+missing_safety_doc = "deny"
+chunks_exact_to_as_chunks = "allow"  # as the workspace: style alone

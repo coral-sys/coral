@@ -1,0 +1,12 @@
+# Control: a plan that computes a kept output need not leave it; check_pick must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-picks-not-left"]
+site = "plan/dataflow/src/kept_picks.rs::check_pick"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-picks-not-left".edit]]
+file = "plan/dataflow/src/kept_picks.rs"
+fn = "check_pick"
+replace = '''
+if !check_pick_left(d, n, p, a, steps) {
+                return Err(refuse_pick(q, CAUSE_PICKS_LEFT, vec![x as i64, p as i64]));
+            }
+'''
+with = ''

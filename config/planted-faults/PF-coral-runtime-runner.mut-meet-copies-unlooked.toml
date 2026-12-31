@@ -1,0 +1,8 @@
+# Control: a unit with a copy that has a peer passes for one that touches only what it runs on, so its pairs are not looked at.
+[planted_features.expect."PF-coral-runtime-runner.mut-meet-copies-unlooked"]
+site = "runtime/runner/src/runner/plan_meet.rs::unit_alone_x"
+[[planted_features.expect."PF-coral-runtime-runner.mut-meet-copies-unlooked".edit]]
+file = "runtime/runner/src/runner/plan_meet.rs"
+fn = "unit_alone_x"
+replace = 'if e.launches.len() == 1 && e.launches[0].peer.is_some() {'
+with = 'if false {'

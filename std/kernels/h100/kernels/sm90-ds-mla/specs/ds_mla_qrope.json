@@ -1,0 +1,39 @@
+{
+ "entry": "ds_mla_qrope",
+ "compiler": "nvcc",
+ "reason": "own: DeepSeek-V2-Lite FA3 MLA prefill helper (vLLM's non-absorbed MLA with chunked context does this with PyTorch indexing and its rotary op; no kernel to adopt): rotates the query's 64 rotary columns in place at each row's position (YaRN, f32 then bf16)",
+ "file": "src/ds_mla_fa3.cu",
+ "source_sha256": "730d8fe6c44f0a90b3bdf4b11bd799e029ae7da47a1b17a5951002b891a48363",
+ "kernel": "ds_mla_qrope",
+ "target": "cuda:90:32",
+ "block": 512,
+ "includes": [],
+ "headers": [],
+ "params": [
+  [
+   "q",
+   "ptr",
+   2
+  ],
+  [
+   "inv_freq",
+   "ptr",
+   4
+  ],
+  [
+   "st",
+   "ptr",
+   8
+  ],
+  [
+   "rope_gain",
+   "f32",
+   1
+  ],
+  [
+   "heads",
+   "i64",
+   1
+  ]
+ ]
+}

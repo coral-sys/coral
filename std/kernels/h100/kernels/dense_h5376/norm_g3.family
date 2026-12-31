@@ -1,0 +1,25 @@
+# norm_g3.family: the one gfx90a-source Gemma 3 27B norm kernel the H100 set keeps, built for sm_90:
+# ind_b7dc15ae_sm90, ../../../mi210/kernels/gfx90a/norm_g3.family's ind_b7dc15ae (vLLM v0.35.0's Inductor kernel from
+# the g3tp2 MI210 dump) compiled for cuda:90:32. vLLM 0.34 on H100 scales the embedding by its normalizer
+# (bf16(sqrt(5376))) in eager code outside the compiled graph, so no kernel of the H100 capture (inductor_g3.family)
+# applies it; this entry does: x = x * s (s one bf16 value) stored over x (in_out_ptr0, the first residual), then
+# y = rmsnorm(x)(1 + w) into out_ptr1. Every row is 5376 wide, eps 1e-6, in f32. Read with its build manifest
+# (manifests/ind_b7dc15ae_sm90.manifest) and code object.
+#
+# Dims: rows = the launch's token rows. rows <= 65536, as its MI210 twin states.
+
+entry ind_b7dc15ae_sm90
+dims rows
+grid ceil(rows/XBLOCK) 1 1
+block 256
+param in_out_ptr0 buf readwrite bf16 contiguous rows*5376
+param in_ptr0 buf read bf16 contiguous 1
+param in_ptr1 buf read bf16 contiguous 5376
+param out_ptr1 buf write bf16 contiguous rows*5376
+param xnumel i32 rows
+param r0_numel i32 5376
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+end

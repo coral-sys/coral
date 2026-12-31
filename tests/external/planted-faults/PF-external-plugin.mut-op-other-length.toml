@@ -1,0 +1,11 @@
+# Control of a third party's operator: a result is said to be one element longer than it is.
+# Verus names the clause that fails, which stands in Coral's trait. Only this crate is verified, so only its impl can fail it.
+# refused with: error: postcondition not satisfied
+# refused with: n matches Some(k) ==>
+[planted_features.expect."PF-external-plugin.mut-op-other-length"]
+site = "CORAL_ROOT/graph/ir/src/plugin/op.rs::OpSpec::out_len"
+[[planted_features.expect."PF-external-plugin.mut-op-other-length".edit]]
+file = "plugin/src/leaky_relu.rs"
+fn = "LeakyRelu::out_len"
+replace = 'Some(w[0])'
+with = 'w[0].checked_add(1)'

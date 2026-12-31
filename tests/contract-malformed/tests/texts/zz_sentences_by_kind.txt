@@ -1,0 +1,40 @@
+# Rules of the macro before this one that asked each kind of buffer by itself: each kind that its successor passes over, once.
+fault beside/a_flag_that_is_only_read of parts_scale
+- err: both(err)
++ err: &err
+says a flag is a word that a launch reads and one writes
+fault beside/a_flag_that_is_only_written of parts_scale
+- err: both(err)
++ err: &mut err
+says a flag is a word that a launch reads and one writes
+fault beside/a_store_that_is_only_read of moves
+- state: io.state
++ state: &io.state
+says a view of a store leaves the row that its word names, or names none
+fault beside/a_store_that_is_only_written of keeps
+- state: io.state
++ state: &mut io.state
+says a view of a store leaves the row that its word names, or names none
+fault beside/a_value_kept_in_place_that_no_launch_writes of codes_made
+- codes: both(io.codes)
++ codes: &io.codes
+says no launch writes the cells of an output
+fault beside/a_value_kept_in_place_that_no_launch_reads of codes_made
+- codes: both(io.codes)
++ codes: &mut io.codes
+says a launch writes a buffer whose old value is an input, and does not read it
+text words_that_lie_apart of parts_scale
+-     tok: Facts![i32; rows],
++     tok: In![i32; rows; stride 4],
+- requires![at l: tokens::<WIDTH, rows>(tok)];
++ requires![at l: forall |t < rows| 0 <= tok[4 * t] && tok[4 * t] < WIDTH];
+fault beside/words_that_lie_apart_given_to_a_part of parts_scale
+-     tok: Facts![i32; rows],
++     tok: In![i32; rows; stride 4],
+says a part is given a buffer whose rows lie apart, and says nothing of that
+fault beside/a_table_that_lies_apart_given_to_a_part of parts_scale
+- pub fn tokens<const VOCAB: usize, n: Live<ROWS>>(tok: Facts![i32; n]) { facts![forall |t < n| 0 <= tok[t] && tok[t] < VOCAB]; }
++ pub fn tokens<const VOCAB: usize, n: Live<ROWS>>(tok: Facts![i32; n, 2]) { facts![forall |t < n, e < 2| 0 <= tok[2 * t + e] && tok[2 * t + e] < VOCAB]; }
+-     tok: Facts![i32; rows],
++     tok: In![i32; rows, 2; stride 4],
+says a part is given a buffer whose rows lie apart, and says nothing of that

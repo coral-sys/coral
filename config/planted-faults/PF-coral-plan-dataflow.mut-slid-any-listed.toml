@@ -1,0 +1,9 @@
+# Control: the fact that comes from the source need not be the one on the listed places, so their
+# word may have no value; check_window_read_pieces must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-slid-any-listed"]
+site = "plan/dataflow/src/values_in_window.rs::check_window_read_pieces"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-slid-any-listed".edit]]
+file = "plan/dataflow/src/values_in_window.rs"
+fn = "check_window_read_pieces"
+replace = 'if !counted {'
+with = 'let counted = true; if !counted {'

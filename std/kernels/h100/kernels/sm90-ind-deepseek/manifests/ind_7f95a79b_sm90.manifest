@@ -1,0 +1,27 @@
+coral-code-object 1
+entry ind_7f95a79b_sm90
+symbol triton_red_fused__to_copy_add_mean_mul_pow_rsqrt_0
+target cuda:sm_90:32
+code-sha256 9efba344c6e6d6557354a2d2da78ee3f4eba01d0dc08f785ac57eb0b04e6895e
+block 256
+shared 64
+param in_ptr0 ptr 16
+param in_ptr1 ptr 16
+param out_ptr1 ptr 16
+param xnumel i32 1
+param r0_numel i32 16
+param global_scratch null 1
+param profile_scratch null 1
+const R0_BLOCK 2048
+const XBLOCK 2
+family shared-need 64
+provenance source k_7f95a79b 7f95a79bd1f2c8a59bb46a00b3318f2eef7381c927327ca054bd2a6e22fb92bb
+provenance compiler triton 3.8.0 warps 8 stages 1 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 4
+abi 28 4
+abi 32 8
+abi 40 8

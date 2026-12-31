@@ -1,0 +1,8 @@
+# Control: a unit of several events counts though its last one promises an integer fact. Where an earlier event's facts do not hold, doing nothing need not keep that promise.
+[planted_features.expect."PF-coral-witness-one-layer.mut-last-event-promises"]
+site = "tests/witness/one-layer/src/units.rs::check_one"
+[[planted_features.expect."PF-coral-witness-one-layer.mut-last-event-promises".edit]]
+file = "tests/witness/one-layer/src/units.rs"
+fn = "check_one"
+replace = "|| k.events.len() > 1 && !e.int_post.is_empty()"
+with = ""

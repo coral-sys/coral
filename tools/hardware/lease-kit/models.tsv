@@ -1,0 +1,6 @@
+# The checkpoints a lease verifies: <dir name under LEASE_ROOT/models> <source>.
+# ref:<path in coral/>  the HF reference record (its revision, weights_sha256 and weights_index_sha256 are the pins).
+# hf:<repo>@<revision>:<sums file in this kit>  for a checkpoint with no reference record.
+Qwen3.6-35B-A3B ref:tests/hardware/bench/reference/qwen36_hf21_bf16.json
+Qwen3.6-35B-A3B-FP8 ref:tests/hardware/bench/reference/qwen36_hf21_fp8.json
+DeepSeek-V2-Lite hf:deepseek-ai/DeepSeek-V2-Lite@604d5664dddd88a0433dbae533b7fe9472482de0:sums/DeepSeek-V2-Lite.sha256

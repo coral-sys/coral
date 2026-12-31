@@ -1,0 +1,8 @@
+# Control: a piece that ends behind the batch token it is taken for counts as a batch token stored (expected refusal: first_positions/stored.rs::shape_by).
+[planted_features.expect."PF-coral-plan-dataflow.mut-piece-past-its-row"]
+site = "plan/dataflow/src/first_positions/stored.rs::shape_by"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-piece-past-its-row".edit]]
+file = "plan/dataflow/src/first_positions/stored.rs"
+fn = "shape_by"
+replace = 'if s.0 < lo || end > top as i128 {'
+with = 'if s.0 < lo {'

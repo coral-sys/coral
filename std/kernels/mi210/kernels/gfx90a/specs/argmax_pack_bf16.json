@@ -1,0 +1,47 @@
+{
+ "entry": "argmax_pack_bf16",
+ "compiler": "hipcc",
+ "reason": "custom: per-rank (max, first global column) as one u64 key whose cross-rank combine is the u64 max; no vendor argmax emits a mergeable key; BF16 logits (the LM-head GEMV's output); 1024 threads with 16-byte loads (one thread array per row was latency bound at 256 threads)",
+ "file": "src/argmax.hip",
+ "source_sha256": "0ee03aa0af6a57f26f98b2d2e5f780dc2511a0a39ecbab0df3082f44e94867d8",
+ "kernel": "coral_argmax_pack",
+ "target": "hip:gfx90a:64",
+ "block": 1024,
+ "defines": {
+  "CORAL_ENTRY": 1,
+  "CORAL_PACK_THREADS": 1024,
+  "LOGIT_BYTES": 2
+ },
+ "params": [
+  [
+   "logits",
+   "ptr",
+   2
+  ],
+  [
+   "key",
+   "ptr",
+   8
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "v",
+   "i64",
+   1
+  ],
+  [
+   "stride",
+   "i64",
+   1
+  ],
+  [
+   "offset",
+   "i64",
+   1
+  ]
+ ]
+}

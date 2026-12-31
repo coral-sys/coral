@@ -1,0 +1,8 @@
+# Control: the walk does not ask what a launch needs.
+[planted_features.expect."PF-coral-plan-devices.mut-shared-unasked"]
+site = "plan/devices/src/marked_pointers.rs::check_launch_slots"
+[[planted_features.expect."PF-coral-plan-devices.mut-shared-unasked".edit]]
+file = "plan/devices/src/marked_pointers.rs"
+fn = "check_launch_slots"
+replace = 'if let Some(n) = &codes[i].shared_memory_need {'
+with = 'if let Some(n) = &None::<SharedMemoryNeed> {'

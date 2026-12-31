@@ -1,0 +1,14 @@
+# Control: a stream that ends after a fault is told the caller's reason.
+# Planted control: a stream that ends after a fault is told the caller's reason. Verus refuses `ExecutionState::end_now`.
+[planted_features.expect."PF-coral-runtime-session.mut-end-stopped-own-reason"]
+site = "runtime/session/src/execution_state/clients.rs::ExecutionState::end_now"
+[[planted_features.expect."PF-coral-runtime-session.mut-end-stopped-own-reason".edit]]
+file = "runtime/session/src/execution_state/clients.rs"
+fn = "end_now"
+replace = '''
+        if stopped {
+'''
+with = '''
+        let stopped = false;
+        if stopped {
+'''

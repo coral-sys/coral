@@ -1,0 +1,8 @@
+# Control: the code may list a box that no slot takes.
+[planted_features.expect."PF-coral-plan-devices.mut-box-one-too-many"]
+site = "plan/devices/src/slot_asks.rs::check_arguments"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-one-too-many".edit]]
+file = "plan/devices/src/slot_asks.rs"
+fn = "check_arguments"
+replace = 'if next != boxes.len() {'
+with = 'if false {'

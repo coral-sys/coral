@@ -1,0 +1,8 @@
+# Control: the claim no longer reads the nodes of a replayed graph; lemma_sent_joined must not verify.
+[planted_features.expect."PF-coral-theorems.mut-joined-replay-unread"]
+site = "core/theorems/src/execution/joined.rs::lemma_sent_joined"
+[[planted_features.expect."PF-coral-theorems.mut-joined-replay-unread".edit]]
+file = "core/spec/src/execution/session.rs"
+fn = "entry_joined"
+replace = '0 <= j < nodes.len()'
+with = '0 <= j < 0'

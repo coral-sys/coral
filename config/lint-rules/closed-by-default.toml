@@ -1,0 +1,59 @@
+# Closed by default for heavy specs. A `pub open spec fn` or `pub open(crate) spec fn` outside core/spec (whose public
+# mathematical definitions stay open) is flagged when it is not `#[verifier::opaque]` and its body has a quantifier
+# (`forall`/`exists`), more than 10 code lines inside its braces (as verusfmt lays them out), more than 3 top-level `&&&` conjuncts, or is an
+# invariant (a `wf`/`inv` name) of more than 3 conjuncts. An open body is part of every caller's proof context, so the
+# solver unfolds it everywhere. Instead make it `pub closed spec fn` with a small lemma interface in the same module
+# (an intro lemma and elim lemmas for the facts callers use), or `#[verifier::opaque]` with `reveal` at the few call
+# sites that need the whole body. There is no inline override. Level warn while the existing findings are fixed:
+# tools/cap_delta.py (PRESENCE_RATCHET) refuses a pull request that adds a finding key not on its base, so the count
+# only drops; at zero, this becomes deny and leaves PRESENCE_RATCHET.
+# The witness crates (tests/witness) are out: no crate calls them, so no caller's proof context holds their definitions, and
+# each of their functions is held to the cost limit all the same.
+[ast.rules.closed-by-default]
+kind = "heavy_open_spec"
+level = "warn"
+# The 14 definitions that the rule names in execution_state/calls.rs (deliver_refusal, drop_step_refusal, feeds, names_apart, only_engine,
+# other_ids, names_another_session, readback_refusal, same_clients, step, step_claimed, submit_refused, unchanged_but, waiting) are open(super), so
+# their bodies are open inside session/execution_state alone; the rule judges open(super) as open to all. The line goes when the rule tells them apart.
+# The rule's form names files, not functions.
+exclude = [
+  "tests/witness/**", "runtime/session/src/execution_state/calls.rs",
+  # closed-by-default-owed.toml asks these, function by function: some of their specs are heavy, and the proofs that use them read their bodies.
+  "core/spec/src/serving/aux_inputs.rs",
+  "runtime/table-checks/src/staged_facts/record_open_groups.rs",
+  "runtime/session-tables/src/lineage/keys.rs",
+  "runtime/session-tables/src/lineage/keys/next_key.rs",
+  "runtime/session-tables/src/lineage/requests/keyed.rs",
+  "runtime/session-tables/src/lineage/valued.rs",
+  "runtime/session-tables/src/lineage/valued/looked.rs",
+  "runtime/execution/src/session/names/group_windows.rs",
+  "runtime/execution/src/session/names/groups_held.rs",
+  "runtime/execution/src/session/names/groups_there.rs",
+  "runtime/execution/src/session/names/group_spans.rs",
+  "plan/dataflow/src/kept_values.rs",
+  "plan/dataflow/src/kept_values_cells.rs",
+  "runtime/plugin/src/plugin/aux_inputs.rs",
+  "std/ops/dense/src/lookup_or_auxiliary.rs",
+  "std/decode/rules/src/token/rule.rs",
+  "std/decode/rules/src/token/shared.rs",
+  "runtime/session-tables/src/lineage/stages.rs",
+  "runtime/session-tables/src/lineage/steps.rs",
+  "runtime/execution/src/session/names/feeds.rs",
+  "runtime/execution/src/session/names/items.rs",
+  "runtime/execution/src/session/names/plan_takes.rs",
+  "runtime/execution/src/session/opened.rs",
+  "runtime/execution/src/session/startup.rs",
+  "plan/units/src/key_forms.rs",
+  "plan/units/src/window_stages.rs",
+  "runtime/execution/src/session/control/request_buffers.rs",
+  "plan/contract-builders/src/boxes.rs",
+  "plan/contract-builders/src/contract.rs",
+  "plan/contract-builders/src/num.rs",
+  "plan/contract-builders/src/ranks.rs",
+  "plan/contract-builders/src/said.rs",
+  "plan/contract-builders/src/slots.rs",
+]
+max_lines = 10
+max_conjuncts = 3
+max_inv_conjuncts = 3
+open_crate = true

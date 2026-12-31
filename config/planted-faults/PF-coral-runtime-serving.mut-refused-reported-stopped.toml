@@ -1,0 +1,9 @@
+# Control: a call that was only refused, after which the session goes on, tells the server that the
+# session is over; err_out must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-refused-reported-stopped"]
+site = "runtime/serving/src/names.rs::err_out"
+[[planted_features.expect."PF-coral-runtime-serving.mut-refused-reported-stopped".edit]]
+file = "runtime/serving/src/names.rs"
+fn = "err_out"
+replace = 'CallErr::Refused(why) => CallErrWire::Refused(why_out(why)),'
+with = 'CallErr::Refused(_) => CallErrWire::Stopped(FaultWire::GivenUp),'

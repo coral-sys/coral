@@ -1,0 +1,32 @@
+# Read from the times of the commits and logs, without the waits for the pool and for a card. The reduce
+# kernel of the same pair, vua_reduce_bf16_qh16_g2_d128_s64, is in these numbers.
+entry = "vua_decode_bf16_qh16_g2_d128_p16_s64"
+contracts = ["attention::split_kv", "attention::split_kv_rows"]
+device = "hip:gfx90a"
+date = 2026-12-29
+case = "build"
+agent = "m1-library"
+
+[minutes]
+source = 0
+build = 6
+contract = 4
+checks = 15
+oracle = 0
+hardware = 12
+land = 0
+
+[lines]
+contract = 2
+part = 0
+oracle = 0
+other = 90
+
+[scaffold]
+slots = 0
+filled = 0
+corrected = 0
+
+[[fault]]
+what = "the new size rows stood in the middle of the list; the catalog of another model names its rows by number"
+caught = "check"

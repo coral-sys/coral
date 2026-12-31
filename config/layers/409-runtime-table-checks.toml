@@ -1,0 +1,24 @@
+# runtime/table-checks (coral-runtime-table-checks): a part of the engine, a record's batch and names, and the check that its staged tables meet the facts its plan states. The same rule as
+# runtime/execution: core crates, the plan verifier and the plugin traits, and the parts below it.
+[[layer]]
+name = "runtime/table-checks"
+dir = "runtime/table-checks"
+may_depend_on = [
+  "support/collections",
+  "support/math",
+  "core/theorems",
+  "core/spec",
+  "runtime/table-checks",
+  "std/memory/pools",
+  "runtime/session-tables",
+  "plan/input-tables",
+  "graph/ir",
+  "plan/ir",
+  "plan/devices",
+  "plan/analysis",
+  "plan/units",
+  "plan/dataflow",
+  "plan/verifier",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

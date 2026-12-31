@@ -1,0 +1,28 @@
+coral witness record v1
+witness: h100-event-probe
+vendor: cuda
+commit: 51d8b9766fb141542cfaddc84ddc0bc79e17ba57
+harness: coral/tests/hardware/simt-capture git dc7e80cb252b378ad0b6c82e1bd9cd195873e087
+code: event_probe sha256:d9d0eb5a1f10feddc661918ef39aa29fc90a6268141c638fa0e607e76bf7f50e
+code: ind_86034d73_sm90.cubin sha256:9662980b881b46cfb9e7d8855bdc3438c60201ff3aa420a5e11e263d132289fd
+command: event_probe [--fault] --vendor cuda --repo <repo> --objects <objects> --root <root> --chain 200 --commit <the commit above>, one GPU
+result: statement 1: launch then event record: after the event's host wait, the kernel's writes are visible: PASS held 20/20
+result: statement 2: two launches on one stream: the second sees the first's writes with no event between them: PASS held 20/20
+result: statement 3: stream 1 waits on stream 0's event: a launch on stream 1 after it sees stream 0's writes: PASS held 20/20
+result: statement 4: event_query answers done only after the work; event sync returns only after the work: PASS held 1000/1000
+result: statement 5: async copies: an upload from pinned host holds the source once its event is done; a read-back holds the device bytes: PASS held 20/20
+result: statement 6: an event slot recorded again after its ticket was recycled answers for the second record only: PASS held 20/20
+result: statement 8: a queued wait on a finished event does not wait for the event's next record: PASS held 20/20
+result: statement 7: an asynchronous fault of an earlier launch is returned by a later call: PASS held 1/1
+control: statement 1: 20 of 20 CAUGHT
+control: statement 2: 20 of 20 CAUGHT
+control: statement 3: 20 of 20 CAUGHT
+control: statement 4: 20 of 20 CAUGHT
+control: statement 5: 20 of 20 CAUGHT
+control: statement 6: 20 of 20 CAUGHT
+control: statement 8: 20 of 20 CAUGHT
+control: statement 7: 1 of 1 CAUGHT
+verdict: VERDICT PASS start 2026-12-27T09:40:39Z
+exit: 0
+source: log sha256:37c500097f399dabe445df2ff3e1e8fe6f40b396917f948338488a0e210ba099
+source: log sha256:3d54344b84d50412fd1b00d618df944efdae3f727c857b19c927c8910194e398

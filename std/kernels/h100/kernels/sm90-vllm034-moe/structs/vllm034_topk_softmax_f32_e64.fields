@@ -1,0 +1,4 @@
+# vllm034_topk_softmax_f32_e64: its by-value parameter `routed_scaling_factor`, 8 bytes (manifest `b8 1`):
+# one C++ double, no struct (src/vllm/csrc/moe/topk_softmax_kernels.cu, topkGating: `const double routed_scaling_factor`).
+# The build lists a double by its bytes alone. Written by hand: sm90-vllm034-moe has no struct layout probe.
+field routed_scaling_factor 0 f64 routed_scaling_factor

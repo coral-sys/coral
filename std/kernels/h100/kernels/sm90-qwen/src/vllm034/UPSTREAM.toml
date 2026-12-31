@@ -1,0 +1,65 @@
+# Provenance of the vendored vLLM files under this directory: vLLM v0.34.0 (tag commit 62d4bc3c). Never edited;
+# sha256 is of our bytes. The Python import shims (`torch`, `numpy`, the `__init__.py` files, `platforms`,
+# `triton_utils`, `v1/attention/backends/utils.py`) are symbolic links to this project's own stubs in
+# ../../../../../stand-ins/vllm_tree (one copy each); `model_executor/warmup/jit_warmup*.py` are this
+# project's own stubs for the names scatter_states.py imports. None is vLLM source.
+
+first_party = ["**/__init__.py", "*/__init__.py", "vllm/platforms/__init__.py", "vllm/triton_utils/__init__.py", "vllm/v1/attention/backends/utils.py", "vllm/model_executor/warmup/jit_warmup.py", "vllm/model_executor/warmup/jit_warmup_triton_helper.py"]
+
+[[file]]
+path = "csrc/gdn/fused_gdn_decode_kernel.cu"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
+upstream_path = "csrc/gdn/fused_gdn_decode_kernel.cu"
+license = "Apache-2.0"
+sha256 = "1da24e878f4dd47e9a07837309307bcd4a108d5fe982f12ce6306c607901b2cc"
+
+[[file]]
+path = "csrc/core/cuda_compat.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
+upstream_path = "csrc/core/cuda_compat.h"
+license = "Apache-2.0"
+sha256 = "e1d10ae748fe6d377ce216daf25a6a29cd989c1878e927a9b31aa045e5e0e96f"
+
+[[file]]
+path = "vllm/model_executor/layers/mamba/ops/causal_conv1d.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
+upstream_path = "vllm/model_executor/layers/mamba/ops/causal_conv1d.py"
+license = "Apache-2.0 AND BSD-3-Clause"
+sha256 = "e0561add6ebfe68827dfe3c1506e9960d1427d86a74f7dd52528c5f48d6db7e8"
+note = "vLLM adapted it from Dao-AILab/causal-conv1d (BSD-3-Clause, Tri Dao), per its header; the GDN mixed step's causal_conv1d_fn and causal_conv1d_update"
+
+[[file]]
+path = "vllm/model_executor/layers/mamba/ops/gather_initial_states.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
+upstream_path = "vllm/model_executor/layers/mamba/ops/gather_initial_states.py"
+license = "Apache-2.0"
+sha256 = "5198bb6de6d91c583a5f65d926412a76ee04a06fa72aaba76eaf156b27cd0523"
+note = "the chunked prefill's initial-state gather (qwen_gdn_linear_attn.py _forward_core)"
+
+[[file]]
+path = "vllm/model_executor/layers/mamba/ops/scatter_states.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
+upstream_path = "vllm/model_executor/layers/mamba/ops/scatter_states.py"
+license = "Apache-2.0"
+sha256 = "58b6998d2fc8735de24ff3f93c3876f5f216010e959bdd05efea5464bff960e7"
+note = "the chunked prefill's final-state scatter (qwen_gdn_linear_attn.py _forward_core)"
+
+[[file]]
+path = "vllm/third_party/flash_linear_attention/ops/fused_sigmoid_gating.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
+upstream_path = "vllm/third_party/flash_linear_attention/ops/fused_sigmoid_gating.py"
+license = "Apache-2.0 AND MIT"
+sha256 = "000ab8996af9788fdb8843a6a3b91833e7a14c8acc0e1ea073a536330f64cb6f"
+note = "vLLM copied it from flash-linear-attention (MIT, Songlin Yang, Yu Zhang), per its header; the decode and verify rows' gated delta-rule update of the mixed step"

@@ -1,0 +1,9 @@
+# Control: an exit fact may name a kept output by another step than its writer's own; check_leaves_pick
+# must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-picks-any-step"]
+site = "plan/dataflow/src/kept_picks.rs::check_leaves_pick"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-picks-any-step".edit]]
+file = "plan/dataflow/src/kept_picks.rs"
+fn = "check_leaves_pick"
+replace = 'let own = check_is_constant(&t0.group, -2);'
+with = 'let own = true;'

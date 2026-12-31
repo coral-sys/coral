@@ -1,0 +1,10 @@
+# Control: a record is opened on a plan whose tokens the GPU may feed; `open_ahead` must not verify.
+# The call stands where the check has just said that the plan does: with the check taken out alone, the
+# solver met its limit and gave no verdict.
+[planted_features.expect."PF-coral-runtime-session.mut-half-fed-plan"]
+site = "runtime/session/src/execution_state/submit/opened.rs::ExecutionState::open_ahead"
+[[planted_features.expect."PF-coral-runtime-session.mut-half-fed-plan".edit]]
+file = "runtime/session/src/execution_state/submit/opened.rs"
+fn = "ExecutionState::open_ahead"
+replace = 'if !matches!(kind, InvocationKind::Tokens) || self.has_table(plan) || !self.path.can_open_early(plan) {'
+with = 'if matches!(kind, InvocationKind::Tokens) && self.has_table(plan) { return self.open_on(plan, parts, x); } if !matches!(kind, InvocationKind::Tokens) || self.has_table(plan) || !self.path.can_open_early(plan) {'

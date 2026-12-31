@@ -1,0 +1,58 @@
+{
+ "entry": "rope_rows_gather_bf16_mut_no_repeat",
+ "planted": "contract",
+ "refused_with": "element",
+ "compiler": "hipcc",
+ "reason": "planted control of rope_rows_gather_bf16 (never declared or deployed): the same source under ROPE_MUT_NO_REPEAT; `qualify` must refuse it",
+ "file": "src/rope_gather.hip",
+ "source_sha256": "1230573582423e193768c885fa8120dc9988b929c3b09ae9240a8abcd9408131",
+ "kernel": "coral_rope_rows_gather",
+ "target": "hip:gfx90a:64",
+ "block": 128,
+ "defines": {
+  "ROPE_MUT_NO_REPEAT": 1
+ },
+ "hipcc": "7.1.25424-4179531dcd",
+ "params": [
+  [
+   "positions",
+   "ptr",
+   8
+  ],
+  [
+   "table",
+   "ptr",
+   2
+  ],
+  [
+   "err",
+   "ptr",
+   4
+  ],
+  [
+   "cos_out",
+   "ptr",
+   2
+  ],
+  [
+   "sin_out",
+   "ptr",
+   2
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "half",
+   "i64",
+   1
+  ],
+  [
+   "table_rows",
+   "i64",
+   1
+  ]
+ ]
+}

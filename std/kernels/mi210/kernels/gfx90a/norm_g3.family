@@ -1,0 +1,118 @@
+# norm_g3.family: the MI210 (gfx90a) RMS norm entries of Gemma 3 27B on two ranks, onboarded from the
+# Inductor kernels vLLM v0.35.0's compiled graph launches on ROCm around each all-reduce (custom ops off, vLLM's
+# default there; the W3 12-13 MI210 compile dump, config g3tp2, rank 0's files byte for byte), as own kernels: what
+# each parameter of each code object means. Read by tools/kbuild/family.py --triton with the onboarding build's
+# manifests (kernels/gfx90a/manifests/<entry>.manifest) and each entry's code object (<entry>.hsaco); it writes
+# own/norm_g3/<entry>.manifest.
+#
+# The RMS norms run this project's own copies (src/inductor/k_<sha8>_nf.py): vLLM's text plus err_ptr, the step's
+# sticky u32 error word after the last pointer (read and written: an atomic or of bit 4, 0x10, for each row whose
+# f32 sum of squares is not finite).
+#
+# Every row is 5376 wide (Gemma 3 27B's hidden size), every weight w scales by 1 + w, eps 1e-6, all in f32; width and
+# eps are compiled in. vLLM keeps the residual r in bf16 and updates it once per layer; the attention all-reduce a and
+# its sum of squares ss stay live until the MLP all-reduce m:
+# - ind_b7dc15ae (the embedding scale and layer 0's input norm): x = x * s (s one bf16 value, vLLM's normalizer
+#   bf16(sqrt(5376))) stored over x (in_out_ptr0, the first residual), then y = rmsnorm(x)(1 + w) into out_ptr1.
+# - ind_1a0fd7a7 (after attention: post-attention norm, residual add, pre-feedforward norm): ss = sum(a^2) per row
+#   into out_ptr0 (f32), and y = rmsnorm(r + rmsnorm(a)(1 + w1))(1 + w2) into out_ptr2; that sum is not stored.
+#   a = in_ptr0, w1 = in_ptr1, r = in_ptr2, w2 = in_ptr3.
+# - ind_26fedc48 (after the MLP: post-feedforward norm, residual add, next layer's input norm): h = (r + a's norm from
+#   ss)(1 + wa) + rmsnorm(m)(1 + wm), stored f32 into out_ptr1 (which the kernel reads back) and bf16 into out_ptr2
+#   (the next residual), and y = rmsnorm(h)(1 + wn) into out_ptr4. m = in_ptr0, wm = in_ptr1, a = in_ptr2, ss =
+#   in_ptr3, wa = in_ptr4, r = in_ptr5, wn = in_ptr6.
+# - ind_d4728f66 (the last layer's, with the final norm): as ind_26fedc48 without the bf16 h; h f32 into out_ptr1,
+#   y = rmsnorm(h)(1 + w_final) into out_ptr3.
+#
+# Dims: rows = the launch's token rows.
+#
+# Conventions:
+# - Every row buffer is rows times 5376 (bf16, or f32 for h), ss is one f32 per row, a weight one row of 5376, the
+#   scale one bf16 value.
+# - r0_numel is the constant 5376 vLLM passes (the build specialized it as divisible by 16).
+# - rows <= 65536: the weights and the scale are 32-bit-offset (range32) pointers, which family.py checks against their
+#   spans; the binder checks every relation at every launch.
+# - Triton's global and profile scratch are null (the compiled kernels read neither).
+# - Grids: one block per row (XBLOCK 1), Inductor's Grid1D.
+# - Dynamic LDS: the build manifest's `shared` (the cross-warp sum): 32 bytes at 8 warps, 16 at 4.
+
+entry ind_b7dc15ae
+dims rows
+grid ceil(rows/XBLOCK) 1 1
+block 512
+param in_out_ptr0 buf readwrite bf16 contiguous rows*5376
+param in_ptr0 buf read bf16 contiguous 1
+param in_ptr1 buf read bf16 contiguous 5376
+param out_ptr1 buf write bf16 contiguous rows*5376
+param err_ptr buf readwrite u32 contiguous 1
+param xnumel i32 rows
+param r0_numel i32 5376
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+end
+
+entry ind_1a0fd7a7
+dims rows
+grid ceil(rows/XBLOCK) 1 1
+block 256
+param in_ptr0 buf read bf16 contiguous rows*5376
+param in_ptr1 buf read bf16 contiguous 5376
+param in_ptr2 buf read bf16 contiguous rows*5376
+param in_ptr3 buf read bf16 contiguous 5376
+param out_ptr0 buf write f32 contiguous rows
+param out_ptr2 buf write bf16 contiguous rows*5376
+param err_ptr buf readwrite u32 contiguous 1
+param xnumel i32 rows
+param r0_numel i32 5376
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+end
+
+entry ind_26fedc48
+dims rows
+grid ceil(rows/XBLOCK) 1 1
+block 256
+param in_ptr0 buf read bf16 contiguous rows*5376
+param in_ptr1 buf read bf16 contiguous 5376
+param in_ptr2 buf read bf16 contiguous rows*5376
+param in_ptr3 buf read f32 contiguous rows
+param in_ptr4 buf read bf16 contiguous 5376
+param in_ptr5 buf read bf16 contiguous rows*5376
+param in_ptr6 buf read bf16 contiguous 5376
+param out_ptr1 buf write f32 contiguous rows*5376
+param out_ptr2 buf write bf16 contiguous rows*5376
+param out_ptr4 buf write bf16 contiguous rows*5376
+param err_ptr buf readwrite u32 contiguous 1
+param xnumel i32 rows
+param r0_numel i32 5376
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+end
+
+entry ind_d4728f66
+dims rows
+grid ceil(rows/XBLOCK) 1 1
+block 256
+param in_ptr0 buf read bf16 contiguous rows*5376
+param in_ptr1 buf read bf16 contiguous 5376
+param in_ptr2 buf read bf16 contiguous rows*5376
+param in_ptr3 buf read f32 contiguous rows
+param in_ptr4 buf read bf16 contiguous 5376
+param in_ptr5 buf read bf16 contiguous rows*5376
+param in_ptr6 buf read bf16 contiguous 5376
+param out_ptr1 buf write f32 contiguous rows*5376
+param out_ptr3 buf write bf16 contiguous rows*5376
+param err_ptr buf readwrite u32 contiguous 1
+param xnumel i32 rows
+param r0_numel i32 5376
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+end

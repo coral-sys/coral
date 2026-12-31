@@ -1,0 +1,16 @@
+# Control: The stores do not know that the record went.
+# Verus refuses note_proposed_launch.
+[planted_features.expect."PF-coral-memory-pools.mut-stores-launch-n-record-not-noted"]
+site = "std/memory/pools/src/request_slots/proposed_steps.rs::Stores::note_proposed_launch"
+[[planted_features.expect."PF-coral-memory-pools.mut-stores-launch-n-record-not-noted".edit]]
+file = "std/memory/pools/src/request_slots/proposed_steps.rs"
+fn = "Stores::note_proposed_launch"
+replace = '''
+        self.launched_invocation = record;
+        proof {
+            if was.units is Some {
+                reveal(steps_went);'''
+with = '''
+        proof {
+            if was.units is Some {
+                reveal(steps_went);'''

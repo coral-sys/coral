@@ -1,0 +1,8 @@
+# Control: the port's key is the first batch token of the piece itself, group -2, and not the step before it (expected refusal: check_piece_key).
+[planted_features.expect."PF-coral-plan-units.mut-keys-piece-own-row"]
+site = "plan/units/src/key_forms.rs::check_piece_key"
+[[planted_features.expect."PF-coral-plan-units.mut-keys-piece-own-row".edit]]
+file = "plan/units/src/key_forms.rs"
+fn = "check_piece_key"
+replace = 'check_is_constant(&t.group, -3)'
+with = 'check_is_constant(&t.group, -2)'

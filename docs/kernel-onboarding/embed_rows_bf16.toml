@@ -1,0 +1,55 @@
+entry = "embed_rows_bf16"
+contracts = ["embed::embed_rows"]
+device = "hip:gfx90a"
+date = 2026-12-28
+case = "new"
+agent = "turned-law"
+
+[minutes]
+source = 4
+build = 5
+contract = 5
+checks = 14
+oracle = 12
+hardware = 3
+land = 4
+
+[lines]
+contract = 22
+part = 20
+oracle = 118
+other = 150
+
+[scaffold]
+slots = 3
+filled = 0
+corrected = 0
+
+[[outside]]
+path = "coral/std/kernels/mi210/src/declared.rs"
+why = "the table of the card's kernels has a line for each contract, written by hand"
+
+[[outside]]
+path = "coral/std/devices/mi210/src/pins.rs"
+why = "the pin of the kernel folder counts the new manifest"
+
+[[outside]]
+path = "coral/tests/plans/tests/served/vendor_grids/mi210.rs"
+why = "the list of the programs that take a block a row names each of them"
+
+[[outside]]
+path = "coral/std/ops/dense/src/lookup_rows.rs"
+why = "the operator is new: one card's part of a lookup"
+
+[[fault]]
+what = "the meaning's digest of the new operator was made by hand and not by the project's tool"
+caught = "check"
+
+[[fault]]
+what = "the test of the contract left the batch tokens of a step out of the launch's numbers"
+caught = "check"
+
+[[friction]]
+kind = "build"
+minutes = 8
+note = "gfx90a_rebuild.py --write wants a git checkout that it can compare with main: a copy on the GPU's cluster is refused until it has main's files as a commit and --main-sha names it"

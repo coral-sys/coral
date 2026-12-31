@@ -1,0 +1,8 @@
+# Control: nothing is asked of a table behind the last batched request (expected refusal: staged_facts/record_check/plain_pages/first_rows.rs::check_table).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-pass-first-behind-the-rows"]
+site = "runtime/table-checks/src/staged_facts/record_check/plain_pages/first_rows.rs::check_table"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-pass-first-behind-the-rows".edit]]
+file = "runtime/table-checks/src/staged_facts/record_check/plain_pages/first_rows.rs"
+fn = "check_table"
+replace = 'while s < n'
+with = 'while s < n && (s as u64) < len as u64'

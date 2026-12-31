@@ -1,0 +1,64 @@
+{
+ "entry": "ds_mla_kgather",
+ "compiler": "nvcc",
+ "reason": "own: DeepSeek-V2-Lite FA3 MLA prefill helper (vLLM's non-absorbed MLA with chunked context does this with PyTorch indexing and its rotary op; no kernel to adopt): gathers one context chunk's cached latent rows (vLLM's chunk plan: cumulative lengths and per-row offsets) (512 latent columns to the up-projection's input, 64 rotary columns to every head's key)",
+ "file": "src/ds_mla_fa3.cu",
+ "source_sha256": "730d8fe6c44f0a90b3bdf4b11bd799e029ae7da47a1b17a5951002b891a48363",
+ "kernel": "ds_mla_kgather",
+ "target": "cuda:90:32",
+ "block": 128,
+ "includes": [],
+ "headers": [],
+ "params": [
+  [
+   "cache",
+   "ptr",
+   16
+  ],
+  [
+   "bt",
+   "ptr",
+   4
+  ],
+  [
+   "maxp",
+   "i64",
+   1
+  ],
+  [
+   "bstride",
+   "i64",
+   1
+  ],
+  [
+   "cu",
+   "ptr",
+   4
+  ],
+  [
+   "off",
+   "ptr",
+   4
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "lat",
+   "ptr",
+   16
+  ],
+  [
+   "k",
+   "ptr",
+   16
+  ],
+  [
+   "heads",
+   "i64",
+   1
+  ]
+ ]
+}

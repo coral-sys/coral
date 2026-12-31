@@ -1,0 +1,15 @@
+# A store no longer compares the step that a row goes on from with the one in its unit, neither in `takes` nor in what computes it. So it would hand on the value of another request, or an old one of the same.
+# The rows may then not go by Coral's rule for a record's words (`entry_words_allowed`), without which `submit` cannot show `forgets_and_links`.
+# refused with: error: assertion failed
+[planted_features.expect."PF-external-unit-state.mut-store-takes-live-cell"]
+site = "unit-state/src/store.rs::lemma_rows_allowed"
+[[planted_features.expect."PF-external-unit-state.mut-store-takes-live-cell".edit]]
+file = "unit-state/src/store.rs"
+fn = "row_goes"
+replace = '(x.old is Some ==> s.held@[x.unit as int] == x.old)'
+with = 'true'
+[[planted_features.expect."PF-external-unit-state.mut-store-takes-live-cell".edit]]
+file = "unit-state/src/store.rs"
+fn = "UnitStore::actions"
+replace = '!same_step(self.held[unit], row.old)'
+with = 'false'

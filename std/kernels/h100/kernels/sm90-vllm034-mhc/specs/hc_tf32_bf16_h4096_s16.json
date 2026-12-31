@@ -1,0 +1,75 @@
+{
+ "entry": "hc_tf32_bf16_h4096_s16",
+ "compiler": "nvcc",
+ "reason": "DeepGEMM sm90_tf32_hc_prenorm_gemm_impl (vllm-project/DeepGEMM 82ca617e, vLLM v0.34.0's pin), the projection of the hyper-connections that vLLM runs on an H100 for 33 to 1,664 rows, and in the first layer at any size up to that (vllm/model_executor/kernels/mhc/warmup.py, compute_mhc_pre_num_splits, on 132 SMs): out[16, rows, 24] = for each of 16 parts of the width the partial sums of x[rows, 16384] bf16 times fn[24, 16384], whose f32 numbers the tensor map loads rounded to TF32 (11 significant bits, to the nearest, ties to even: measured on a card), added in f32; and sqr_sum[16, rows] the parts' sums of squares. Blocks 64 x 32 x 64, 12 stages, 128 math threads and 128 for the loads.",
+ "file": "src/inst/sm90_tf32_hc_prenorm_gemm_n24_k16384.cu",
+ "source_sha256": "296a559651fc39b01724347d94fd8a169f904d8aef3bc2ca202c1b6edf84298c",
+ "kernel": "_ZN9deep_gemm30sm90_tf32_hc_prenorm_gemm_implILj24ELj16384ELj64ELj32ELj64ELj16ELj128ELj12ELj128ELj128EEEvj14CUtensorMap_stS1_S1_Pf",
+ "target": "cuda:90a:32",
+ "block": 256,
+ "shared": 204992,
+ "shared_need": {
+  "bytes": 204992,
+  "lines": "src/deepgemm/include/deep_gemm/impls/sm90_tf32_hc_prenorm_gemm.cuh:82, src/deepgemm/include/deep_gemm/impls/sm90_tf32_hc_prenorm_gemm.cuh:85, src/deepgemm/include/deep_gemm/impls/sm90_tf32_hc_prenorm_gemm.cuh:90"
+ },
+ "stores_past_edge": [
+  "tensor_map_d"
+ ],
+ "includes": [],
+ "trees": [
+  "src/deepgemm/include",
+  "src/cutlass/include"
+ ],
+ "flags": [
+  "-std=c++20",
+  "--compiler-options=-O3",
+  "--ptxas-options=--register-usage-level=10",
+  "--compiler-options=-fPIC",
+  "--compiler-options=-fconcepts",
+  "--expt-relaxed-constexpr",
+  "--expt-extended-lambda",
+  "--diag-suppress=39,161,174,177,186,940",
+  "--compiler-options=-Wno-deprecated-declarations,-Wno-abi"
+ ],
+ "params": [
+  [
+   "shape_m",
+   "u32",
+   1
+  ],
+  [
+   "tensor_map_a",
+   "b128",
+   1
+  ],
+  [
+   "tensor_map_b",
+   "b128",
+   1
+  ],
+  [
+   "tensor_map_d",
+   "b128",
+   1
+  ],
+  [
+   "sqr_sum",
+   "ptr",
+   4
+  ]
+ ],
+ "family": [
+  "dims rows",
+  "grid mul(ceil(rows,64),16) 1 1",
+  "launch_bounds 256",
+  "param shape_m u32 rows",
+  "param tensor_map_a tmap read bf16 row_major mul(rows,32768)",
+  "param tensor_map_b tmap read tf32 row_major 1572864",
+  "param tensor_map_d tmap write f32 row_major mul(rows,1536)",
+  "param sqr_sum buf write f32 row_major mul(rows,64)",
+  "tmap tensor_map_a bf16 dims 16384 rows strides packed box 64 64 swizzle 128b l2 256b",
+  "tmap tensor_map_b tf32 dims 16384 24 strides packed box 32 32 swizzle 128b l2 256b oob zero",
+  "tmap tensor_map_d f32 dims 24 rows 16 strides packed box 32 64 1 swizzle 128b l2 256b",
+  "end"
+ ]
+}

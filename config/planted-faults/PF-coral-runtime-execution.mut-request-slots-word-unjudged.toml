@@ -1,0 +1,8 @@
+# Control: over the request slots a batched request goes on from the output before it, though nobody asked whether the rule takes that token (runtime/execution/src/session/control/writes/by_request_slot.rs): the token may be none, or another one.
+[planted_features.expect."PF-coral-runtime-execution.mut-request-slots-word-unjudged"]
+site = "runtime/execution/src/session/control/writes/by_request_slot.rs::EngineHandle::resolve_numbers"
+[[planted_features.expect."PF-coral-runtime-execution.mut-request-slots-word-unjudged".edit]]
+file = "runtime/execution/src/session/control/writes/by_request_slot.rs"
+fn = "EngineHandle::resolve_numbers"
+replace = 'self.check_link_from(&requests[i].link, feed)?;'
+with = 'self.steps.check_link(&requests[i].link)?;'

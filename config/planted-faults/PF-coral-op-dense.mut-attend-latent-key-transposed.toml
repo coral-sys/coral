@@ -1,0 +1,13 @@
+# `mla-attend-latent` with the weight's key rows read by columns.
+[planted_features.expect."PF-coral-op-dense.mut-attend-latent-key-transposed"]
+site = "std/ops/dense/src/mla/examples.rs::control_attend_latent_key_transposed"
+[[planted_features.expect."PF-coral-op-dense.mut-attend-latent-key-transposed".edit]]
+file = "std/ops/dense/src/mla/examples.rs"
+after = "example_two_heads"
+with = '''
+/// The weight's key rows are read by columns: the second key is then 0, and the scores are equal.
+proof fn control_attend_latent_key_transposed() {
+    example_one_head();
+    assert(AttendLatent::exact(one_head_words(), one_head_inputs()) == Some(seq![1real, 0real, 1real / 2real, 1real / 2real]));
+}
+'''

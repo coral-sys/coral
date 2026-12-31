@@ -1,0 +1,8 @@
+# Planted negative control `mut-last-count-added`: a port that reads the last steps of a chain counts the first position it reads on top.
+[planted_features.expect."PF-coral-runtime-execution.mut-last-count-added"]
+site = "runtime/execution/src/session/names/words.rs::counts_steps"
+[[planted_features.expect."PF-coral-runtime-execution.mut-last-count-added".edit]]
+file = "runtime/execution/src/session/names/words.rs"
+fn = "counts_steps"
+replace = 'c.words.push((-1, first));'
+with = 'c.words.push((1, first));'

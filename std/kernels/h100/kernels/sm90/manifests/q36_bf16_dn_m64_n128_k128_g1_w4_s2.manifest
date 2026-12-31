@@ -1,0 +1,87 @@
+coral-code-object 1
+entry q36_bf16_dn_m64_n128_k128_g1_w4_s2
+symbol fused_moe_kernel
+target cuda:sm_90:32
+code-sha256 3c1503cc739d7e2c5995dcd01b61995dd3667a7b69c0917d4c380d3388361baf
+block 128
+shared 98304
+param a_ptr ptr 16
+param b_ptr ptr 16
+param c_ptr ptr 16
+param topk_weights_ptr ptr 16
+param sorted_token_ids_ptr ptr 16
+param expert_ids_ptr ptr 16
+param num_tokens_post_padded_ptr ptr 16
+param N i32 16
+param K i32 16
+param EM i32 16
+param num_valid_tokens i32 1
+param stride_am i32 16
+param stride_be i32 16
+param stride_bn i32 16
+param stride_cm i32 16
+param stride_asm i32 16
+param stride_ask i32 16
+param stride_bse i32 16
+param stride_bsk i32 16
+param stride_bsn i32 16
+param stride_bbe i32 16
+param stride_bbn i32 16
+param global_scratch null 1
+param profile_scratch null 1
+const BLOCK_SIZE_K 128
+const BLOCK_SIZE_M 64
+const BLOCK_SIZE_N 128
+const C_IS_SORTED false
+const GROUP_SIZE_M 1
+const HAS_BIAS false
+const MUL_ROUTED_WEIGHT true
+const SPLIT_K 1
+const SWAP_AB false
+const USE_TD false
+const USE_TMA_A false
+const USE_TMA_B false
+const a_desc null
+const a_scale_ptr null
+const b_bias_ptr null
+const b_desc null
+const b_scale_ptr null
+const compute_type bf16
+const group_k 0
+const group_n 0
+const naive_block_assignment false
+const per_channel_quant false
+const stride_ak 1
+const stride_bk 1
+const stride_cn 1
+const top_k 1
+const use_fp8_w8a8 false
+const use_int8_w8a16 false
+const use_int8_w8a8 false
+provenance source vllm.model_executor.layers.fused_moe.fused_moe 31b3d0b8eec45f1efc6555dfde354279187aefd45afbd509853a85f3ae2a5c8c
+provenance compiler triton 3.8.0 warps 4 stages 2 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 4
+abi 60 4
+abi 64 4
+abi 68 4
+abi 72 4
+abi 76 4
+abi 80 4
+abi 84 4
+abi 88 4
+abi 92 4
+abi 96 4
+abi 100 4
+abi 104 4
+abi 108 4
+abi 112 4
+abi 120 8
+abi 128 8

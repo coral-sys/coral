@@ -1,0 +1,8 @@
+# Control: a request gives way and its older run stays the one that goes on, so the later one is refused and nobody runs for the client. Verus refuses ExecutionState::preempt.
+[planted_features.expect."PF-coral-runtime-session.mut-aside-older-goes-on"]
+site = "runtime/session/src/execution_state/preempt.rs::ExecutionState::preempt"
+[[planted_features.expect."PF-coral-runtime-session.mut-aside-older-goes-on".edit]]
+file = "runtime/session/src/execution_state/preempt.rs"
+fn = "ExecutionState::preempt"
+replace = 'GoesOn { run: p.0, behind: step }'
+with = 'GoesOn { run: was.0, behind: step }'

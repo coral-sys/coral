@@ -1,0 +1,14 @@
+# `scale` that hands its input on.
+[planted_features.expect."PF-coral-op-dense.mut-scale-left-out"]
+site = "std/ops/dense/src/scale.rs::control_scale_left_out"
+[[planted_features.expect."PF-coral-op-dense.mut-scale-left-out".edit]]
+file = "std/ops/dense/src/scale.rs"
+after = "example_scale"
+with = '''
+/// Planted control `mut-scale-left-out`: the tensor as it came.
+proof fn control_scale_left_out() {
+    example_scale();
+    let r = Scale::exact(seq![2, 147, 2, 0], seq![seq![seq![2real, 4real]]]);
+    assert(r->Some_0[0] == 2real);
+}
+'''

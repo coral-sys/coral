@@ -1,0 +1,8 @@
+# Control: reads by first first positions may find their pages in another table than the engine's (expected refusal: staged_facts/record_writer/plain.rs::check_first_on).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-first-other-pages"]
+site = "runtime/table-checks/src/staged_facts/record_writer/plain.rs::check_first_on"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-first-other-pages".edit]]
+file = "runtime/table-checks/src/staged_facts/record_writer/plain.rs"
+fn = "check_first_on"
+replace = 'if !check_is_table(t, fs[n].pages) || fs[n].width < 0 || fs[n].width as u64 != t.width as u64 {'
+with = 'if false {'

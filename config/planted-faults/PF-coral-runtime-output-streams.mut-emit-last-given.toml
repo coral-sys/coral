@@ -1,0 +1,16 @@
+# Control: the last id is given in place of the next one, so whoever goes through all the ids misses one.
+# Verus refuses peek_next_id's postcondition.
+[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-last-given"]
+site = "runtime/output-streams/src/emit.rs::Emitter::peek_next_id"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-last-given".edit]]
+file = "runtime/output-streams/src/emit.rs"
+fn = "peek_next_id"
+replace = '''
+        self.next
+'''
+with = '''
+        if self.next > 0 {
+            return self.next - 1;
+        }
+        self.next
+'''

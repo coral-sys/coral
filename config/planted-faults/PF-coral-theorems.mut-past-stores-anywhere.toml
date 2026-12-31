@@ -1,0 +1,13 @@
+# Control: the past and the trace's memory agree although the ops below may store outside their contracts;
+# lemma_past_is_device_trace must not verify.
+[planted_features.expect."PF-coral-theorems.mut-past-stores-anywhere"]
+site = "core/theorems/src/execution/run/past_run.rs::lemma_past_is_device_trace"
+[[planted_features.expect."PF-coral-theorems.mut-past-stores-anywhere".edit]]
+file = "core/theorems/src/execution/run/past_run.rs"
+fn = "lemma_past_is_device_trace"
+replace = '''
+(forall|w: int|
+            0 <= w < i ==> #[trigger] op_writes(d, r, w).subset_of(
+                contract_writes(d, past_run(d, r), w),
+            )),'''
+with = ''

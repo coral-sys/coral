@@ -1,0 +1,8 @@
+# A request that the second store refuses takes a place in the first. Refused where the trait promises what has_room answers.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-store-keeps-refused"]
+site = "runtime/table-checks/src/store_driver/requests.rs::RequestStores::has_room"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-store-keeps-refused".edit]]
+file = "runtime/table-checks/src/store_driver/requests.rs"
+fn = "StoreCons::has_room"
+replace = 'first && rest'
+with = 'first'

@@ -1,0 +1,18 @@
+coral-code-object 1
+entry rope_table_bf16
+symbol coral_rope_table
+target hip:gfx90a:64
+code-sha256 fab68a35abbca06ebc8419f5068c622925bc360240a0ae7755080bc04f49dcdb
+block 256
+shared 0
+param table ptr 2
+param positions i64 1
+param theta f32 1
+const CORAL_HALF 32
+provenance source src/rope_table.hip 133d254a6c5f8c7cf3f26ce4308c0040f8ae233bfb205380efa7022de8f991e3
+provenance include bf16_rne.h 8a55c84fe6564d609dfb5506ad023197a4dd0f99c26b14c0e0a9a1f55c41fbc5
+provenance compiler hipcc 6.4.43483-a187df25c --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=rope_table_bf16 -O3 -DCORAL_HALF=32
+provenance environment toolchains.json hipcc 6.4.43483-a187df25c: ROCm 6.4.1 on the cluster login node under env -i (ROCM_PATH, HIP_PATH and PATH set to the 6.4.1 install, no LD_LIBRARY_PATH); not the rocm/dev-ubuntu image; two builds byte-identical
+abi 0 8
+abi 8 8
+abi 16 4

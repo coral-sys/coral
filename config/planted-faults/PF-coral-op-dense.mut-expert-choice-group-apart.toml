@@ -1,0 +1,17 @@
+# Experts: one margin for the groups and another for the experts.
+[planted_features.expect."PF-coral-op-dense.mut-expert-choice-group-apart"]
+site = "std/ops/dense/src/experts/examples.rs::control_expert_choice_group_apart"
+[[planted_features.expect."PF-coral-op-dense.mut-expert-choice-group-apart".edit]]
+file = "std/ops/dense/src/experts/examples.rs"
+after = "example_group_choice"
+with = '''
+/// Planted control `mut-expert-choice-group-apart`: one margin for the groups and another for the experts.
+proof fn control_expert_choice_group_apart() {
+    example_group_choice();
+    assert(acceptable::<ExpertChoice>(
+        paired(),
+        biased_pairs(seq![0real, 3real / 131072real, 5real / 131072real, 5real / 131072real]),
+        held(seq![0int]),
+    ));
+}
+'''

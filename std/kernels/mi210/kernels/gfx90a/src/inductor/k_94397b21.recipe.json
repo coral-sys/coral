@@ -1,0 +1,64 @@
+{
+ "entry": "ind_94397b21",
+ "module": "k_94397b21",
+ "ours": "The lines of PyTorch operations are ours; the kernel's text is TorchInductor's.",
+ "kernel": "triton_red_fused__to_copy_add_index_mean_mul_pow_rsqrt_0",
+ "given": {
+  "op_file": "src/torch_ops/word_and_row_normed.py",
+  "op": "word_and_row_normed",
+  "image": "vllm-openai-rocm-nightly-20261105.sif@sha256:532008022292fcca612e430063fec025a47bdc1185fc5095202d02bf66b19475",
+  "torch": "2.13.0+rocm10.0.0",
+  "torch_git": "6596a0dea537c1c78520c73cc6678214781a9d06",
+  "triton": "3.8.0",
+  "backend": "inductor",
+  "options": {},
+  "dtype": {
+   "word": "int32",
+   "table": "bfloat16",
+   "w_word": "bfloat16",
+   "x": "bfloat16",
+   "w_x": "bfloat16"
+  },
+  "example_rows": {
+   "rows": 2048
+  },
+  "inputs": {
+   "word": [
+    "rows"
+   ],
+   "table": [
+    128256,
+    4096
+   ],
+   "w_word": [
+    4096
+   ],
+   "x": [
+    "rows",
+    4096
+   ],
+   "w_x": [
+    4096
+   ]
+  },
+  "constants": {
+   "epsilon": 1e-05
+  }
+ },
+ "given_sha256": "48c25b812072b39482dc84996d325cc415ecb9cd009c2db9c9580ca8c189db0c",
+ "source_sha256": "94397b212139bf1daa13aee1c76d63a0d3045c9ca0f775b378635528da60e285",
+ "choice": {
+  "XBLOCK": 1,
+  "R0_BLOCK": 4096,
+  "num_warps": 8,
+  "num_stages": 1
+ },
+ "tuner_picks": [
+  {
+   "XBLOCK": 1,
+   "R0_BLOCK": 4096,
+   "num_warps": 8,
+   "num_stages": 1
+  }
+ ]
+}

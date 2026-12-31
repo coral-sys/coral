@@ -1,0 +1,104 @@
+{
+ "entry": "kv_write_flash_bf16_kvh16_d128_p16",
+ "compiler": "nvcc",
+ "reason": "vLLM v0.34.0's KV-cache write, reshape_and_cache_flash_kernel<__nv_bfloat16, __nv_bfloat16, Fp8KVCacheDataType::kAuto> (csrc/cache_kernels.cu), the kernel vLLM's reshape_and_cache_flash op launches for a bf16 KV cache, at Gemma 3 27B's one-GPU shape: 16 KV heads of 128, pages of 16 positions (block min(num_heads * head_size, 512) = 512). The kernel of sm90-vllm-cache's vllm_kv_write_flash_bf16_b512 (the same source, tree and flags; the digest is this folder's pinned nvcc image's), under its own entry so its geometry (kv_cache.family: the heads, head size and page size it is launched at) is this deployment's, apart from Qwen3.6's use of the same object. Built as vLLM builds its _C extension: sm_90, C++20, -O3, --expt-relaxed-constexpr, -DENABLE_FP8, -DUSE_CUDA, -DNDEBUG; no fast math. Each token row (grid = slot_mapping's length) copies its key and value rows into the page entry slot_mapping names; a negative slot is a padded token and writes nothing. The source is compiled unedited.",
+ "file": "../sm90-vllm-cache/src/vllm/csrc/cache_kernels.cu",
+ "source_sha256": "28feb96a5d6bdadcb85116d0adb416dc08521567d0675144bd30951d5808a8db",
+ "kernel": "_ZN4vllm30reshape_and_cache_flash_kernelI13__nv_bfloat16S1_LNS_18Fp8KVCacheDataTypeE0EEEvPKT_S5_PT0_S7_PKlllllliiiPKfSB_i",
+ "target": "cuda:90:32",
+ "block": 512,
+ "shared": 0,
+ "trees": [
+  "../sm90-vllm-cache/src/vllm/csrc",
+  "../sm90-vllm-cache/src/torch/include"
+ ],
+ "flags": [
+  "-std=c++20",
+  "--expt-relaxed-constexpr",
+  "-DENABLE_FP8",
+  "-DUSE_CUDA",
+  "-DNDEBUG"
+ ],
+ "params": [
+  [
+   "key",
+   "ptr",
+   2
+  ],
+  [
+   "value",
+   "ptr",
+   2
+  ],
+  [
+   "key_cache",
+   "ptr",
+   2
+  ],
+  [
+   "value_cache",
+   "ptr",
+   2
+  ],
+  [
+   "slot_mapping",
+   "ptr",
+   8
+  ],
+  [
+   "block_stride",
+   "i64",
+   1
+  ],
+  [
+   "page_stride",
+   "i64",
+   1
+  ],
+  [
+   "head_stride",
+   "i64",
+   1
+  ],
+  [
+   "key_stride",
+   "i64",
+   1
+  ],
+  [
+   "value_stride",
+   "i64",
+   1
+  ],
+  [
+   "num_heads",
+   "i32",
+   1
+  ],
+  [
+   "head_size",
+   "i32",
+   1
+  ],
+  [
+   "block_size",
+   "i32",
+   1
+  ],
+  [
+   "k_scale",
+   "ptr",
+   4
+  ],
+  [
+   "v_scale",
+   "ptr",
+   4
+  ],
+  [
+   "kv_scale_stride",
+   "i32",
+   1
+  ]
+ ]
+}

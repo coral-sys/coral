@@ -1,0 +1,60 @@
+{
+ "entry": "ind_2e3ec014",
+ "module": "k_2e3ec014",
+ "ours": "The line of PyTorch operations is ours: which word a row takes, and 0 for one outside the vocabulary. The kernel's text is TorchInductor's.",
+ "given": {
+  "op_file": "src/torch_ops/fed_word.py",
+  "op": "fed_word",
+  "image": "vllm-openai-rocm-v0.35.0.sif@sha256:20262ee1796fbc74f9f704719bd3e8f53fde88a184ada616ae5618e9bb1e6946",
+  "torch": "2.13.0+rocm10.1.0",
+  "torch_git": "a8ec1f47c5b233927bf23f5cd8f68db3475af226",
+  "triton": "3.8.0",
+  "backend": "inductor",
+  "options": {},
+  "dtype": {
+   "leaf": "int32",
+   "last": "int64",
+   "has": "int32",
+   "src": "int32",
+   "table": "bfloat16"
+  },
+  "example_rows": {
+   "rows": 2048,
+   "kept": 33,
+   "vocab": 997
+  },
+  "inputs": {
+   "leaf": [
+    "rows"
+   ],
+   "last": [
+    "kept"
+   ],
+   "has": [
+    "rows"
+   ],
+   "src": [
+    "rows"
+   ],
+   "table": [
+    "vocab",
+    2
+   ]
+  },
+  "constants": {}
+ },
+ "given_sha256": "7d5fbe2e8e87838d28b7d8f9c75513d32a249af859bb30f34e1675899f3dbb76",
+ "source_sha256": "2e3ec01489699d15aff37fa869abb6f288c5b8fb0f120e140a9672418e9b3142",
+ "choice": {
+  "XBLOCK": 2048,
+  "num_warps": 4,
+  "num_stages": 1
+ },
+ "tuner_picks": [
+  {
+   "XBLOCK": 2048,
+   "num_warps": 4,
+   "num_stages": 1
+  }
+ ]
+}

@@ -1,0 +1,8 @@
+# Control: a fact of the logits' unit counts as asked by the sampler though none of the sampler's facts is that one. Then the logits may be missing where the sampler has to choose.
+[planted_features.expect."PF-coral-witness-one-layer.mut-logits-facts-unasked"]
+site = "tests/witness/one-layer/src/reads.rs::check_facts_asked"
+[[planted_features.expect."PF-coral-witness-one-layer.mut-logits-facts-unasked".edit]]
+file = "tests/witness/one-layer/src/reads.rs"
+fn = "check_facts_asked"
+replace = "if !found {"
+with = "if false {"

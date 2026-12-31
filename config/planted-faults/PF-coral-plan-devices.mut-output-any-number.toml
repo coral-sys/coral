@@ -1,0 +1,8 @@
+# Control: an output may have more rows than the event writes.
+[planted_features.expect."PF-coral-plan-devices.mut-output-any-number"]
+site = "plan/devices/src/outputs.rs::check_bound_within"
+[[planted_features.expect."PF-coral-plan-devices.mut-output-any-number".edit]]
+file = "plan/devices/src/outputs.rs"
+fn = "check_bound_within"
+replace = 'a.constant <= b.constant'
+with = 'true'

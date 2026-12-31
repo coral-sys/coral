@@ -1,0 +1,21 @@
+The capital of France is
+def fibonacci(n):
+Once upon a time, in a small village by the sea, there lived
+The three laws of thermodynamics state that
+Translate to French: "The weather is nice today, so we will walk to the market."
+Q: What is 17 multiplied by 23? A: Let's think step by step.
+import numpy as np\n\ndef softmax(x):
+The main causes of the First World War were
+SELECT name, COUNT(*) FROM orders
+Photosynthesis is the process by which
+人工智能的未来发展趋势是
+Here is a haiku about autumn leaves:
+The difference between TCP and UDP is
+In Rust, ownership means that
+Dear hiring manager, I am writing to apply for
+The recipe for a classic margherita pizza calls for
+To prove that the square root of 2 is irrational, assume
+The stock market fell sharply on Monday after
+<html>\n<head>\n<title>
+Mount Everest, the highest mountain on Earth,
+User: Can you explain what a hash table is?\nAssistant:

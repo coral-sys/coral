@@ -1,0 +1,19 @@
+# `gated-delta-read` reading the state by key, then value.
+[planted_features.expect."PF-coral-op-dense.mut-gated-delta-read-by-key"]
+site = "std/ops/dense/src/recurrent/examples.rs::control_gated_delta_read_by_key"
+[[planted_features.expect."PF-coral-op-dense.mut-gated-delta-read-by-key".edit]]
+file = "std/ops/dense/src/recurrent/examples.rs"
+after = "example_gated_delta_read"
+with = '''
+/// Planted control `mut-gated-delta-read-by-key`: the matrix read as stored by key, then value.
+proof fn control_gated_delta_read_by_key() {
+    example_gated_delta_read();
+    assert(GatedDeltaRead::exact(
+        seq![1, 1, 4, 2, 3, 1, 0],
+        seq![
+            seq![seq![4real, 0real, 0real, 0real, 8real, 0real, 0real, 0real]],
+            seq![seq![1real, 0real, 0real, 0real, 0real, 0real, 0real, 0real, 0real, 0real]],
+        ],
+    ) == Some(seq![1real, 0real]));
+}
+'''

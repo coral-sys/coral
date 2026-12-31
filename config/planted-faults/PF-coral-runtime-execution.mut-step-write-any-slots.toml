@@ -1,0 +1,11 @@
+# Control: a block's write may go by the slots of another store (check_written).
+[planted_features.expect."PF-coral-runtime-execution.mut-step-write-any-slots"]
+site = "runtime/execution/src/session/names/step_write.rs::check_written"
+[[planted_features.expect."PF-coral-runtime-execution.mut-step-write-any-slots".edit]]
+file = "runtime/execution/src/session/names/step_write.rs"
+fn = "check_written"
+replace = '''    if !word_eq(slot, &own) {
+        return Err(WordsFault::Slots);
+    }
+'''
+with = ''

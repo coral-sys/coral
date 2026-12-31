@@ -1,0 +1,13 @@
+# Control: the engine is opened with as many live requests as a client may leave outputs unread.
+[planted_features.expect."PF-coral-runtime-serving.mut-start-other-live"]
+site = "runtime/serving/src/start.rs::start"
+[[planted_features.expect."PF-coral-runtime-serving.mut-start-other-live".edit]]
+file = "runtime/serving/src/start.rs"
+fn = "start"
+replace = '''
+    let model = ModelNames { name: c.name, rules: rules_of(d) };
+'''
+with = '''
+    let options = SessionOptions { live: options.queue, ..options };
+    let model = ModelNames { name: c.name, rules: rules_of(d) };
+'''

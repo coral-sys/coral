@@ -1,0 +1,603 @@
+# Each text that the old macro was recorded to refuse for its meaning or for a table of builds: `rule | file/number | message`. A rule is a number of the list of what a wrong text may still say; `form` is about how the old macro was written, `-` is of no rule.
+form | affine/01e5e0 | `/` and `%` take a size known when a launch is captured after them
+form | affine/07697a | the plan holds sums: a constant times a coordinate, a live count or an index word, or a coordinate times a live count once
+form | affine/0919ae | the plan holds sums: a constant times a coordinate, a live count or an index word, or a coordinate times a live count once
+form | affine/1db9bc | the plan holds sums: a constant times a coordinate, a live count or an index word, or a coordinate times a live count once
+form | affine/247a77 | the plan holds sums: a constant times a coordinate, a live count or an index word, or a coordinate times a live count once
+form | affine/25c184 | `/` and `%` take a size known when a launch is captured after them
+- | affine/2bec1d | a live count is added or taken a fixed number of times
+form | affine/443dc5 | `slot` has 1 sizes: one bracket a size, or one that counts its cells
+- | affine/5f25ca | a live count is added or taken a fixed number of times
+form | affine/5f43f7 | `x`: its words are no index words: u8, u32, i32, u64 or i64
+- | affine/5f9453 | a live count is added or taken a fixed number of times
+form | affine/66e77c | `/` and `%` take one coordinate or one index word before them
+form | affine/7789bc | the plan holds sums: a constant times a coordinate, a live count or an index word, or a coordinate times a live count once
+- | affine/7832e9 | a live count is added or taken a fixed number of times
+form | affine/7b16f3 | the plan holds sums: a constant times a coordinate, a live count or an index word, or a coordinate times a live count once
+form | affine/825935 | the plan holds sums: a constant times a coordinate, a live count or an index word, or a coordinate times a live count once
+form | affine/927710 | rank() is given to a launch: no fact and no view counts with it
+form | affine/9d51f5 | the plan holds sums: a constant times a coordinate, a live count or an index word, or a coordinate times a live count once
+form | affine/9ddaff | the plan holds sums: a constant times a coordinate, a live count or an index word, or a coordinate times a live count once
+form | affine/a32679 | the plan holds sums: a constant times a coordinate, a live count or an index word, or a coordinate times a live count once
+form | affine/aee226 | `/` and `%` take a size known when a launch is captured after them
+form | affine/c22555 | `kv`: its words are no index words: u8, u32, i32, u64 or i64
+form | affine/c311c4 | `/` and `%` take one coordinate or one index word before them
+form | affine/ced960 | the plan holds sums: a constant times a coordinate, a live count or an index word, or a coordinate times a live count once
+form | affine/d01d9e | `WIDE` is a u64 word, which a sum of the plan may not hold
+form | affine/d63724 | `/` and `%` take one coordinate or one index word before them
+1 | affine/e15322 | nothing says how far this word goes: first divide it where it picks a row, `buf[word / C]`
+form | affine/e50166 | this coordinate goes up to a live count, which nothing divides
+form | affine/e53617 | least(..) takes u8, u32 or i32: of another format the plan holds no least word
+1 | affine/e77200 | nothing says how far this word goes: first divide it where it picks a row, `buf[word / C]`
+form | affine/f85ea6 | `/` and `%` take a size known when a launch is captured after them
+form | affine/f8feae | the plan holds sums: a constant times a coordinate, a live count or an index word, or a coordinate times a live count once
+form | affine/fafd72 | the plan holds sums: a constant times a coordinate, a live count or an index word, or a coordinate times a live count once
+18 | asked/79c225 | a build's constant is a size known when the contract compiles, or a whole u32 or u64 constant of the header
+- | asked/0607c2 | `pages` is a count of the plan: a launch is captured with sizes, and has no number that changes from step to step
+- | asked/bbf571 | `pages` is a count of the plan: a launch is captured with sizes, and has no number that changes from step to step
+- | asked/ed3ea7 | `rows` is a count of the plan: a launch is captured with sizes, and has no number that changes from step to step
+15 | asked/5b8e6f | 17 is no multiple of 16, which the build takes this parameter for: stride
+15 | asked/e96e92 | 17 is no multiple of 16, which the build takes this parameter for: stride
+form | asked/01334e | 1000000 does not divide 1
+18 | asked/086ca6 | the build has GATE = "silu", the contract says silu
+18 | asked/0f3ec3 | the build has PAST = 4294967313, the contract says 18446744073709551600
+18 | asked/170abb | the binary has no constant that is no whole number, called NONE
+15 | asked/2814c4 | -63 is no multiple of 16, which the build takes this parameter for: word
+18 | asked/37f116 | the binary has no whole, non-negative constant EPS
+18 | asked/54908b | the constant of a build is a size known when the contract compiles
+18 | asked/5c5515 | the contract says no fraction over 0 for the build's TINY
+18 | asked/6a4ed6 | the build has kind = bf16, the contract says f32
+18 | asked/809ca8 | the contract says nothing of the build's EPS = 1e-06
+15 | asked/866187 | 17 is no multiple of 16, which the build takes this parameter for: stride
+15 | asked/9376f6 | 8 is no multiple of 16, which the build takes this parameter for: wide
+18 | asked/9cb64f | the build has GATE = "silu", the contract says "gelu"
+15 | asked/a0884e | 17 is no multiple of 16, which the build takes this parameter for: stride
+18 | asked/a50941 | the build has CHUNK = -1, the contract says -2
+15 | asked/a88c2c | -63 is no multiple of 16, which the build takes this parameter for: word
+18 | asked/adc41b | the contract says nothing of the build's CHUNK = -1
+18 | asked/b1f27d | the contract says nothing of the build's BITS = 897988541
+18 | asked/c0a207 | the build has BITS = 897988541, the contract says 1000000
+18 | asked/c0bff9 | the build has CHUNK = -1, the contract says 1.0
+18 | asked/c99023 | the build has BITS = 897988541, the contract says 17
+15 | asked/d48fec | 17 is no multiple of 16, which the build takes this parameter for: rows
+18 | asked/de52ba | the build has EPS = 1e-06, the contract says 1e-05
+18 | asked/df4d48 | the binary has no whole, non-negative constant CHUNK
+18 | asked/e878d7 | the build has PAST = 4294967313, the contract says 17
+15 | asked/e927dc | 264 is no multiple of 16, which the build takes this parameter for: x
+18 | asked/f82864 | no fraction is held against the build's GATE = "silu"
+18 | asked/fd2a53 | the build has TINY = 1e-06, the contract says 1 / 32
+form | ast/1bc7f9 | the header declares no flag `W: bool`
+form | check/158bcd | the contract does not hold this size and nothing compares it: write 0 for one that the launch says
+form | check/16aa95 | a value belongs to a part; index words are an Index!
+form | check/3bb890 | a variant gives no value for `S`
+form | check/408fa8 | the header declares no flag `WIDTH: bool`
+form | check/4c0ac5 | every variant names the same builds
+1 | check/50a349 | no ensures! says what these words are
+form | check/51aa1d | `BITS` is a u32 word: its value is known when the contract compiles
+form | check/5b7f3a | a value belongs to a part; index words are an Index!
+12 | check/66e4af | no part gets these buffers: call `rms_norm(io)`
+- | check/694e6b | `stride` says where the rows of an operand lie, and `Flag![..]` is none
+form | check/6d4dbb | a value belongs to a part; index words are an Index!
+- | check/6db562 | `at` says where the rows of an operand lie, and `Index![..]` is none
+- | check/846dfd | constants of a variant that need each other
+form | check/8afeff | a contract names its formats: `F: Format` belongs to a part
+form | check/8f4885 | `BITS` is a u32 word: its value is known when the contract compiles
+form | check/acfc93 | every variant names the same builds
+12 | check/b28237 | no part gets these buffers: call `rms_norm(io)`
+form | check/b4e81e | the contract does not hold this size and nothing compares it: write 0 for one that the launch says
+- | check/b7a602 | a contract's buffer is part::Buffers<..> or a shape
+form | check/b862a5 | no shape is called `Flags`
+18 | check/b898ad | a build's constant is a size known when the contract compiles, or a whole u32 or u64 constant of the header
+form | check/c0ad3b | `PICKED` is a bool word: its value is known when the contract compiles
+form | check/c2be67 | a contract returns nothing
+18 | check/cba46f | a build's constant is a size known when the contract compiles, or a whole u32 or u64 constant of the header
+form | check/cbe1f1 | no clause of a shape is called `hold`: `stride`, `holds`, `by`, `at`
+- | check/ce8887 | this buffer has no format
+18 | check/e0813f | a build's constant is a size known when the contract compiles, or a whole u32 or u64 constant of the header
+form | check/ef9dfb | `holds` stands twice
+form | check/0b6211 | `BLOCKS: Size`: a size that only the grid of a launch may name belongs to a contract
+- | check/029b7f | `n` is a count of the plan: a launch is captured with sizes, and has no number that changes from step to step
+form | check/0c279e | no clause of a shape is called `within`: `stride`, `holds`, `by`, `at`
+form | check/1332dc | a part gives nothing, `Cells![..]`, a `SlotSet` or a `BuildSet`
+form | check/3961a9 | a clause of a shape begins with a word: `stride`, `holds`, `by`, `at`
+- | check/3e47fb | a `SlotSet` part has no buffers
+- | check/42be66 | a part's buffer is a shape, In![..]
+9 | check/48e7b4 | no operation gives this output a value; index words that only facts describe are an Index!
+form | check/4c7ebd | `stride` stands twice
+form | check/4d4e8a | no shape is called `Inn`
+9 | check/4e422a | no operation gives this output a value; index words that only facts describe are an Index!
+17 | check/5d0abd | a slot part names every slot itself
+2 | check/5eb85c | words that are not in use are the contract's to speak of: no `holds` in a part
+9 | check/6cebc2 | no operation gives this output a value; index words that only facts describe are an Index!
+18 | check/6e7e49 | a build's constant is a size known when the contract compiles, or a whole u32 or u64 constant of the header
+12 | check/705f67 | the part reads it and never uses it
+- | check/72f89b | `stride` needs two sizes: the rows, and what a row has
+form | check/83f360 | the body is one `SlotSet { name: value, .. }`
+form | check/89c769 | no clause of a shape is called `strde`: `stride`, `holds`, `by`, `at`
+form | check/8a1bc4 | the header declares no flag `W: bool`
+12 | check/8ad2fc | the part reads it and never uses it
+- | check/928a06 | a part's buffer is a shape, In![..]
+1 | check/d41225 | no ensures! says what these words are
+- | check/e9e49f | the part says nothing
+form | check/f2cfdf | `by` divides the last of two or three sizes
+- | check/f46f6a | `at` says where every cell lies: no `stride` beside it
+form | check/fcad8c | #[contract_part] takes no arguments
+form | check/2f5aa7 | the call after a collective works on a Barrier!, not on `io.part`
+12 | check/32a9ae | `more` is never launched
+form | check/347ad8 | `.then(..)` follows a collective, in a contract with `ranks = CONST`
+form | check/41f933 | a Barrier! is one word: count is 1
+form | check/4988fa | `.then(..)` follows a collective, in a contract with `ranks = CONST`
+form | check/b11369 | rank() belongs to a contract with `ranks = CONST`
+- | check/b69e29 | a library call says by itself whether it waits: no .full_sync()
+form | check/bc2e48 | the header declares no size `ROWS`
+form | check/fc4d46 | no rank() here: it waits for nobody
+form | check/fcb91f | a launch that takes rank() waits for its peers: say .full_sync()
+12 | coords/147f63 | no fact and no view uses `f`
+12 | coords/677023 | no fact and no view uses `f`
+12 | coords/7c0128 | no fact and no view uses `f`
+13 | coords/02fbf5 | nothing says how many members this port has: one condition `j <= last` or `j < n` on the second coordinate, `when` or `members`
+13 | coords/05cec6 | nothing says how many members this port has: one condition `j <= last` or `j < n` on the second coordinate, `when` or `members`
+13 | coords/2fbcad | nothing says how many members this port has: one condition `j <= last` or `j < n` on the second coordinate, `when` or `members`
+13 | coords/784757 | nothing says how many members this port has: one condition `j <= last` or `j < n` on the second coordinate, `when` or `members`
+13 | coords/b14ad8 | nothing says how many members this port has: one condition `j <= last` or `j < n` on the second coordinate, `when` or `members`
+form | coords/112c13 | the cell of this view is a part of cells, which divides by itself: no `/` and no `%` stands beside it
+form | coords/14e8a4 | the cell of this view is a part of cells, which divides by itself: no `/` and no `%` stands beside it
+form | coords/1a274c | the cell of this view is a part of cells, which divides by itself: no `/` and no `%` stands beside it
+form | coords/32df79 | the cell of this view is a part of cells, which divides by itself: no `/` and no `%` stands beside it
+form | coords/334227 | the cell of this view is a part of cells, which divides by itself: no `/` and no `%` stands beside it
+form | coords/418d3f | the caller of this part gives this coordinate its bound: do not divide it
+form | coords/63a80d | a part of cells has no live count: its caller gives those bounds
+form | coords/6a9335 | the cell of this view is a part of cells, which divides by itself: no `/` and no `%` stands beside it
+form | coords/7fa5b8 | a part of cells shows a cell of a Pool!, at a number of bytes
+form | coords/8683c8 | the cell of this view is a part of cells, which divides by itself: no `/` and no `%` stands beside it
+form | coords/971fd1 | a part of cells calls no part, and no call of a part stands inside another
+form | coords/9d0a35 | `kv` has 0 sizes: one bracket a size, or one that counts its cells
+form | coords/a3b7e1 | a part of cells calls no part, and no call of a part stands inside another
+form | coords/b937e0 | the cell of this view is a part of cells, which divides by itself: no `/` and no `%` stands beside it
+form | coords/bd3426 | the cell of this view is a part of cells, which divides by itself: no `/` and no `%` stands beside it
+form | coords/d68179 | a part of cells calls no part, and no call of a part stands inside another
+form | coords/f7284b | the cell of this view is a part of cells, which divides by itself: no `/` and no `%` stands beside it
+form | coords/fad9d6 | a part of cells takes buffers and sizes
+form | coords/00d6f6 | a port has pin, when, members and key, an output pin, live and key, a written view live, and each has where
+form | coords/042c23 | a port has pin, when, members and key, an output pin, live and key, a written view live, and each has where
+form | coords/091f9a | `lens` has 1 sizes: one bracket a size, or one that counts its cells
+form | coords/27f7fb | an index word stands alone in a bracket, or with a size added, and one that picks rows of several buffers has their sizes known when a launch is captured
+form | coords/2ed31e | a port has pin, when, members and key, an output pin, live and key, a written view live, and each has where
+form | coords/3305cd | the first bracket is a rank, which no coordinate counts
+form | coords/568925 | an index word stands alone in a bracket, or with a size added, and one that picks rows of several buffers has their sizes known when a launch is captured
+form | coords/62a6d2 | `a` has 2 sizes: one bracket a size, or one that counts its cells
+form | coords/646a57 | an index word stands alone in a bracket, or with a size added, and one that picks rows of several buffers has their sizes known when a launch is captured
+13 | coords/69898e | a pinned coordinate is the fourth of its box, with its bound
+form | coords/6df278 | `ids` has 2 sizes: one bracket a size, or one that counts its cells
+form | coords/77b8ab | a port has pin, when, members and key, an output pin, live and key, a written view live, and each has where
+form | coords/7bb19b | a port has pin, when, members and key, an output pin, live and key, a written view live, and each has where
+1 | coords/7e08bf | nothing says how far this word goes: its buffer has no size here
+form | coords/9152b0 | `kv` has 1 sizes: one bracket a size, or one that counts its cells
+form | coords/af5d59 | a port has pin, when, members and key, an output pin, live and key, a written view live, and each has where
+13 | coords/bc9682 | a pinned coordinate is the fourth of its box, with its bound
+1 | coords/bdc0d7 | nothing says how far this word goes: its buffer has no size here
+form | coords/d488fa | an index word stands alone in a bracket, or with a size added
+- | coords/d806a5 | over several ranks `lens` has the rank in front: `lens[q][i]`
+form | coords/e96870 | an index word stands alone in a bracket, or with a size added, and one that picks rows of several buffers has their sizes known when a launch is captured
+- | coords/f69077 | cells of a pool have a format of their own, `pool[byte][..] holds f`
+form | coords/f89b9a | a member that may not be there is counted by the word of `when`: no `members` beside it
+form | coords/fe7067 | an index word stands alone in a bracket, or with a size added, and one that picks rows of several buffers has their sizes known when a launch is captured
+form | events/518a85 | a contract calls one part, `part(io)`, and not under an `if`: it says what the launches compute
+form | events/9365d9 | a grid has one to three sizes
+form | events/9f17f7 | a contract calls one part, `part(io)`, and not under an `if`: it says what the launches compute
+form | events/dc27aa | a grid has one to three sizes
+- | events/2a96e2 | `BLOCKS: Size` is named once, in the grid of a launch: `within(BLOCKS, NEED, MORE)`
+- | events/2e4ca4 | `BLOCKS: Size` is named once, in the grid of a launch: `within(BLOCKS, NEED, MORE)`
+- | events/32a906 | `BLOCKS: Size` is named once, in the grid of a launch: `within(BLOCKS, NEED, MORE)`
+- | events/3c73bf | `BLOCKS: Size` is named once, in the grid of a launch: `within(BLOCKS, NEED, MORE)`
+- | events/571f2b | `BLOCKS: Size` is named once, in the grid of a launch: `within(BLOCKS, NEED, MORE)`
+- | events/5c47a9 | `BLOCKS: Size` is named once, in the grid of a launch: `within(BLOCKS, NEED, MORE)`
+- | events/83e0bd | `BLOCKS: Size` is named once, in the grid of a launch: `within(BLOCKS, NEED, MORE)`
+- | events/af9496 | `BLOCKS: Size` is named once, in the grid of a launch: `within(BLOCKS, NEED, MORE)`
+form | events/b678f9 | `BLOCKS: Size` stands in no grid of a launch: `within(BLOCKS, NEED, MORE)`
+- | events/d49986 | `BLOCKS: Size` is named once, in the grid of a launch: `within(BLOCKS, NEED, MORE)`
+- | events/e9dcc3 | `BLOCKS: Size` is named once, in the grid of a launch: `within(BLOCKS, NEED, MORE)`
+form | expr/0389a4 | rank() stands in a slot of a launch and nowhere else
+4 | facts/042f04 | `list` is scratch, which holds nothing before a launch wrote it: this belongs in ensures!
+5 | facts/08b5ec | `second` is not given `other` of the fact that it leaves, and asks for no fact that ties it to what it is given: `requires![at L: ..]`
+5 | facts/0f0ff7 | `second` writes `list`, so what ensures! says of it holds after that launch and not before this one
+6 | facts/1f5375 | `second` writes no buffer of this fact: it belongs in requires!
+6 | facts/23398c | `again` writes `list` after the launch that leaves this fact and before this one
+6 | facts/410c03 | `again` writes `list` after the launch that leaves this fact
+6 | facts/572e59 | `second` writes `list` after the launch that leaves this fact
+5 | facts/7fd1d3 | neither `second` nor a later launch is given a buffer of this fact
+4 | facts/94177c | `list` is scratch, which holds nothing before a launch wrote it: this belongs in ensures!
+4 | facts/9684ea | `list` is scratch, which holds nothing before a launch wrote it: this belongs in ensures!
+4 | facts/9b1948 | `list` is scratch, which holds nothing before a launch wrote it: this belongs in ensures!
+7 | facts/c9b471 | `first` writes `list`, and the launch this fact holds at does not wait for it: `.after(..)`
+7 | facts/d25585 | `first` writes `list`, and the launch this fact holds at does not wait for it: `.after(..)`
+5 | facts/d9512b | `first` writes `list`, so what ensures! says of it holds after that launch and not before this one
+5 | facts/dfc4d9 | `second` is not given `other` of the fact that it leaves, and asks for no fact that ties it to what it is given: `requires![at L: ..]`
+4 | facts/fa38af | `list` is scratch, which holds nothing before a launch wrote it: this belongs in ensures!
+4 | facts/fb1757 | a launch reads scratch no launch before it wrote: other
+21 | facts/0bab7b | this condition of constants does not hold
+21 | facts/287929 | this condition of constants does not hold
+21 | facts/32bc17 | this condition of constants does not hold
+21 | facts/39e975 | this condition of constants does not hold
+21 | facts/a1a7d9 | this condition of constants does not hold
+21 | facts/a43683 | this condition of constants does not hold
+21 | facts/ad3fe1 | this condition of constants does not hold
+21 | facts/c51ee0 | this condition of constants does not hold
+21 | facts/cd37ec | this condition of constants does not hold
+21 | facts/d1f53b | this condition of constants does not hold
+21 | facts/d32488 | this condition of constants does not hold
+21 | facts/f6d7f5 | this condition of constants does not hold
+form | facts/199467 | a second `once![..]`: say it in one
+8 | facts/a3bfe0 | the launches that run once a step are the first of their contract
+1 | indexes/18a138 | a port or an output reads `table` as an index, and no fact says how far its words go when the first launch starts: `let first = launch(..);` and `requires![at first: forall |i < N| 0 <= w[i] && w[i] < MOST]`
+1 | indexes/197882 | a port or an output reads `table` as an index, and no fact says how far its words go when the first launch starts: `say in the part, of each rank that is read: forall |i < N| 0 <= w[i] && w[i] < MOST]`
+1 | indexes/472df5 | a port or an output reads `table` as an index, and no fact says how far its words go when the first launch starts: `requires![at prepare: forall |i < N| 0 <= w[i] && w[i] < MOST]`
+1 | indexes/57173f | a port or an output reads `table` as an index, and no fact says how far its words go when the first launch starts: `say in the part, of each rank that is read: forall |i < N| 0 <= w[i] && w[i] < MOST]`
+1 | indexes/62820a | a port or an output of over reads words of a rank other than 0 as an index, and the first launch is rank 0's alone: each launch is a call or takes rank()
+1 | indexes/688a67 | a port or an output reads `table` as an index, and no fact says how far its words go when the first launch starts: `say in the part, of each rank that is read: forall |i < N| 0 <= w[i] && w[i] < MOST]`
+1 | indexes/698b65 | a port or an output reads `table` as an index, and no fact says how far its words go when the first launch starts: `requires![at prepare: forall |i < N| 0 <= w[i] && w[i] < MOST]`
+1 | indexes/778037 | a port or an output reads `table` as an index, and no fact says how far its words go when the first launch starts: `let first = launch(..);` and `requires![at first: forall |i < N| 0 <= w[i] && w[i] < MOST]`
+1 | indexes/778ded | a port or an output reads `table` as an index, and no fact says how far its words go when the first launch starts: `let first = launch(..);` and `requires![at first: forall |i < N| 0 <= w[i] && w[i] < MOST]`
+1 | indexes/7a079c | a port or an output of over reads words of a rank other than 0 as an index, and the first launch is rank 0's alone: each launch is a call or takes rank()
+1 | indexes/7bf3d0 | a port or an output reads `table` as an index, and no fact says how far its words go when the first launch starts: `let first = launch(..);` and `requires![at first: forall |i < N| 0 <= w[i] && w[i] < MOST]`
+1 | indexes/7ecffd | a port or an output reads `table` as an index, and no fact says how far its words go when the first launch starts: `let first = launch(..);` and `requires![at first: forall |i < N| 0 <= w[i] && w[i] < MOST]`
+1 | indexes/8ab252 | a port or an output reads `table` as an index, and no fact says how far its words go when the first launch starts: `let first = launch(..);` and `requires![at first: forall |i < N| 0 <= w[i] && w[i] < MOST]`
+1 | indexes/a240dc | a port or an output reads `lens` as an index, and no fact says how far its words go when the first launch starts: `let first = launch(..);` and `requires![at first: forall |i < N| 0 <= w[i] && w[i] < MOST]`
+1 | indexes/a4b848 | a port or an output reads `table` as an index, and no fact says how far its words go when the first launch starts: `let first = launch(..);` and `requires![at first: forall |i < N| 0 <= w[i] && w[i] < MOST]`
+1 | indexes/a60ad1 | a port or an output reads `table` as an index, and no fact says how far its words go when the first launch starts: `say in the part, of each rank that is read: forall |i < N| 0 <= w[i] && w[i] < MOST]`
+1 | indexes/bd3a69 | a port or an output reads `table` as an index, and no fact says how far its words go when the first launch starts: `let first = launch(..);` and `requires![at first: forall |i < N| 0 <= w[i] && w[i] < MOST]`
+1 | indexes/c46b2b | a port or an output reads `lens` as an index, and no fact says how far its words go when the first launch starts: `let first = launch(..);` and `requires![at first: forall |i < N| 0 <= w[i] && w[i] < MOST]`
+1 | indexes/f06cdd | a port or an output reads `table` as an index, and no fact says how far its words go when the first launch starts: `let first = launch(..);` and `requires![at first: forall |i < N| 0 <= w[i] && w[i] < MOST]`
+1 | indexes/f6bd13 | a port or an output reads `table` as an index, and no fact says how far its words go when the first launch starts: `let first = launch(..);` and `requires![at first: forall |i < N| 0 <= w[i] && w[i] < MOST]`
+1 | indexes/245b64 | a port or an output reads `lens` as an index, and no fact says how far its words go when the first launch starts: `requires![at prepare: forall |i < N| 0 <= w[i] && w[i] < MOST]`
+1 | indexes/e9c4ec | a port or an output reads `lens` as an index, and no fact says how far its words go when the first launch starts: `requires![at prepare: forall |i < N| 0 <= w[i] && w[i] < MOST]`
+18 | items/1ab78c | the build has out_scale = 1.0, the contract says 2.0
+18 | items/8aae76 | the build has IS_3D = 1, the contract says 0
+- | items/922a10 | `launch([grid], ..)` runs a code object, `call(..)` a library
+6 | items/a2f150 | no launch writes `io.starts` or another buffer of this fact: it belongs in requires!
+22 | items/b357a9 | `n` of rms_norm is a live count or a parameter of the plan, and a size is given
+22 | items/de142f | `n` of picks is a live count, and a parameter of the plan is given, which nothing boundsmismatched types: expected `usize`, found `()`, arguments to this function are incorrect
+- | items/fb35bf | `launch([grid], ..)` runs a code object, `call(..)` a library
+24 | items/015dbf | a second `masked![..]`: say it in one
+24 | items/23862b | `masked![..]` speaks of a binary: it belongs to a contract
+form | items/24f2aa | a second `requires![..]`: say it in one
+form | items/30321f | `keyed![..]` belongs to a part
+form | items/47f198 | `ids` is there only with ON: say this under `if ON { .. }`
+form | items/490d57 | `covers![..]` speaks of a binary: it belongs to a contract
+form | items/52d34d | `ids` is there only with ON: say this under `if ON { .. }`
+form | items/561c6e | `facts![..]` belongs to a part
+form | items/72601b | a second `places![..]`: say it in one
+form | items/76f65e | `ports![..]` belongs to a part
+form | items/b3e57a | `outputs![..]` belongs to a part
+form | items/bed1aa | a second `requires![..]`: say it in one
+form | items/bfe98e | `items![..]` belongs to a part
+form | items/c31c57 | a second `requires![..]`: say it in one
+form | items/c60278 | `ids` is there only with ON: say this under `if ON { .. }`
+form | items/db4812 | `ids` is there only with ON: say this under `if ON { .. }`
+- | items/ff7fcd | at most 3 flags choose what one text says: TWO, THREE, FOUR, ON
+19 | lists/f3c58e | a build is picked from a list by ROWS: the header has `n: Live<ROWS>`
+17 | lists/77472b | the binary has no parameter z
+18 | lists/795417 | the binary has no whole, non-negative constant X
+17 | lists/8d34f3 | the binary has no parameter z
+16 | lists/ded2ec | this parameter is a pointer: y
+16 | lists/f55df0 | this parameter is a pointer: y
+18 | lists/f6b014 | the binary has no whole, non-negative constant X
+19 | lists/76ffab | the table does not say which rows a build of the list takes
+19 | lists/7ac343 | a build of the list takes no size
+20 | lists/8f35ba | a variant above serves the same place and covers the same: no plan can tell the two apart
+19 | lists/c613ef | two builds of the list have one ROWS_HI
+19 | lists/d8f57d | the list is out of order: its builds stand in rising ROWS_HI
+20 | lists/fa7a79 | a variant above serves the same place and covers the same: no plan can tell the two apart
+19 | lists/407db3 | the lists of a row go together, and this one has another number of builds than the first
+19 | lists/9288ae | the lists of a row go together, and a build of this one takes other rows than the build at its place in the first
+19 | lists/bf4ced | the lists of a row go together, and this one has another number of builds than the first
+19 | lists/c0ec20 | the list is out of order: its builds stand in rising ROWS_HI
+22 | part/32f817 | `n` of full is at least 1, and a count that may be 0 is given: say `Live<.., 1>`
+22 | part/54cdc9 | `n` of some is at least 1, and a count that may be 0 is given: say `Live<.., 1>`
+22 | part/94b773 | `a` and `b` of both are both up to N, and counts of two sizes are given
+22 | part/dbd6a9 | `n` of low is a live count, and a parameter of the plan is given, which nothing bounds
+form | part/3690fe | the cell of a part of cells is one of the first buffer that it takes, which is `other`: `kv` stands first
+form | part/88e4a5 | the cell of a part of cells is one of the first buffer that it takes, which is `table`: `kv` stands first
+form | part/f5b7ae | the cell of a part of cells is one of the first buffer that it takes, which is `table`: `kv` stands first
+form | part/002851 | a part of facts holds `facts![..]`, `keyed![..]` and names for numbers
+form | part/053cf6 | a part of facts holds `facts![..]`, `keyed![..]` and names for numbers
+form | part/866d8d | a part of facts holds `facts![..]`, `keyed![..]` and names for numbers
+form | part/873e1c | a part of facts speaks of whole buffers: `part::<..>(ids, starts)`
+form | part/8c372b | a second `facts![..]`: say it in one
+form | part/e78cf2 | a part of facts holds `facts![..]`, `keyed![..]` and names for numbers
+16 | part/2c8ad5 | `ids` of held is a buffer of i32, and the one that is handed to it has another format
+16 | part/3a6159 | `kv` of page is a buffer of F, and the one that is handed to it has another format
+23 | part/d317d5 | a part of facts or of cells is handed a buffer whose rows lie apart, at a place or with a scale, and says nothing of that
+16 | part/e74159 | `ids` of held is a buffer of i32, and the one that is handed to it has another format
+16 | part/ea9875 | `ids` of held is a buffer of i32, and the one that is handed to it has another format
+10 | ranks/164ee0 | `io` is read by its name after `new` got its value in the same buffer: take the value of `new`, or name what stood there before that, `let old = port![io[..]..]`
+10 | ranks/29d6b3 | `old` shows what `io` holds before the launches, and stands below the value of `new` in the same buffer: say it above
+10 | ranks/38f317 | `io` is read by its name after `new` got its value in the same buffer: take the value of `new`, or name what stood there before that, `let old = port![io[..]..]`
+10 | ranks/3b57e9 | `io` is read by its name after `new` got its value in the same buffer: take the value of `new`, or name what stood there before that, `let old = port![io[..]..]`
+10 | ranks/9b7658 | `io` is read by its name after `new` got its value in the same buffer: take the value of `new`, or name what stood there before that, `let old = port![io[..]..]`
+10 | ranks/a95a01 | `io` is read by its name after `new` got its value in the same buffer: take the value of `new`, or name what stood there before that, `let old = port![io[..]..]`
+10 | ranks/de7ffe | `io` is read by its name after `new` got its value in the same buffer: take the value of `new`, or name what stood there before that, `let old = port![io[..]..]`
+12 | ranks/294d8e | `ports![..]` leaves out `x`
+11 | ranks/72e22c | `x` is read on other ranks here than above
+11 | ranks/81adad | `x` is read on other ranks here than above
+11 | ranks/b05a34 | `x` is read on other ranks here than above
+form | ranks/f61d6a | `ports![..]` names `x` twice
+form | ranks/081c79 | a part of facts speaks of one buffer, and each rank has a `io.part`: write the fact out, `io.part[0][..]`
+form | ranks/0e9b76 | a barrier word is `Barrier![i32]` or `Barrier![u32]`: one whole number a rank
+form | ranks/1bdfda | a part of facts speaks of one buffer, and each rank has a `sync`: write the fact out, `sync[0][..]`
+form | ranks/23d2fd | a barrier word is `Barrier![i32]` or `Barrier![u32]`: one whole number a rank
+form | ranks/249cb4 | a loop over ranks belongs to a part: a contract says what one rank launches
+form | ranks/581756 | rank() stands in a slot of a launch and nowhere else
+11 | ranks/699b51 | the contract has `note` once, on rank 0: `note[0][..]`
+form | ranks/6a04b7 | a library call knows its rank: rank() only moves a pointer here, `io.x + rank() * N`
+form | ranks/6f04ca | the call after a collective works on a Barrier!, not on `io.part`
+form | ranks/7310ab | the number of ranks is known when the contract compiles: `WORLD` is not
+form | ranks/83ba67 | the call after a collective sums one word in place: it takes its Barrier! once, whole
+form | ranks/9d7ac7 | `sync` is a Barrier!: only the call after a collective takes it
+form | ranks/b496b2 | the call after a collective sums one word in place: it takes its Barrier! once, whole
+11 | ranks/b74590 | a fact about buffers of several ranks needs launches of all ranks, and one here is on each rank alone
+form | ranks/c05048 | a library call knows its rank: rank() only moves a pointer here, `io.x + rank() * N`
+form | ranks/c8ce28 | a rank is the name of a loop, 0, 1 or one constant of the header
+form | ranks/cb8a0b | a barrier word is `Barrier![i32]` or `Barrier![u32]`: one whole number a rank
+form | ranks/df44aa | a rank is the name of a loop, 0, 1 or one constant of the header
+form | ranks/e59e57 | a Barrier! is one word: count is 1
+- | ranks/f3f65e | over several ranks `sync` has the rank in front: `sync[q][i]`
+form | ranks/fc9694 | rank() stands in a slot of a launch and nowhere else
+- | ranks/0b7d5b | `y_0` of `mirrors![..]` is a buffer that the operations read as `y_0[0]` alone
+form | ranks/4830ca | a second `mirrors![..]`: say it in one
+11 | ranks/c30190 | `mirrors![..]` speaks of the copies on several ranks: this part has one
+- | ranks/d6fe87 | `x` of `mirrors![..]` is a buffer that the operations read as `x[0]` alone
+9 | ranks/0c77ae | `io` has got its value above: give that value a name, `let v: [_; W] = ..`
+form | ranks/2a6cd6 | `outputs![..]` speaks of the whole part: it stands outside of a loop
+form | ranks/35f973 | in a part of several ranks `recv` says which rank and which of its blocks, `x[q][p]`
+- | ranks/3a4cd2 | `q` stands for the rank and for the block of `cut`
+form | ranks/3ef139 | in a part of several ranks `w` says which rank, `x[q]`
+form | ranks/4631a6 | a rank is the name of a loop, 0, 1 or one constant of the header
+form | ranks/46d6cb | one value of each rank is `x` or `x[0..W]`; a list of values stands in brackets, `[x[q]]`
+form | ranks/492473 | the number of ranks is one constant of the header
+form | ranks/4f7c71 | a rank is the name of a loop, 0, 1 or one constant of the header
+11 | ranks/53cbdb | `x` is read on other ranks here than above
+form | ranks/54a9f7 | one value of each rank is `x` or `x[0..W]`; a list of values stands in brackets, `[x[q]]`
+- | ranks/5bf3c4 | values of several ranks are all operands of an operation: `op(.., x[0..W])`
+- | ranks/655748 | `x` is no output of the part
+9 | ranks/67c657 | no operation gives this output a value; index words that only facts describe are an Index!
+9 | ranks/88101c | `io` gets a value once for each `q`: say it outside of that loop, or name `q`
+form | ranks/8df82e | a rank is the name of a loop, 0, 1 or one constant of the header
+form | ranks/984dd0 | the number of ranks is one constant of the header
+form | ranks/9dee3b | an `if` stands around a loop over ranks, not in it
+form | ranks/a56dee | `sum` is a value and no buffer: it has no ranks
+form | ranks/a5b9d9 | `.first(..)` stands in a copy of one buffer to another: `x[q] = y[p].first(n);`
+- | ranks/a7d96c | `q` stands for the rank and for the block of `recv`
+9 | ranks/b62061 | `y` has got its value above: give that value a name, `let v: [_; W] = ..`
+form | ranks/c103f6 | in a part of several ranks `cut` says which rank and which of its blocks, `x[q][p]`
+form | ranks/d28ebf | a Barrier! belongs to the contract that calls a one-way collective, not to a part
+form | ranks/d35565 | `sum` is no value here: an operand is an In!, one piece of it or a `let`
+11 | ranks/d5b3d5 | a buffer with a block for each rank lies row after row: no `stride`
+form | ranks/d8c161 | `.first(..)` stands in a copy of one buffer to another: `x[q] = y[p].first(n);`
+9 | ranks/e16bfc | `io` gets a value twice: one statement says it for its ranks
+9 | ranks/e40bf9 | the output `y` gets no value when ON is false
+form | ranks/f4c669 | a rank is the name of a loop, 0, 1 or one constant of the header
+form | ranks/f8adcc | in a part of several ranks `w` says which rank, `x[q]`
+9 | ranks/0bca5d | `recv` has an `output!` view: it gets its value there
+9 | ranks/326a53 | `got` gets a value twice
+- | ranks/3aabaf | `got` is a view, and says its rank itself
+9 | ranks/4112bf | `got` gets a value once for each `r`, which it does not name
+9 | ranks/61d4e4 | `got` gets a value once for each `q`: say it outside of that loop, or name `q`
+- | ranks/8f0c5e | `sent` is a view, and says its rank itself
+form | ranks/a5742a | a rank is the name of a loop, 0, 1 or one constant of the header
+form | ranks/c902d4 | no operation takes the view `idle`
+form | ranks/ee99b5 | the box of a port or an output is `[item < n, member < m, element < W, ..]`
+9 | ranks/f7093f | no operation gives a value to the view `more`
+11 | ranks/01280f | `one` of p5 is neither a port nor an output on some rank, or in some block: name it there in `scratch![..]`
+11 | ranks/058382 | `all` of p15 is a port, an output or in a fact on a rank, or in a block, that `scratch![..]` names
+11 | ranks/0a1c60 | `x` of p13 stands twice in `scratch![..]` for one rank, or for one block
+11 | ranks/3314db | `one` of p17 is a port, an output or in a fact on a rank, or in a block, that `scratch![..]` names
+11 | ranks/3cb66e | `one` of p21 is neither a port nor an output on some rank, or in some block: name it there in `scratch![..]`
+11 | ranks/4279f6 | `x` of p23 is neither a port nor an output on some rank, or in some block: name it there in `scratch![..]`
+11 | ranks/4455a9 | `x` of p14 is a port, an output or in a fact on a rank, or in a block, that `scratch![..]` names
+11 | ranks/51c420 | `all` of p3 is neither a port nor an output on some rank, or in some block: name it there in `scratch![..]`
+11 | ranks/732be6 | `all` of p8 is neither a port nor an output on some rank, or in some block: name it there in `scratch![..]`
+11 | ranks/7bec02 | `one` of p16 is a port, an output or in a fact on a rank, or in a block, that `scratch![..]` names
+11 | ranks/81621d | `all` of p2 is neither a port nor an output on some rank, or in some block: name it there in `scratch![..]`
+11 | ranks/838752 | `all` of p24 is neither a port nor an output on some rank, or in some block: name it there in `scratch![..]`
+11 | ranks/8731d3 | `x` of p6 is neither a port nor an output on some rank, or in some block: name it there in `scratch![..]`
+form | ranks/b1a484 | `A` of p12 is the number of ranks
+11 | ranks/b87a5c | `x` of p9 is a port, an output or in a fact on a rank, or in a block, that `scratch![..]` names
+11 | ranks/d02ba3 | `x` of p19 stands twice in `scratch![..]` for one rank, or for one block
+11 | ranks/dbe689 | `x` of p1 is neither a port nor an output on some rank, or in some block: name it there in `scratch![..]`
+11 | ranks/e77259 | `all` of p10 is a port, an output or in a fact on a rank, or in a block, that `scratch![..]` names
+11 | ranks/ef6a8b | `x` of p11 stands twice in `scratch![..]` for one rank, or for one block
+11 | ranks/f8a038 | `all` of p4 is neither a port nor an output on some rank, or in some block: name it there in `scratch![..]`
+form | ranks/1dd5a8 | the call after it is no full barrier: send
+form | ranks/5facb4 | alone is a part of one rank, and the contract has several
+24 | ranks/6918e8 | a sum over the ranks in one buffer reads it and writes it: neither `&` nor `&mut` stands before it
+form | ranks/6d9457 | `SRC` of spread_one is a rank
+form | ranks/75efd4 | `ROOM` is a rank, and the contract has fewer
+11 | ranks/89f0a7 | a fact of spread_two speaks of several ranks: each launch is a call or takes rank()
+- | ranks/8d67a9 | already a full barrier, it needs no call after it: sum
+form | ranks/9c2e28 | spread is a part of several ranks: write `ranks = CONST`
+form | ranks/9e9976 | `WORLD` of spread is the number of ranks
+form | ranks/dc34ac | `SRC` of spread is a rank
+24 | ranks/de1e72 | a sum over the ranks in one buffer reads it and writes it: neither `&` nor `&mut` stands before it
+- | ranks/e19f7f | one rank can end before another began, add .then(..): cast
+form | ranks/088c75 | `s` has 2 sizes: one bracket a size, or one that counts its cells
+11 | ranks/297d4b | a buffer with a block for each rank holds no scales: a view of the codes would show one block, and nothing would say what becomes of the others
+form | ranks/0ddbc3 | `scratch![..]` names the buffers of single ranks: a part of one rank writes `Scratch![..]`
+form | ranks/153c25 | a rank is the name of a loop, 0, 1 or one constant of the header
+form | ranks/19ca3d | `.first(..)` stands in a copy of one buffer to another: `x[q] = y[p].first(n);`
+- | ranks/2c706d | `sent` is no `In!`, `Out!` or `InOut!` of the part
+11 | ranks/3d9b80 | `all` has a block for each rank: a fact says which, `all[q][p][i]`
+form | ranks/5e2c8c | the number of ranks is one constant of the header
+form | ranks/617324 | in a part of several ranks `all` says which rank and which of its blocks, `x[q][p]`
+form | ranks/6a7718 | a rank is the name of a loop, 0, 1 or one constant of the header
+form | ranks/8f5ccd | in a part of several ranks `x` says which rank, `x[q]`
+form | ranks/beea21 | `scratch![..]` speaks of the whole part: it stands outside of a loop
+form | ranks/c9278b | a rank or a block of `scratch![..]` is 0, 1 or one constant of the header, or all from there on, `1..W`
+11 | ranks/e412e5 | `all` has a block for each rank: a fact says which, `all[q][p][i]`
+form | ranks/ed17bc | `scratch![..]` names the buffers of single ranks: a part of one rank writes `Scratch![..]`
+form | ranks/f0272f | a rank is the name of a loop, 0, 1 or one constant of the header
+form | ranks/70eb80 | `writes![..]` stands in one loop, over the ranks
+form | ranks/9a6a99 | `writes![..]` in a loop over `q` is of rank `q`: `y[q][..]`
+23 | ranks/d1e17c | the shape of `x` says what a launch does to it, and not this
+form | ranks/2c91d0 | `.then(..)` follows a collective, in a contract with `ranks = CONST`
+form | ranks/45e1d8 | the header declares no size `MORE`
+form | ranks/57fa58 | a collective belongs to a contract with `ranks = CONST`a sum over the ranks in one buffer reads it and writes it: neither `&` nor `&mut` stands before it
+form | ranks/a17d7b | ranks that are alike wait for nobody: no rank()
+form | ranks/b9c6c7 | `.then(..)` follows a collective, in a contract with `ranks = CONST`
+14 | reach/0d0817 | a size of the contract does not fit 64 bits
+14 | reach/20e079 | nothing says how many bytes `kv` has: the bytes of a page are the `PAGE_BYTES` of the one struct of sizes in the header
+14 | reach/33bfa4 | a buffer of 2147483647 bytes, and the build reaches 2147483646 from this pointer: table
+14 | reach/374d8c | a pointer starts past the end of its buffer
+1 | reach/449bc7 | no entry fact bounds `pages`, which counts the bytes of `kv`: `requires![pages <= MOST]`
+1 | reach/539cc1 | no entry fact bounds `pages`, which counts the bytes of `kv`: `requires![pages <= MOST]`
+14 | reach/6c99ce | a buffer of 2147483648 bytes, and the build reaches 2147483646 from this pointer: table
+14 | reach/7b4c97 | a buffer of 2819260416 bytes, and the build reaches 2147483646 from this pointer: table
+14 | reach/95cb48 | a buffer of 2147483648 bytes, and the build reaches 2147483646 from this pointer: recv
+14 | reach/99d4ab | a buffer of 2151612416 bytes, and the build reaches 2147483646 from this pointer: table
+1 | reach/aa0823 | no entry fact bounds `pages`, which counts the bytes of `kv`: `requires![pages <= MOST]`
+14 | reach/ab7fe4 | a buffer of 2819260416 bytes, and the build reaches 2147483646 from this pointer: table
+14 | reach/b107cb | a buffer of 2147483648 bytes, and the build reaches 2147483646 from this pointer: table
+- | reach/b97049 | a size of 2^63 or more fits no number of the plan
+14 | reach/bcc3ad | a buffer of 2147483647 bytes, and the build reaches 2147483646 from this pointer: spare
+1 | reach/d91a01 | no entry fact bounds `pages`, which counts the bytes of `kv`: `requires![pages <= MOST]`
+14 | reach/dc41a9 | a buffer of 2147483647 bytes, and the build reaches 2147483646 from this pointer: table
+14 | reach/dc8864 | a buffer of 2819260416 bytes, and the build reaches 2147483646 from this pointer: table
+14 | reach/f47c6f | a pointer starts past the end of its buffer
+23 | shapes/16de5d | the shape of `state` says what a launch does to it, and not this
+form | shapes/49f551 | a view of a store shows the row that one word names: `state[row[r]][..]`, or `state[row[r * W + 1]][..]`
+16 | slots/0aa5bb | a tensor map is `tmap(buffer, [sizes])`
+16 | slots/3a49b4 | a tensor map is `tmap(buffer, [sizes])`
+2 | stores/06afd0 | `state` is written at the rows that `dst` names, and no fact at that launch says that its words past the live ones are 0: `forall |r < N - n| 0 <= w[r + n] && w[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= w[x + n * W] && w[x + n * W] <= 0`
+2 | stores/100b83 | `state` is written at the rows that `dst` names, and no fact at that launch says that its words past the live ones are 0: `forall |r < N - n| 0 <= w[r + n] && w[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= w[x + n * W] && w[x + n * W] <= 0`
+2 | stores/23c4d6 | `state` is written at the rows that `dst` names, and no fact at that launch says that its words past the live ones are 0: `forall |r < N - n| 0 <= w[r + n] && w[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= w[x + n * W] && w[x + n * W] <= 0`
+2 | stores/3aab17 | `state` is written at the rows that `dst` names, and no fact at that launch says that its words past the live ones are 0: `forall |r < N - n| 0 <= w[r + n] && w[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= w[x + n * W] && w[x + n * W] <= 0`
+2 | stores/7e6d7e | `state` is written at the rows that `dst` names, and no fact at that launch says that its words past the live ones are 0: `forall |r < N - n| 0 <= w[r + n] && w[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= w[x + n * W] && w[x + n * W] <= 0`
+2 | stores/a1bf82 | `state` is written at the rows that `dst` names, and no fact at that launch says that its words past the live ones are 0: `forall |r < N - n| 0 <= w[r + n] && w[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= w[x + n * W] && w[x + n * W] <= 0`
+2 | stores/c9bdbd | `state` is written at the rows that `dst` names, and no fact at that launch says that its words past the live ones are 0: `forall |r < N - n| 0 <= w[r + n] && w[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= w[x + n * W] && w[x + n * W] <= 0`
+2 | stores/e6c06b | `state` is written at the rows that `dst` names, and no fact at that launch says that its words past the live ones are 0: `forall |r < N - n| 0 <= w[r + n] && w[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= w[x + n * W] && w[x + n * W] <= 0`
+3 | stores/02fa80 | this launch finds its rows in `list`: it is given `list`, and none of the tables
+3 | stores/1019ba | an entry fact says where `list` holds the words of `io.dst`: `requires![at first: list[..] == io.dst[..]]`
+3 | stores/135cc8 | an entry fact says where `list` holds the words of `io.dst`: `requires![at first: list[..] == io.dst[..]]`
+3 | stores/578ac4 | this launch finds its rows in `list`: it is given `list`, and none of the tables
+3 | stores/779f02 | `.rows_by(list, ..)`: `list` is scratch of this contract or a list of it that the host fills, and each table is one of `io`
+3 | stores/9ad962 | this launch finds its rows in `list`: it is given `list`, and none of the tables
+form | stores/a8e682 | `two` is given the store `state` and no word that names a row of it
+3 | stores/d8898f | the entry fact on `list` and `io.dst` stands at a later launch than this one, which reads `list`
+3 | stores/ef439b | an entry fact says where `list` holds the words of `io.dst`: `requires![at first: list[..] == io.dst[..]]`
+3 | stores/fae449 | an entry fact says where `list` holds the words of `io.dst`: `requires![at first: list[..] == io.dst[..]]`
+3 | stores/02beea | this launch finds its rows in `made`: it is given `&made`, and none of the tables
+3 | stores/22e2ab | the exit fact on `made` and `io.dst` names `other` too, which a later launch may write, so it would stand there and not where `made` is made: give `other` a fact of its own, or that launch `&other`
+3 | stores/2b8ead | this launch finds its rows in `made`: it is given `&made`, and none of the tables
+3 | stores/3e6e19 | the first launch that is given `made` makes it: it is given every table too
+form | stores/4c13e7 | `two` is given the store `state` and no word that names a row of it
+3 | stores/4caea8 | `.rows_by(made, ..)`: `made` is scratch of this contract or a list of it that the host fills, and each table is one of `io`
+3 | stores/50ac5f | the first launch that is given `made` makes it: it is given every table too
+3 | stores/6aebb0 | an exit fact of the launch that makes `made` says where it holds the words of `io.dst`: `ensures![made[..] == io.dst[..]]`
+3 | stores/775a8b | `made` has one writer, the launch that makes it: any other is given `&made`
+3 | stores/8767aa | the first launch that is given `made` makes it: it is given every table too
+3 | stores/9e1ac4 | this launch finds its rows in `made`: it is given `&made`, and none of the tables
+3 | stores/9fcaae | an exit fact of the launch that makes `made` says where it holds the words of `io.dst`: `ensures![made[..] == io.dst[..]]`
+3 | stores/a99d87 | `made` has one writer, the launch that makes it: any other is given `&made`
+3 | stores/e28477 | an exit fact of the launch that makes `made` says where it holds the words of `io.dst`: `ensures![made[..] == io.dst[..]]`
+3 | stores/fa84d9 | this launch waits for the one that makes `made`: say `.after(..)`
+3 | stores/03ba33 | a fact that ties `list` to `io.dst` names its words request behind request, `list[r * W + j]` with `j` below the `W` words of a request
+3 | stores/31f920 | a fact that ties `list` to `io.dst` names its words request behind request, `list[r * W + j]` with `j` below the `W` words of a request
+2 | stores/5f11cf | no fact says what the words of `list` past the live requests are, by which this launch finds rows too: `forall |r < N - n| 0 <= list[r + n] && list[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= list[x + n * W] && list[x + n * W] <= 0`
+3 | stores/647829 | a fact that ties `list` to `io.dst` names its words request behind request, `list[r * W + j]` with `j` below the `W` words of a request
+3 | stores/70fc85 | a word of another request
+2 | stores/78fbd0 | no fact says what the words of `list` past the live requests are, by which this launch finds rows too: `forall |r < N - n| 0 <= list[r + n] && list[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= list[x + n * W] && list[x + n * W] <= 0`
+2 | stores/856858 | no fact says what the words of `list` past the live requests are, by which this launch finds rows too: `forall |r < N - n| 0 <= list[r + n] && list[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= list[x + n * W] && list[x + n * W] <= 0`
+2 | stores/864c2e | no fact says what the words of `list` past the live requests are, by which this launch finds rows too: `forall |r < N - n| 0 <= list[r + n] && list[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= list[x + n * W] && list[x + n * W] <= 0`
+3 | stores/b7f92d | no fact says what each word of `list` past the live requests is: 0, or a word of the same request in a table, over all requests of the capture
+2 | stores/e6d992 | no fact says what the words of `list` past the live requests are, by which this launch finds rows too: `forall |r < N - n| 0 <= list[r + n] && list[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= list[x + n * W] && list[x + n * W] <= 0`
+3 | stores/e87803 | `list` speaks of other requests than the words of `io.dst` that name rows
+3 | stores/f307da | no fact says what each word of `list` past the live requests is: 0, or a word of the same request in a table, over all requests of the capture
+2 | stores/225b7d | `state` is read at the rows that `src` names, and no fact at that launch says that its words past the live ones are 0: `forall |r < N - n| 0 <= w[r + n] && w[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= w[x + n * W] && w[x + n * W] <= 0`
+2 | stores/446bd9 | `state` is read at the rows that `src` names, and no fact at that launch says that its words past the live ones are 0: `forall |r < N - n| 0 <= w[r + n] && w[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= w[x + n * W] && w[x + n * W] <= 0`
+2 | stores/9b217d | `state` is read at the rows that `src` names, and no fact at that launch says that its words past the live ones are 0: `forall |r < N - n| 0 <= w[r + n] && w[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= w[x + n * W] && w[x + n * W] <= 0`
+2 | stores/010eb5 | `state` is written at the rows that `dst` names, and no fact at that launch says that its words past the live ones are 0: `forall |r < N - n| 0 <= w[r + n] && w[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= w[x + n * W] && w[x + n * W] <= 0`
+2 | stores/218a47 | `state` is written at the rows that `dst` names, and no fact at that launch says that its words past the live ones are 0: `forall |r < N - n| 0 <= w[r + n] && w[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= w[x + n * W] && w[x + n * W] <= 0`
+2 | stores/3c80af | `state` is written at the rows that `dst` names, and no fact at that launch says that its words past the live ones are 0: `forall |r < N - n| 0 <= w[r + n] && w[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= w[x + n * W] && w[x + n * W] <= 0`
+2 | stores/43ed1f | `state` is written at the rows that `dst` names, and no fact at that launch says that its words past the live ones are 0: `forall |r < N - n| 0 <= w[r + n] && w[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= w[x + n * W] && w[x + n * W] <= 0`
+2 | stores/48e89f | `state` is written at the rows that `dst` names, and no fact at that launch says that its words past the live ones are 0: `forall |r < N - n| 0 <= w[r + n] && w[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= w[x + n * W] && w[x + n * W] <= 0`
+2 | stores/91e704 | `state` is written at the rows that `dst` names, and no fact at that launch says that its words past the live ones are 0: `forall |r < N - n| 0 <= w[r + n] && w[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= w[x + n * W] && w[x + n * W] <= 0`
+2 | stores/d0568f | `state` is written at the rows that `dst` names, and no fact at that launch says that its words past the live ones are 0: `forall |r < N - n| 0 <= w[r + n] && w[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= w[x + n * W] && w[x + n * W] <= 0`
+4 | stores/03e668 | scratch holds nothing before a launch wrote it: this belongs in ensures!
+4 | stores/208bb5 | scratch holds nothing before a launch wrote it: this belongs in ensures!
+4 | stores/59b9b8 | `mid` is scratch, which holds nothing before a launch wrote it: this belongs in ensures!
+4 | stores/fd2ed0 | `spare` is scratch, which holds nothing before a launch wrote it: this belongs in ensures!
+2 | stores/1baaa3 | `state` is written at the rows that `dst` names, and no fact at that launch says that its words past the live ones are 0: `forall |r < N - n| 0 <= w[r + n] && w[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= w[x + n * W] && w[x + n * W] <= 0`
+2 | stores/570d8e | `state` is written at the rows that `dst` names, and no fact at that launch says that its words past the live ones are 0: `forall |r < N - n| 0 <= w[r + n] && w[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= w[x + n * W] && w[x + n * W] <= 0`
+2 | stores/977d42 | `state` is written at the rows that `dst` names, and no fact at that launch says that its words past the live ones are 0: `forall |r < N - n| 0 <= w[r + n] && w[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= w[x + n * W] && w[x + n * W] <= 0`
+2 | stores/efb550 | `state` is written at the rows that `dst` names, and no fact at that launch says that its words past the live ones are 0: `forall |r < N - n| 0 <= w[r + n] && w[r + n] <= 0`, or of `W` words each `forall |x < N * W - n * W| 0 <= w[x + n * W] && w[x + n * W] <= 0`
+16 | structs/06781c | the table lists the fields of a struct in another order than the binary takes them
+16 | structs/0e19d3 | the buffer's format is not the tensor map's element: p.map
+16 | structs/2c3c94 | the table lists the fields of a struct in another order than the binary takes them
+15 | structs/3a0868 | this parameter is an i32, the constant given has another type: p.inner.0
+16 | structs/3b3733 | this parameter is a pointer: p.y
+17 | structs/68d590 | the launch gives no value for parameter p.on
+17 | structs/6ce6d7 | the launch gives no value for parameter p.inner.1
+16 | structs/6f0441 | the table lists the fields of a struct in another order than the binary takes them
+16 | structs/70feb8 | the build fixes this size of the map, say it
+15 | structs/730061 | this parameter is a float, write bits(..): p.eps
+15 | structs/90e889 | this parameter is a u32, the constant given has another type: p.inner.1
+16 | structs/91e562 | the tensor map p.map has rank 2
+15 | structs/9622f1 | 4294967296 does not fit the parameter p.inner.0
+16 | structs/991540 | this parameter is a tensor map, write tmap(..): p.map
+16 | structs/9db646 | the build fixes size 0 of p.map at 8
+15 | structs/9f5c4c | 8 is no multiple of 16, which the build takes this parameter for: p.y
+16 | structs/a41931 | the build does not fix this size, so nothing compares it: write 0
+16 | structs/a4c557 | a tensor map has a size of 0
+15 | structs/aa8e2e | this parameter is a flag, give true, false or a bool: p.on
+17 | structs/e1a305 | the binary has no parameter p.z
+16 | structs/ea5eda | the table lists the fields of a struct in another order than the binary takes them
+9 | value/052c52 | the output `more` has no value yet
+10 | value/0961c3 | `io` is read by its name after `new` got its value in the same buffer: take the value of `new`, or name what stood there before that, `let old = port![io[..]..]`
+10 | value/12196b | `old` shows what `io` holds before the launches, and stands below the value of `new` in the same buffer: say it above
+10 | value/6753ae | `b` is read by its name after `new` got its value in the same buffer: take the value of `new`, or name what stood there before that, `let old = port![io[..]..]`
+10 | value/749102 | `io` is read by its name after `new` got its value in the same buffer: take the value of `new`, or name what stood there before that, `let old = port![io[..]..]`
+10 | value/8e5d35 | `io` is read by its name after `new` got its value in the same buffer: take the value of `new`, or name what stood there before that, `let old = port![io[..]..]`
+9 | value/b46f49 | `io` is no output: a buffer with an `output!` view gets its value there
+10 | value/b7edc8 | `io` is read by its name after `new` got its value in the same buffer: take the value of `new`, or name what stood there before that, `let old = port![io[..]..]`
+10 | value/c21d2a | `io` is read by its name after `new` got its value in the same buffer: take the value of `new`, or name what stood there before that, `let old = port![io[..]..]`
+10 | value/d4535a | `io` is read by its name after `new` got its value in the same buffer: take the value of `new`, or name what stood there before that, `let old = port![io[..]..]`
+10 | value/de8369 | `io` is read by its name after `new` got its value in the same buffer: take the value of `new`, or name what stood there before that, `let old = port![io[..]..]`
+10 | value/e419e4 | `io` is read by its name after `new` got its value in the same buffer: take the value of `new`, or name what stood there before that, `let old = port![io[..]..]`
+form | value/0bde3b | `pool` is no value here: an operand is an In!, one piece of it, a view or a `let`
+form | value/0d406b | a word of an operation is never negative: `LEAST`
+9 | value/100334 | the part gives nothing a value
+- | value/1c686b | an item goes on from the value of an operation, and `z` is none
+form | value/1f5965 | the box of an output is `[item < n, _ < 1, element < W, ..]`
+form | value/20f4ae | the items are one live count, or a size without one
+form | value/3c5f23 | no operation takes the view `v` when ON is false
+9 | value/444079 | the output `up` gets no value
+form | value/458120 | `outputs![..]` names `y` twice
+9 | value/45b95b | no operation gives this output a value; index words that only facts describe are an Index!
+form | value/48e20d | no operation takes the view `v`
+form | value/586e80 | `store` copies one value
+form | value/6208b5 | `ports![..]` names `a`, which is none of x, ids, row
+form | value/836cde | a family is `"owner/name"` in small letters, not "o/F"
+9 | value/84ab1d | `y` gets a value twice
+9 | value/8a179d | `x` is no output: a buffer with an `output!` view gets its value there
+9 | value/8aedcf | the output `y` gets no value when ON is false
+form | value/90c0ad | the outputs do not start with one live count: say `items![N]`
+form | value/929a53 | `z` gets the value that an item goes on from: an operation takes that
+9 | value/959b25 | `rows` is no output: a buffer with an `output!` view gets its value there
+- | value/96b56e | an item goes on from the value of an operation, and `p` is none
+- | value/9edc99 | `scales` holds the scales of codes, whose value is that of both
+form | value/a06eeb | the outputs do not start with one live count: say `items![N]`
+form | value/a1986c | a family is `"owner/name"` in small letters, not "o/f/g"
+form | value/a77064 | no operation goes on from `y`
+form | value/a97a53 | a piece of a buffer is `name: size`, with `|` between two
+- | value/aa952e | an item goes on from the value of an operation, and `x` is none
+9 | value/ae34a8 | the output `rows_` has no value yet
+form | value/b1e37c | `z` gets the value that an item goes on from: an operation takes that
+12 | value/b40a1e | `outputs![..]` leaves out `up`
+form | value/b797fc | the first bracket is a rank, which no coordinate counts
+9 | value/baf512 | the output `down` has no value yet
+- | value/bdce23 | an item goes on from the value of an operation, and `o` is none when ON is false
+form | value/cdc9d8 | `w` is no value here: an operand is an In!, one piece of it, a view or a `let`
+9 | value/d0a9cb | `y` gets a value twice
+12 | value/e09216 | `ports![..]` leaves out `x`
+9 | value/e5c152 | no operation gives this output a value; index words that only facts describe are an Index!
+form | value/fbae3a | a family is `"owner/name"` in small letters, not "of"

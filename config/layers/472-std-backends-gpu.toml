@@ -1,0 +1,29 @@
+# std/backends/gpu (coral-backend-gpu): the backend of a SIMT GPU in checked code, written once over any driver; each vendor's crate in
+# std/backends shares it and holds the calls that open its GPUs. It uses no vendor's backend
+# and no vendor's binding (std/drivers): what a vendor's library is set to comes from that vendor's crate as plain data.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+# Controls: tools/lint_tests/test_tiers.py (PluginKinds).
+[[layer]]
+name = "std/backends/gpu"
+dir = "std/backends/gpu"
+report_unused = false
+may_depend_on = [
+  "core/spec",
+  "plan/analysis",
+  "plan/devices",
+  "graph/ir",
+  "plan/ir",
+  "plan/schema",
+  "runtime/plugin",
+  "runtime/submission",
+  "std/decode",
+  "std/drivers/ffi",
+  "std/formats",
+  "std/kernels/manifest",
+  "std/ops",
+  "std/rewrites",
+  "support/collections",
+  "support/sha256",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

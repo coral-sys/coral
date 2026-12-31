@@ -1,0 +1,16 @@
+# `conv-shift` keeping the oldest input and losing the one after it.
+[planted_features.expect."PF-coral-op-dense.mut-conv-shift-oldest-kept"]
+site = "std/ops/dense/src/recurrent/examples.rs::control_conv_shift_oldest_kept"
+[[planted_features.expect."PF-coral-op-dense.mut-conv-shift-oldest-kept".edit]]
+file = "std/ops/dense/src/recurrent/examples.rs"
+after = "example_conv_shift"
+with = '''
+/// Planted control `mut-conv-shift-oldest-kept`: the state that keeps its oldest row and loses the one after it.
+proof fn control_conv_shift_oldest_kept() {
+    example_conv_shift();
+    assert(ConvShift::exact(
+        seq![3, 2],
+        seq![seq![seq![1real, 2real, 3real, 4real, 5real, 6real]], seq![seq![7real, 8real, 9real]]],
+    ) == Some(seq![1real, 2real, 3real, 7real, 8real, 9real]));
+}
+'''

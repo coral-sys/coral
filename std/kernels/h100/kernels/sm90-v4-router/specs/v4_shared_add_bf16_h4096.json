@@ -1,0 +1,46 @@
+{
+ "entry": "v4_shared_add_bf16_h4096",
+ "compiler": "nvcc",
+ "reason": "own, by link from sm90-qwen: vLLM 0.34 adds the shared experts' result to the routed ones' by one eager PyTorch add (fused_moe/runner/moe_runner.py l.804, 'result = shared_output + fused_output'); no vendored kernel exists for this aten op, so this computes it in f32 with one bf16 round; grid (rows), 256 threads. DeepSeek-V4-Flash's width.",
+ "file": "src/coral/moe_shared_add.cu",
+ "source_sha256": "978173eca8537986136950240abfc607aaf8344b357eaed2101c83e777a61b00",
+ "kernel": "coral_moe_shared_add",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [],
+ "headers": [],
+ "defines": {
+  "CORAL_HIDDEN": 4096
+ },
+ "params": [
+  [
+   "routed",
+   "ptr",
+   2
+  ],
+  [
+   "shared",
+   "ptr",
+   2
+  ],
+  [
+   "out",
+   "ptr",
+   2
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows",
+  "grid rows 1 1",
+  "launch_bounds 256",
+  "param routed buf read bf16 contiguous rows*4096",
+  "param shared buf read bf16 contiguous rows*4096",
+  "param out buf write bf16 contiguous rows*4096",
+  "param rows i64 rows"
+ ]
+}

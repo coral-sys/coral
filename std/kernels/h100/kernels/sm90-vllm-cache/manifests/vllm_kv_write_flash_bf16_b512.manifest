@@ -1,0 +1,44 @@
+coral-code-object 1
+entry vllm_kv_write_flash_bf16_b512
+symbol _ZN4vllm30reshape_and_cache_flash_kernelI13__nv_bfloat16S1_LNS_18Fp8KVCacheDataTypeE0EEEvPKT_S5_PT0_S7_PKlllllliiiPKfSB_i
+target cuda:sm_90:32
+code-sha256 6e05d76529931539c008cf0d3b16bd8321d70fe3236552086487de108f470f32
+block 512
+shared 0
+param key ptr 2
+param value ptr 2
+param key_cache ptr 2
+param value_cache ptr 2
+param slot_mapping ptr 8
+param block_stride i64 1
+param page_stride i64 1
+param head_stride i64 1
+param key_stride i64 1
+param value_stride i64 1
+param num_heads i32 1
+param head_size i32 1
+param block_size i32 1
+param k_scale ptr 4
+param v_scale ptr 4
+param kv_scale_stride i32 1
+provenance source src/vllm/csrc/cache_kernels.cu 28feb96a5d6bdadcb85116d0adb416dc08521567d0675144bd30951d5808a8db
+provenance tree src/vllm/csrc a802c8e071678a433de90c61c25293389cdffce3adaf7179f7a31da00435011f
+provenance tree src/torch/include 9cdffcab30858aa50d63c0645b7c0378e9c1ec018d3c240ce28612081ac52547
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -std=c++20 --expt-relaxed-constexpr -DENABLE_FP8 -DUSE_CUDA -DNDEBUG -Isrc/vllm/csrc -Isrc/torch/include
+provenance image nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1 module-id _28feb96a_16_cache_kernels_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 4
+abi 84 4
+abi 88 4
+abi 96 8
+abi 104 8
+abi 112 4

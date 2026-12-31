@@ -1,0 +1,8 @@
+# Control: nothing is said of what a unit was given, so a call that was handed another request's batch token passes (lemma_unit_matches_env).
+[planted_features.expect."PF-coral-theorems.mut-record-ungiven"]
+site = "core/theorems/src/execution/run/emissions_explained/serve_proof.rs::lemma_unit_matches_env"
+[[planted_features.expect."PF-coral-theorems.mut-record-ungiven".edit]]
+file = "core/theorems/src/execution/plan_verifier.rs"
+fn = "invocation_matches_env"
+replace = '&&& inputs_before(cx, d, st, env, st.units.len() as int)'
+with = '&&& true'

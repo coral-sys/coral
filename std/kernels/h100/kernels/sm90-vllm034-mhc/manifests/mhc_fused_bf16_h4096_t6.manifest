@@ -1,0 +1,36 @@
+coral-code-object 1
+entry mhc_fused_bf16_h4096_t6
+symbol mhc_fused_tilelang_kernel
+target cuda:sm_90a:32
+code-sha256 d86cf19c5d414ac3c744c4d31a60851c7a6a3bf76dddfcbf8880e1cfaff1b53b
+block 128
+shared 112
+param comb_mix ptr 4
+param post_mix ptr 4
+param residual_in ptr 2
+param residual_out ptr 2
+param rp_out ptr 4
+param weight_t ptr 4
+param x_in ptr 2
+param yp_out ptr 4
+param num_tokens i32 1
+param split_k i32 1
+family dims rows
+family grid rows 4 8
+family launch_bounds 128
+family shared-need 112
+family end
+provenance source src/inst/mhc_fused_bf16_h4096_t6.cu bbded6a33fadc661894d77915c02adc4697883ca31faf183c7b95ba3f0d0c5ef
+provenance tree src/tilelang/include cb9819e8ae3fa685954fb215e82edece2fe0f0e3f59cc795f50462009c2db39c
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3 -std=c++20 --ptxas-options=--register-usage-level=10 -Isrc/tilelang/include
+provenance image nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1 module-id _bbded6a3_26_mhc_fused_bf16_h4096_t6_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 4
+abi 68 4

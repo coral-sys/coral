@@ -1,0 +1,49 @@
+coral-code-object 1
+entry kv_write_bf16_kvh1_d256_p64
+symbol reshape_and_cache_kernel_flash
+target hip:gfx90a:64
+code-sha256 043eb5fafa03b37e02f44df4bd6fb250ec818148f432a828bae86fb88a4f008e
+block 512
+shared 0
+param key_ptr ptr 16 range32
+param value_ptr ptr 16 range32
+param key_cache_ptr ptr 16 range32
+param value_cache_ptr ptr 16 range32
+param slot_mapping_ptr ptr 16 range32
+param key_stride i64 16
+param value_stride i64 16
+param block_stride i64 16
+param head_stride i64 16
+param dim_stride_k i64 16
+param dim_stride_v i64 16
+param page_stride i64 16
+param global_scratch null 1
+param profile_scratch null 1
+provenance source vllm.v1.attention.ops.triton_reshape_and_cache_flash c04f325a7de8176462d7028dd28dad4fd7a2c3917556439fd245ea3a22621812
+provenance compiler triton 3.8.0 warps 8 stages 4 line-info off
+provenance triton-record-sha256 e9412a5d51c7fe3d451ef22633638ef4201f0e69df20144dbb01865f1c84eb69
+provenance vllm-control block_size 1056 with k_scale and v_scale pointers: .text 584f9f208aeb83be8950d3dd07c52c69ac8762813cec714a09dcac756538130f, equal to vLLM's object on the parity host
+const FP8_KV_CACHE false
+const INTERLEAVED_V_PACK_FACTOR 0
+const TILE_SIZE 256
+const USE_HEAD_MAJOR_LAYOUT false
+const block_size 64
+const head_size 256
+const k_scale null
+const num_heads 1
+const v_scale null
+const x 1
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 8
+abi 88 8
+abi 96 8
+abi 104 8

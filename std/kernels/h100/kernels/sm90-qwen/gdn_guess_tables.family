@@ -1,0 +1,12 @@
+# gdn_guess_tables.family: what each parameter of this project's gdn_guess_tables builds is (source src/gdn_guess_tables.hip): the
+# source moves bit patterns, uint16_t that are bf16 and uint32_t that are the f32 of the same values; the units and the count of a request are i32 words.
+
+entry gdn_guess_tables_h32_t9
+param a_log buf read bf16 contiguous CORAL_HEADS
+param from buf read i32 contiguous n
+param to buf read i32 contiguous n
+param wide buf write f32 contiguous CORAL_HEADS
+param places buf write i32 contiguous n
+param asked buf write i32 contiguous n
+param n i64 n
+end

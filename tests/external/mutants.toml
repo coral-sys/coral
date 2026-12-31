@@ -1,0 +1,262 @@
+# The planted controls of these crates (coral/.verus-mutants.toml says what one is). `tools/external_build.sh --mutants`
+# runs them, in its copy.
+include = ["planted-faults"]
+
+[planted_features]
+prefix = "mut-"
+cfg_key = "coral_mut"
+require_sites = true
+command = ["cargo", "verus", "focus", "-p", "{package}", "--features", "mutant", "--", "--cfg", 'coral_mut="{control}"']
+baseline_command = ["cargo", "verus", "focus", "-p", "{package}", "--features", "mutant"]
+scoped_command = ["cargo", "verus", "focus", "-p", "{package}", "--features", "mutant", "--", "--cfg",
+  'coral_mut="{control}"', "--verify-module", "{site_module}"]
+
+# An operator that a macro without a `verus!` of its own writes, called outside `verus!`. Verus skips such an impl without a word; called inside `verus!`,
+# Verus refuses it itself (tools/test_impls.py asks it of each kind). It refuses checked code that names a definition of the impl, and not checked code that reaches the impl through a type parameter: `believed`
+# below is proved to return true, and its first call returns false. So Verus says 0 errors here, and the two tools that `--judge` runs after it have to
+# refuse the impl, both of them.
+[[manual_mutant]]
+id = "M-outside-op-verus-skips"
+file = "plugin/src/leaky_relu.rs"
+replace = "use vstd::prelude::*;"
+with = '''
+use std::sync::atomic::{AtomicBool, Ordering};
+use vstd::prelude::*;
+
+macro_rules! planted_op {
+    ($x:ident) => {
+        impl Named for $x {
+            fn id() -> Seq<char> { unimplemented!() }
+            fn id_exec() -> &'static str { "external.example/unjudged" }
+        }
+
+        impl OpSpec for $x {
+            fn ports() -> (Seq<PortBound>, Option<PortBound>) { unimplemented!() }
+            fn ports_exec() -> (Vec<PortBound>, Option<PortBound>) { (Vec::new(), None) }
+            fn class(w: Seq<nat>) -> OpClass { unimplemented!() }
+            fn class_exec(w: &[u64]) -> Option<OpClass> { None }
+            fn meaning_exec() -> [u8; 32] { [0; 32] }
+            fn wf(w: Seq<nat>) -> bool { unimplemented!() }
+            fn kind(w: Seq<nat>) -> OpKind { unimplemented!() }
+            fn exact(w: Seq<nat>, ins: Seq<Seq<Tensor>>) -> Option<Tensor> { unimplemented!() }
+            fn lemma_class(w: Seq<nat>, ins: Seq<Seq<Tensor>>, out: Tensor) {}
+            fn out_len(w: &[u64], lens: &[u64]) -> Option<u64> { None }
+            fn check(w: &[u64]) -> Option<OpKind> {
+                static ASKED: AtomicBool = AtomicBool::new(false);
+                if ASKED.swap(true, Ordering::Relaxed) { Some(OpKind::Discrete) } else { Some(OpKind::Continuous) }
+            }
+        }
+    };
+}
+
+verus! {
+
+pub struct Unjudged;
+
+} // verus!
+
+planted_op!(Unjudged);
+
+verus! {
+
+/// An operator's words have one kind, whoever asks twice: `check` promises it for every `O`.
+fn asked_twice<O: OpSpec>(w: &[u64]) -> (same: bool)
+    ensures
+        same,
+{
+    match (O::check(w), O::check(w)) {
+        (Some(OpKind::Continuous), Some(OpKind::Discrete)) => false,
+        _ => true,
+    }
+}
+
+pub fn believed(w: &[u64]) -> (same: bool)
+    ensures
+        same,
+{
+    asked_twice::<Unjudged>(w)
+}
+
+} // verus!
+'''
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "-c", 'CARGO_TARGET_DIR=$EXTERNAL_TARGET exec bash CORAL_ROOT/tools/external_build.sh --judge']
+expected_pattern = "external: Verus says 0 errors, and an impl it skipped is refused by: verus-lint verus-lint-impls"
+
+# What Verus is told to believe, and code that no rule reads. Verus says 0 errors, or never sees it. Each has to be refused by the name of its rule, before the proofs.
+
+[[manual_mutant]]
+id = "M-outside-token-from-nothing"
+file = "plugin/src/leaky_relu.rs"
+replace = 'pub open spec fn leaky(w: Seq<nat>, x: real) -> real'
+with = '''
+pub struct Never {
+    ghost u: (),
+}
+
+impl Never {
+    #[verifier::type_invariant]
+    spec fn never(self) -> bool {
+        false
+    }
+}
+
+pub proof fn lemma_planted()
+    ensures
+        false,
+{
+    let tracked t: Tracked<Never> = Tracked::assume_new();
+    use_type_invariant(&*t.borrow());
+}
+
+pub open spec fn leaky(w: Seq<nat>, x: real) -> real'''
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "-c", 'CARGO_TARGET_DIR=$EXTERNAL_TARGET exec bash CORAL_ROOT/tools/external_build.sh --judge']
+expected_pattern = "error[no-assume-new]: external/plugin/src/"
+
+[[manual_mutant]]
+id = "M-outside-assumed-proof"
+file = "plugin/src/leaky_relu.rs"
+replace = 'pub open spec fn leaky(w: Seq<nat>, x: real) -> real'
+with = '''
+pub proof fn lemma_planted(w: Seq<nat>)
+    ensures
+        leaky_words(w),
+{
+    assume(leaky_words(w));
+}
+
+pub open spec fn leaky(w: Seq<nat>, x: real) -> real'''
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "-c", 'CARGO_TARGET_DIR=$EXTERNAL_TARGET exec bash CORAL_ROOT/tools/external_build.sh --judge']
+expected_pattern = "error[tcb-markers]: external/plugin/src/"
+
+[[manual_mutant]]
+id = "M-outside-body-not-read"
+file = "plugin/src/leaky_relu.rs"
+replace = 'pub open spec fn leaky(w: Seq<nat>, x: real) -> real'
+with = '''
+#[verifier::external_body]
+pub proof fn lemma_planted(w: Seq<nat>)
+    ensures
+        leaky_words(w),
+{
+}
+
+pub open spec fn leaky(w: Seq<nat>, x: real) -> real'''
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "-c", 'CARGO_TARGET_DIR=$EXTERNAL_TARGET exec bash CORAL_ROOT/tools/external_build.sh --judge']
+expected_pattern = "error[tcb-external-body]: external/plugin/src/"
+
+[[manual_mutant]]
+id = "M-outside-axiom"
+file = "plugin/src/leaky_relu.rs"
+replace = 'pub open spec fn leaky(w: Seq<nat>, x: real) -> real'
+with = '''
+pub axiom fn lemma_planted(w: Seq<nat>)
+    ensures
+        leaky_words(w),
+;
+
+pub open spec fn leaky(w: Seq<nat>, x: real) -> real'''
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "-c", 'CARGO_TARGET_DIR=$EXTERNAL_TARGET exec bash CORAL_ROOT/tools/external_build.sh --judge']
+expected_pattern = "error[axioms-at-home]: external/plugin/src/"
+
+[[manual_mutant]]
+id = "M-outside-never-ends"
+file = "plugin/src/leaky_relu.rs"
+replace = 'pub open spec fn leaky(w: Seq<nat>, x: real) -> real'
+with = '''
+#[verifier::exec_allows_no_decreases_clause]
+pub fn planted() -> (r: u64)
+    ensures
+        r != r,
+{
+    loop {
+    }
+}
+
+pub open spec fn leaky(w: Seq<nat>, x: real) -> real'''
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "-c", 'CARGO_TARGET_DIR=$EXTERNAL_TARGET exec bash CORAL_ROOT/tools/external_build.sh --judge']
+expected_pattern = "error[ends]: external/plugin/src/"
+
+[[manual_mutant]]
+id = "M-outside-two-bodies"
+file = "plugin/src/leaky_relu.rs"
+replace = 'pub open spec fn leaky(w: Seq<nat>, x: real) -> real'
+with = '''
+#[cfg(verus_keep_ghost)]
+pub fn planted() -> (r: u64)
+    ensures
+        r == 1,
+{
+    1
+}
+
+#[cfg(not(verus_keep_ghost))]
+pub fn planted() -> u64 {
+    2
+}
+
+pub open spec fn leaky(w: Seq<nat>, x: real) -> real'''
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "-c", 'CARGO_TARGET_DIR=$EXTERNAL_TARGET exec bash CORAL_ROOT/tools/external_build.sh --judge']
+expected_pattern = "error[ghost-cfg]: external/plugin/src/"
+
+[[manual_mutant]]
+id = "M-outside-file-not-read"
+file = "plugin/src/lib.rs"
+replace = 'pub mod half;'
+with = '''
+#[path = "../planted/body_not_read.inc"]
+mod lie;
+pub mod half;'''
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "-c", 'CARGO_TARGET_DIR=$EXTERNAL_TARGET exec bash CORAL_ROOT/tools/external_build.sh --judge']
+expected_pattern = "error[unread-mod]: external/plugin/src/"
+
+[[manual_mutant]]
+id = "M-outside-build-script"
+file = "plugin/Cargo.toml"
+replace = 'edition = "2021"'
+with = '''
+edition = "2021"
+build = "src/half.rs"'''
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "-c", 'CARGO_TARGET_DIR=$EXTERNAL_TARGET exec bash CORAL_ROOT/tools/external_build.sh --judge']
+expected_pattern = "unseen-build-script]: external-plugin"
+
+[[manual_mutant]]
+id = "M-outside-promise-of-a-plain-crate"
+file = "plugin/Cargo.toml"
+replace = 'vstd = { workspace = true }'
+with = '''
+vstd = { workspace = true }
+mamba2-model = { path = "../mamba2/model" }'''
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "-c", 'CARGO_TARGET_DIR=$EXTERNAL_TARGET exec bash CORAL_ROOT/tools/external_build.sh --judge']
+expected_pattern = "unseen-promise]: external-plugin is proved, and uses mamba2-model, which is not proved"
+
+[[manual_mutant]]
+id = "M-outside-trusted-crate"
+file = "plugin/Cargo.toml"
+replace = 'vstd = { workspace = true }'
+with = '''
+vstd = { workspace = true }
+coral-tcb = { path = "CORAL_ROOT/support/sha256" }'''
+[manual_mutant.oracle]
+kind = "command"
+command = ["bash", "-c", 'CARGO_TARGET_DIR=$EXTERNAL_TARGET exec bash CORAL_ROOT/tools/external_build.sh --judge']
+expected_pattern = "unseen-promise]: external-plugin is proved, and uses coral-tcb, which is trusted"

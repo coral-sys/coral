@@ -1,0 +1,8 @@
+# Control: a step whose requests have given back old pages is noted as one that lists them all; plan_change must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-table-gone-none"]
+site = "runtime/table-checks/src/staged_facts/block_table.rs::BlockTable::plan_change"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-table-gone-none".edit]]
+file = "runtime/table-checks/src/staged_facts/block_table.rs"
+fn = "BlockTable::plan_change"
+replace = 'gone: pages.collect_firsts(),'
+with = 'gone: Vec::new(),'

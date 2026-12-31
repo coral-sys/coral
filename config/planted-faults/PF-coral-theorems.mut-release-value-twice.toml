@@ -1,0 +1,8 @@
+# Control: the claim no longer says that no value came back twice. That two entries for one step and node are refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-release-value-twice"]
+site = "core/theorems/src/end_to_end/controls/once.rs::control_value_twice"
+[[planted_features.expect."PF-coral-theorems.mut-release-value-twice".edit]]
+file = "core/spec/src/claim.rs"
+fn = "session_trace_consistent"
+replace = ' && emitted_once(t.emitted)'
+with = ''

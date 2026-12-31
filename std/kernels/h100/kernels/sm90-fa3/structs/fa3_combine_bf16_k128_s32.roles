@@ -1,0 +1,19 @@
+# fa3_combine_bf16_k128_s32: what the kernel does through each pointer and descriptor field of its Params (hand-written, from
+# FA3's mha_fwd and the kernel's reads: the forward writes O, LSE and the split partials and updates the tile
+# semaphore; the combine writes O and LSE and resets the semaphore; every other pointer, set or null, is read).
+# The clean reader applies it to structs/<entry>.fields.
+# A third token is the bytes the kernel reads through the pointer, over the struct's own scalar fields (FA3's
+# varlen arrays: num_batch + 1 offsets or num_batch counts, int32 each; the page table: rows * pages per row).
+params.ptr_O_partial read 4*params.shape_O_partial.2*params.stride_O_partial.2
+params.ptr_LSE_partial read 4*params.shape_LSE_partial.1*params.stride_LSE_partial.1
+params.ptr_O write
+params.ptr_LSE write
+params.cu_seqlens read 4*(params.b+1)
+params.seqused opt:read 4*params.b
+params.num_splits_dynamic_ptr read
+params.varlen_batch_idx_ptr opt:read
+params.semaphore_to_reset write
+scheduler_params.cu_seqlens_q read 4*(scheduler_params.b+1)
+scheduler_params.seqused_q opt:read 4*scheduler_params.b
+scheduler_params.prepare_seqlen_q_ptr read
+# opt:<role>: a pointer vLLM passes null (a launch may bind it to null); the role is unchanged.

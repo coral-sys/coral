@@ -1,0 +1,8 @@
+# Control: the record of a copy is given bytes for a host buffer, though it has no block.
+[planted_features.expect."PF-coral-runtime-execution.mut-copy-block"]
+site = "runtime/execution/src/session/path/submit/copy.rs::PathParts::send_copy"
+[[planted_features.expect."PF-coral-runtime-execution.mut-copy-block".edit]]
+file = "runtime/execution/src/session/path/submit/copy.rs"
+fn = "send_copy"
+replace = 'given: &[]'
+with = 'given: &[(0, AllocationSourceBytes::Inbox(&[0]))]'

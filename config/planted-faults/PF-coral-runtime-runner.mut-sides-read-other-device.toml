@@ -1,0 +1,18 @@
+# Control: a readback on device `d` also logs a `Saw` of device 0's handle, so it reaches another device.
+[planted_features.expect."PF-coral-runtime-runner.mut-sides-read-other-device"]
+site = "runtime/runner/src/runner/sides.rs::Sides::submit_readback"
+[[planted_features.expect."PF-coral-runtime-runner.mut-sides-read-other-device".edit]]
+file = "runtime/runner/src/runner/sides.rs"
+fn = "submit_readback"
+replace = 'let r = dev.read_into(on, at, src, slot, &w);'
+with = '''
+let r = dev.read_into(on, at, src, slot, &w);
+        if d != 0 && r.is_ok() {
+            proof {
+                old_self.lemma_inv_dev(0);
+                reveal(coral_runtime_plugin::plugin::held::evidence_of);
+            }
+            let other = &mut self.devs[0];
+            other.saw(Tracked(Seq::tracked_empty()));
+        }
+'''

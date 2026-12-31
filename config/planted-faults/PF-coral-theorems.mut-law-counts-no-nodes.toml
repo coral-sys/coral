@@ -1,0 +1,9 @@
+# Control: the nodes that a law adds are not counted among its base's own (rewrite_sub_count), so a slice of the law's result may
+# get the id of one of them. That a law's nodes lie below the slices (lemma_law_subs) must not verify.
+[planted_features.expect."PF-coral-theorems.mut-law-counts-no-nodes"]
+site = "core/theorems/src/optimization/eval/expand_lemmas/lemmas.rs::lemma_law_subs"
+[[planted_features.expect."PF-coral-theorems.mut-law-counts-no-nodes".edit]]
+file = "core/spec/src/optimization/rewrite.rs"
+fn = "rewrite_sub_count"
+replace = 'Rewrite::ProvedLaw { added, .. } => added,'
+with = 'Rewrite::ProvedLaw { .. } => 0,'

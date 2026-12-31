@@ -1,0 +1,31 @@
+coral-code-object 1
+entry ind_2e3ec014
+symbol triton_poi_fused__to_copy_bitwise_and_eq_gather_ge_lt_scalar_tensor_where_0
+target hip:gfx90a:64
+code-sha256 2325686f79b193ca688eb621f244e7dd4a4255fac9fee8b941b9b5a1ecd1c8ae
+block 256
+shared 0
+param in_ptr0 ptr 16
+param in_ptr1 ptr 16
+param in_ptr2 ptr 16
+param in_ptr3 ptr 16
+param out_ptr0 ptr 16
+param ks0 i64 1
+param ks1 i64 1
+param xnumel i32 1
+param global_scratch null 1
+param profile_scratch null 1
+const XBLOCK 2048
+provenance source k_2e3ec014 2e3ec01489699d15aff37fa869abb6f288c5b8fb0f120e140a9672418e9b3142
+provenance compiler triton 3.8.0 warps 4 stages 1 line-info off
+provenance triton-files-sha256 cf673875be70b48ca0815c00878a9351c6c802d01a85932c150681577c8cffda
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 4
+abi 64 8
+abi 72 8

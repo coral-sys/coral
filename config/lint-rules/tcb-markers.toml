@@ -1,0 +1,14 @@
+# Trust markers only in the trusted crates of support/ (what Verus is told of a type of another crate: rule tcb-type-specs). Test code is judged too: a marker in a test's proof would make its check vacuous.
+[ast.rules.tcb-markers]
+kind = "tcb_boundary"
+forbid = ["external_fn_specification", "assume(", "admit()", "assume_specification",
+          "external_trait_specification", "new_assuming_finite", "accept_recursive_types"]
+# Verus's words that the tree never writes
+absent = ["external_fn_specification", "assume", "assume_specification", "new_assuming_finite", "accept_recursive_types"]
+exclude = [
+  "std/backends/gpu/src/backend/vendor/raw.rs",  # assumption simt-vendor-calls: the traits of a driver, opaque
+  "std/drivers/cuda/**",  # the CUDA driver (assumption std/drivers/cuda)
+  "std/drivers/hip/**",  # the HIP driver (assumption std/drivers/hip)
+]
+tests = true
+reason = "outside the trusted crates of support/, and there only in the paths this rule's exclude lists"

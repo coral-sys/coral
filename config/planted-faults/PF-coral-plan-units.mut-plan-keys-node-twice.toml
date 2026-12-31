@@ -1,0 +1,12 @@
+# Control: two units of a plan may compute one node; list_unit must not verify.
+[planted_features.expect."PF-coral-plan-units.mut-plan-keys-node-twice"]
+site = "plan/units/src/key_plans.rs::list_unit"
+[[planted_features.expect."PF-coral-plan-units.mut-plan-keys-node-twice".edit]]
+file = "plan/units/src/key_plans.rs"
+fn = "list_unit"
+replace = '''
+if !others_apart(d, (q, u), Ghost(n.den()), others, steps) {
+                return Err(TWICE);
+            }
+'''
+with = ''

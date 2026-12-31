@@ -1,0 +1,22 @@
+coral-code-object 1
+entry ds_mla_rope_pos
+symbol ds_mla_rope_pos
+target cuda:sm_90:32
+code-sha256 82ce81d1c307c463f8db284d3d834e2ad1d3efc3ac6bf7f7190c798e34988d3a
+block 128
+shared 0
+param q ptr 2
+param kv ptr 2
+param inv_freq ptr 4
+param pos ptr 8
+param rope_gain f32 1
+param heads i64 1
+provenance source src/ds_mla_rope_pos.cu cef4219bb0ba420d4a984b614159a7eab608a6cd9ce37f1e6e5f4eda324789bb
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _cef4219b_18_ds_mla_rope_pos_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 4
+abi 40 8

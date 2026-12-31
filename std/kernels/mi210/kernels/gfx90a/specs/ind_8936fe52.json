@@ -1,0 +1,22 @@
+{
+ "entry": "ind_8936fe52",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "the draft token of each row: the first of the largest logits and the token that a table has for it, or -2 for a row with a logit that is not finite (src/torch_ops/named_largest.py): what TorchInductor makes of PyTorch's own operations (the recipe: src/inductor/k_8936fe52.recipe.json, run by tools/kbuild/inductor_op.py in vLLM's pinned ROCm image on one MI210); block, warps and stages as Inductor's tuner chose them",
+ "path": "src/inductor",
+ "module": "k_8936fe52",
+ "source_sha256": "8936fe52d0c746d41c2e03ed47cbad52732217da877add0c309b6f7418fd5901",
+ "kernel": "triton_red_fused__to_copy_abs_argmax_eq_gather_index_mul_ne_scalar_tensor_select_unsqueeze_where_0",
+ "target": "hip:gfx90a:64",
+ "num_warps": 16,
+ "num_stages": 1,
+ "params": {
+  "in_out_ptr0": "*i64:16",
+  "in_ptr0": "*bf16:16",
+  "in_ptr1": "*i32:16S",
+  "xnumel": "i32",
+  "r0_numel": "i32:16",
+  "XBLOCK": 1,
+  "R0_BLOCK": 16384
+ }
+}

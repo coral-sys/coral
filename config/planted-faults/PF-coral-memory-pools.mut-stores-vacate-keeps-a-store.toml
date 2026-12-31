@@ -1,0 +1,9 @@
+# Control: A request slot that is left gives back its pages in every store but the first.
+# The next one there would be right in all stores but one. Verus refuses release_whole_request_slot.
+[planted_features.expect."PF-coral-memory-pools.mut-stores-vacate-keeps-a-store"]
+site = "std/memory/pools/src/request_slots/ends.rs::Stores::release_whole_request_slot"
+[[planted_features.expect."PF-coral-memory-pools.mut-stores-vacate-keeps-a-store".edit]]
+file = "std/memory/pools/src/request_slots/ends.rs"
+fn = "Stores::release_whole_request_slot"
+replace = 'let mut e: usize = 0;'
+with = 'let mut e: usize = if n > 0 { 1 } else { 0 };'

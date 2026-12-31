@@ -1,0 +1,8 @@
+# Control: from the second round on a round names the round before it where its prompt's last step stands; `write_batched_request` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-round-reads-no-prompt"]
+site = "runtime/session/src/execution_state/checked_execution/go.rs::write_batched_request"
+[[planted_features.expect."PF-coral-runtime-session.mut-round-reads-no-prompt".edit]]
+file = "runtime/session/src/execution_state/checked_execution/go.rs"
+fn = "write_batched_request"
+replace = 'EdgeStep::Prompt => if at.0 < at.1 { step } else { input },'
+with = 'EdgeStep::Prompt => step,'

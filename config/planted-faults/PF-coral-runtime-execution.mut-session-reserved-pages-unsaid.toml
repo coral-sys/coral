@@ -1,0 +1,8 @@
+# Control: verified startup checked what a store sets aside, and the session's own pages are opened with 0.
+[planted_features.expect."PF-coral-runtime-execution.mut-session-reserved-pages-unsaid"]
+site = "runtime/execution/src/session/control/apart_rows.rs::pages_for"
+[[planted_features.expect."PF-coral-runtime-execution.mut-session-reserved-pages-unsaid".edit]]
+file = "runtime/execution/src/session/control/apart_rows.rs"
+fn = "pages_for"
+replace = 'reserved_pages_by_store.push(stores[s].reserved_pages);'
+with = 'reserved_pages_by_store.push(0);'

@@ -1,0 +1,3 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+owed coral/std/drivers/cuda/src/cublaslt.rs as 4b11d2964d21c4a50986dc8e682f857d2f245d18a08b70091c31cc336d8769f1 since 7a98511a40c190ab0750acc69892e38a94909363: #25557 the algorithm check of a pick compares the handle's device with the stream's, at a session's start
+owed coral/std/drivers/cuda/src/cublaslt.rs as 685c9c0addcabdb22f677922189d63edc59142107f4a1abb961dd308f8bc15d6 since d7cec2d3a06805455f7b1181a2152a2867ffbf45: #26824: a product's checks before the library's call are asked of the proved module; the same calls are made

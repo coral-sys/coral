@@ -1,0 +1,25 @@
+{
+ "entry": "ind_8f5b9a4e",
+ "compiler": "triton",
+ "reason": "vLLM's generated kernel triton_red_fused__to_copy_add_fused_add_rms_norm_2 (Inductor, parity run k003-008.hpcfund-p0 compile cache 474d814bc3eb), verbatim; fuses []; block sizes, warps and stages as vLLM's run chose them",
+ "path": "src/inductor",
+ "module": "k_8f5b9a4e",
+ "source_sha256": "8f5b9a4e66607b440eaba3fd613f5363b00dbb97716933da36e65ad868b1a0a4",
+ "kernel": "triton_red_fused__to_copy_add_fused_add_rms_norm_2",
+ "target": "hip:gfx90a:64",
+ "num_warps": 8,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "in_ptr1": "*bf16:16",
+  "in_ptr2": "*bf16:16",
+  "in_ptr3": "*bf16:16S",
+  "out_ptr1": "*bf16:16",
+  "out_ptr2": "*bf16:16",
+  "xnumel": "i32",
+  "r0_numel": "i32:16",
+  "XBLOCK": 2,
+  "R0_BLOCK": 2048
+ },
+ "vllm_object_sha256": "150b97f32bcaf1fa62252562e5f39544335de746281121099cdf07d80de60445"
+}

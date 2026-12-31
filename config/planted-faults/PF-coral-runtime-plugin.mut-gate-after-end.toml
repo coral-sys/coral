@@ -1,0 +1,18 @@
+# Control: an item after the end.
+# The client was given its end, and another item is asked for it: no trace says that it was told one.
+[planted_features.expect."PF-coral-runtime-plugin.mut-gate-after-end"]
+site = "runtime/plugin/src/plugin/serving/gate.rs::control_after_end"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-gate-after-end".edit]]
+file = "runtime/plugin/src/plugin/serving/gate.rs"
+after = "lemma_end_is_last"
+with = '''
+fn control_after_end(g: &mut Gate, q: ReqId, item: StreamItem, Ghost(t): Ghost<SessionTrace>, Tracked(seen): Tracked<&DeviceRecordsSeen>) -> (w: ReleasedToken)
+    requires
+        t.opened == Gate::opened(old(g)) && t.world == DeviceRecordsSeen::says(seen) && t.asked.contains_key(q) && release_claim(t) && claimed_by_any(t),
+        t.world.sid == Gate::session(old(g)),
+        t.asked == Gate::asked(old(g)),
+        Gate::given(old(g), q).len() > 0 && Gate::given(old(g), q).last() is End,
+{
+    g.release_token(q, item, Ghost(t), Tracked(seen))
+}
+'''

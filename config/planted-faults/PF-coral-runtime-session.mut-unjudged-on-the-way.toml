@@ -1,0 +1,8 @@
+# Control: only the outputs on their way count, not those that came back and wait for their delivery; no_unjudged must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-unjudged-on-the-way"]
+site = "runtime/session/src/execution_state/submit/checks.rs::ExecutionState::no_unjudged"
+[[planted_features.expect."PF-coral-runtime-session.mut-unjudged-on-the-way".edit]]
+file = "runtime/session/src/execution_state/submit/checks.rs"
+fn = "ExecutionState::no_unjudged"
+replace = 'let waits = ReadoutCalls::waits_for(&self.reads, &c);'
+with = 'let waits = ReadoutCalls::owes(&self.reads, &c) > 0;'

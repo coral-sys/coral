@@ -1,0 +1,275 @@
+# Where the statements of what we prove and of the release claim start, and whose definitions the Core lead signs. The one list: read by
+# tools/needs_sign.py (premise_changes), which follows every definition these read, across the crates (claim_reach.py).
+# Dropping an entry asks the Core lead's sign itself. A path is `crate::module::name`; a listed one that is defined nowhere is
+# an error, so a change that moves a theorem edits its line here. Three kinds of root are found, not listed: every lemma that
+# uses a theorem of `ends`, the predicate of every row of core/spec/premises/ but a gap row, and each `pub fn` of every crate under engines/shared or a folder engines/<model>/<card>-session
+# and of the session that every root fills in (runtime/root-session).
+#
+# What is proved of a running session is the release claim, `release_claim`, of what it did (`ExecutionState::trace`): `CheckedExecution::serves` gives it and
+# asks nothing, and each word that a server sends passes the gate that asks it. `CheckedExecution::serves_stream` gives what one client's stream was told. `theorem_release` gives
+# the release claim to any engine that shows its facts. The other contracts are the theorems that they are built from: the session's, the core's,
+# and `theorem_e2e`, which speaks of a run and is a step to it. Last come the promises of a server: its serving
+# session's, and the engine's fns that these rest on.
+
+# What the release claim assumes, both behind `contracts_declared`: the rows about what devices and host did, and the row about what kernels compute. Then the same two as a
+# session's own proof takes them, which has shown first that its units are declared.
+premises = [
+    "coral_spec::execution::session::execution_assumptions",
+    "coral_spec::execution::session::kernel_assumption",
+    "coral_runtime_execution::session::producer::ran_physical",
+    "coral_spec::execution::run::device_assumptions::device_ok",
+]
+
+# What is concluded: the release claim, which names no engine, with what one client's items are by it.
+conclusions = [
+    "coral_spec::claim::release_claim",
+    "coral_spec::serving::session::client_may_have_read",
+    # What all clients of a run have together, on one valuation of it: `one_client` follows from it.
+    "coral_spec::serving::response::all_clients_on",
+    # What one client's answer is, said over the reference model and its own request alone, and what a client of a server has of it.
+    "coral_spec::model::explanation::answer_explained",
+    "coral_spec::serving::response_semantics::answer_allowed",
+    "coral_spec::serving::response::one_client",
+    # The claim by every measure of what is an acceptable result.
+    "coral_spec::serving::any_relation::claimed_by_any",
+    "coral_spec::serving::any_relation::run_accepts",
+    # The run's own measure, item by item: a number that hangs on what a neighbour's item holds is a miss by it, unless it is the exact one.
+    "coral_spec::execution::item_isolation::item_isolation_accepts",
+    # And what one client has by each of them.
+    "coral_spec::serving::all_runs::answered_by_any",
+    "coral_spec::serving::all_runs::all_answered_by_any",
+    # What the rules that we serve say to their clients: each is its rule's cut in the claim.
+    "coral_decode_rules::token::cut::cut_ok",
+    "coral_decode_rules::block::rule::block_outputs_cut_ok",
+    # An optional corollary, on which nothing rests: what the clients of a session have by the model alone, if its rewrite is of a form that the reader accepts.
+    "coral_spec::serving::by_model::session_by_model",
+]
+
+# ...and the exec or proof fns whose requires and ensures state it.
+contracts = [
+    # The one theorem to read first: the release claim of a running session, and that what a client of it read is its answer.
+    "coral_runtime_serving::claim::theorem_served",
+    "coral_runtime_session::execution_state::theorem::CheckedExecution::serves",
+    "coral_runtime_session::execution_state::theorem::CheckedExecution::serves_stream",
+    # What every client was given is its answer, of the session itself and of the one that a server holds: nothing is asked of either.
+    "coral_runtime_session::execution_state::theorem::answered::CheckedExecution::answers",
+    "coral_runtime_serving::running::RunningSession::answers",
+    # And what a client's stream read, for a stream that nobody holds beside its session.
+    "coral_runtime_session::execution_state::theorem::answered::CheckedExecution::answers_read",
+    "coral_runtime_serving::running::RunningSession::answers_read",
+    "coral_runtime_serving::stream::RequestStream::let_out",
+    "coral_runtime_session::execution_state::theorem::shown::theorem_claim",
+    "coral_runtime_session::execution_state::theorem::theorem_session_life",
+    "coral_theorems::serving::response::join::theorem_all_clients",
+    "coral_theorems::end_to_end::release_claim::theorem_release",
+    "coral_theorems::serving::response::join::theorem_one_client",
+    "coral_theorems::serving::response_semantics::lemma_answer_iff",
+    "coral_theorems::serving::by_model::theorem_session_by_model",
+    "coral_theorems::serving::by_model::theorem_session_by_model_any",
+    "coral_theorems::serving::response::untainted::theorem_response_untainted_witness_allowed",
+    # The claim by every measure of what is acceptable, and what a proof that a kernel is right would add.
+    "coral_theorems::serving::any_relation::theorem_release_any",
+    "coral_theorems::serving::response::any::theorem_client_answered",
+    "coral_theorems::serving::response::any::theorem_clients_answered",
+    "coral_theorems::execution::right_contracts::theorem_right_contracts",
+    # By the run's own measure: each number behind a clean word was computed in this run from the values that the graph names, or is exact.
+    "coral_theorems::serving::run_measure::lemma_run_accepts_fits",
+    "coral_theorems::serving::run_measure::theorem_client_by_the_run",
+    "coral_theorems::serving::run_measure::lemma_each_number_computed",
+    "coral_theorems::serving::run_measure::lemma_computed_is_no_miss",
+    "coral_theorems::serving::run_measure::theorem_right_contracts_any",
+    # Item by item: the claim holds by that measure, and if each kernel keeps the items of a call apart it is the run's own.
+    "coral_theorems::serving::item_isolation::theorem_release_items_isolated",
+    "coral_theorems::serving::item_isolation::theorem_one_contract_apart",
+    "coral_theorems::serving::item_isolation::lemma_each_number_alone",
+    "coral_theorems::serving::item_isolation::theorem_client_item_by_item",
+    # What that says in the words of each rule that we serve.
+    "coral_decode_rules::token::sample_one::answer::SampleOne::lemma_answer_read",
+    "coral_decode_rules::block::refine::answer::BlockRefine::lemma_answer_read",
+    "coral_theorems::execution::run::theorem_serve",
+    "coral_theorems::execution::run::theorem_physical_safety",
+    "coral_theorems::execution::run::theorem_serialization",
+    "coral_runtime_execution::session::theorem_e2e",
+    # What a server promises. Nothing proved stands above these fns, so nothing else notices when one promises less: it opens with the
+    # pinned files and with plans whose kernels are declared, a request comes in as it was asked, and the tokens that go out are the claim's.
+    "coral_runtime_serving::opened::open",
+    # What a SIMT GPU's target asks of a plan before a GPU opens, `ServedTarget::suits`, and what that says of a launch: no buffer ends too far past a
+    # pointer that a kernel keeps in 32 bits, each argument is a multiple of what its kernel's build took for granted, each is of the kind that the
+    # kernel takes there, the block of each tensor map stays in its buffer and in the declared writes, and a kernel that is built for a cluster of blocks is
+    # launched in whole ones, no larger than the GPU runs together. Startup is generic, so it reads the
+    # target's word and not its meaning.
+    "coral_backend_gpu_init::target::openers_by",
+    "coral_backend_gpu_init::target::lemma_suits_reach",
+    "coral_backend_gpu_init::target::lemma_suits_multiple",
+    "coral_backend_gpu_init::target::lemma_suits_kind",
+    "coral_backend_gpu_init::target::lemma_suits_box",
+    "coral_backend_gpu_init::target::lemma_suits_need",
+    "coral_backend_gpu_init::target::lemma_suits_shared",
+    "coral_backend_gpu_init::target::lemma_suits_clusters",
+    "coral_backend_gpu_init::target::lemma_suits_together",
+    "coral_runtime_serving::session::ServingSession::open",
+    "coral_runtime_serving::session::ServingSession::opened_with",
+    "coral_runtime_serving::session::ServingSession::running",
+    "coral_runtime_serving::start::start",
+    # Whose files the claim is about: the deployment, the weights and the rule of the session's own trace, read from what the caller gave.
+    "coral_runtime_serving::running::RunningSession::lemma_opened_from",
+    "coral_runtime_serving::running::RunningSession::intake",
+    "coral_runtime_serving::intake::Intake::ask",
+    "coral_runtime_serving::intake::PendingAnswer::take",
+    # The one call that gives a client tokens (`lemma_client_tokens_come_by_judge`).
+    "coral_runtime_serving::running::batch_session::RunningSession::deliver_completed_tokens",
+    "coral_runtime_serving::running::RunningSession::claim_for_stream",
+    "coral_runtime_serving::running::RunningSession::client_read_sent_chunks",
+    "coral_runtime_serving::stream::RequestStream::try_next",
+    "coral_runtime_serving::stream::RequestStream::apart",
+    "coral_runtime_serving::stream::RequestStream::lemma_stream",
+    # The calls that change a running session. The promises above speak only of a session that is `whole`, and each of these keeps it so.
+    "coral_runtime_serving::running::RunningSession::admit_waiting",
+    # The batch scheduler's calls: a record goes, and the wait for the last one with the next behind it. What it read `deliver_completed_tokens` gives out, above.
+    "coral_runtime_serving::running::batch_session::RunningSession::submit_batched_requests",
+    "coral_runtime_serving::running::batch_session::RunningSession::wait_and_maybe_submit_batched_requests",
+    "coral_runtime_serving::running::batch_session::RunningSession::deliver_tokens",
+    "coral_runtime_serving::running::batch_session::RunningSession::try_allocate_pages",
+    "coral_runtime_serving::running::batch_session::RunningSession::set_leaves_recurrent_state",
+    "coral_runtime_serving::running::batch_session::RunningSession::set_aside",
+    # The prefix cache over the request slots' pages.
+    "coral_runtime_serving::running::marks::RunningSession::cache_made",
+    "coral_runtime_serving::running::marks::RunningSession::owner_lookup_prefix",
+    "coral_runtime_serving::running::marks::RunningSession::missing_window_pages",
+    "coral_runtime_serving::running::marks::RunningSession::owner_resume_from_prefix",
+    "coral_runtime_serving::running::marks::RunningSession::keep_recurrent_state",
+    "coral_runtime_serving::running::marks::RunningSession::recurrent_state_places_for",
+    "coral_runtime_serving::running::marks::RunningSession::cache_full_pages",
+    "coral_runtime_serving::running::marks::RunningSession::evict_for_room",
+    "coral_runtime_serving::running::marks::RunningSession::remove_request",
+    "coral_runtime_serving::running::marks::RunningSession::invalidate_cached_prefix",
+    # A pass that proposes tokens.
+    "coral_runtime_serving::running::passes::RunningSession::propose",
+    "coral_runtime_serving::running::RunningSession::wait_for",
+    "coral_runtime_serving::running::RunningSession::try_wait_for",
+    "coral_runtime_serving::running::RunningSession::drop_step",
+    "coral_runtime_serving::running::RunningSession::end_request",
+    "coral_runtime_serving::running::RunningSession::give_up",
+    "coral_runtime_serving::running::RunningSession::shutdown",
+    # What these rest on in the engine: its own startup, its queue and its streams.
+    "coral_runtime_session::execution_state::checked_execution::CheckedExecution::open",
+    "coral_runtime_execution::session::control::intake::SubmissionSender::ask",
+    "coral_runtime_execution::session::control::intake::AnswerReader::take",
+    "coral_runtime_output_streams::stream::Stream::read",
+    # What a target's two trusted fns promise of their answers. The claim names the answers by relations (`is_target`, `answered`), so nothing that it reads names these fns.
+    "coral_plan_ir::plugin::kernels::KernelDeclarations::target",
+    "coral_plan_ir::plugin::kernels::KernelDeclarations::declared",
+]
+# The lemmas that may stand in core/spec, though it holds the claim's words alone (tools/claim_home.py): they are about PinRef's private field,
+# which nothing outside its module can name.
+beside = [
+    "coral_spec::execution::memory::lemma_no_pin",
+    "coral_spec::execution::memory::lemma_pinned",
+    "coral_spec::execution::memory::lemma_pin_same",
+]
+
+# The end of the claim: any fn that uses one of these, directly or through another, speaks for the claim, so what it asks is
+# what the claim still rests on (the session's lemma over theorem_e2e asks open_serving, which theorem_e2e never names).
+ends = ["coral_runtime_execution::session::theorem_e2e"]
+
+# Names of vstd and std that a prelude brings, so that no `use` line says whose they are. A name the claim reads that is
+# neither defined here nor explained by its file is an error until it is defined, imported by name or listed here.
+outside = [
+    "Box", "Err", "Fn", "None", "Ok", "Option", "Result", "Send", "Some", "Sync", "Vec",
+    "Ghost", "GhostMapAuth", "GhostPointsTo", "IMap", "ISet", "Map", "Resource", "Seq", "Set", "Tracked", "arbitrary",
+    "call_ensures",
+    "empty", "final", "old",  # `empty` of `Seq::<(A, B)>::empty`, whose type the walk does not read
+]
+
+# A changed definition under these needs the Core lead's sign: the edge of the claim, by directory or by file. What the claim reads elsewhere is
+# listed only: its session is generic over every plugin's trait, so it reads into 20 crates, and most of that a plugin's owner judges. From
+# the repository root. A definition that leaves them is asked about, so a change that moves one adds its new place here.
+sign = [
+    "coral/runtime/submission/",
+    "coral/support/real-axioms/",  # the trusted real functions and the checked SHA-256
+    "coral/support/sha256/",
+    "coral/core/spec/",
+    "coral/core/theorems/",  # what the core theorems say: `theorem_serve`, `theorem_physical_safety`, `theorem_serialization`
+    "coral/plan/devices/src/declared.rs",  # `is_declared`: of which contracts the device rows speak
+    "coral/plan/devices/src/declared",  # what a declared kernel asks of its place: ranges, buffers apart, ranks
+    "coral/std/backends/gpu/src/launch_digest.rs",  # `launch_said`: which code and which words of a launch its digest stands for
+    "coral/runtime/execution/src/session",
+    "coral/std/policies/prefix-cache/src/page_use.rs",  # which windowed page is evicted next: advice, but it stood under the line above
+    "coral/support/collections/src/few.rs",  # the lists of a looked-up row and of a delivery
+    "coral/runtime/plugin/src/plugin/out_row.rs",  # a step's output, as a client is told it
+    "coral/runtime/session/src",
+    "coral/runtime/session-tables/src",
+    "coral/runtime/runner/src",
+    "coral/runtime/table-checks/src",
+    "coral/plan/dataflow/src/guarded_words.rs",  # what a law of a block's words says
+    "coral/plan/dataflow/src/store_cells.rs",  # `reads_store`: that a read of closed blocks reads the store's own cells
+    "coral/plan/dataflow/src/closed_block_reads.rs",  # `closed_blocks_from`: which unit is said to have written what such a read finds of its own record
+    "coral/runtime/output-streams/src",  # what a client's stream is
+    "coral/runtime/serving/src",
+    "coral/runtime/executor/src",  # what plain server code is promised of an engine
+    "coral/std/drivers/",
+    "coral/tests/simulated-driver/",
+    "coral/tests/block-diffusion-plugins/",
+    "coral/std/devices/",
+    "coral/std/tuning/",  # the band tables that a group of GPUs runs under: a card's pins hand them on
+    "coral/std/backends/gpu-init/",  # how a GPU is opened, whoever made it
+    "coral/engines/",  # the checked roots stand among the applications: engines/shared and each folder that ends in -session
+    "coral/runtime/root-session",  # the session that every root fills in, with its tests, as engines/shared
+    "coral/std/decode/rules/src",  # which word a step picks, and what a client is told: `output_cut_ok`, `lemma_answer_read`
+    "coral/std/ops",  # each operator's relation and how far a kernel may be from it, a new operator's too
+    "coral/runtime/plugin/src/plugin/request_map",  # request_map.rs and request_map/: the session's `run_serves` names `table_admitted`, on whose words a request is served
+    "coral/runtime/plugin/src/plugin/step_rule.rs",  # `rule_checked`, a premise of theorem_e2e
+    "coral/runtime/plugin/src/plugin/pinned.rs",  # `set_pinned`: that files are the pinned ones
+    "coral/runtime/plugin/src/plugin/checkpoint/served.rs",  # `serves_checkpoint`, `source_holds`: whose numbers a server's weights are
+    "coral/runtime/plugin/src/plugin/checkpoint/file.rs",  # `CheckpointFile::bytes`: what the weights are read from
+    "coral/runtime/plugin/src/plugin/open.rs",  # `OpenedParts::right`: what an opened device is
+    "coral/support/math/src",  # what the operators' relations are written with: `field_val`, a bf16's bits as a number
+    "coral/plan/devices/src/contract_bytes",  # `placed`: when a contract is the declared one, put into a plan
+    "coral/std/formats/tensor/src/numeric.rs",  # how a tensor's bytes are read as numbers
+    "coral/std/formats/tensor/src/quant.rs",  # the same for codes with a scale
+    "coral/std/formats/tensor/src/safetensors",  # which bytes of a file are which weight
+    # The lists that several serving roots name: what a server links.
+    "coral/std/formats/tensor/src/lists.rs",
+    "coral/std/kernels/host/src/weights.rs",
+    "coral/std/rewrites/deepseek4/src/lists.rs",
+    "coral/std/rewrites/quant/src/fp8.rs",
+    "coral/std/rewrites/dense/src/partition/laws.rs",
+    "coral/plan/devices/src/model_bytes.rs",
+    "coral/plan/verifier/src/model_wire.rs",  # `same_model`: that the served model is the one that was named
+    "coral/std/backends/gpu/src/files.rs",  # `kernels_pinned`, `picks_pinned`: the picks with what the target says that their library asks (`takes`)
+    "coral/std/backends/gpu/src/backend.rs",  # `SimtCore::holds_code`, `kernel_code`
+    "coral/std/backends/gpu/src/backend/marks.rs",  # `marks_listed`, `marks_kept`: that a plan was asked by the marks and digests of the files that load
+    "coral/std/backends/gpu/src/backend/open.rs",  # `SimtOpener::new`, `asked_for`: that a plan was asked by the files a GPU opens with; that it is the one which runs is `ServedTarget::suits`
+    "coral/plan/devices/src/marked_pointers.rs",  # `pointer_in_range`, `launches_meet_code`: how far a buffer may reach past such a pointer, and that every launch keeps what is said of its slots
+    "coral/plan/devices/src/shared_need.rs",  # `need_met`: how much of its shared memory a launch may need
+    "coral/plan/devices/src/slot_asks.rs",  # `slot_takes`: which argument is of the kind that a kernel takes
+    "coral/plan/devices/src/boxes.rs",  # `box_takes`, `box_inside`: where a box that a kernel takes may lie, and what its sizes may be
+    "coral/plan/devices/src/boxes",  # `box_written`, `numbers_of`: which writes cover a box, and which argument is a size
+    "coral/std/backends/gpu/src/layout/args.rs",  # `ask_of`: which argument is asked for which kind, and which for a box
+    "coral/std/backends/gpu/src/layout/args/boxes.rs",  # `boxes_say`: that the boxes which a plan is asked are those of the kernel's tensor maps
+    "coral/plan/devices/src/argument_multiples.rs",  # `arg_multiple`: what is asked of an argument that a build took for a multiple
+    # What a target and the host promise of themselves.
+    "coral/runtime/plugin/src/plugin/target.rs",  # `ServedTarget::holds`, `checked`: what a target promises of its files
+    "coral/runtime/plugin/src/plugin/host.rs",  # `HostSide::ran`: what the host is said to have done
+    "coral/runtime/plugin/src/plugin/backend.rs",  # `Backend` and `HostKernel`: the words in which a device and the host are spoken of
+    "coral/graph/ir/",  # the graph's data: `operator_semantics_of`: which relation each operator has in a run (plugin/law.rs); plugin/op.rs and plugin/specs.rs
+    "coral/plan/ir/",  # the plan data: `output_kept`, which `rule_checked` reads (derived_links.rs); `operator_graph_matches`, `model_matches`: that a plan is of the served model (model.rs); plugin/library.rs
+    "coral/plan/devices/src/copy.rs",  # `copy_in`: of which contracts the device rows speak without a declaration
+    "coral/std/kernels/manifest/src",  # how a manifest is read, by which code objects are pinned
+    "coral/std/formats/tensor/src/json.rs",  # how the header of a weights file is read
+]
+
+# Where a planned move takes some of these. They count as `sign`, but may be empty or not there yet: until the move is on main nobody can list them
+# above, and after it an edit of the moved file would ask nobody. A move that has landed takes its line up into `sign`.
+coming = [
+    "coral/std/backends/hip/src",  # the startup calls, and the vendor's name for the shared handle
+    "coral/std/backends/cuda/src",
+    "coral/support/",  # the folders of the accepted layout: what the claim reads there asks from its first file on
+    "coral/graph/",
+    "coral/plan/",
+    "coral/runtime/",
+    "coral/server/",
+    "coral/std/policies/prefix-cache/src/page_use.rs",  # it stood under runtime/
+    "coral/std/memory/",  # the chunk arena: it stood under runtime/
+    "coral/std/formats/fp8-copies/src",  # how `coral pin` writes a matrix once more in FP8, for a network that only proposes
+]

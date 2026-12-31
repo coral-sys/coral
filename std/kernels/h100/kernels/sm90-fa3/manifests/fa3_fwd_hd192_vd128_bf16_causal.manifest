@@ -1,0 +1,32 @@
+coral-code-object 1
+entry fa3_fwd_hd192_vd128_bf16_causal
+symbol _ZN7cutlass13device_kernelIN5flash20enable_sm90_or_laterINS1_16FlashAttnFwdSm90INS1_25CollectiveMainloopFwdSm90ILi2EN4cute5tupleIJNS5_1CILi1EEES8_S8_EEENS6_IJNS7_ILi128EEESA_NS7_ILi192EEEEEELi128ENS_10bfloat16_tEfNS_4arch4Sm90ELb1ELb0ELb0ELb1ELb0ELb0ELb0ELb0ELb1ELb1ELb0ELb0ELb0ESD_Li1EEENS1_21CollectiveEpilogueFwdINS6_IJSA_SA_SA_EEES9_SD_SF_Li256ELb1ELb0ELb0ELb0ELi1EEENS1_36VarlenDynamicPersistentTileSchedulerILi128ELi128ELi256ELi32ELb0ELb0ELb1ELb1ELb0ELb1EEEEEEEEEvNT_6ParamsE
+target cuda:sm_90a:32
+code-sha256 8ae0ca443edb10a538397f6366fabf377fa4267ebdaca13541726946127512a4
+block 384
+shared 216064
+param params b2560 1
+family dims tq tk hq hk qrow qhead krow khead vrow vhead
+family carry tq in params 8
+family carry hq in params 16
+family carry qrow in params 24
+family carry qhead in params 32
+family carry tk in params 96
+family carry hk in params 104
+family carry krow in params 112
+family carry khead in params 120
+family carry vrow in params 152
+family carry vhead in params 160
+family tmap mainloop.tma_load_Q.tma_desc bf16 dims 192 tq hq 1 strides mul(qrow,2) mul(qhead,2) 0 box 64 128 1 1 swizzle 128b l2 128b in params 512 read
+family tmap mainloop.tma_load_K.tma_desc bf16 dims 192 tk hk 1 strides mul(krow,2) mul(khead,2) 0 box 64 128 1 1 swizzle 128b l2 128b in params 768 read
+family tmap mainloop.tma_load_V.tma_desc bf16 dims 128 tk hk 1 strides mul(vrow,2) mul(vhead,2) 0 box 64 128 1 1 swizzle 128b l2 128b in params 1024 read
+family tmap mainloop.tma_load_K_new.tma_desc bf16 dims 192 tk hk 1 strides mul(krow,2) mul(khead,2) 0 box 64 128 1 1 swizzle 128b l2 128b in params 1280 read
+family tmap mainloop.tma_load_V_new.tma_desc bf16 dims 128 tk hk 1 strides mul(vrow,2) mul(vhead,2) 0 box 64 128 1 1 swizzle 128b l2 128b in params 1536 read
+family end
+provenance source src/flash-attention/hopper/instantiations/flash_fwd_hdim192_128_bf16_sm90.cu 115dd29f2045df9e2b61458be3ffbd38c9c60ab90897164fc9cad20c9f7b962b
+provenance shim include/torch/headeronly/util/Exception.h e045ce60b3a093f5317c818ff69d46e08c92a205378bd55ca34ae397a6246d0e
+provenance tree src/flash-attention/hopper 90dcb631393b39bd8c619231f49ad8e70511abc95602e35e4e261f44a800f9e4
+provenance tree src/cutlass/include 1ddcf3d5e9a49a48c28ae4eb5b4024f382172c8f2f70d3f7f94595733741e849
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3 -std=c++20 --expt-relaxed-constexpr --expt-extended-lambda --use_fast_math -DFLASHATTENTION_DISABLE_BACKWARD -DFLASHATTENTION_DISABLE_DROPOUT -DFLASHATTENTION_DISABLE_UNEVEN_K -DFLASHATTENTION_DISABLE_PYBIND -DFLASHATTENTION_VARLEN_ONLY -DFLASHATTENTION_PACKGQA_ONLY -DFLASHATTENTION_DISABLE_CLUSTER -DFLASHATTENTION_DISABLE_SM8x -DFLASHATTENTION_DISABLE_APPENDKV -DCUTE_SM90_EXTENDED_MMA_SHAPES_ENABLED -DCUTLASS_ENABLE_GDC_FOR_SM90 -DCUTLASS_ENABLE_DIRECT_CUDA_DRIVER_CALL=1 -DENABLE_FP8 -DNDEBUG -Iinclude -Isrc/flash-attention/hopper -Isrc/cutlass/include
+provenance image nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1 module-id _115dd29f_34_flash_fwd_hdim192_128_bf16_sm90_cu
+abi 112 2560

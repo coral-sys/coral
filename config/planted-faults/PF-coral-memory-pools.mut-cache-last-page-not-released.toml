@@ -1,0 +1,9 @@
+# Control: The pool is not told of the last page that left the prefix cache's tree, so it holds a page that nobody can find or let go.
+# Verus refuses release_evicted_pages.
+[planted_features.expect."PF-coral-memory-pools.mut-cache-last-page-not-released"]
+site = "std/memory/pools/src/cached.rs::release_evicted_pages"
+[[planted_features.expect."PF-coral-memory-pools.mut-cache-last-page-not-released".edit]]
+file = "std/memory/pools/src/cached.rs"
+fn = "release_evicted_pages"
+replace = 'while i < gone.len()'
+with = 'while i + 1 < gone.len()'

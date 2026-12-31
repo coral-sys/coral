@@ -1,0 +1,8 @@
+# Control: a map two of whose elements share bytes goes to the driver.
+[planted_features.expect."PF-coral-backend-gpu.mut-layout-overlap"]
+site = "std/backends/gpu/src/layout.rs::check_strides"
+[[planted_features.expect."PF-coral-backend-gpu.mut-layout-overlap".edit]]
+file = "std/backends/gpu/src/layout.rs"
+fn = "check_strides"
+replace = 'let meet = size > 1 && count > 1 && whole > other && other * count > step;'
+with = 'let meet = false;'

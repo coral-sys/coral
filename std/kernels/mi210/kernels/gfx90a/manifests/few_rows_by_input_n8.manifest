@@ -1,0 +1,26 @@
+coral-code-object 1
+entry few_rows_by_input_n8
+symbol coral_few_rows_by_input
+target hip:gfx90a:64
+code-sha256 84e4a2a7ee5aea9e96c7c76c5858b0c70f6a53403cefefd60f360e589df92d4b
+block 64x16
+shared 0
+param w ptr 4
+param x ptr 8
+param shares ptr 4
+param rows i32 1
+param K i32 1
+param M i32 1
+param parts i32 1
+const ROWS_LO 4
+const ROWS_HI 8
+const OUTPUTS 128
+provenance source src/few_rows_by_input.hip 2949ce15dc23bca703d14bbd91bfb3b237f204a5bac2915a92862a85882a1fa9
+provenance compiler hipcc 7.1.25424-4179531dcd --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=few_rows_by_input_n8 -O3 -DROWS_LO=4 -DROWS_HI=8 -DOUTPUTS=128
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 4
+abi 28 4
+abi 32 4
+abi 36 4

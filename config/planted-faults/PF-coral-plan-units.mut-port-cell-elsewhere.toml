@@ -1,0 +1,12 @@
+# Control: a port may read a buffer that the plan does not have (`cells_in_plan`).
+[planted_features.expect."PF-coral-plan-units.mut-port-cell-elsewhere"]
+site = "plan/units/src/port_points.rs::check_contract_port"
+[[planted_features.expect."PF-coral-plan-units.mut-port-cell-elsewhere".edit]]
+file = "plan/units/src/port_points.rs"
+fn = "check_contract_port"
+replace = '''
+if !check_cells_in_plan(f, &q.view) {
+        return Err(PORT_CELLS);
+    }
+'''
+with = ''''''

@@ -1,0 +1,8 @@
+# Control: a list of unsigned words passes for one of signed words; then its numbers are not shown to be those that the fact speaks of.
+[planted_features.expect."PF-coral-plan-dataflow.mut-copied-facts-unsigned"]
+site = "plan/dataflow/src/copied_facts.rs::signed_formats"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-copied-facts-unsigned".edit]]
+file = "plan/dataflow/src/copied_facts.rs"
+fn = "signed_formats"
+replace = 'Some(WordKindData::I32)'
+with = 'Some(WordKindData::I32 | WordKindData::U32)'

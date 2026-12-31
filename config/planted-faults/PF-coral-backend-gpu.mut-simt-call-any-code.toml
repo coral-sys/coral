@@ -1,0 +1,13 @@
+# Control: call_of takes the handle of an entry whose digest is not the call's code. call_of must not verify.
+# Planted negative control `mut-simt-call-any-code`: a call takes the handle of an entry with another digest.
+[planted_features.expect."PF-coral-backend-gpu.mut-simt-call-any-code"]
+site = "std/backends/gpu/src/backend/vendor.rs::call_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-simt-call-any-code".edit]]
+file = "std/backends/gpu/src/backend/vendor.rs"
+fn = "call_of"
+replace = '''
+if !same(call.code.as_slice(), e.digest.as_slice()) {
+        return Err(crate::backend::REFUSED_CODE);
+    }
+'''
+with = ''

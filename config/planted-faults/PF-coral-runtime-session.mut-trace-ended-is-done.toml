@@ -1,0 +1,9 @@
+# Control: a request that the gate stopped is told as finished.
+# Verus refuses lemma_trace_output.
+[planted_features.expect."PF-coral-runtime-session.mut-trace-ended-is-done"]
+site = "runtime/session/src/execution_state/released.rs::lemma_trace_output"
+[[planted_features.expect."PF-coral-runtime-session.mut-trace-ended-is-done".edit]]
+file = "runtime/session/src/execution_state/released.rs"
+fn = "trace_from"
+replace = 'client_output_of(c.0.history(), q)'
+with = 'ClientOutput { chunks: log_of(sent(c.0.history()), q), done: coral_runtime_plugin::plugin::step_rule::ended(c.0.history(), q) }'

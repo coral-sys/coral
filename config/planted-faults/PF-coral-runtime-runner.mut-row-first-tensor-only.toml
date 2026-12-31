@@ -1,0 +1,8 @@
+# Control: only the first tensor of a row is looked at; every other place is taken for right.
+[planted_features.expect."PF-coral-runtime-runner.mut-row-first-tensor-only"]
+site = "runtime/runner/src/loader/model_weights.rs::check_weight_source"
+[[planted_features.expect."PF-coral-runtime-runner.mut-row-first-tensor-only".edit]]
+file = "runtime/runner/src/loader/model_weights.rs"
+fn = "check_weight_source"
+replace = 'let found = match check_tensor::<F, C>(ix, source, p) {'
+with = 'let found = match check_tensor::<F, C>(ix, source, 0) {'

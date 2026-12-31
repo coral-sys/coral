@@ -1,0 +1,18 @@
+# Two step plans of Llama 3.1 8B on two MI210s (42,112 pages of 16 rows, half of each page on either GPU), by coral_plan_schema::steps::lines: <requests> <steps> <launches>
+# <SHA-256>, then `compared <job> <commit>`. The launches of both GPUs are in the count and in the hash. (The longest plan of all on two GPUs is Gemma's, in gemma3-two-gpus.txt.)
+# 32 2432 is one of the six plans with the most launches in this list, those in which AMD's attention reads the prompts; 32 64 is the longest without it.
+# compared: the launches of the step's one graph on each GPU, in order; the plan's waits, streams and preds are in the hash and were not compared.
+# Each round compared the record's storage, the words read back, and K and V of the step's pages in every layer with those of the same launches made one at a time, in turn for two sets of requests of other lengths, and no byte differed.
+# Of a collective both halves were sent, then both waited for.
+# round: 2026-12-30 from 20:34 to 20:41 (UTC), by the program of 7a228541; 82 of 82 kinds of planted faults were seen in every round of theirs; the GPUs' firmware: MEC 0x60
+# Each plan was played one way: 32 2432 with 32 prompts of 76 tokens, and 32 64 with draft tokens alone (10 requests, so that step did not fill its room for 32). Each way: 400 rounds of the graph queued by four, 133 one at a time, and 136 of its launches with no wait between them.
+# A second program compared saved copies too, after it had seen a planted change in them.
+# The pages of other requests were looked at behind the graph of 32 2432, and stood unchanged; behind the other nobody looked.
+# The plan for 32 requests at 384 rows was played beside them, with 32 prompts of 12 tokens, and no byte differed; for that it has no line.
+# What was not looked at (the weights, the pool and the block table as a whole, buffers that hold no value after the step) is in the trust assumption graph-faithful-replay.
+# The hash is of the plan. How its graph is captured, instantiated and launched, and the ROCm runtime that does it, are not in it, but in programs.txt.
+# A card's comparison shows the replay for the longest plan of each number of GPUs (README.md): a plan that was not compared has no line, and a server starts with it all the same.
+# Earlier comparisons are in this file's history.
+gpus 2
+32 64 852 50053c1fbfc1705dd770290e5b4d1a8f433963c051499f5b4a82db8b3909b1ef compared 639407 7a228541e7c51ccf383b3100fab5a0cd2c6bd488
+32 2432 1108 be321d6584dd842c7f66e77ae960d83364657a0ec07fa3b8363d8f5c7b88026c compared 639407 7a228541e7c51ccf383b3100fab5a0cd2c6bd488

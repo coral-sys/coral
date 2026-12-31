@@ -1,0 +1,8 @@
+# Control: a copy's unit may count its items from another number of its record than its facts name, as if verified startup had not compared the two (olds_named); lemma_unit_counted must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-copy-counts-anywhere"]
+site = "runtime/session/src/execution_state/proved/copies_named.rs::lemma_unit_counted"
+[[planted_features.expect."PF-coral-runtime-session.mut-copy-counts-anywhere".edit]]
+file = "runtime/session/src/execution_state/proved/copies_named.rs"
+fn = "lemma_unit_counted"
+replace = 'olds_named(s.session().opened.1.raw, w.r.invocations[nu.0].plan as int) && '
+with = ''

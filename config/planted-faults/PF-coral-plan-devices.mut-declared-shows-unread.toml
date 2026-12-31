@@ -1,0 +1,12 @@
+# Control: a declaration may show its items more rows of an input than an event reads. check_instance must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-shows-unread"]
+site = "plan/devices/src/declared.rs::check_instance"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-shows-unread".edit]]
+file = "plan/devices/src/declared.rs"
+fn = "check_instance"
+replace = '''
+    if !check_rows_shown(x) {
+'''
+with = '''
+    if false {
+'''

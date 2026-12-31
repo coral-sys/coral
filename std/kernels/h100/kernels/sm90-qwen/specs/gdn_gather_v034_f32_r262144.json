@@ -1,0 +1,25 @@
+{
+ "entry": "gdn_gather_v034_f32_r262144",
+ "compiler": "triton",
+ "reason": "vLLM's initial-state gather of the chunked GDN prefill (_gather_initial_states_kernel), vLLM v0.34.0 (62d4bc3c), verbatim (src/vllm034), as vLLM's GDN mixed step calls it before chunk_gated_delta_rule (gather_initial_states(ssm_state, prefill_state_indices, prefill_has_initial_state), qwen_gdn_linear_attn.py _forward_core step 2.3) at Qwen3.6-35B-A3B TP2 (a two-GPU shard): row_size 262144 (one fp32 [16][128][128] slot), BLOCK_SIZE 1024, 8 warps, Triton's default 3 stages, grid (row_size / 1024, prefill runs), int32 indices and bool flags of stride 1 (Triton's equal-to-1 specialization), the slot stride run time (16-divisible), launch_pdl true, the value vLLM passes on sm_90 (current_platform.is_arch_support_pdl(): capability major >= 9); launched without the PDL attribute its griddepcontrol instructions are believed to wait for nothing (row pdl-wait-first). The index and flag pointers carry no alignment hint: vLLM passes them as views at the decode count (non_spec_state_indices_tensor[num_decodes:], has_initial_state[num_decodes:], gdn_attn.py), so its JIT builds this variant whenever that offset is not a multiple of 16 bytes, and Coral passes the same views. A run with has_initial_state 0 gets zeros and reads no slot.",
+ "path": "src/vllm034",
+ "module": "vllm.model_executor.layers.mamba.ops.gather_initial_states",
+ "source_sha256": "5198bb6de6d91c583a5f65d926412a76ee04a06fa72aaba76eaf156b27cd0523",
+ "kernel": "_gather_initial_states_kernel",
+ "target": "cuda:90:32",
+ "num_warps": 8,
+ "num_stages": 3,
+ "triton": "3.8.0",
+ "params": {
+  "state_ptr": "*fp32:16",
+  "indices_ptr": "*i32",
+  "has_initial_state_ptr": "*i1",
+  "output_ptr": "*fp32:16",
+  "stride_state_batch": "i32:16",
+  "stride_indices": "one",
+  "stride_has_initial_state": "one",
+  "row_size": 262144,
+  "BLOCK_SIZE": 1024,
+  "launch_pdl": true
+ }
+}

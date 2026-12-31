@@ -1,0 +1,8 @@
+# Control: a rank outside the group makes a first call, past the memory. next must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-life-first-call-of-a-stranger"]
+site = "std/backends/gpu/src/device/life/join_gate/first_calls.rs::next"
+[[planted_features.expect."PF-coral-backend-gpu.mut-life-first-call-of-a-stranger".edit]]
+file = "std/backends/gpu/src/device/life/join_gate/first_calls.rs"
+fn = "next"
+replace = 'self.rank >= self.round.nranks || '
+with = ''

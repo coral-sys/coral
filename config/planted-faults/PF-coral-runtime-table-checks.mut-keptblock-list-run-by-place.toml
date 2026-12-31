@@ -1,0 +1,8 @@
+# Control: a place names its own number and not its run.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-list-run-by-place"]
+site = "runtime/table-checks/src/staged_facts/kept_block/lists.rs::write_run"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-list-run-by-place".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/lists.rs"
+fn = "write_run"
+replace = 'fill(b, c, k, k + m, r as i64)'
+with = 'fill(b, c, k, k + m, k as i64)'

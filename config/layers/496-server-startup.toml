@@ -1,0 +1,20 @@
+# server/startup (coral-server-startup): the boot that every application shares. An application gives it one value and uses it; it uses no application, card (server/devices/mi210, server/devices/h100),
+# root or kernel table, so what is a vendor's own stays in the card's crate. Nor any planner (std/planners): an application's `plans` says which one makes its plans, and the start reads what `coral_plan_schema::planned` says of them.
+# Plain Rust above the serving boundary: it may use Layer 1 (runtime/requests), the models, the batcher and the server crates (server/), and no checked or trusted crate,
+# on every kind of dependency. The layer is the crate's place, so `verify = true` in its manifest takes no crate out.
+# The list is exact: a right that no dependency uses is refused (report_unused_edges).
+# Controls: tools/lint_tests/test_boundary_layers.py, test_card_support.py.
+[[layer]]
+name = "server/startup"
+dir = "server/startup"
+may_depend_on = [
+  "plan/schema",
+  "server/command",
+  "server/frontends",
+  "server/frontends/traits",
+  "server/scheduling-policy",
+  "server/worker",
+  "std/models",
+]
+external_allow = []
+external_build = true

@@ -1,0 +1,25 @@
+# std/formats/ (plugin kind `formats`): decode of stored bytes, header parse (CodecSpec, CheckpointFormat). One layer
+# for every crate of the kind, first- or third-party, so an outside plugin gets the same rule. The kind edges are fixed
+# (the unified architecture's plugin kinds):
+#   formats, ops  <-  rewrites, decode  <-  models, kernels (and backends)      frontends      coral-runtime-execution  <-  policy
+# Every kind may use coral-runtime-plugin, coral-plan-verifier and the vendor-free core crates; no plugin depends on another of
+# its own kind (the layer does not list itself). A floating-point number is an exact real, so this kind also uses the math
+# base (support/math). The list is a rule, not an inventory of edges in use (report_unused = false).
+# Controls: tools/lint_tests/test_tiers.py (PluginKinds).
+[[layer]]
+name = "std/formats"
+dir = "std/formats"
+exclude_dirs = ["std/formats/fp4-tiles", "std/formats/fp8-copies"]
+allow_empty = true
+report_unused = false
+may_depend_on = [
+  "core/spec",
+  "graph/ir",
+  "plan/ir",
+  "runtime/plugin",
+  "std/kernels/manifest",
+  "support/collections",
+  "support/math",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

@@ -1,0 +1,43 @@
+[package]
+name = "coral-oracle"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral's oracle: the exact value of each operator in 64-bit numbers, one table of tolerances, and the plain mistakes that a kernel's inputs have to show. Used by the tools that test kernels, never by serving."
+
+[lib]
+name = "coral_oracle"
+path = "src/lib.rs"
+
+[dependencies]
+# The dense operators' own tables and the quantizer's words; the policy's digest is the checkout's one SHA-256.
+coral-graph-ir = { path = "../../graph/ir", version = "0.1.0" }
+coral-op-dense = { path = "../../std/ops/dense", version = "0.1.0" }
+coral-op-quant = { path = "../../std/ops/quant", version = "0.1.0" }
+# The form in which a card reads FP4 weights, and what a code stands for: one text for the walks of a graph, the simulated kernels and this.
+coral-operator-values = { path = "../operator-values", version = "0.1.0" }
+coral-tcb = { path = "../../support/sha256", version = "0.1.0" }
+# A contract's views, their arguments and the memory that they are read from, and the points of a fact's box.
+coral-plan-analysis = { path = "../../plan/analysis", version = "0.1.0" }
+coral-plan-ir = { path = "../../plan/ir", version = "0.1.0" }
+coral-tester-facts = { path = "../tester-facts", version = "0.1.0" }
+
+[dev-dependencies]
+# The meaning digest's computation (`cargo coral meanings`): a test checks the pinned digests against it.
+cargo-coral = { path = "../cli", version = "0.1.0" }
+# The kinds of index words, for the tests of the views.
+coral-spec = { path = "../../core/spec", version = "0.1.0" }
+
+[package.metadata.verus]
+verify = false
+
+[lints]
+workspace = true
+
+[package.metadata.coral]
+# Directories outside this crate that it reads by path, relative to this crate: where the pinned meanings test runs `cargo coral meanings`' computation on
+# every operator of the checkout.
+reads = ["../../core", "../../engines", "../../runtime", "../../sdk", "../../graph", "../../plan", "../../server", "../../std", "../../tests/block-diffusion-plugins", "../../tests/simulated-backend", "../../tests/simulated-driver", "../../support"]

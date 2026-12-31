@@ -1,0 +1,8 @@
+# Control: a lookup that reads two tables of the block counts as one of either (expected refusal: token_tables.rs::one_table).
+[planted_features.expect."PF-coral-plan-dataflow.mut-tokens-of-two-tables"]
+site = "plan/dataflow/src/token_tables.rs::one_table"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-tokens-of-two-tables".edit]]
+file = "plan/dataflow/src/token_tables.rs"
+fn = "one_table"
+replace = 'Some(o) => if o.buf != new.buf || o.at != new.at {'
+with = 'Some(o) => if o.buf != new.buf {'

@@ -1,0 +1,20 @@
+# Control: launches are packed once at one record's parameters (runner/packed.rs).
+# planted (mut-packed-with-params): packed at one record's parameters, so a launch that reads one is kept as well
+[planted_features.expect."PF-coral-runtime-runner.mut-packed-with-params"]
+site = "runtime/runner/src/runner/packed.rs::PackedLaunches::open"
+[[planted_features.expect."PF-coral-runtime-runner.mut-packed-with-params".edit]]
+file = "runtime/runner/src/runner/packed.rs"
+fn = "open"
+replace = 'let frame = InvocationFrame { bases, params: Vec::new() };'
+with = 'let frame = InvocationFrame { bases, params: params_of_one_record() };'
+[[planted_features.expect."PF-coral-runtime-runner.mut-packed-with-params".edit]]
+file = "runtime/runner/src/runner/packed.rs"
+before = "lemma_has_calls"
+with = '''
+/// One record's parameters: parameter 0 is 1.
+fn params_of_one_record() -> (v: Vec<(u64, i64)>) {
+    let mut v = Vec::new();
+    v.push((0, 1));
+    v
+}
+'''

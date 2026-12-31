@@ -1,0 +1,13 @@
+# The code that is believed in tests alone: Verus takes it as given in a test's crate, and no server links it. So it is no part
+# of the serving claim, and rule tcb-inventory does not count it. That nothing which ships reaches it, directly or through another
+# crate, is refused by strata.toml (`deny_reach`); control: tools/lint_tests/test_tiers.py,
+# test_nothing_that_ships_reaches_a_simulated_device.
+# `cap_delta.py --tcb-crates --inventory tcb-test-inventory` counts it. No crate assumption is asked of it: the premise beside each entry says what is believed.
+# plain-beside-trusted and plain-exec-fns have both lists as `counted` (their controls hold them equal).
+[ast.rules.tcb-test-inventory]
+kind = "tcb_boundary"
+include = [
+  "tests/simulated-driver/**",  # the simulated CPU device (assumption cpu-device)
+]
+tests = true
+loc = { count = "code" }

@@ -1,0 +1,25 @@
+coral-code-object 1
+entry embed_gather_scaled_bf16_g3
+symbol coral_embed_gather_scaled
+target hip:gfx90a:64
+code-sha256 fb2f06f00c78ebb770d6f845d16de06f71a741fd6de6c3c3fff584655c31fc1b
+block 256
+shared 0
+param tok ptr 4
+param table ptr 16
+param out ptr 16
+param err ptr 4
+param rows i64 1
+param n i64 1
+param vocab i64 1
+const SCALE_Q16 4816896
+provenance source src/embed_scaled.hip 97153f11b9cb608c4decee974e9a53ee3225aace2adf972c5af9dcbc3aecbcd3
+provenance include bf16_rne.h 8a55c84fe6564d609dfb5506ad023197a4dd0f99c26b14c0e0a9a1f55c41fbc5
+provenance compiler hipcc 6.4.43483-a187df25c --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=embed_gather_scaled_bf16_g3 -O3 -DSCALE_Q16=4816896
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8

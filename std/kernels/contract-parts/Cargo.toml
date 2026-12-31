@@ -1,0 +1,25 @@
+[package]
+name = "coral-kernel-contract-parts"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral kernel contract parts: what a kernel computes, written once for every device."
+
+[lib]
+name = "coral_kernel_contract_parts"
+path = "src/lib.rs"
+
+[dependencies]
+coral-plan-contract-builders = { path = "../../../plan/contract-builders", version = "0.1.0" }
+coral-kernel-contract-forms = { path = "../contract-forms", version = "0.1.0" }
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+
+[package.metadata.coral]
+# Directories outside this crate that its test reads by path: the contracts of the two devices, which call the parts.
+reads = ["../mi210/src", "../h100-attention/src", "../h100-builds/src", "../h100-entries/src", "../h100-experts/src", "../h100-experts-fp8/src", "../h100-products/src", "../h100-recurrent/src", "../h100-rows/src"]
+
+[lints]
+workspace = true

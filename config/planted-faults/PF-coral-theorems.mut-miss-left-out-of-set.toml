@@ -1,0 +1,8 @@
+# Control: a missed value is `Fault` in the valuation and the set does not name it; lemma_new_fault must not verify.
+[planted_features.expect."PF-coral-theorems.mut-miss-left-out-of-set"]
+site = "core/theorems/src/execution/kernel_contract/unit_step_proof/unit_step.rs::lemma_new_fault"
+[[planted_features.expect."PF-coral-theorems.mut-miss-left-out-of-set".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "unit_taint"
+replace = 'let bad = item_tainted(sem, k, ev, ib.0);'
+with = 'let bad = item_faulted(sem.codecs, k, ev, ib.0);'

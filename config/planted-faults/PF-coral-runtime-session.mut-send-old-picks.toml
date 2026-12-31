@@ -1,0 +1,15 @@
+# Control: the older list of kept outputs stays after a record that wrote the buffer (expected
+# refusal: ExecutionState::note_answer).
+# Planted control: the older list stays after a record that wrote the buffer, so a later row takes another step's token. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-send-old-picks"]
+site = "runtime/session/src/execution_state/submit/send.rs::ExecutionState::note_answer"
+[[planted_features.expect."PF-coral-runtime-session.mut-send-old-picks".edit]]
+file = "runtime/session/src/execution_state/submit/send.rs"
+fn = "note_answer"
+replace = '''
+        if writes {
+'''
+with = '''
+        let writes = false;
+        if writes {
+'''

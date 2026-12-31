@@ -1,0 +1,9 @@
+# Control: a need that the recorded order does not keep is passed over, so a graph that lost a wait is served. first_lost
+# must not verify: it says that every need is kept.
+[planted_features.expect."PF-coral-runtime-runner.mut-lost-need-passed"]
+site = "runtime/runner/src/runner/run_order.rs::first_lost"
+[[planted_features.expect."PF-coral-runtime-runner.mut-lost-need-passed".edit]]
+file = "runtime/runner/src/runner/run_order.rs"
+fn = "first_lost"
+replace = 'if a >= b || !order.is_before(a, b) {'
+with = 'if a >= b {'

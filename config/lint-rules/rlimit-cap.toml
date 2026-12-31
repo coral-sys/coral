@@ -1,0 +1,6 @@
+# A `#[verifier::rlimit(N)]` may lower a function's solver budget, never raise it past Verus's default (10 units of
+# 3,000,000 Z3 resource units): a proof that needs more is split.
+[ast.rules.rlimit-cap]
+kind = "crate_hygiene"
+tests = true
+max_rlimit = 10

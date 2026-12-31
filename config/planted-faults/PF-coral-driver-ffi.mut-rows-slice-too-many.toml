@@ -1,0 +1,8 @@
+# Control: the call gets a slice more than there are copies. Verus refuses rows_at_head.
+[planted_features.expect."PF-coral-driver-ffi.mut-rows-slice-too-many"]
+site = "std/drivers/ffi/src/checks/rows.rs::rows_at_head"
+[[planted_features.expect."PF-coral-driver-ffi.mut-rows-slice-too-many".edit]]
+file = "std/drivers/ffi/src/checks/rows.rs"
+fn = "rows_at_head"
+replace = 'let r = SliceCopy { dst, src, width: n, dst_rows, src_rows, slices };'
+with = 'let r = SliceCopy { dst, src, width: n, dst_rows, src_rows, slices: if slices < usize::MAX { slices + 1 } else { slices } };'

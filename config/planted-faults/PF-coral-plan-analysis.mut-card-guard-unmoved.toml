@@ -1,0 +1,8 @@
+# Control: a GPU's read takes the positions of another token's request (say_as_step).
+[planted_features.expect."PF-coral-plan-analysis.mut-card-guard-unmoved"]
+site = "plan/analysis/src/moved_tokens/data.rs::say_as_step"
+[[planted_features.expect."PF-coral-plan-analysis.mut-card-guard-unmoved".edit]]
+file = "plan/analysis/src/moved_tokens/data.rs"
+fn = "say_as_step"
+replace = 'guards: move_affines(gs, x.c)?'
+with = 'guards: move_affines(gs, 0)?'

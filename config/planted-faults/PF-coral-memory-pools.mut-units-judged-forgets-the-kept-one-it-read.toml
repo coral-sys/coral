@@ -1,0 +1,12 @@
+# Control: The request slot has read a state that was let go, and its unit does not come back.
+# Verus refuses commit_last_proposed_state.
+[planted_features.expect."PF-coral-memory-pools.mut-units-judged-forgets-the-kept-one-it-read"]
+site = "std/memory/pools/src/units/proposed_steps.rs::RecurrentStatePool::commit_last_proposed_state"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-judged-forgets-the-kept-one-it-read".edit]]
+file = "std/memory/pools/src/units/proposed_steps.rs"
+fn = "RecurrentStatePool::commit_last_proposed_state"
+replace = '''
+        if r > 0 {
+            self.let_out(r);
+        }'''
+with = ''

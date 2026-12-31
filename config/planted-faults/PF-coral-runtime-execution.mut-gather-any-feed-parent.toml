@@ -1,0 +1,15 @@
+# Control: a step fed on the GPU from any step is taken as fed from the one before it (expected refusal:
+# session/control/deliver/candidates.rs::fed_token_for).
+# Planted control: any step on the feed edge is taken for the one before. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-gather-any-feed-parent"]
+site = "runtime/execution/src/session/control/deliver/candidates.rs::fed_token_for"
+[[planted_features.expect."PF-coral-runtime-execution.mut-gather-any-feed-parent".edit]]
+file = "runtime/execution/src/session/control/deliver/candidates.rs"
+fn = "fed_token_for"
+replace = '''
+    if follows {
+'''
+with = '''
+    let follows = true;
+    if follows {
+'''

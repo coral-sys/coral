@@ -1,0 +1,8 @@
+# Control: a contract is called right though its items may miss. That a contract with a miss is not right must not verify.
+[planted_features.expect."PF-coral-theorems.mut-right-though-missed"]
+site = "core/theorems/src/execution/right_contracts.rs::control_a_miss_is_not_right"
+[[planted_features.expect."PF-coral-theorems.mut-right-though-missed".edit]]
+file = "core/spec/src/execution/run/device_assumptions.rs"
+fn = "contract_right"
+replace = '==> !#[trigger] item_missed('
+with = '==> true || !#[trigger] item_missed('

@@ -1,0 +1,8 @@
+# Control: the slots' facts of a unit's last event count where the unit starts, whether or not that event is the first on its GPU (check_packed_where_it_starts).
+[planted_features.expect."PF-coral-plan-dataflow.mut-closed-rows-last-event-facts"]
+site = "plan/dataflow/src/closed_block_reads.rs::check_packed_where_it_starts"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-closed-rows-last-event-facts".edit]]
+file = "plan/dataflow/src/closed_block_reads.rs"
+fn = "check_packed_where_it_starts"
+replace = '&k.events[0].int_pre'
+with = '&k.events[k.events.len() - 1].int_pre'

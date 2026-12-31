@@ -1,0 +1,12 @@
+# Control: a collective may state an integer fact at its end; check_event_joint_plain must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-joints-any-post"]
+site = "plan/devices/src/joints_plain.rs::check_event_joint_plain"
+[[planted_features.expect."PF-coral-plan-devices.mut-joints-any-post".edit]]
+file = "plan/devices/src/joints_plain.rs"
+fn = "check_event_joint_plain"
+replace = '''
+if !e.int_post.is_empty() {
+        return Err((CAUSE_JOINT_POST, 0));
+    }
+'''
+with = ''

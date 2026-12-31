@@ -1,0 +1,8 @@
+# Control: an output that was computed from an item that missed is called untainted: the condition asks for faults alone.
+[planted_features.expect."PF-coral-theorems.mut-untainted-misses-left-out"]
+site = "core/theorems/src/serving/response/untainted_controls.rs::control_missed_output"
+[[planted_features.expect."PF-coral-theorems.mut-untainted-misses-left-out".edit]]
+file = "core/spec/src/serving/response.rs"
+fn = "clean_outputs"
+replace = 'run_taint(w.sem, w.d, w.r)'
+with = 'crate::execution::run::run_faults(w.sem.codecs, w.d, w.r)'

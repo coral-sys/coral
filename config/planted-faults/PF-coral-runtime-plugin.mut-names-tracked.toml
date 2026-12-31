@@ -1,0 +1,15 @@
+# Control: the maker of names that a proof built from its parts is used as a token; Verus's mode check refuses.
+[planted_features.expect."PF-coral-runtime-plugin.mut-names-tracked"]
+site = "runtime/plugin/src/plugin/host_sources/built_of.rs::control_names_tracked"
+by = "compiler"
+obligation = { says = ["expression has mode spec, expected mode proof"] }
+[[planted_features.expect."PF-coral-runtime-plugin.mut-names-tracked".edit]]
+file = "runtime/plugin/src/plugin/host_sources/built_of.rs"
+after = "lemma_host_names_of"
+with = '''
+/// Planted `mut-names-tracked`: the maker of names is used as a token.
+fn control_names_tracked(sid: Ghost<SessionId>) -> Tracked<HostAddresses> {
+    let tracked x = lemma_host_names_of(1, 1, false, sid@, Seq::empty());
+    Tracked(x)
+}
+'''

@@ -1,0 +1,8 @@
+# Control: the page of the mark itself is given for that of the one before it; then a page that came back would stand behind a sibling's, or behind itself.
+[planted_features.expect."PF-coral-runtime-execution.mut-page-before-is-the-mark-s-own"]
+site = "runtime/execution/src/session/control/prefix_cache/tiered_marks/reach.rs::TieredMarks::parent_device_page"
+[[planted_features.expect."PF-coral-runtime-execution.mut-page-before-is-the-mark-s-own".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/tiered_marks/reach.rs"
+fn = "TieredMarks::parent_device_page"
+replace = 'Some(self.entries[before as usize].device_page)'
+with = 'Some(self.entries[n].device_page)'

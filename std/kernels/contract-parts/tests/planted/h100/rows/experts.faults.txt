@@ -1,0 +1,55 @@
+# The scores in the format that vLLM hands its other build.
+fault router
+- io: route::Buffers<f32, EXPERTS,
++ io: route::Buffers<bf16, EXPERTS,
+says a buffer is given to a pointer to another format
+
+# A down product that leaves out the row's weight of the expert.
+fault few_rows_experts_034
+- MUL_ROUTED_WEIGHT: 1,
+-         C_IS_SORTED
++ MUL_ROUTED_WEIGHT: 0,
++         C_IS_SORTED
+says the build was compiled with another number than the contract says
+
+# The router's eight choices a row for the build that was compiled for nine: an entry would read the row of another one.
+fault folded_experts
+- built(up {
+-         top_k: PICKS,
++ built(up {
++         top_k: TOP_K,
+says the build was compiled with another number than the contract says
+
+# Another count of experts than the kernel that writes the ninth choice was compiled for: it would name another matrix.
+fault folded_experts
+- CORAL_EXPERTS: EXPERTS,
++ CORAL_EXPERTS: PICKS,
+says the build was compiled with another number than the contract says
+
+# The sum forgets an input or a value. A name that nothing uses is refused by rustc, so each stands in a list that goes nowhere.
+# Two pieces of one weight exchanged no check sees: a plan binds each piece to its own weight.
+fault folded_experts
+in part expert_sums
+- [x, share]);
+-     let shared: [_; HIDDEN]
++ [x, shared_ups]);
++     let _nowhere = list![share];
++     let shared: [_; HIDDEN]
+says an input that nothing takes
+
+fault folded_experts
+in part expert_sums
+- [weights, each],
+-     );
+-     let shared_gate
++ [each, each]);
++     let _nowhere = list![weights];
++     let shared_gate
+says an input that nothing takes
+
+fault folded_experts
+in part expert_sums
+- out = op("coral/add", [HIDDEN, TERMS, code(F)], [routed, shared]);
++ let nobody: [_; HIDDEN] = op("coral/add", [HIDDEN, TERMS, code(F)], [routed, shared]);
++     let _nowhere = list![nobody];
+says a value that nothing takes

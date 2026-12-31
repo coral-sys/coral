@@ -1,0 +1,9 @@
+# Control: the trace leaves out how the last GPU joined the group.
+# Verus refuses theorem_claim.
+[planted_features.expect."PF-coral-runtime-session.mut-trace-join-gone"]
+site = "runtime/session/src/execution_state/theorem/shown.rs::theorem_claim"
+[[planted_features.expect."PF-coral-runtime-session.mut-trace-join-gone".edit]]
+file = "runtime/session/src/execution_state/released.rs"
+fn = "trace_from"
+replace = 'joins: joins_of(h.sides.devices()),'
+with = 'joins: joins_of(h.sides.devices()).drop_last(),'

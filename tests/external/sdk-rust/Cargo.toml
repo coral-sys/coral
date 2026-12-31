@@ -1,0 +1,8 @@
+[package]
+name = "external-sdk-rust"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dev-dependencies]
+coral = { package = "coral-sdk", path = "CORAL_ROOT/sdk" }

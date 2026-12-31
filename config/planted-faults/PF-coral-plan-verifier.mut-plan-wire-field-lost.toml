@@ -1,0 +1,14 @@
+# Control: the parameters that a graph was captured with are left out on the way from a plain plan;
+# plan_of must not verify.
+[planted_features.expect."PF-coral-plan-verifier.mut-plan-wire-field-lost"]
+site = "plan/verifier/src/from_wire.rs::plan_of"
+[[planted_features.expect."PF-coral-plan-verifier.mut-plan-wire-field-lost".edit]]
+file = "plan/verifier/src/from_wire.rs"
+fn = "plan_of"
+replace = '''
+    PlanData {
+'''
+with = '''
+    let captured: Option<Vec<ParamIxWire>> = None;
+    PlanData {
+'''

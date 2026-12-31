@@ -1,0 +1,9 @@
+# Control: the trace has the GPUs in the opposite order.
+# Verus refuses theorem_claim.
+[planted_features.expect."PF-coral-runtime-session.mut-trace-rows-exchanged"]
+site = "runtime/session/src/execution_state/theorem/shown.rs::theorem_claim"
+[[planted_features.expect."PF-coral-runtime-session.mut-trace-rows-exchanged".edit]]
+file = "runtime/session/src/execution_state/released.rs"
+fn = "trace_from"
+replace = 'device_handles: gpu_ids_of(h.sides.devices()),'
+with = 'device_handles: gpu_ids_of(h.sides.devices()).reverse(),'

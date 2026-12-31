@@ -1,0 +1,8 @@
+# Control: an engine need not show what the GPUs were given and what came back; lemma_run_serves must not verify.
+[planted_features.expect."PF-coral-theorems.mut-release-submitted-unsaid"]
+site = "core/theorems/src/end_to_end/release_claim.rs::lemma_run_serves"
+[[planted_features.expect."PF-coral-theorems.mut-release-submitted-unsaid".edit]]
+file = "core/spec/src/claim.rs"
+fn = "shown"
+replace = '&&& submitted_work_follows_plans(t, w)'
+with = ''

@@ -1,0 +1,14 @@
+# tools/tester-facts (coral-tester-facts): a plan's integer facts decided on real memory (the guarded walk over a fact's
+# box), with their proofs, for the probes of kernels, the oracle and the plan tests. It reads the plan verifier's data,
+# arguments and byte memory (plan/verifier), states its results in the core's semantics (core/spec) and uses
+# the index lemmas of support/math. Serving never links it.
+[[layer]]
+name = "tools/tester-facts"
+dir = "tools/tester-facts"
+may_depend_on = [
+  "support/math",
+  "core/spec",
+  "graph/ir",
+  "plan/ir",
+  "plan/analysis",
+]

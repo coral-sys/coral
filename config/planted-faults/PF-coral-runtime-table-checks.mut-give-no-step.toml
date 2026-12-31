@@ -1,0 +1,8 @@
+# Control: a record without a step passes, whose empty picks name a batch token that is not there.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-give-no-step"]
+site = "runtime/table-checks/src/staged_facts/written/rows_give.rs::step_checks"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-give-no-step".edit]]
+file = "runtime/table-checks/src/staged_facts/written/rows_give.rs"
+fn = "step_checks"
+replace = 'n == 0'
+with = 'false'

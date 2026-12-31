@@ -1,0 +1,8 @@
+# A step whose plan reads a block table says of it that nothing is read there, and sends nothing.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-step-table-left-out"]
+site = "runtime/table-checks/src/staged_facts/record_group/ahead.rs::TablesAhead::of"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-step-table-left-out".edit]]
+file = "runtime/table-checks/src/staged_facts/record_group/ahead.rs"
+fn = "of"
+replace = 'if i < cells.len() {'
+with = 'if false {'

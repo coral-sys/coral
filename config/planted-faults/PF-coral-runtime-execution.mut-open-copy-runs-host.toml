@@ -1,0 +1,8 @@
+# Control: a copy's plan whose first unit runs on the host opens, so its record would have a block that nobody checked.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-copy-runs-host"]
+site = "runtime/execution/src/session/opened_plans.rs::check_no_host_unit"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-copy-runs-host".edit]]
+file = "runtime/execution/src/session/opened_plans.rs"
+fn = "check_no_host_unit"
+replace = 'host[i].work(u).is_some()'
+with = 'u > 0 && host[i].work(u).is_some()'

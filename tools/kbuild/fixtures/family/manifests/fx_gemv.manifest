@@ -1,0 +1,26 @@
+coral-code-object 1
+entry fx_gemv
+symbol fx_gemv
+target cuda:sm_90:32
+code-sha256 c0a01c4499b9adc4e52550ab2b3140ecf5c1f1b565eb62627bdb3e59d4e1ab63
+block 256x1x1
+shared 0
+family dims rows cols
+family grid ceil(rows,16) 1 1
+family launch_bounds 256
+family param tag tag
+family param w buf read bf16 row_major mul(rows,cols)
+family param x buf read f32 contiguous cols
+family param y buf readwrite f32 contiguous rows
+family param res alias_opt y
+family param cols i64 cols
+family end
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8

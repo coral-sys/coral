@@ -1,0 +1,59 @@
+coral-code-object 1
+entry gdn_post_conv_bf16_h8_hv16_k128_abf16
+symbol _fused_post_conv_kernel
+target hip:gfx90a:64
+code-sha256 29df60bb1d76cca7d81c3852070f00f96332280476670da306b62b4e027f4dca
+block 256
+shared 0
+param mixed_qkv_ptr ptr 16 range32
+param a_ptr ptr 16 range32
+param b_ptr ptr 16 range32
+param A_log_ptr ptr 16 range32
+param dt_bias_ptr ptr 16 range32
+param q_ptr ptr 16 range32
+param k_ptr ptr 16 range32
+param v_ptr ptr 16 range32
+param g_ptr ptr 16 range32
+param beta_ptr ptr 16 range32
+param stride_x_tok i32 16
+param stride_a_tok i32 16
+param stride_b_tok i32 16
+param stride_q_tok i32 16
+param stride_k_tok i32 16
+param stride_v_tok i32 16
+param L i32 1
+param global_scratch null 1
+param profile_scratch null 1
+const APPLY_L2NORM true
+const BK 128
+const BLOCK_T 16
+const BV 128
+const H 8
+const HV 16
+const K 128
+const L2NORM_EPS 1e-06
+const OUTPUT_G_EXP false
+const SOFTPLUS_THRESHOLD 20.0
+const V 128
+provenance source vllm.third_party.flash_linear_attention.ops.fused_gdn_prefill_post_conv b0ed133f08afe6dd47136cc31117e0b77bba86464bfce730b463115d8dcae3de
+provenance compiler triton 3.8.0 warps 4 stages 2 line-info off
+provenance triton-files-sha256 cf673875be70b48ca0815c00878a9351c6c802d01a85932c150681577c8cffda
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 4
+abi 84 4
+abi 88 4
+abi 92 4
+abi 96 4
+abi 100 4
+abi 104 4
+abi 112 8
+abi 120 8

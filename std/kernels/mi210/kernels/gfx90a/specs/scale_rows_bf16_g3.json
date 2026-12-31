@@ -1,0 +1,31 @@
+{
+ "entry": "scale_rows_bf16_g3",
+ "compiler": "hipcc",
+ "hipcc": "7.1.25424-4179531dcd",
+ "reason": "own: Gemma 3 27B's embedding scale (73.5) behind the sum of the cards' parts of the embedding; vLLM's kernel for it (ind_b7dc15ae) reads the scale from a buffer on the card and has the first norm in it",
+ "file": "src/scale_rows.hip",
+ "source_sha256": "b76c0c4273399d9658098a1ee3145fd76a458cd37ed4639b64492de2bc718fbf",
+ "kernel": "coral_scale_rows",
+ "target": "hip:gfx90a:64",
+ "block": 256,
+ "defines": {
+  "SCALE_Q16": 4816896
+ },
+ "params": [
+  [
+   "x",
+   "ptr",
+   2
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "n",
+   "i64",
+   1
+  ]
+ ]
+}

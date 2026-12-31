@@ -1,0 +1,20 @@
+# Gemma 3's row: another width than the library's build has.
+fault matmul1_by_input
+- K: 10752, N0: 5376
++ K: 10752, N0: 5377
+says the build was compiled with another number than the contract says
+
+# The weights of two products by input, whose build was made for the other place of a weight.
+fault matmul2_by_input
+-         N: N0 + N1,
+-         WEIGHT_TRANSPOSED: 0,
++         N: N0 + N1,
++         WEIGHT_TRANSPOSED: 1,
+says the build was compiled with another number than the contract says
+
+# A build has a constant of which the contract says nothing.
+fault matmul3_by_input
+-         N: N0 + N1 + N2,
+-         WEIGHT_TRANSPOSED: 0,
++         N: N0 + N1 + N2,
+says the contract says nothing of a number that its build was compiled with

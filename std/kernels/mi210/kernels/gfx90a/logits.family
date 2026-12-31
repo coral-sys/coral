@@ -1,0 +1,63 @@
+# logits.family: the MI210 (gfx90a) logits permute `coral_logits_permute` (src/logits_permute.hip, this project's own
+# kernel, built by specs/logits_permute_bf16_w2_vh<share>.json with hipcc 6.4.1) as an own kernel: what each parameter
+# means, one entry per vocabulary share. Read by tools/kbuild/family.py with the build's manifest
+# (manifests/<entry>.manifest: the kernel's arguments in order and its symbol) and its code object; the clean engine's
+# ABI reader takes each pointer's role from here. The sm_90 build of the same body
+# (std/kernels/h100/kernels/sm90-logits) declares the same entries with the same lines (two files may declare one
+# entry only with equal lines).
+#
+# The operation: out[r][q * VH + j] = in[q][r][j] for r < rows, q < 2, j < VH, bf16 values copied bit for bit. `in` is
+# what a two-rank all-gather of the vocabulary shares writes (rank-major: rank q's [rows][VH] logits block at offset q
+# * rows * VH); `out` is the row-major [rows][2 * VH] logits the device sampler reads. This is the copy vLLM's
+# tensor_model_parallel_all_gather makes after all_gather_into_tensor (movedim and reshape). Exact. The CPU oracle is
+# coral-kernels-cpu's `logits_permute`.
+#
+# Dims: rows = the logits rows of the step (one per sampled row). The vocabulary share VH and the rank count (2) are
+# each entry's constants: 124160 (Qwen3.6-35B-A3B's 248320 over two ranks), 64128 (Llama 3.1 8B's 128256) and 131104
+# (Gemma 3 27B's 262208).
+#
+# Conventions:
+# - One 256-thread block per (row, rank): grid rows 2 1; a block past rows returns at once.
+# - rows, vh and world are i64 words; vh and world are bound to the entry's constants, so one launch can only run the
+#   shape the entry is named for.
+# - The build compiled in and out as 16-byte aligned (the manifest's `ptr 16`): each VH * 2 bytes is a multiple of 16,
+#   so the 16-byte copy runs.
+
+entry logits_permute_bf16_w2_vh124160
+dims rows
+grid rows 2 1
+block 256
+param in buf read bf16 contiguous 2*rows*124160
+param out buf write bf16 row_major rows*248320
+param rows i64 rows
+param vh i64 124160
+param world i64 2
+rel AtLeast rows 1
+rel AtMost rows 16384
+end
+
+entry logits_permute_bf16_w2_vh64128
+dims rows
+grid rows 2 1
+block 256
+param in buf read bf16 contiguous 2*rows*64128
+param out buf write bf16 row_major rows*128256
+param rows i64 rows
+param vh i64 64128
+param world i64 2
+rel AtLeast rows 1
+rel AtMost rows 16384
+end
+
+entry logits_permute_bf16_w2_vh131104
+dims rows
+grid rows 2 1
+block 256
+param in buf read bf16 contiguous 2*rows*131104
+param out buf write bf16 row_major rows*262208
+param rows i64 rows
+param vh i64 131104
+param world i64 2
+rel AtLeast rows 1
+rel AtMost rows 16384
+end

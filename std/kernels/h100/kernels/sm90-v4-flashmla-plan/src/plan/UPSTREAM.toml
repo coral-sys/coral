@@ -1,0 +1,20 @@
+# Provenance of the vendored files under this directory. Never edited; sha256 is of our bytes. vllm-project/FlashMLA at the commit that vLLM v0.34.0 pins: the planner of its sparse attention, which
+# ../sm90-flashmla does not carry. The links src/flashmla and src/cutlass lead there, and its UPSTREAM.toml pins all other files, the licences too.
+
+[[file]]
+path = "flashmla/csrc/cuda_kernels/smxx/decode/get_decoding_sched_meta/get_decoding_sched_meta.cu"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/FlashMLA"
+release = "commit 847ef308bb7a6828c8117301f5a5a84a095a90e8"
+upstream_path = "csrc/cuda_kernels/smxx/decode/get_decoding_sched_meta/get_decoding_sched_meta.cu"
+license = "MIT"
+sha256 = "3f1486182d65781dd351d24e402285f961055dd0674f5ada37dd23d5a0cd9287"
+
+[[file]]
+path = "flashmla/csrc/cuda_kernels/smxx/decode/get_decoding_sched_meta/get_decoding_sched_meta.h"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/FlashMLA"
+release = "commit 847ef308bb7a6828c8117301f5a5a84a095a90e8"
+upstream_path = "csrc/cuda_kernels/smxx/decode/get_decoding_sched_meta/get_decoding_sched_meta.h"
+license = "MIT"
+sha256 = "8cda7a2ae5f7ba72774d7a38367ab4a51b68331806f6914d4fc29ffa0ca9f528"

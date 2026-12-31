@@ -1,0 +1,9 @@
+# Control: the pages of a request slot go to the marks of a text that the request slot does not stand behind; cache_awaits must not verify.
+# Verus refuses EngineHandle::cache_awaits.
+[planted_features.expect."PF-coral-runtime-execution.mut-home-of-another-chat"]
+site = "runtime/execution/src/session/control/prefix_cache/calls/restore.rs::EngineHandle::cache_awaits"
+[[planted_features.expect."PF-coral-runtime-execution.mut-home-of-another-chat".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/calls/restore.rs"
+fn = "EngineHandle::cache_awaits"
+replace = 'x.last_of(q)? != of[of.len() - 1].mark_id.step'
+with = 'x.last_of(q)?.wrapping_add(of[of.len() - 1].mark_id.step) == 1'

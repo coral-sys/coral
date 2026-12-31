@@ -1,0 +1,3 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+owed coral/std/backends/cuda/src/nccl.rs as 0c02b8254a2e59b7e7575a0603765e184440faa721e80eba081a801965fc51fc since 33c8327e6cb735d52011ae802ec6106a43c1f6dc: #26632: it is as the program of the list for four GPUs had it; since the program of the list for one GPU it changed, and no graph of that list has a collective
+owed coral/std/backends/cuda/src/nccl.rs as ee669d6089d236f839cac3431c22bd62bcb7c249bc6414f728df795f17771ba2 since 02cc040fc6f7716bc3309c112d097ae7a2218802: #26646 the band table says which halves of a sum its plug-in makes itself; the first calls are the same

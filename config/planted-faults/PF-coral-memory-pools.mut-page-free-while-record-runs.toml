@@ -1,0 +1,9 @@
+# Control: A page that was let go is free at once though a record on its way still uses it.
+# Verus refuses out: a free page is used by no record that runs.
+[planted_features.expect."PF-coral-memory-pools.mut-page-free-while-record-runs"]
+site = "std/memory/pools/src/pool.rs::PagePool::out"
+[[planted_features.expect."PF-coral-memory-pools.mut-page-free-while-record-runs".edit]]
+file = "std/memory/pools/src/pool.rs"
+fn = "PagePool::out"
+replace = '} else if self.launched_invocation == self.finished_invocation {'
+with = '} else if true {'

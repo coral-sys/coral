@@ -1,0 +1,18 @@
+# A crate whose archive is to be whole reads no file by a path that climbs out of its folder: cargo does not package such a file, and the archive's tests would
+# not compile. What it needs of another folder it reads through a link in its own (tools/publish.py, linked_files). The crates are those of `WHOLE` there; the
+# control holds the two lists against each other. publish.py itself asks the declared `reads` of the manifests, and accepts one link into a folder for all
+# that is read there; this rule sees the second file, which is read past the link.
+#
+# Judged is every string that starts by climbing (`../x`, or `/../x` as it follows CARGO_MANIFEST_DIR), in tests too; a comment is not. So a path that climbs
+# within the crate is asked as well: name a sibling module's file without one, or count it below. A path put together at run time is not seen.
+# `counts` holds a file at exactly so many. coral-server-command's tests take in three files of its own build script and hand one parser a name that climbs.
+# uw-syfi/verus-lint `crate_hygiene`. Controls: tools/lint_tests/test_archive_reads.py.
+[ast.rules.archive-reads]
+kind = "crate_hygiene"
+level = "deny"
+tests = true
+include = ["core/spec/**", "plan/schema/**", "server/command/**", "server/startup/**", "server/frontends/openai/**"]
+forbid_identifiers = { pattern = '^/?\.\./', strings = true, help = "the crate's archive does not hold it: put a link to it in the crate and read that" }
+
+[ast.rules.archive-reads.counts]
+"server/command/src/tests.rs" = 4

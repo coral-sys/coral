@@ -1,0 +1,20 @@
+[package]
+name = "coral-qwen36-defaults"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "What the servers of Qwen3.6-35B-A3B on one H100 have in common, whatever format their weights have: the numbers that each start runs with."
+
+[lib]
+name = "coral_qwen36_defaults"
+path = "src/lib.rs"
+
+[dependencies]
+coral-kernel-h100 = { path = "../../../std/kernels/h100", version = "0.1.0" }
+coral-server-startup = { path = "../../../server/startup", version = "0.1.0" }
+
+[lints]
+workspace = true

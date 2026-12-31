@@ -1,0 +1,9 @@
+# Control: a launch that stands beside a collective is passed over, so a graph that runs a kernel beside a sum over the GPUs is recorded. first_overlap must not
+# verify: it says that no two such ops may run at one time.
+[planted_features.expect."PF-coral-backend-gpu.mut-beside-a-collective"]
+site = "std/backends/gpu/src/capture/apart.rs::first_overlap"
+[[planted_features.expect."PF-coral-backend-gpu.mut-beside-a-collective".edit]]
+file = "std/backends/gpu/src/capture/apart.rs"
+fn = "first_overlap"
+replace = 'if !order.is_before(i, j) {'
+with = 'if false {'

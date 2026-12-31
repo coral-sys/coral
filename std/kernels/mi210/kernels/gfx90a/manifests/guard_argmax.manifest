@@ -1,0 +1,19 @@
+coral-code-object 1
+entry guard_argmax
+symbol guard_argmax
+target hip:gfx90a:64
+code-sha256 e38e35b23cdfd448d06e5f30ebcbcbdeece7949a2adff3e076f1f18614776255
+block 1024
+shared 0
+param logits ptr 2
+param picks ptr 8
+param err ptr 4
+param rows i64 1
+const CORAL_V 248320
+provenance source src/guard_argmax.hip a6ca5c5267da3414488e978ca1ed37d1dc184632fe9156ca82cb834de1b0c883
+provenance compiler hipcc 6.4.43483-a187df25c --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=guard_argmax -O3 -DCORAL_V=248320
+provenance image rocm/dev-ubuntu-22.04@sha256:82539fba7ae3e9c50e7c82bbb8e24d4ee1c07f1b55bea81b64f982757e5b6695
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8

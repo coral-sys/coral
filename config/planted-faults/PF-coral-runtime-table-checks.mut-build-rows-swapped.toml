@@ -1,0 +1,31 @@
+# Control of a record's build (staged_facts/record_build.rs): a step built for a batch with its two batched requests swapped is taken for
+# the batch's own (expected refusal: record_build.rs::control_build_rows_swapped).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-build-rows-swapped"]
+site = "runtime/table-checks/src/staged_facts/record_build.rs::control_build_rows_swapped"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-build-rows-swapped".edit]]
+file = "runtime/table-checks/src/staged_facts/record_build.rs"
+replace = '''
+use vstd::prelude::*;
+'''
+with = '''
+#[cfg(verus_keep_ghost)]
+use crate::batch::Batch;
+use vstd::prelude::*;
+'''
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-build-rows-swapped".edit]]
+file = "runtime/table-checks/src/staged_facts/record_build.rs"
+after = "build_written_record"
+with = '''
+/// Planted control: the step was built for `of.1`, the batch `of.0` with its two rows in the other order. That it is judged for `of.0` as
+/// it stands is refused here. It speaks of what a built record says of itself.
+proof fn control_build_rows_swapped(g: CheckedStep, of: (&Batch, &Batch), c: CheckedStepInvocations)
+    requires
+        *g.keys == InvocationKeys::Tokens(of.0),
+        of.0.requests@.len() == 2 && of.1.requests@ == seq![of.0.requests@[1], of.0.requests@[0]] && of.1.load == of.0.load,
+        judged_for(c.record(), CheckedStep { keys: &InvocationKeys::Tokens(of.1), ..g }),
+    ensures
+        judged_for(c.record(), g),
+{
+    reveal(judged_for);
+}
+'''

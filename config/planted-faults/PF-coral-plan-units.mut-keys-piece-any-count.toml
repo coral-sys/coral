@@ -1,0 +1,8 @@
+# Control: the port that has the step before a request's piece passes with any member count, also one at a request without such a step (expected refusal: check_piece_key).
+[planted_features.expect."PF-coral-plan-units.mut-keys-piece-any-count"]
+site = "plan/units/src/key_forms.rs::check_piece_key"
+[[planted_features.expect."PF-coral-plan-units.mut-keys-piece-any-count".edit]]
+file = "plan/units/src/key_forms.rs"
+fn = "check_piece_key"
+replace = 'let flagged = check_pinned_flag(&port.members);'
+with = 'let flagged = true;'

@@ -1,0 +1,8 @@
+# Control: an exit fact may hold a cell under the name of another step than the entry fact asks.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-other-step"]
+site = "plan/dataflow/src/kept_cells.rs::lemma_mixed_found"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-other-step".edit]]
+file = "plan/dataflow/src/kept_cells.rs"
+fn = "whole_cells"
+replace = '&&& key_at(a0, x0) == key_at(a0, z)'
+with = '&&& true'

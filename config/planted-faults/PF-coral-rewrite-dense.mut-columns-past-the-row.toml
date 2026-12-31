@@ -1,0 +1,8 @@
+# A slice that takes a block behind the last of its row.
+[planted_features.expect."PF-coral-rewrite-dense.mut-columns-past-the-row"]
+site = "std/rewrites/dense/src/partition/law.rs::check_columns"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-columns-past-the-row".edit]]
+file = "std/rewrites/dense/src/partition/law.rs"
+fn = "check_columns"
+replace = 'if b.at >= b.blocks {'
+with = 'if false {'

@@ -1,0 +1,9 @@
+# Control: the running session does not say that its gate names what its target was opened from.
+# The gate could name the files of another model. Refused where a caller learns the files.
+[planted_features.expect."PF-coral-runtime-serving.mut-gate-of-other-files"]
+site = "runtime/serving/src/running.rs::RunningSession::lemma_opened_from"
+[[planted_features.expect."PF-coral-runtime-serving.mut-gate-of-other-files".edit]]
+file = "runtime/serving/src/running.rs"
+fn = "gated"
+replace = 'Gate::opened(&self.ghost_gate()) == OpenSeal::says(&self.over@.ghost_seal())'
+with = 'true'

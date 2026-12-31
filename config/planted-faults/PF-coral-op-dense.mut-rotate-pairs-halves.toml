@@ -1,0 +1,37 @@
+# `coral/rotate-pairs` with element `i` paired with the one `dim / 2` further, as `coral/rotate` pairs them.
+[planted_features.expect."PF-coral-op-dense.mut-rotate-pairs-halves"]
+site = "std/ops/dense/src/rotate.rs::control_rotate_pairs_halves"
+[[planted_features.expect."PF-coral-op-dense.mut-rotate-pairs-halves".edit]]
+file = "std/ops/dense/src/rotate.rs"
+replace = '''
+use vstd::prelude::*;
+'''
+with = '''
+#[cfg(verus_keep_ghost)]
+use crate::examples::example_rotate_pairs;
+use vstd::prelude::*;
+'''
+[[planted_features.expect."PF-coral-op-dense.mut-rotate-pairs-halves".edit]]
+file = "std/ops/dense/src/rotate.rs"
+replace = '''
+        }
+    }
+}
+
+} // verus!
+'''
+with = '''
+        }
+    }
+}
+
+/// Planted control `mut-rotate-pairs-halves`: element `i` paired with the one `dim / 2` further, as in `coral/rotate`.
+proof fn control_rotate_pairs_halves() {
+    let (x, c, s) = (seq![3real, 5real, 7real, 11real], seq![0real, 1real], seq![1real, 0real]);
+    let changed = turned(x, seq![0real, 1real, 0real, 1real], seq![1real, 0real, 1real, 0real]);
+    assert(changed =~= seq![-7real, 5real, 3real, 11real]);
+    example_rotate_pairs();
+    assert(RotatePairs::exact(seq![1, 1, 4, 0], seq![seq![x], seq![c], seq![s]]) == Some(changed));
+}
+} // verus!
+'''

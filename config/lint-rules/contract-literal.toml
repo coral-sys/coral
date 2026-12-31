@@ -1,0 +1,46 @@
+# A launch of a GPU kernel comes from a contract, and a contract is written with `#[kernel_contract]`, one Rust function beside its
+# kernel, never as plan data by hand: the macro checks each argument against the binary's own parameters, and data typed by hand has
+# no such check. So no file of std, engines or cli, a new kind of plugin included, builds a launch (`types`) or writes into one, and no
+# file of std/kernels does that with any part of a contract (`also`): no literal, no default, no parse into one, no write into a
+# field with the name of one of theirs, whatever the value is called, and no macro whose body names such a type or field. A file may
+# name them, take one, hand it on and read it: a catalog does. Renames, aliases and re-exports are followed.
+# Outside std/kernels a plan may put launches that it was given into a contract: it does so for copies, whose launches
+# plan/schema/src/copy.rs makes. `fields` leaves two names of a launch out there: `kernel`, which the plan numbers itself,
+# and `block`, which is a node's block in std/planners/block-diffusion.
+# `counts` names each file that makes launches as its work, the builders that the attribute of a contract calls, copies and the engine's own form of a launch, with the number of places
+# where it does. A number only falls, no file comes in, and one place more in such a file shows them all. What has to change a
+# contract is a named function of `coral_plan_schema::contract_form` with a test.
+# Not seen: a launch that some function returned, taken over whole into another contract or over another launch; an associated type,
+# or an alias whose type is a parameter, that stands for a listed type; a value that a counted file's macro makes; a counted file
+# that turns one of its places into a kernel's launch and keeps its number; a launch inside a type of the workspace that leads to
+# it by `DerefMut`, or that has a field of that name itself; test code. They stay open because this rule stops a contract written
+# by habit or by copying, and is no wall: a contract that is not the catalog's is not on the target's list, and the server does not
+# open on it. A launch by `Default` or by a parse whose type is inferred has no name to see: the types have neither, which a
+# control holds.
+# Controls: tools/lint_tests/test_contract_literal.py.
+[ast.rules.contract-literal]
+kind = "closed_construction"
+level = "deny"
+include = ["graph/**", "std/**", "runtime/**", "tests/simulated-backend/**", "tests/simulated-driver/**", "tests/block-diffusion-plugins/**", "server/**", "plan/**", "engines/**", "cli/**"]
+types = ["LaunchWire", "LaunchData"]
+fields = ["rank", "device", "digest", "grid", "peer", "args", "comm"]
+reason = "a kernel's contract is written with #[kernel_contract], never by hand, as in std/kernels/mi210/src/contracts/rows/norm.rs"
+help = "ask the catalog for a kernel (plan/schema/src/select.rs); a new one is one function for its launches (#[kernel_contract]) and one for what it computes (#[part], in std/kernels/contract-parts); a copy is plan/schema/src/copy.rs. If it is no launch but another type with a field of that name, write its type at the `let`"
+
+[[ast.rules.contract-literal.also]]
+include = ["std/kernels/**", "plan/kernel-declarations/**"]
+types = [
+  "ContractWire", "EventWire", "LaunchWire", "PortWire", "OutputWire", "BodyNodeWire", "OperandWire", "ViewWire", "CellWire", "WordWire",
+  "LinearWire", "AffineWire", "FamilyWire", "TargetWire", "PinWire", "ArgWire", "AssertWire",
+]
+
+[ast.rules.contract-literal.counts]
+"plan/contract-builders/src/launch.rs" = 1
+"plan/contract-builders/src/ranks.rs" = 2
+"plan/contract-builders/src/wire.rs" = 1
+"plan/devices/src/contract_bytes/mod.rs" = 1
+"plan/verifier/src/from_wire.rs" = 1
+"std/kernels/host/src/meets/data.rs" = 1
+"plan/schema/src/contract_form.rs" = 3
+"plan/schema/src/copy.rs" = 3
+"plan/schema/src/normal.rs" = 2

@@ -1,0 +1,13 @@
+# Control: a registered registered device id without its handle or side, accepted.
+[planted_features.expect."PF-coral-runtime-plugin.mut-arena-row-held-back"]
+site = "runtime/plugin/src/plugin/arena.rs::registered_ids_refusal"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-arena-row-held-back".edit]]
+file = "runtime/plugin/src/plugin/arena.rs"
+fn = "registered_ids_refusal"
+replace = '''
+        if held_back {
+'''
+with = '''
+        let held_back = false;
+        if held_back {
+'''

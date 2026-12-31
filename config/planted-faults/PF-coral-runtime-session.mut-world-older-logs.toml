@@ -1,0 +1,9 @@
+# Control: the trace says each log as it was one entry earlier: the look and the trace are of two moments.
+# Verus refuses CheckedExecution::world.
+[planted_features.expect."PF-coral-runtime-session.mut-world-older-logs"]
+site = "runtime/session/src/execution_state/world.rs::CheckedExecution::world"
+[[planted_features.expect."PF-coral-runtime-session.mut-world-older-logs".edit]]
+file = "runtime/session/src/execution_state/released.rs"
+fn = "trace_from"
+replace = 'logs: h.sides.logs(),'
+with = 'logs: IMap::new(|d: coral_spec::execution::memory::DeviceId| h.sides.logs().contains_key(d), |d: coral_spec::execution::memory::DeviceId| h.sides.logs()[d].drop_last()),'

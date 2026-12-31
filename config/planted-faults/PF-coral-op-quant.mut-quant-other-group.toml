@@ -1,0 +1,13 @@
+# FP8's quantizer with the scale of another group.
+[planted_features.expect."PF-coral-op-quant.mut-quant-other-group"]
+site = "std/ops/quant/src/edges.rs::control_quant_other_group"
+[[planted_features.expect."PF-coral-op-quant.mut-quant-other-group".edit]]
+file = "std/ops/quant/src/edges.rs"
+after = "refuse_mistakes"
+with = '''
+/// Planted control `mut-quant-other-group`: the scale of another group.
+proof fn control_quant_other_group() {
+    refuse_mistakes();
+    assert(QuantFp8::exact(hand_words(2, 0), hand_input()) == Some(seq![448real, 144real, 3real, 3real / 64real]));
+}
+'''

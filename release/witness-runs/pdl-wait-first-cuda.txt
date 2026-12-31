@@ -1,0 +1,22 @@
+coral witness record v1
+witness: pdl-wait-first
+vendor: cuda
+commit: 7f29cf74c27c3a47d06bff251e10632434d7626b
+harness: coral/engines/clean/simt/witness/flashmla-wait-first-after/witness.py git 4909b2bea8d3dcf4ca35ada68a851cf588fd21bb
+harness: coral/engines/clean/simt/witness/flashmla-wait-first-after/late_writer.cu git d3d3edb14b4feed170d105bbb7a69f1bf0939730
+harness: coral/engines/clean/simt/witness/flashmla-wait-first-after/run.sh git 4c303c1836a5ee37407076bc53b0e74e420d09d2
+harness: coral/std/kernels/h100/kernels/sm90-flashmla/manifests/flashmla_sched_meta.manifest git a8fb4f92ed52d920a75b7bf0e913876a35bc82ad
+harness: coral/std/kernels/h100/kernels/sm90-flashmla/manifests/flashmla_decode_bf16_d576.manifest git 5ef3c7822ee0096e6f259cb98a17c82a0640ee12
+harness: coral/std/kernels/h100/kernels/sm90-flashmla/manifests/flashmla_combine_bf16_s160.manifest git 64b701e5c2fac5680ad8a5aed6ff1d5fb354d434
+code: flashmla_sched_meta.cubin sha256:ed25f792d74bd537c759baa837f8105e1cefc4fb346f8202aed28e0e7be0d76e
+code: flashmla_decode_bf16_d576.cubin sha256:15f7c84309c9dddadadaeea7369b854f1d61184a53c03fda4f8701810977bf62
+code: flashmla_combine_bf16_s160.cubin sha256:cd301c17d354b53265a7eb3499a219fc35ac060b05ef4ddadfc729925df7e575
+command: ssh <redacted> cd ~fmla-7f29cf74c27c && WHO=kp-tma CLASS=parity NGPU=1 TORCH_IMAGE=sha256:813c69c18a34e7afc935921022a6f1f7ae285dbce08da31415483d2c42b7d567 ~gpuq.sh run bash ./h/run.sh ./c
+control: late_writer_b4 CAUGHT
+result: b=4 eager_mismatch=0/200 graph_mismatch=0/200 control_stale=20/20 clean_without_pdl=0/20
+control: late_writer_b16 CAUGHT
+result: b=16 eager_mismatch=0/200 graph_mismatch=0/200 control_stale=20/20 clean_without_pdl=0/20
+control: late_writer_b64 CAUGHT
+result: b=64 eager_mismatch=0/200 graph_mismatch=0/200 control_stale=20/20 clean_without_pdl=0/20
+verdict: PASS
+exit: 0

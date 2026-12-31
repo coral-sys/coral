@@ -1,0 +1,9 @@
+# Control: a served rule whose cut allows anything. Every rule has to show that its cut refuses something, so SampleOne::lemma_cut_refuses must not
+# verify; the duty stands in StepRule and names no rule.
+[planted_features.expect."PF-coral-decode-rules.mut-cut-allows-anything"]
+site = "std/decode/rules/src/token/sample_one.rs::SampleOne::lemma_cut_refuses"
+[[planted_features.expect."PF-coral-decode-rules.mut-cut-allows-anything".edit]]
+file = "std/decode/rules/src/token/sample_one.rs"
+fn = "SampleOne::output_cut_ok"
+replace = 'cut::cut_ok(q, x, outs)'
+with = 'true'

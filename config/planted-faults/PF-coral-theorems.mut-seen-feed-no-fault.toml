@@ -1,0 +1,8 @@
+# Control: a fault that a feed brings is not seen in the join; lemma_join_extended must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-feed-no-fault"]
+site = "core/theorems/src/execution/run/read_back/unit/made.rs::lemma_join_extended"
+[[planted_features.expect."PF-coral-theorems.mut-seen-feed-no-fault".edit]]
+file = "core/theorems/src/execution/run/read_back/unit.rs"
+fn = "fault_fed"
+replace = '''exists|x: int| #[trigger] feed_fault(step_graph, a, s, e, x)'''
+with = '''false'''

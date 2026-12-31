@@ -1,0 +1,21 @@
+coral-code-object 1
+entry ind_fc97d1ab
+symbol triton_poi_fused_gelu_mul_slice_1
+target cuda:sm_90:32
+code-sha256 193c7b95d632fca2568dc09cfc83add0f91800b990415869b19efd57e424650b
+block 128
+shared 0
+param in_ptr0 ptr 16
+param out_ptr0 ptr 16
+param xnumel i32 16
+param global_scratch null 1
+param profile_scratch null 1
+const XBLOCK 1024
+provenance source k_fc97d1ab fc97d1ab4f0578d6646a97f40d0b30a75268beb08aaaf78dc6ea0cff55ea0a9d
+provenance compiler triton 3.8.0 warps 4 stages 1 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 8
+abi 16 4
+abi 24 8
+abi 32 8

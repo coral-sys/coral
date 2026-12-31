@@ -1,0 +1,21 @@
+[package]
+name = "coral-runtime-requests"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Coral wire: the plain data that passes between the server's plain crates and the checked engine."
+
+[lib]
+name = "coral_runtime_requests"
+path = "src/lib.rs"
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false

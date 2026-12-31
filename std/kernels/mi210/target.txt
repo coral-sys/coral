@@ -1,0 +1,3 @@
+# Facts of the ISA target this kernel data was built for (gfx90a), the same on every part of it, read by
+# coral-clean-boot target. None are stated yet. The compute units are not here: they differ by part and come from the
+# opened device.

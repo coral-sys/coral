@@ -1,0 +1,8 @@
+# Control: the claim no longer says that no step is two requests' own. That one step owned by two requests is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-release-step-shared"]
+site = "core/theorems/src/end_to_end/controls/once.rs::control_step_shared"
+[[planted_features.expect."PF-coral-theorems.mut-release-step-shared".edit]]
+file = "core/spec/src/claim.rs"
+fn = "session_trace_consistent"
+replace = ' && owned_once(t.table)'
+with = ''

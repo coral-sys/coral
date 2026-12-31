@@ -1,0 +1,8 @@
+# The guard of a step is not looked at: a batched request with fewer steps speaks of a unit 0.
+[planted_features.expect."PF-coral-plan-dataflow.mut-state-short-row"]
+site = "plan/dataflow/src/kept_state_check.rs::check_left_guards"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-state-short-row".edit]]
+file = "plan/dataflow/src/kept_state_check.rs"
+fn = "check_left_guards"
+replace = 'if !affine_eq(&gs[i], &want[i]) {'
+with = 'if i > 0 && !affine_eq(&gs[i], &want[i]) {'

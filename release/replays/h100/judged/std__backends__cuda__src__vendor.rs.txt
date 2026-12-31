@@ -1,0 +1,3 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+owed coral/std/backends/cuda/src/vendor.rs as 5b6c4fc522c0a51ee30b5b0f819e146ba00293533758bc8bc0a601646055fb72 since 202ddfa3074f80df2a3ef1a370ec6509df1079a2: #25819 the band table of a group is an argument in place of one constant; a plan of one GPU makes no group, so nothing of its graphs changes
+owed coral/std/backends/cuda/src/vendor.rs as 35aca7e5075ab5444bfbf9b3a63cdad8587ac076601eaf7e6e198de114a9230c since 33c8327e6cb735d52011ae802ec6106a43c1f6dc: #26632: the first list for four GPUs, compared by bdf6d86c; what the file changed between that commit and main no reader has judged

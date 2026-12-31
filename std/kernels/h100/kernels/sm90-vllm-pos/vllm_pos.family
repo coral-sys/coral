@@ -1,0 +1,58 @@
+# vllm_pos.family: what each parameter of vLLM 0.34's verbatim fused q/k norm, RoPE and gate split builds means
+# (`_fused_qk_rmsnorm_rope_gate_kernel` in src/vllm034_tree/vllm/model_executor/layers/fused_qk_norm_rope.py). The
+# builds' manifests list the binary's parameters; this file gives each pointer its role and each scalar its type,
+# which the clean kernel reader takes for a verbatim build of the same entry name.
+#
+# Dims: rows = the tokens of the launch, table = the rotary table's positions. The projection row is
+# `[query and gate per head][keys][values]`; `q_gate_ptr` points at its start and `k_ptr` at its keys, both read at
+# the row stride. The q and k norm weights and the cos/sin table are model weights: read only. The outputs (rotated
+# queries and keys, the gate split out) are written. The two scratch words are null.
+# Grid: one program per token and head (query heads, then KV heads), 128 threads (4 warps).
+
+entry qknr_rope_gate_bf16_qh16_kvh2_d256_r64
+dims rows table
+grid rows 18 1
+block 128
+param q_gate_ptr buf read bf16 row_major rows*9216
+param k_ptr buf read bf16 row_major rows*9216
+param q_out_ptr buf write bf16 contiguous rows*4096
+param k_out_ptr buf write bf16 contiguous rows*512
+param gate_out_ptr buf write bf16 contiguous rows*4096
+param q_weight_ptr buf read bf16 contiguous 256
+param k_weight_ptr buf read bf16 contiguous 256
+param cos_sin_cache_ptr buf read bf16 row_major table*64
+param positions_ptr buf read i64 contiguous rows
+param q_gate_stride_t i32 9216
+param k_stride_t i32 9216
+param q_out_stride_t i32 4096
+param k_out_stride_t i32 512
+param gate_out_stride_t i32 4096
+param cache_stride_p i32 64
+param positions_stride_m i32 0
+param global_scratch null
+param profile_scratch null
+end
+
+entry qknr_rope_gate_bf16_qh8_kvh1_d256_r64
+dims rows table
+grid rows 9 1
+block 128
+param q_gate_ptr buf read bf16 row_major rows*4608
+param k_ptr buf read bf16 row_major rows*4608
+param q_out_ptr buf write bf16 contiguous rows*2048
+param k_out_ptr buf write bf16 contiguous rows*256
+param gate_out_ptr buf write bf16 contiguous rows*2048
+param q_weight_ptr buf read bf16 contiguous 256
+param k_weight_ptr buf read bf16 contiguous 256
+param cos_sin_cache_ptr buf read bf16 row_major table*64
+param positions_ptr buf read i64 contiguous rows
+param q_gate_stride_t i32 4608
+param k_stride_t i32 4608
+param q_out_stride_t i32 2048
+param k_out_stride_t i32 256
+param gate_out_stride_t i32 2048
+param cache_stride_p i32 64
+param positions_stride_m i32 0
+param global_scratch null
+param profile_scratch null
+end

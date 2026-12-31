@@ -1,0 +1,8 @@
+# Control: a target that opened with tables of struct fields does not tell their pin. GpuTarget::check must not verify.
+[planted_features.expect."PF-coral-backend-gpu-init.mut-target-tables-unstated"]
+site = "std/backends/gpu-init/src/target.rs::GpuTarget::check"
+[[planted_features.expect."PF-coral-backend-gpu-init.mut-target-tables-unstated".edit]]
+file = "std/backends/gpu-init/src/target.rs"
+fn = "GpuTarget::check"
+replace = 'digests.push(("struct tables".to_owned(), *pin));'
+with = 'let _ = pin;'

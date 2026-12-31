@@ -1,0 +1,37 @@
+[package]
+name = "external-composed-engine-run"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+external-composed-engine = { path = ".." }
+# The two models, their kernels, their made-up weights and what their references said.
+mamba2-kernels = { path = "../../mamba2/kernels" }
+mamba2-run = { path = "../../mamba2/run" }
+rwkv7-kernels = { path = "../../rwkv7/kernels" }
+rwkv7-run = { path = "../../rwkv7/run" }
+coral-simulated-backend = { path = "CORAL_ROOT/tests/simulated-backend" }
+coral-server-scheduling-policy = { path = "CORAL_ROOT/server/scheduling-policy" }
+coral-simulated-driver = { path = "CORAL_ROOT/tests/simulated-driver" }
+coral-runtime-execution = { path = "CORAL_ROOT/runtime/execution" }
+coral-runtime-table-checks = { path = "CORAL_ROOT/runtime/table-checks" }
+coral-runtime-executor = { path = "CORAL_ROOT/runtime/executor" }
+coral-format-tensor = { path = "CORAL_ROOT/std/formats/tensor" }
+coral-kernel-host = { path = "CORAL_ROOT/std/kernels/host" }
+coral-plan-ir = { path = "CORAL_ROOT/plan/ir" }
+coral-plan-schema = { path = "CORAL_ROOT/plan/schema" }
+coral-plan-verifier = { path = "CORAL_ROOT/plan/verifier" }
+coral-planner-lm = { path = "CORAL_ROOT/std/planners/lm" }
+coral-policy-prefix-cache = { path = "CORAL_ROOT/std/policies/prefix-cache" }
+coral-server-worker = { path = "CORAL_ROOT/server/worker" }
+coral-runtime-serving = { path = "CORAL_ROOT/runtime/serving" }
+coral-runtime-plugin = { path = "CORAL_ROOT/runtime/plugin" }
+# Coral's own test material: kernels for its simulated CPU, made-up declarations and a checkpoint in memory (README.md says what a real author has there).
+coral-cpu-kernels = { path = "CORAL_ROOT/tests/cpu-kernels" }
+coral-test-plans = { path = "CORAL_ROOT/tests/plans" }
+serde_json = "1"
+
+[dev-dependencies]
+coral-graph-ir = { path = "CORAL_ROOT/graph/ir" }
+

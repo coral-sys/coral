@@ -1,0 +1,8 @@
+# Control: a piece of a prompt that begins or ends inside a value whose batch tokens are computed together is linked (expected refusal: valued.rs::Lineage::check_values).
+[planted_features.expect."PF-coral-runtime-session-tables.mut-piece-cuts-a-value"]
+site = "runtime/session-tables/src/lineage/valued.rs::Lineage::check_values"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-piece-cuts-a-value".edit]]
+file = "runtime/session-tables/src/lineage/valued.rs"
+fn = "Lineage::check_values"
+replace = 'if v.together && (i == from && place != 0 || i + 1 == to && place + 1 != v.tokens) {'
+with = 'if false {'

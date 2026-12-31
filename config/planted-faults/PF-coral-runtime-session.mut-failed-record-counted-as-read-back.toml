@@ -1,0 +1,8 @@
+# Control: a record that failed on its way is said to have brought all of its values back.
+[planted_features.expect."PF-coral-runtime-session.mut-failed-record-counted-as-read-back"]
+site = "runtime/session/src/execution_state/copies_written.rs::lemma_copies_go_on"
+[[planted_features.expect."PF-coral-runtime-session.mut-failed-record-counted-as-read-back".edit]]
+file = "runtime/session/src/execution_state/copies_written.rs"
+fn = "copies_right"
+replace = '(k < z.next ==> restored_values_were_offloaded(z, k, said_of(z.records[k])))'
+with = 'restored_values_were_offloaded(z, k, said_of(z.records[k]))'

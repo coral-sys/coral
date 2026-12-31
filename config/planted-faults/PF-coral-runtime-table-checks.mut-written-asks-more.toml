@@ -1,0 +1,8 @@
+# Control: a fact that asks more than a law gives passes for that law: a word one too high reaches the kernel.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-written-asks-more"]
+site = "runtime/table-checks/src/staged_facts/written/laws.rs::is_affine"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-written-asks-more".edit]]
+file = "runtime/table-checks/src/staged_facts/written/laws.rs"
+fn = "is_affine"
+replace = 'a.linear.constant < l.sum.c'
+with = 'false'

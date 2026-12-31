@@ -1,0 +1,8 @@
+# Control: a plan opens whose first pass leaves out a buffer in which cached positions are kept, though its cached positions count there (expected refusal: staged_facts/record_writer/plain.rs::open_plain_writer).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-first-pass-lacks"]
+site = "runtime/table-checks/src/staged_facts/record_writer/plain.rs::open_plain_writer"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-plain-first-pass-lacks".edit]]
+file = "runtime/table-checks/src/staged_facts/record_writer/plain.rs"
+fn = "open_plain_writer"
+replace = 'return Err(WriterFault::FirstPassLacks { unstored: Some(unstored) });'
+with = ''

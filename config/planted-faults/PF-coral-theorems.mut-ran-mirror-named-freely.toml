@@ -1,0 +1,8 @@
+# Control: the claim no longer says that every port has a reader and a mirror names what it copies. That a port which names something else breaks it must not verify.
+[planted_features.expect."PF-coral-theorems.mut-ran-mirror-named-freely"]
+site = "core/theorems/src/end_to_end/controls/ran.rs::control_other_input_named"
+[[planted_features.expect."PF-coral-theorems.mut-ran-mirror-named-freely".edit]]
+file = "core/spec/src/execution/run/calls_ran.rs"
+fn = "inputs_named"
+replace = '&&& ports_used(c) && mirrors_ok(optimized_graph(d).nodes, optimized_graph(d).kinds, c, b)'
+with = ''

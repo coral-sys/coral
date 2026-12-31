@@ -1,0 +1,11 @@
+{
+ "image": "qwen36",
+ "compiler": "nvcc",
+ "reason": "The qwen36 program's own kernels: every extern \"C\" kernel of qwen36.cu in one code object, built as the operator built it before this pin (nvcc -cubin -arch=sm_90 -O3, no fast math) in the pinned nvcc image.",
+ "file": "qwen36.cu",
+ "source_sha256": "76e91e6d4ef2eecce3bfe370bf8317084d82917e7c08e4d2290f8530709fcdc9",
+ "target": "cuda:90:32",
+ "headers": {
+  "coral_greedy.cuh": "08c076bbfaec5d7dd3f6a24b81be453da44cf2199f70152a885edafdc80f6476"
+ }
+}

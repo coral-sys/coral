@@ -1,0 +1,8 @@
+# Control: a communicator ends while its abort still runs. ends must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-life-end-before-the-abort"]
+site = "std/backends/gpu/src/device/life/gpu.rs::ends"
+[[planted_features.expect."PF-coral-backend-gpu.mut-life-end-before-the-abort".edit]]
+file = "std/backends/gpu/src/device/life/gpu.rs"
+fn = "ends"
+replace = '!matches!(abort, AbortSeen::EndedOk) || '
+with = ''

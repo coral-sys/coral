@@ -1,0 +1,13 @@
+# What groups of 4 give, where the word says 2.
+[planted_features.expect."PF-coral-op-quant.mut-quant-group-size"]
+site = "std/ops/quant/src/edges.rs::control_quant_group_size"
+[[planted_features.expect."PF-coral-op-quant.mut-quant-group-size".edit]]
+file = "std/ops/quant/src/edges.rs"
+after = "refuse_mistakes"
+with = '''
+/// Planted control `mut-quant-group-size`: what groups of 4 give, where the word says 2.
+proof fn control_quant_group_size() {
+    refuse_mistakes();
+    assert(QuantFp8::exact(hand_words(2, 0), hand_input()) == QuantFp8::exact(hand_words(4, 0), hand_input()));
+}
+'''

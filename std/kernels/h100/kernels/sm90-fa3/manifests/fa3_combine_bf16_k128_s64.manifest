@@ -1,0 +1,15 @@
+coral-code-object 1
+entry fa3_combine_bf16_k128_s64
+symbol _ZN7cutlass13device_kernelIN5flash19FlashAttnFwdCombineIN4cute5tupleIJNS3_1CILi8EEENS5_ILi128EEEEEELi6ELi256ELi1ELb0ELb1ENS_10bfloat16_tEfNS_4arch4Sm90EEEEEvNT_6ParamsE
+target cuda:sm_90a:32
+code-sha256 e00a58234e0ab34e614f488f4d928247cfe444c71d7f2b8c87b738ac1d6476ca
+block 256
+shared 18560
+param params b288 1
+provenance source src/flash-attention/hopper/flash_fwd_combine.cu da80474797410132e881625b14352eb8f2b78a5535a965f0c0ef6f3898f19825
+provenance shim include/torch/headeronly/util/Exception.h e045ce60b3a093f5317c818ff69d46e08c92a205378bd55ca34ae397a6246d0e
+provenance tree src/flash-attention/hopper 90dcb631393b39bd8c619231f49ad8e70511abc95602e35e4e261f44a800f9e4
+provenance tree src/cutlass/include 1ddcf3d5e9a49a48c28ae4eb5b4024f382172c8f2f70d3f7f94595733741e849
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3 -std=c++20 --expt-relaxed-constexpr --expt-extended-lambda --use_fast_math -DFLASHATTENTION_DISABLE_BACKWARD -DFLASHATTENTION_DISABLE_DROPOUT -DFLASHATTENTION_DISABLE_UNEVEN_K -DFLASHATTENTION_DISABLE_PYBIND -DFLASHATTENTION_VARLEN_ONLY -DFLASHATTENTION_PACKGQA_ONLY -DFLASHATTENTION_DISABLE_CLUSTER -DFLASHATTENTION_DISABLE_SM8x -DFLASHATTENTION_DISABLE_APPENDKV -DCUTE_SM90_EXTENDED_MMA_SHAPES_ENABLED -DCUTLASS_ENABLE_GDC_FOR_SM90 -DCUTLASS_ENABLE_DIRECT_CUDA_DRIVER_CALL=1 -DENABLE_FP8 -DNDEBUG -Iinclude -Isrc/flash-attention/hopper -Isrc/cutlass/include
+provenance image nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1 module-id _da804747_20_flash_fwd_combine_cu
+abi 0 288

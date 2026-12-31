@@ -1,0 +1,8 @@
+# Control: the thread of a plan may ask another plan.
+[planted_features.expect."PF-coral-plan-ir.mut-each-part-thread-asks-another"]
+site = "plan/ir/src/each_part.rs::ask_on_thread"
+[[planted_features.expect."PF-coral-plan-ir.mut-each-part-thread-asks-another".edit]]
+file = "plan/ir/src/each_part.rs"
+fn = "ask_on_thread"
+replace = 'q.ask(p, &mut steps)'
+with = 'q.ask(0, &mut steps)'

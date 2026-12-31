@@ -1,0 +1,15 @@
+# `mla-attend-latent` with scores divided by the root of the part without position alone.
+[planted_features.expect."PF-coral-op-dense.mut-attend-latent-root-of-nope"]
+site = "std/ops/dense/src/mla/examples.rs::control_attend_latent_root_of_nope"
+[[planted_features.expect."PF-coral-op-dense.mut-attend-latent-root-of-nope".edit]]
+file = "std/ops/dense/src/mla/examples.rs"
+after = "example_two_heads"
+with = '''
+/// The scores are divided by the root of the part without position alone.
+proof fn control_attend_latent_root_of_nope() {
+    let x = exp(2real / root(2, 2real)->Some_0);
+    let (a, b) = (exp(0real) / (x + exp(0real)), x / (x + exp(0real)));
+    example_one_head();
+    assert(AttendLatent::exact(one_head_words(), one_head_inputs()) == Some(seq![1real, 0real, a, b]));
+}
+'''

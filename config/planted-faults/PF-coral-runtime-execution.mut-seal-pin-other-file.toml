@@ -1,0 +1,8 @@
+# Control: the seal names another file's digest for the first file. seal_of must not verify (the maker asks files_pinned).
+[planted_features.expect."PF-coral-runtime-execution.mut-seal-pin-other-file"]
+site = "runtime/execution/src/session/startup_rows.rs::seal_of"
+[[planted_features.expect."PF-coral-runtime-execution.mut-seal-pin-other-file".edit]]
+file = "runtime/execution/src/session/startup_rows.rs"
+fn = "seal_of"
+replace = 'pins: o.opened_from().pins'
+with = 'pins: o.opened_from().pins.update(0, arbitrary())'

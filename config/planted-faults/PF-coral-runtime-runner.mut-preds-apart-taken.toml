@@ -1,0 +1,9 @@
+# Control: an event passes though it meets a named predecessor of its unit that shares no registered device id with it, a pair that the
+# runner orders nowhere (check_preds_share must not verify).
+[planted_features.expect."PF-coral-runtime-runner.mut-preds-apart-taken"]
+site = "runtime/runner/src/runner/plan_meet.rs::check_preds_share"
+[[planted_features.expect."PF-coral-runtime-runner.mut-preds-apart-taken".edit]]
+file = "runtime/runner/src/runner/plan_meet.rs"
+fn = "check_preds_share"
+replace = 'if !shares_owner_x(ea, ec) && check_meet(ea, ec) {'
+with = 'if false {'

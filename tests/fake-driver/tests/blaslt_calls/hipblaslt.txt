@@ -1,0 +1,87 @@
+#1 = handle
+-- a layout is refused at an admission
+#2 = descriptor, compute 2, scale 0
+descriptor #2: attribute 0 = 111 in 4 bytes
+descriptor #2: attribute 1 = 112 in 4 bytes
+#3 = layout, type 14, 16 x 16, ld 16
+#4 = layout, type 14, 16 x 5, ld 18
+a layout is refused
+layout #3 ends
+layout #4 ends
+descriptor #2 ends
+-- an admission at 5 and 6 rows
+#5 = descriptor, compute 2, scale 0
+descriptor #5: attribute 0 = 111 in 4 bytes
+descriptor #5: attribute 1 = 112 in 4 bytes
+#6 = layout, type 14, 16 x 16, ld 16
+#7 = layout, type 14, 16 x 5, ld 18
+#8 = layout, type 14, 16 x 5, ld 20
+#9 = layout, type 14, 16 x 5, ld 22
+asked: handle #1, descriptor #5, 1 A #6 B #7, 1 C #8 D #9, algorithm [7, 8, 9]
+layout #6 ends
+layout #7 ends
+layout #8 ends
+layout #9 ends
+descriptor #5 ends
+#10 = descriptor, compute 2, scale 0
+descriptor #10: attribute 0 = 111 in 4 bytes
+descriptor #10: attribute 1 = 112 in 4 bytes
+#11 = layout, type 14, 16 x 16, ld 16
+#12 = layout, type 14, 16 x 6, ld 18
+#13 = layout, type 14, 16 x 6, ld 20
+#14 = layout, type 14, 16 x 6, ld 22
+asked: handle #1, descriptor #10, 1 A #11 B #12, 1 C #13 D #14, algorithm [7, 8, 9]
+layout #11 ends
+layout #12 ends
+layout #13 ends
+layout #14 ends
+descriptor #10 ends
+-- a product, whose third layout is refused
+#15 = descriptor, compute 2, scale 0
+descriptor #15: attribute 0 = 111 in 4 bytes
+descriptor #15: attribute 1 = 112 in 4 bytes
+#16 = layout, type 14, 16 x 16, ld 16
+#17 = layout, type 14, 16 x 6, ld 18
+a layout is refused
+layout #16 ends
+layout #17 ends
+descriptor #15 ends
+-- the same product, twice
+#18 = descriptor, compute 2, scale 0
+descriptor #18: attribute 0 = 111 in 4 bytes
+descriptor #18: attribute 1 = 112 in 4 bytes
+#19 = layout, type 14, 16 x 16, ld 16
+#20 = layout, type 14, 16 x 6, ld 18
+#21 = layout, type 14, 16 x 6, ld 20
+#22 = layout, type 14, 16 x 6, ld 22
+product: handle #1, descriptor #18, 1 A +0x10000 #19, B +0x20000 #20, 1 C +0x30000 #21, D +0x40000 #22, algorithm [7, 8, 9], workspace +0x50000 of 768, on a stream
+product: handle #1, descriptor #18, 1 A +0x10000 #19, B +0x20000 #20, 1 C +0x30000 #21, D +0x40000 #22, algorithm [7, 8, 9], workspace +0x50000 of 768, on a stream
+-- once more, by the way of a recorded call
+product: handle #1, descriptor #18, 1 A +0x10000 #19, B +0x20000 #20, 1 C +0x30000 #21, D +0x40000 #22, algorithm [7, 8, 9], workspace +0x50000 of 768, on a stream
+-- a second handle, on GPU 1
+on GPU 1
+#23 = handle
+#24 = descriptor, compute 2, scale 0
+descriptor #24: attribute 0 = 111 in 4 bytes
+descriptor #24: attribute 1 = 112 in 4 bytes
+#25 = layout, type 14, 16 x 16, ld 16
+#26 = layout, type 14, 16 x 5, ld 18
+#27 = layout, type 14, 16 x 5, ld 20
+#28 = layout, type 14, 16 x 5, ld 22
+asked: handle #23, descriptor #24, 1 A #25 B #26, 1 C #27 D #28, algorithm [7, 8, 9]
+layout #25 ends
+layout #26 ends
+layout #27 ends
+layout #28 ends
+descriptor #24 ends
+-- the first handle ends
+on GPU 0
+layout #19 ends
+layout #20 ends
+layout #21 ends
+layout #22 ends
+descriptor #18 ends
+handle #1 ends
+-- the second handle ends
+on GPU 1
+handle #23 ends

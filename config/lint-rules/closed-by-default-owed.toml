@@ -1,0 +1,48 @@
+# closed-by-default for the files in which a few specs of the auxiliary inputs of requests are heavy and still open: the proofs that use them read their bodies.
+# The same limits. What stands there without a reason counts as everywhere, and a new heavy spec is refused: only one with the reason line
+# `// verus-lint: allow(closed-by-default-owed): <reason>` just above it is let through. Each is to become opaque, with a `reveal` where its body is read. When the last one is
+# gone, this file goes, with its files' lines in closed-by-default.toml and its name in tools/cap_delta.py.
+# Of plan/contract-builders the open ones hold no quantifier: each writes one value out, field by field, or compares fields, and is long by that alone. Those with a quantifier are opaque.
+[ast.rules.closed-by-default-owed]
+kind = "heavy_open_spec"
+level = "warn"
+include = [
+  "core/spec/src/serving/aux_inputs.rs",
+  "runtime/table-checks/src/staged_facts/record_open_groups.rs",
+  "runtime/session-tables/src/lineage/keys.rs",
+  "runtime/session-tables/src/lineage/keys/next_key.rs",
+  "runtime/session-tables/src/lineage/requests/keyed.rs",
+  "runtime/session-tables/src/lineage/valued.rs",
+  "runtime/session-tables/src/lineage/valued/looked.rs",
+  "runtime/execution/src/session/names/group_windows.rs",
+  "runtime/execution/src/session/names/groups_held.rs",
+  "runtime/execution/src/session/names/groups_there.rs",
+  "runtime/execution/src/session/names/group_spans.rs",
+  "plan/dataflow/src/kept_values.rs",
+  "plan/dataflow/src/kept_values_cells.rs",
+  "runtime/plugin/src/plugin/aux_inputs.rs",
+  "std/ops/dense/src/lookup_or_auxiliary.rs",
+  "std/decode/rules/src/token/rule.rs",
+  "std/decode/rules/src/token/shared.rs",
+  "runtime/session-tables/src/lineage/stages.rs",
+  "runtime/session-tables/src/lineage/steps.rs",
+  "runtime/execution/src/session/names/feeds.rs",
+  "runtime/execution/src/session/names/items.rs",
+  "runtime/execution/src/session/names/plan_takes.rs",
+  "runtime/execution/src/session/opened.rs",
+  "runtime/execution/src/session/startup.rs",
+  "plan/units/src/key_forms.rs",
+  "plan/units/src/window_stages.rs",
+  "runtime/execution/src/session/control/request_buffers.rs",
+  "plan/contract-builders/src/boxes.rs",
+  "plan/contract-builders/src/contract.rs",
+  "plan/contract-builders/src/num.rs",
+  "plan/contract-builders/src/ranks.rs",
+  "plan/contract-builders/src/said.rs",
+  "plan/contract-builders/src/slots.rs",
+]
+overridable = true
+max_lines = 10
+max_conjuncts = 3
+max_inv_conjuncts = 3
+open_crate = true

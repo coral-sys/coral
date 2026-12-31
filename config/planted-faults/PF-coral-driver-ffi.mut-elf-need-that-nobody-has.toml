@@ -1,0 +1,8 @@
+# Control: a needed name that neither a file nor the system has is passed over. Verus refuses is_ready.
+[planted_features.expect."PF-coral-driver-ffi.mut-elf-need-that-nobody-has"]
+site = "std/drivers/ffi/src/checks/elf.rs::is_ready"
+[[planted_features.expect."PF-coral-driver-ffi.mut-elf-need-that-nobody-has".edit]]
+file = "std/drivers/ffi/src/checks/elf.rs"
+fn = "is_ready"
+replace = 'if !is_listed(outside, n)'
+with = 'if false'

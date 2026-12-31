@@ -1,0 +1,32 @@
+# Control: a root whose submission says no more that the session is still the one opened for its files. A caller that reads the words of that record cannot name the files, and reach must not verify.
+# The root's other promises are passed on word for word (`submit_batch` of runtime/root-session/src/lib.rs); planted here, for a change of the root itself builds every root anew.
+[planted_features.expect."PF-coral-witness-root-caller.mut-by-request-slots-other-files"]
+site = "tests/witness/root-caller/src/calls.rs::reach"
+[[planted_features.expect."PF-coral-witness-root-caller.mut-by-request-slots-other-files".edit]]
+file = "tests/witness/root-caller/src/calls.rs"
+fn = "reach"
+replace = '''
+let _let_in = s.admit_waiting();
+    let _went = s.submit_batch(active_requests, plan, takes, &mut ends);
+'''
+with = '''
+let _let_in = s.admit_waiting();
+    let _went = submits_less_said(s, active_requests, plan, takes, &mut ends);
+'''
+[[planted_features.expect."PF-coral-witness-root-caller.mut-by-request-slots-other-files".edit]]
+file = "tests/witness/root-caller/src/calls.rs"
+after = "reach"
+with = '''
+fn submits_less_said(s: &mut LmRunningSession, active_requests: &mut LmActiveRequests, plan: u32, takes: &[u32], ends: &mut Vec<coral_runtime_requests::PageEndWire>) -> (r: Result<coral_runtime_requests::InvocationIdWire, coral_runtime_requests::BatchRefusedWire>)
+    ensures
+        final(s).whole() == old(s).whole(),
+        final(s).target() == old(s).target(),
+        forall|c: SessionConfig| #[trigger] final(s).runs_as(c) == old(s).runs_as(c),
+        old(s).whole() ==> final(s).clients_at() == old(s).clients_at(),
+        old(s).whole() ==> final(s).gate() == old(s).gate(),
+        final(s).whole() ==> final(s).all_claimed(),
+        final(s).session().submit_batch_says(&old(s).session(), old(active_requests).active_requests(), final(active_requests).active_requests(), plan, takes@, r),
+{
+    s.submit_batch(active_requests, plan, takes, ends)
+}
+'''

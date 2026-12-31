@@ -1,0 +1,19 @@
+coral-code-object 1
+entry conv_taps_scatter_bf16_cd4096_w4
+symbol coral_gdn_state_copy
+target hip:gfx90a:64
+code-sha256 2c9bd2d4ea32543d1376dffefcb3c4924584eef69bf0e842589edc11e3c36a0b
+block 256
+shared 0
+param pool ptr 16
+param buf ptr 16
+param entries ptr 8
+param seqs i64 1
+const CORAL_STATE 6144
+const CORAL_SCATTER 1
+provenance source src/gdn_state_copy.hip 399c5b2003e2ecd7f504dabb35e255c4d657331a2f16d841d9b7e10682f3b725
+provenance compiler hipcc 7.1.25424-4179531dcd --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=conv_taps_scatter_bf16_cd4096_w4 -O3 -DCORAL_STATE=6144 -DCORAL_SCATTER=1
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8

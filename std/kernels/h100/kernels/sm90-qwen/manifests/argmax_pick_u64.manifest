@@ -1,0 +1,20 @@
+coral-code-object 1
+entry argmax_pick_u64
+symbol coral_argmax_pick
+target cuda:sm_90:32
+code-sha256 df21e1f6ea0744e6b308a4c4103003c6e9d42b5b33bddd3faf1aa405255cdc15
+block 256
+shared 0
+param a ptr 8
+param b ptr 8
+param out ptr 8
+param rows i64 1
+const CORAL_ENTRY 2
+provenance source ../../../mi210/kernels/gfx90a/src/argmax.hip 0ee03aa0af6a57f26f98b2d2e5f780dc2511a0a39ecbab0df3082f44e94867d8
+provenance shim include/hip/hip_runtime.h 3a9adc4003bede132ae0ea2152ec8bc8e57848418758711efc598b4a69fe422a
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -Iinclude -DCORAL_ENTRY=2
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _0ee03aa0_10_argmax_hip
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8

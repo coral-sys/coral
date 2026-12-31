@@ -1,0 +1,28 @@
+# Control: the captured list goes out without its first slice, whose launches the builder and the runner both
+# take one by one, so only `list_may_go`, which hand_over requires, refuses it.
+# Planted control (mut-path-slice-left-out): the first slice is no slice, for the builder and the runner alike, so the captured list goes
+# out with the launches of one slice one by one. Verus refuses `PathParts::submit_prepared_record`.
+[planted_features.expect."PF-coral-runtime-execution.mut-path-slice-left-out"]
+site = "runtime/execution/src/session/path/send.rs::submit_prepared_record"
+[[planted_features.expect."PF-coral-runtime-execution.mut-path-slice-left-out".edit]]
+file = "runtime/execution/src/session/path/prepare.rs"
+fn = "slices_of_record"
+replace = '''
+    if whole {
+'''
+with = '''
+    if whole {
+        return vstd::slice::slice_subrange(runs.slices.as_slice(), if runs.slices.len() > 0 { 1 } else { 0 }, runs.slices.len());
+    }
+    if whole {
+'''
+[[planted_features.expect."PF-coral-runtime-execution.mut-path-slice-left-out".edit]]
+file = "runtime/execution/src/session/path/prepare.rs"
+fn = "slices_sent"
+replace = '''
+    if whole { all } else { Seq::empty() }
+'''
+with = '''
+    let all = all.subrange(if all.len() > 0 { 1 } else { 0 }, all.len() as int);
+    if whole { all } else { Seq::empty() }
+'''

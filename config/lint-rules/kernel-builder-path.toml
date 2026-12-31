@@ -1,0 +1,9 @@
+# Served contracts and parts must use the proved builders selected by the workspace.
+# Reserve the attribute argument name in kernel code. This also catches renamed
+# attributes. External SDK examples live outside these crates.
+[ast.rules.kernel-builder-path]
+kind = "crate_hygiene"
+level = "deny"
+include = ["std/kernels/**", "tests/cpu-kernels/**"]
+tests = false
+forbid_identifiers = { pattern = '^builders$', strings = false, help = "keep the default builder path in served contracts and parts" }

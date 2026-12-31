@@ -1,0 +1,8 @@
+# Control: a plan with no table for the starts takes batched requests of many steps.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-state-steps-unasked"]
+site = "runtime/table-checks/src/staged_facts/kept_block/tables.rs::add_state"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-state-steps-unasked".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/tables.rs"
+fn = "add_state"
+replace = 'one_step: w.starts_at.is_none()'
+with = 'one_step: false'

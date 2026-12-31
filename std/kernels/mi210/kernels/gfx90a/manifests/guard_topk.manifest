@@ -1,0 +1,21 @@
+coral-code-object 1
+entry guard_topk
+symbol guard_topk
+target hip:gfx90a:64
+code-sha256 2c0e724fe49b5b8adaba4797a81fc218c3d22207a5ff77151af795a322515cb9
+block 64
+shared 0
+param r ptr 2
+param idx ptr 4
+param err ptr 4
+param rows i64 1
+const CORAL_E 256
+const CORAL_K 8
+const CORAL_STRIDE 769
+provenance source src/guard_topk.hip 54908474e466ad7cad793d475d05f43aa767f04ac0c9b5680f0cb50fae109055
+provenance compiler hipcc 6.4.43483-a187df25c --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=guard_topk -O3 -DCORAL_E=256 -DCORAL_K=8 -DCORAL_STRIDE=769
+provenance image rocm/dev-ubuntu-22.04@sha256:82539fba7ae3e9c50e7c82bbb8e24d4ee1c07f1b55bea81b64f982757e5b6695
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8

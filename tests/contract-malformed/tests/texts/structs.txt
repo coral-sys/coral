@@ -1,0 +1,104 @@
+# The fields of a struct that a parameter is.
+text all_fields with fields
+#[part]
+pub fn copy<F: Format, const W: usize, n: Live<ROWS>>(x: In![F; n, W], y: Out![F; n, W]) {
+    items![n];
+    let [x] = ports![x];
+    y = op("o/f", [W], [x]);
+}
+#[kernel_contract({ binary: ONE, W: 8, BITS: 7, EPS: 9, WIDE: 0xFFFF_FFFF_FF, MANY: 536_870_912, on: ONE_GPU },)]
+pub fn c<const W: usize, const BITS: usize, const EPS: u32, const WIDE: usize, const MANY: usize, rows: Live<ROWS>>(io: copy::Buffers<bf16, W, rows>) {
+    launch([1], binary {
+        n: ROWS,
+        p: fields { map: tmap(&io.x, [W, 0]), y: &mut io.y, x: io.x, inner: fields { 0: ROWS, 1: BITS }, eps: bits(EPS), on: true, off: false, long: ROWS, wide: WIDE },
+        last: W,
+    });
+    copy(io);
+    in_ranges![];
+}
+end
+asks c 0 16
+fault structs/06781c of all_fields
+- { binary: ONE,
++ { binary: APART,
+says in another order than the binary takes them
+fault structs/2c3c94 of all_fields
+- { binary: ONE,
++ { binary: LEFT_OUT,
+says in another order than the binary takes them
+fault structs/6f0441 of all_fields
+- { binary: ONE,
++ { binary: TURNED,
+says in another order than the binary takes them
+fault structs/ea5eda of all_fields
+- { binary: ONE,
++ { binary: LATER,
+says in another order than the binary takes them
+fault structs/0e19d3 of all_fields
+- copy::Buffers<bf16,
++ copy::Buffers<f32,
+says the buffer's format is not the tensor map's element
+fault structs/3a0868 of all_fields
+- 0: ROWS,
++ 0: bits(EPS),
+says a parameter of the build takes another thing than it is given
+fault structs/3b3733 of all_fields
+- y: &mut io.y
++ y: ROWS
+says a parameter of the build takes another thing than it is given
+fault structs/68d590 of all_fields
+-  on: true,
++
+says a parameter of the build is given nothing
+fault structs/6ce6d7 of all_fields
+- , 1: BITS
++
+says a parameter of the build is given nothing
+fault structs/70feb8 of all_fields
+- [W, 0]
++ [0, 0]
+says the build fixes a size of the tensor map
+fault structs/730061 of all_fields
+- eps: bits(EPS)
++ eps: BITS
+says a parameter of the build takes another thing than it is given
+fault structs/90e889 of all_fields
+- 1: BITS
++ 1: bits(EPS)
+says a parameter of the build takes another thing than it is given
+fault structs/91e562 of all_fields
+- [W, 0]
++ [W]
+says another number of sizes
+fault structs/9622f1 of all_fields
+- 0: ROWS,
++ 0: W * MANY,
+says does not fit the parameter
+fault structs/991540 of all_fields
+- tmap(&io.x, [W, 0])
++ &io.x
+says a parameter of the build takes another thing than it is given
+fault structs/9db646 of all_fields
+- [W, 0]
++ [W + 1, 0]
+says the build fixes a size of the tensor map
+fault structs/9f5c4c of all_fields
+- &mut io.y
++ &mut io.y + W
+says no multiple
+fault structs/a41931 of all_fields
+- [W, 0]
++ [W, W]
+says the build does not fix
+fault structs/a4c557 of all_fields
+- [W, 0]
++ [W, div_floor(W, MANY)]
+says a tensor map has a size of 0
+fault structs/aa8e2e of all_fields
+- on: true
++ on: 1
+says a parameter of the build takes another thing than it is given
+fault structs/e1a305 of all_fields
+- y: &mut io.y,
++ y: &mut io.y, z: ROWS,
+says the build has no parameter of this name

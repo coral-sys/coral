@@ -1,0 +1,8 @@
+# Control: a result counts as good though it may hold a NaN. Then a unit that can go on well need not give finite results, which a run with told reads asks.
+[planted_features.expect."PF-coral-runtime-session.mut-values-nan-is-good"]
+site = "runtime/session/src/execution_state/serial/told.rs::lemma_wished"
+[[planted_features.expect."PF-coral-runtime-session.mut-values-nan-is-good".edit]]
+file = "runtime/session/src/execution_state/serial/values.rs"
+fn = "can_good"
+replace = "&& did_finite(sem, d, q, u, args, g, did)"
+with = ""

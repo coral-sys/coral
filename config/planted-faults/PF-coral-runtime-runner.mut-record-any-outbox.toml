@@ -1,0 +1,18 @@
+# Control: a readback lands in the top readback slot whatever range the event names, so an outbox on the
+# filling host would pass for one on the reading device.
+[planted_features.expect."PF-coral-runtime-runner.mut-record-any-outbox"]
+site = "runtime/runner/src/runner/record/events.rs::Sides::read_event"
+[[planted_features.expect."PF-coral-runtime-runner.mut-record-any-outbox".edit]]
+file = "runtime/runner/src/runner/record/events.rs"
+fn = "read_event"
+replace = '''
+if !B::slot_range(&ob.slot).same(w.1) {
+            sl.reads.push(ob);
+            proof {
+                assert(sl.reads@ =~= before);
+                lemma_device_call_none(s0, d, at@);
+            }
+            return Err(InvocationRefused::WrongSlot(i));
+        }
+'''
+with = ''

@@ -1,0 +1,8 @@
+# Control: a plan that only proposes is given the kind that its keys say, as one that writes a page table; open_kind must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-kind-proposes-as-update"]
+site = "runtime/execution/src/session/names/plan_takes.rs::open_kind"
+[[planted_features.expect."PF-coral-runtime-execution.mut-kind-proposes-as-update".edit]]
+file = "runtime/execution/src/session/names/plan_takes.rs"
+fn = "open_kind"
+replace = 'q != load && proposes_x(d, q, &mut 0)'
+with = 'q == load && proposes_x(d, q, &mut 0)'

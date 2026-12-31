@@ -1,0 +1,8 @@
+# Control: a graph that was destroyed before is destroyed again. graph_unmade must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-life-graph-gone-twice"]
+site = "std/backends/gpu/src/device/life/gpu.rs::graph_unmade"
+[[planted_features.expect."PF-coral-backend-gpu.mut-life-graph-gone-twice".edit]]
+file = "std/backends/gpu/src/device/life/gpu.rs"
+fn = "graph_unmade"
+replace = 'self.log.waiting || !self.graphs.is_live(g)'
+with = 'self.log.waiting'

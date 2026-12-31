@@ -1,0 +1,20 @@
+# The kernel that sees all, for a layer with a window: every key and value is asked for either way, so only the build tells them apart.
+fault uattn
+- binary: UATTN_BF16_QH16_KVH8_D128_P16_W1024,
++ binary: UATTN_BF16_QH16_KVH8_D128_P16,
+says the build was compiled with another number than the contract says
+
+fault split_kv
+- WINDOW: 1024, WINDOW_SEGMENTS: 1,
++ WINDOW: 512, WINDOW_SEGMENTS: 1,
+says the build was compiled with another number than the contract says
+
+# The pair that cuts the window into segments, for a layer over the whole chat: a row would see the last 1,024 positions alone.
+fault split_kv_rows
+- its sum is 0, and the join takes nothing of it.
+- #[kernel_contract(
+-     { decode: VUA_DECODE_BF16_QH16_G2_D128_P16_S16, reduce: VUA_REDUCE_BF16_QH16_G2_D128_S16,
++ its sum is 0, and the join takes nothing of it.
++ #[kernel_contract(
++     { decode: VUA_DECODE_BF16_QH16_G2_D128_P16_S16_W1024, reduce: VUA_REDUCE_BF16_QH16_G2_D128_S16,
+says the build was compiled with another number than the contract says

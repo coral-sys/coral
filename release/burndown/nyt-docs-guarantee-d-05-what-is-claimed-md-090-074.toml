@@ -1,0 +1,4 @@
+key = "nyt:docs/guarantee.d/05-what-is-claimed.md#090-074"
+owner = "v5-core"
+target = "Fri 2027-01-08 12:00 PT: paused by user directive 2026-12-22 18:32 PT until the proto-v11 GO decision; Thu 2026-12-24 18:00 PT for slice Q36 (the Qwen3.6 FP8 TP1 and BF16 TP1 programs), Wed 2026-12-30 18:00 PT for the rest: every row family reads its item from its declaration's check-8 binding through item_contract::contract_item, and boot-tests' item_unmigrated census is zero on every scenario"
+names = []

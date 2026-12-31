@@ -1,0 +1,19 @@
+# engines/llama31/mi210 (coral-llama31-mi210): Llama 3.1 8B on one and two MI210s. Plain Rust: its card is server/devices/mi210, its kernels are that card's, and no other model's application is in reach.
+# Its tests take the hash of the card's root (engines/shared); the server crates (server/) are for its tests alone.
+# The list is exact: a right that no dependency uses is refused (report_unused_edges).
+# Controls: tools/lint_tests/test_applications.py.
+[[layer]]
+name = "engines/llama31/mi210"
+dir = "engines/llama31/mi210"
+may_depend_on = [
+  "engines/shared/mi210",
+  "plan/schema",
+  "server/command",
+  "server/devices/mi210",
+  "server/startup",
+  "std/kernels/mi210",
+  "std/models",
+  "std/planners",
+]
+external_allow = []
+external_build = true

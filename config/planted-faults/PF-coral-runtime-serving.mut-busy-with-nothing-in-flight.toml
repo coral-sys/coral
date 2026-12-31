@@ -1,0 +1,8 @@
+# Control: what the engine refuses is told as a wait whether or not a record in flight can still be waited for, so a server would wait for nothing. submit_batched_requests must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-busy-with-nothing-in-flight"]
+site = "runtime/serving/src/running/batch_session.rs::RunningSession::submit_batched_requests"
+[[planted_features.expect."PF-coral-runtime-serving.mut-busy-with-nothing-in-flight".edit]]
+file = "runtime/serving/src/running/batch_session.rs"
+fn = "RunningSession::submit_batched_requests"
+replace = 'let w = went_out(r, waits, kept);'
+with = 'let w = went_out(r, true, kept);'

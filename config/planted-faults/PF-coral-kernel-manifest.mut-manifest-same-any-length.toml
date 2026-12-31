@@ -1,0 +1,8 @@
+# Control: a list is the same as a longer one that begins with it. Verus refuses same_bytes.
+[planted_features.expect."PF-coral-kernel-manifest.mut-manifest-same-any-length"]
+site = "std/kernels/manifest/src/lex.rs::same_bytes"
+[[planted_features.expect."PF-coral-kernel-manifest.mut-manifest-same-any-length".edit]]
+file = "std/kernels/manifest/src/lex.rs"
+fn = "same_bytes"
+replace = 'if a.len() != b.len() {'
+with = 'if a.len() > b.len() {'

@@ -1,0 +1,32 @@
+coral witness record v1
+witness: cuda-ffi
+vendor: cuda
+commit: 934f23b3ce7db564f54b04bccb91d95dfdebc59d
+harness: coral/tests/hardware/ffi-contract git e896489ab8e4b1de3cf59206f71becdb0b9d3590
+code: ffi-contract sha256:d7e8517200fff5daf97bd902143e494b98a6a253902eecf03a10b5a5d90a68f5
+code: fill.cubin sha256:f158535a9a63af147cd4d912bb97a2690587549f2004c481cc82ad94f537a46d
+code: libcublasLt_shim.so sha256:717bb959dbe47bfd5d715c0718f51bf9ea2ce206ff17627647234f7cddfc0666
+code: libcublasLt.so.13 sha256:5cd9d979d72807f61cd22a5583659a3a0e7988a50e9b051416c46d1d8be31cc8
+code: libnccl.so.2 sha256:618968ee277041751512e619190132a9bdf351c3ce7129c73484f6ef441ad692
+command: env -u LD_LIBRARY_PATH -u LD_PRELOAD -u LD_AUDIT CORAL_CUDART_LIB=libcudart.so.13 CORAL_CUBLASLT_LIB=libcublasLt_shim.so CORAL_SHIM_REAL_LT=libcublasLt.so.13 CORAL_FFI_CUDA_KERNEL=fill.cubin bash -c cd bin && f=0; fc=./ffi-contract; B="env CORAL_SHIM_LOG=calls.log CORAL_SHIM_CTL=ctl $fc blaslt --vendor cuda --devices 0,1 --seed 1"
+ctl() { if [ "$2" = "$3" ]; then echo "witness: control $1 CAUGHT"; else echo "witness: control $1 MISSED (exit $2)"; f=1; fi; }
+$B --cases 300; r=$?; [ $r = 0 ] && echo "witness: result blaslt seed 1 cases 300 PASS" || f=1
+$B --cases 40 --plant scribble; ctl blaslt-scribble $? 1
+$B --cases 40 --plant flip:0; ctl blaslt-flip $? 1
+for p in a b; do $B --cases 300 --probe $p; ctl blaslt-probe-$p $? 0; done
+rm -f nccl.id; $fc nccl --lib libnccl.so.2 --rank 0 --nranks 2 --devices 0,1 --id-file nccl.id > n0.log 2>&1 & p0=$!
+$fc nccl --lib libnccl.so.2 --rank 1 --nranks 2 --devices 0,1 --id-file nccl.id > n1.log 2>&1; r1=$?; wait $p0; r0=$?; cat n0.log n1.log
+[ $r0 = 0 ] && [ $r1 = 0 ] && echo "witness: result nccl ranks 0 and 1 PASS" || { echo "nccl exit $r0 $r1"; f=1; }
+$fc cuda --devices 0,1 --seed 1 --cases 300; r=$?; [ $r = 0 ] && echo "witness: result cuda runtime seed 1 cases 300 PASS" || f=1
+[ $f = 0 ] && echo "WITNESS cuda-ffi PASS: blaslt, nccl and cuda runtime families" || echo "WITNESS cuda-ffi FAIL"; exit $f
+result: blaslt seed 1 cases 300 PASS
+control: blaslt-scribble CAUGHT
+control: blaslt-flip CAUGHT
+control: blaslt-probe-a CAUGHT
+control: blaslt-probe-b CAUGHT
+result: nccl ranks 0 and 1 PASS
+control: flip CAUGHT
+control: wrong-result CAUGHT
+result: cuda runtime seed 1 cases 300 PASS
+verdict: WITNESS cuda-ffi PASS: blaslt, nccl and cuda runtime families
+exit: 0

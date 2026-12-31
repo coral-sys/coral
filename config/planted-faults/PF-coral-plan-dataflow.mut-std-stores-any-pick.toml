@@ -1,0 +1,8 @@
+# Control: any stored fact may pass for an output kept in place, whatever its key.
+[planted_features.expect."PF-coral-plan-dataflow.mut-std-stores-any-pick"]
+site = "plan/dataflow/src/std_stores.rs::KeptPicks::check_is_about"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-std-stores-any-pick".edit]]
+file = "plan/dataflow/src/std_stores.rs"
+fn = "KeptPicks::check_is_about"
+replace = 'check_is_constant(&target.group, -4)'
+with = 'true'

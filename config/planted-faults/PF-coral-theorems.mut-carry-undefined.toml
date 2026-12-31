@@ -1,0 +1,8 @@
+# Control: a carry operand whose term has no value is accepted (lemma_takes_port).
+[planted_features.expect."PF-coral-theorems.mut-carry-undefined"]
+site = "core/theorems/src/execution/kernel_contract/unit_step_proof/unit_step.rs::lemma_takes_port"
+[[planted_features.expect."PF-coral-theorems.mut-carry-undefined".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "carry_members_exact"
+replace = 'None => false,'
+with = 'None => true,'

@@ -1,0 +1,19 @@
+{
+ "schema": "coral-kernel-verifiers/1",
+ "sentryward": {
+  "commit": "c8858129c2f61b19c596bac785d901d69a0656d4",
+  "discharges": ["frame_ok"],
+  "report_flags": ["assumptions_pinned", "footprint_passed", "no_atomics", "no_limitations", "race_free",
+                   "reads_contained", "writes_contained"]
+ },
+ "tensorlean": {
+  "repo": "https://github.com/TensorLean/TensorLean",
+  "commit": "6d255d5dcb2ecf30fdbe3d6a91edb3d5ff33c6a2",
+  "proofs_repo": "https://github.com/TensorLean/TensorLean.proof",
+  "proofs_commit": "948dc9e985b96bd908e6a716c627393b2a728504",
+  "lean_toolchain": "leanprover/lean4:v4.34.1",
+  "discharges": ["frame_ok", "exec_ok", "read_ok", "rho_ok"],
+  "axioms": ["Classical.choice", "Quot.sound", "propext"],
+  "declared_axioms": []
+ }
+}

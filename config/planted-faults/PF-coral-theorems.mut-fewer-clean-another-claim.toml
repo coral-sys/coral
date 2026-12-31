@@ -1,0 +1,8 @@
+# Control: the outputs that are not clean are the ones that have an explanation, so that fewer clean outputs say more.
+[planted_features.expect."PF-coral-theorems.mut-fewer-clean-another-claim"]
+site = "core/theorems/src/serving/response/untainted_controls.rs::lemma_fewer_clean_fewer_claims"
+[[planted_features.expect."PF-coral-theorems.mut-fewer-clean-another-claim".edit]]
+file = "core/spec/src/model/explanation.rs"
+fn = "each_explained"
+replace = 'i < y.len() && #[trigger] clean.contains(i) ==>'
+with = 'i < y.len() && !#[trigger] clean.contains(i) ==>'

@@ -1,0 +1,8 @@
+# Control: a guard that fails is taken for one that holds, so a point says a value that the fact does not ask.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-apart-guard-unseen"]
+site = "runtime/table-checks/src/staged_facts/two_families.rs::value_at"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-apart-guard-unseen".edit]]
+file = "runtime/table-checks/src/staged_facts/two_families.rs"
+fn = "value_at"
+replace = 'let v = if live {'
+with = 'let v = if live || true {'

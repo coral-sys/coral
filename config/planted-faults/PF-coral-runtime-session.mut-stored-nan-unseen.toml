@@ -1,0 +1,9 @@
+# Control: a unit met its contract, and nothing says that numbers stayed numbers in it. So one that turns numbers into a NaN passes.
+# The condition is taken out of the lemma itself, so the refusal shows that its proof needs it.
+[planted_features.expect."PF-coral-runtime-session.mut-stored-nan-unseen"]
+site = "runtime/session/src/execution_state/numbers.rs::lemma_items_right"
+[[planted_features.expect."PF-coral-runtime-session.mut-stored-nan-unseen".edit]]
+file = "runtime/session/src/execution_state/numbers.rs"
+fn = "lemma_items_right"
+replace = "&& numbers_stay(sem, k, ev)"
+with = ""

@@ -1,0 +1,56 @@
+{
+ "entry": "vllm034_silu_and_mul_bf16_v8_b1024",
+ "compiler": "nvcc",
+ "reason": "The object of vllm034_silu_and_mul_bf16_v8 (the same kernel and bytes) for DeepSeek-V2-Lite's dense layer of width d 10944: vLLM's launcher picks block min(d / 8, 1024) = 1024 there (grid T). Flags: vLLM 0.34's CUDA build of its stable-ABI extension (CMakeLists.txt: CUDA standard 20, Release -O3 -DNDEBUG; torch 2.14's COMMON_NVCC_FLAGS minus the four __CUDA_NO_* defines CUDA >= 12 drops (cmake/utils.cmake), -DENABLE_FP8, TORCH_TARGET_VERSION 2.11, USE_CUDA, TORCH_EXTENSION_NAME of its target); target sm_90 (vLLM's CUDA_SUPPORTED_ARCHS 9.0). The source and its includes are vLLM v0.34.0 62d4bc3c (src/vllm) and torch 2.14.0's own headers (src/torch/include, from the torch-2.14.0 wheel vLLM 0.34 pins), all verbatim: nothing is shimmed. Borrowed vLLM kernel: no error word.",
+ "file": "src/vllm/csrc/activation_kernels.cu",
+ "source_sha256": "27ba079b069fab4fa633b0ed23aad7fee6428c2a31330013dc98a1e2a6ef1e08",
+ "kernel": "_ZN4vllm18act_and_mul_kernelIN3c108BFloat16E14__nv_bfloat162XadL_ZNS_11silu_kernelIS2_EET_RKS5_fEEXadL_ZNS_18packed_silu_kernelIS3_EES5_S7_fEELb1ELb1ELb0ELb0EEEvPS5_PS6_ifff",
+ "target": "cuda:90:32",
+ "block": 1024,
+ "shared": 0,
+ "trees": [
+  "src/torch/include",
+  "src/vllm/csrc"
+ ],
+ "flags": [
+  "-std=c++20",
+  "-DNDEBUG",
+  "--expt-relaxed-constexpr",
+  "-DENABLE_FP8",
+  "-DTORCH_TARGET_VERSION=0x020B000000000000ULL",
+  "-DUSE_CUDA",
+  "-DTORCH_EXTENSION_NAME=_C_stable_libtorch"
+ ],
+ "params": [
+  [
+   "out",
+   "ptr",
+   16
+  ],
+  [
+   "input",
+   "ptr",
+   16
+  ],
+  [
+   "d",
+   "i32",
+   1
+  ],
+  [
+   "limit",
+   "f32",
+   1
+  ],
+  [
+   "alpha",
+   "f32",
+   1
+  ],
+  [
+   "beta",
+   "f32",
+   1
+  ]
+ ]
+}

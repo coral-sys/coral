@@ -1,0 +1,8 @@
+# Control: an argument's word stands in the place of another. Verus refuses push.
+[planted_features.expect."PF-coral-driver-ffi.mut-args-word-at-another-place"]
+site = "std/drivers/ffi/src/checks/args.rs::Slots::push"
+[[planted_features.expect."PF-coral-driver-ffi.mut-args-word-at-another-place".edit]]
+file = "std/drivers/ffi/src/checks/args.rs"
+fn = "Slots::push"
+replace = 'self.words[at] = word;'
+with = 'self.words[0] = word;'

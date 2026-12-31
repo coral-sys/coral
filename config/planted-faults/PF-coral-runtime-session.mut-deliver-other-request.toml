@@ -1,0 +1,14 @@
+# Control: the outputs of one request are delivered under the name of another.
+# Planted control: the outputs of one request are delivered under the name of another. Verus refuses `ExecutionState::take_for`.
+[planted_features.expect."PF-coral-runtime-session.mut-deliver-other-request"]
+site = "runtime/session/src/execution_state/deliver.rs::ExecutionState::take_for"
+[[planted_features.expect."PF-coral-runtime-session.mut-deliver-other-request".edit]]
+file = "runtime/session/src/execution_state/deliver.rs"
+fn = "take_for"
+replace = '''
+        assert(self.taken_out(old, v, outs0));
+'''
+with = '''
+        let mine = true;
+        assert(self.taken_out(old, v, outs0));
+'''

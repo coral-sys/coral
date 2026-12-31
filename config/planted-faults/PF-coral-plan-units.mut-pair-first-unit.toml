@@ -1,0 +1,8 @@
+# Control: only the first write unit of an output is held against the other output (check_keeps_views_apart).
+[planted_features.expect."PF-coral-plan-units.mut-pair-first-unit"]
+site = "plan/units/src/unit_pairs.rs::check_keeps_views_apart"
+[[planted_features.expect."PF-coral-plan-units.mut-pair-first-unit".edit]]
+file = "plan/units/src/unit_pairs.rs"
+fn = "check_keeps_views_apart"
+replace = 'while c < v.write_units.len()'
+with = 'while c < 1'

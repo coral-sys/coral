@@ -1,0 +1,8 @@
+# Control: a flag's number over 1 is taken.
+[planted_features.expect."PF-coral-backend-gpu.mut-files-flag-number"]
+site = "std/backends/gpu/src/files/params.rs::parse_scalar_param"
+[[planted_features.expect."PF-coral-backend-gpu.mut-files-flag-number".edit]]
+file = "std/backends/gpu/src/files/params.rs"
+fn = "parse_scalar_param"
+replace = '|| says(b, p.kind, bools.as_slice())'
+with = ''

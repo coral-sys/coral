@@ -1,0 +1,21 @@
+# An input that is no state taken as one that may have no member. Refused at the call.
+[planted_features.expect."PF-coral-rewrite-dense.mut-sliced-missing-input"]
+site = "std/rewrites/dense/src/partition/sliced.rs::control_sliced_missing_input"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-sliced-missing-input".edit]]
+file = "std/rewrites/dense/src/partition/sliced.rs"
+after = "lemma_sliced_split"
+with = '''
+/// `mut-sliced-missing-input`: every input fits but the second, which has no member, and only a first one may lack it.
+proof fn control_sliced_missing_input(s: SlicedSplit, p: OperatorSemantics, op: OpId, po: PartitionOps, cs: Seq<Seq<Tensor>>, k: int)
+    requires
+        s.read_by(p, po) && s.values_ok(p, op, po) && s.splits(),
+        s.reads.len() >= 2 && cs.len() == s.reads.len() && cs[1].len() == 0,
+        forall|i: int| 0 <= i < cs.len() && i != 1 ==> holds(#[trigger] cs[i], s.lens()[i]),
+        0 <= k < s.out.at.n(),
+    ensures
+        part_defined(p, po, cs, k),
+{
+    reveal(lens_fit);
+    lemma_sliced_part(s, p, op, po, cs, k);
+}
+'''

@@ -1,0 +1,8 @@
+# The history of the pages lists the older positions of a batched request as what its record left.
+[planted_features.expect."PF-coral-runtime-execution.mut-pages-new-left-out"]
+site = "runtime/execution/src/session/paged_store.rs::lemma_record_pair"
+[[planted_features.expect."PF-coral-runtime-execution.mut-pages-new-left-out".edit]]
+file = "runtime/execution/src/session/paged_store.rs"
+fn = "page_record"
+replace = 'new_pair(t, full_pair(k, p))'
+with = 'old_pair(t, full_pair(k, p))'

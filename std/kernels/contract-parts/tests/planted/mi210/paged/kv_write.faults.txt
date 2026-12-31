@@ -1,0 +1,18 @@
+# Gemma 3's row: another number of heads than the store's.
+fault kv_write
+- S: HEADS_16_8,
++ S: HEADS_16_4,
+says the build was compiled with another number than the contract says
+
+# What the buffer holds is not what the build's pointer is to: request 1 would be read out of two words, a row of keys out of the
+# words of the table.
+fault kv_write
+- slot_mapping_ptr: &io.slots,
++ slot_mapping_ptr: &io.table,
+says a buffer is given to a pointer to another format
+
+# A row of keys taken for another number format.
+fault kv_write
+- key_ptr: &io.k,
++ key_ptr: &io.k as f32,
+says a buffer is given to a pointer to another format

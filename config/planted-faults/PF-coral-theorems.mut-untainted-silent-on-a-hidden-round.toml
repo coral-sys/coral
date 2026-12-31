@@ -1,0 +1,8 @@
+# Control: the condition says nothing as soon as the answer has more than one output, so that a hidden round makes it empty.
+[planted_features.expect."PF-coral-theorems.mut-untainted-silent-on-a-hidden-round"]
+site = "core/theorems/src/serving/response/untainted_controls.rs::control_hidden_output_tainted"
+[[planted_features.expect."PF-coral-theorems.mut-untainted-silent-on-a-hidden-round".edit]]
+file = "core/spec/src/serving/response.rs"
+fn = "outputs_untainted"
+replace = 'i < y.len() ==>'
+with = 'y.len() == 1 && i < y.len() ==>'

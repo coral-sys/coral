@@ -1,0 +1,8 @@
+# Control: an allocation of no bytes is recorded. Verus refuses hold.
+[planted_features.expect."PF-coral-driver-ffi.mut-span-empty-held"]
+site = "std/drivers/ffi/src/checks/span.rs::LiveSet::hold"
+[[planted_features.expect."PF-coral-driver-ffi.mut-span-empty-held".edit]]
+file = "std/drivers/ffi/src/checks/span.rs"
+fn = "LiveSet::hold"
+replace = 'len == 0 || len > u64::MAX - start'
+with = 'len > u64::MAX - start'

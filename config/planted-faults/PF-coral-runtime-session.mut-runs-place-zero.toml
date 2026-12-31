@@ -1,0 +1,8 @@
+# Control: a batched request's runs begin at place 0, wherever the batched request goes on; rule_row must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-runs-place-zero"]
+site = "runtime/session/src/execution_state/submit/runs.rs::rule_row"
+[[planted_features.expect."PF-coral-runtime-session.mut-runs-place-zero".edit]]
+file = "runtime/session/src/execution_state/submit/runs.rs"
+fn = "rule_row"
+replace = 'chain_steps_before: n.steps.previous_step_count as u64'
+with = 'chain_steps_before: 0'

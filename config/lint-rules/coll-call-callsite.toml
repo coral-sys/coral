@@ -1,0 +1,11 @@
+# A collective by raw device address (`CollLibrary::run_coll` of NCCL and RCCL, std/drivers/ffi/src/coll_lib.rs; assumptions std/drivers/cuda
+# and std/drivers/hip) refuses bytes no live allocation of the stream's runtime covers. It cannot see whether they are the right allocation's, or
+# whether another stream uses them: that is its caller's premise. It is a safe function (no crate above the vendor
+# crates may hold `unsafe`), so this rule is its gate: only the SIMT backend's collective step (std/backends/gpu/src/device/comm.rs,
+# `Gpu::collective`) calls it. Test files and the hardware and verify harnesses are not judged.
+[ast.rules.coll-call-callsite]
+kind = "restricted_constructors"
+exclude = ["tests/hardware/**"]
+constructors = [
+  { name = "run_coll", function = "run_coll", allow = ["std/backends/gpu/src/device/comm.rs"] },
+]

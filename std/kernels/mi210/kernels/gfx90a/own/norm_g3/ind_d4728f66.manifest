@@ -1,0 +1,41 @@
+coral-code-object 1
+entry ind_d4728f66
+symbol triton_red_fused__to_copy_add_fused_add_rms_norm_rms_norm_2
+target hip:gfx90a:64
+code-sha256 80fea2cd7426bbc442366db81c3362c7928484ac6e7835005825e6e8e6563849
+block 256x1x1
+shared 16
+family dims rows
+family grid ceil(rows,1) 1 1
+family launch_bounds 256
+family param in_ptr0 buf read bf16 contiguous mul(rows,5376)
+family param in_ptr1 buf read bf16 contiguous 5376
+family param in_ptr2 buf read bf16 contiguous mul(rows,5376)
+family param in_ptr3 buf read f32 contiguous rows
+family param in_ptr4 buf read bf16 contiguous 5376
+family param in_ptr5 buf read bf16 contiguous mul(rows,5376)
+family param in_ptr6 buf read bf16 contiguous 5376
+family param out_ptr1 buf write f32 contiguous mul(rows,5376)
+family param out_ptr3 buf write bf16 contiguous mul(rows,5376)
+family param err_ptr buf readwrite u32 contiguous 1
+family param xnumel i32 rows
+family param r0_numel i32 5376
+family param global_scratch null
+family param profile_scratch null
+family rel AtLeast rows 1
+family rel AtMost rows 65536
+family end
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 4
+abi 84 4
+abi 88 8
+abi 96 8

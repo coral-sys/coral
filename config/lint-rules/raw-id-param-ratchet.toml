@@ -1,0 +1,44 @@
+# No new raw-integer id parameter: a parameter named for an id (`slot`, `rank`, `page`, `seg`, or
+# ending `_slot`, `_rank`, `_page`) typed as a machine integer, `nat` or `int`. Swapping two such ids is then no type
+# error. Use the id's newtype: `RequestSlot` in runtime/requests/src/id.rs, the plan's indices in plan/ir/src/ids.rs and
+# plan/schema/src/ids.rs, the graph's in graph/ir/src/ids.rs. std/drivers is the vendors' C interface, whose integers are theirs.
+# Fields and results are not judged: most are loop indices and ghost places, and a type there has its callers wrap and
+# unwrap it without one mix-up less.
+# It is a presence ratchet keyed by file (tools/cap_delta.py, PRESENCE_RATCHET and PRESENCE_BY_FILE): main's findings
+# are the baseline, per file; a pull request that adds one fails, and the ast gate prints
+# `NOTE[raw-id-param-ratchet]: N finding(s) on head, M on base`. At zero this becomes deny and
+# leaves the ratchet.
+# Controls: tools/lint_tests/test_day0_ratchets.py (Day0Ratchets), tools/test_cap_delta.py (Day0PresenceGate).
+[ast.rules.raw-id-param-ratchet]
+kind = "forbid_type_pattern"
+level = "warn"
+exclude = ["std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**"]
+patterns = ["u8", "u16", "u32", "u64", "usize", "i8", "i16", "i32", "i64", "isize", "nat", "int"]
+names = ["slot", "rank", "page", "seg", "*_slot", "*_rank", "*_page"]
+absent = ["seg"]  # no parameter is named so, and none may be a machine integer
+fields = false
+help = "use the id's newtype (runtime/requests/src/id.rs, plan/ir/src/ids.rs, graph/ir/src/ids.rs), or name the parameter for what it counts"
+
+# The known sites: request slots that are plain integers, and a few numbers of other things. A line may only go (tools/cap_delta.py, KNOWN_IN), with its site. The names between a server and its session have `RequestSlot(u16)`
+# (runtime/requests/src/id.rs). Each of these stays for the reason in front of it.
+#
+# The engine and what stands on it may not use runtime/requests (config/layers/410-runtime-session.toml), where `RequestSlot` is: coral-runtime-serving hands the number over,
+# as it turns each other name of the wire into one of the engine. A second type for the same number would be one too many.
+# known: runtime/session/src/execution_state/checked_execution/host_offload.rs: `u16` in the signature of `begin_restore`
+# known: runtime/session/src/execution_state/checked_execution/marks.rs: `u16` in the signature of `invalidate_cached_prefix`
+# known: runtime/session/src/execution_state/checked_execution/marks.rs: `u16` in the signature of `keep_recurrent_state`
+# known: runtime/session/src/execution_state/checked_execution/marks.rs: `u16` in the signature of `request_pages`
+# known: runtime/session/src/execution_state/checked_execution/marks.rs: `u16` in the signature of `resume_from_prefix`
+# known: runtime/session/src/execution_state/checked_execution/marks.rs: `u16` in the signature of `set_leaves_recurrent_state`
+# known: runtime/session/src/execution_state/checked_execution/paged.rs: `u16` in the signature of `try_allocate_pages`
+# known: runtime/execution/src/session/control/marks/states.rs: `usize` in the signature of `begins`
+# known: runtime/execution/src/session/control/marks/states.rs: `usize` in the signature of `begins`
+# known: runtime/execution/src/session/control/marks/states.rs: `usize` in the signature of `came`
+# known: runtime/execution/src/session/control/marks/states.rs: `usize` in the signature of `came`
+# known: std/policies/prefix-cache/src/states.rs: `usize` in the signature of `begins`
+# known: std/policies/prefix-cache/src/states.rs: `usize` in the signature of `came`
+# The number of a device page, and no request slot: `device_page`.
+# known: runtime/execution/src/session/control/prefix_cache/tiered_marks/run.rs: `u32` in the signature of `stands_at`
+# A place in the arrays of a model that uses no other crate.
+# known: tests/host-model/src/state.rs: `usize` in the signature of `last_of`
+# known: tests/host-model/src/state.rs: `usize` in the signature of `listed`

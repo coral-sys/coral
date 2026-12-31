@@ -1,0 +1,8 @@
+# Control: a read of each position may be named by the ends of blocks (check_named_as_counted).
+[planted_features.expect."PF-coral-plan-units.mut-read-positions-by-blocks"]
+site = "plan/units/src/unit_port.rs::check_named_as_counted"
+[[planted_features.expect."PF-coral-plan-units.mut-read-positions-by-blocks".edit]]
+file = "plan/units/src/unit_port.rs"
+fn = "check_named_as_counted"
+replace = 'None => !check_by_blocks(a),'
+with = 'None => true,'

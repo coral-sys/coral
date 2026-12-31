@@ -1,0 +1,14 @@
+# Control: a session that stopped delivers.
+# Planted control: a session that stopped delivers. Verus refuses `ExecutionState::take_for`.
+[planted_features.expect."PF-coral-runtime-session.mut-deliver-stopped"]
+site = "runtime/session/src/execution_state/deliver.rs::ExecutionState::take_for"
+[[planted_features.expect."PF-coral-runtime-session.mut-deliver-stopped".edit]]
+file = "runtime/session/src/execution_state/deliver.rs"
+fn = "take_for"
+replace = '''
+        if stopped {
+'''
+with = '''
+        let stopped = false;
+        if stopped {
+'''

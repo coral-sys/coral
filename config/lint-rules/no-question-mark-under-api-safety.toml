@@ -1,0 +1,15 @@
+# No `?` in the code of a crate that asks for check-api-safety (its Cargo.toml, [package.metadata.coral]).
+# A workaround for Verus 0.2026.12.27, and an earlier word only: what judges is Verus's own flag, with which these crates are always proved. vstd says
+# what `?` does by its trait for it, and that has an `unwind` clause; the flag refuses a public trait with one, and the error names vstd and not the
+# line. It does so for an Option and a Result, in a private and a public function, in checked and in plain code (asked of Verus). This names the line.
+# Open the value by `match`, as runtime/root-session/src/lib.rs does. A `?Sized` bound is refused here too and not by Verus: no such crate has one.
+# AT THE NEXT VERUS: tools/test_api_safety.py asks it for a function with `?`. When that crate verifies, the test is red and says that this rule goes.
+# The places are the ones that tools/hygiene.py keeps for these crates (PLAIN_CALLERS_MAY_USE), so a later root is judged with no edit.
+# Not judged: test code, which no flag asks. Controls: tools/lint_tests/test_api_safety_shapes.py.
+[ast.rules.no-question-mark-under-api-safety]
+kind = "quarantined_syntax"
+level = "deny"
+include = ["engines/shared/**", "engines/*/*-session/**", "runtime/executor/**", "runtime/root-session/**"]
+patterns = ["?"]
+reason = "in a crate that asks for check-api-safety: what vstd says of it has an unwind clause, which the flag refuses"
+help = "open the value by match, with an arm that returns None or the Err"

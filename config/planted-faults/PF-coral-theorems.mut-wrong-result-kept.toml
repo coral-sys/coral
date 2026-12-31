@@ -1,0 +1,8 @@
+# Control: the relation accepts the wrong result as the served one does. Then no output behind it is left out.
+[planted_features.expect."PF-coral-theorems.mut-wrong-result-kept"]
+site = "core/theorems/src/serving/response/wrong_result.rs::lemma_wrong_result_leaves_out"
+[[planted_features.expect."PF-coral-theorems.mut-wrong-result-kept".edit]]
+file = "core/theorems/src/serving/response/wrong_result.rs"
+fn = "refusing_one_result"
+replace = '(sem.policy.rel)(o, i, y) && !(o == op && i == ins && y == x)'
+with = '(sem.policy.rel)(o, i, y)'

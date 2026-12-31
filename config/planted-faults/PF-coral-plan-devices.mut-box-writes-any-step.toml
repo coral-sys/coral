@@ -1,0 +1,8 @@
+# Control: a size's coordinate may move by another step.
+[planted_features.expect."PF-coral-plan-devices.mut-box-writes-any-step"]
+site = "plan/devices/src/boxes/written.rs::match_size_coordinate"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-writes-any-step".edit]]
+file = "plan/devices/src/boxes/written.rs"
+fn = "match_size_coordinate"
+replace = 'Some(y) => y == s.lo as i64,'
+with = 'Some(_) => true,'

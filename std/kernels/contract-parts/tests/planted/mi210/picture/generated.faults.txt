@@ -1,0 +1,64 @@
+# A patch of another size than the one that stands in the build's text.
+fault patches_generated
+- GRID: 64, PATCH: 14,
++ GRID: 64, PATCH: 16,
+says the build was compiled with another number than the contract says
+
+# The bytes of the picture in the place of the numbers made of them.
+fault patches_generated
+-             out_ptr0: &mut io.y,
+-             xnumel: CHANNELS * GRID * PATCH * GRID * PATCH,
++             out_ptr0: &mut io.picture,
++             xnumel: CHANNELS * GRID * PATCH * GRID * PATCH,
+says a buffer is given to a pointer to another format
+
+# Another width than the build's.
+fault bias_generated
+- PLACES: 2048, WIDTH: 1152, TERMS: 2, on: UNSERVED
++ PLACES: 2048, WIDTH: 4304, TERMS: 2, on: UNSERVED
+says the build was compiled with another number than the contract says
+
+# Another width than the build's.
+fault bias_gelu_generated
+- PLACES: 4096, WIDTH: 4304,
++ PLACES: 4096, WIDTH: 1152,
+says the build was compiled with another number than the contract says
+
+# The stored sum, which the next layer reads, is written by nobody.
+fault bias_add_layer_norm_generated
+-             out_ptr0: &mut io.sum,
+-             out_ptr3: &mut io.y,
+-             xnumel: ROWS * PLACES,
++             out_ptr0: &io.sum,
++             out_ptr3: &mut io.y,
++             xnumel: ROWS * PLACES,
+says no launch writes the cells of an output
+
+# The table of the positions is given to the launch, and nothing says that it is read.
+fault bias_add_table_layer_norm_generated
+- in_ptr0: reads(io.r, flat(io.r, ROWS)),
++ in_ptr0: io.r,
+says a launch is given a buffer, and no view says what it reads or writes there
+
+# The squares are written into what the mean is made of.
+fault mean_generated
+-             in_ptr0: &io.x,
+-             out_ptr1: &mut io.y,
++             in_ptr0: &mut io.x,
++             out_ptr1: &mut io.y,
+says a launch writes a buffer that the contract only reads
+
+# A constant of the build of which the contract says nothing.
+fault norm_plus_one_generated
+-         EPS_DEN,
+-     });
+-     launch(
+-         [div_ceil(ROWS * PLACES, XBLOCK)],
+-         binary {
+-             in_ptr0: &io.x,
++     });
++     launch(
++         [div_ceil(ROWS * PLACES, XBLOCK)],
++         binary {
++             in_ptr0: &io.x,
+says the contract says nothing of a number that its build was compiled with

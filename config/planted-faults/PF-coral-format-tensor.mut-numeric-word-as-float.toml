@@ -1,0 +1,28 @@
+# An integer that claims 4 bytes that are not a finite number, as a floating-point format must show: refused.
+[planted_features.expect."PF-coral-format-tensor.mut-numeric-word-as-float"]
+site = "std/formats/tensor/src/numeric.rs::control_word_as_float"
+[[planted_features.expect."PF-coral-format-tensor.mut-numeric-word-as-float".edit]]
+file = "std/formats/tensor/src/numeric.rs"
+replace = '''
+        whole_cells(bytes, 8, Ghost(|c: Seq<u8>| Self::decode(attr_words(w@), 0, seq![c])))
+    }
+}
+
+} // verus!
+'''
+with = '''
+        whole_cells(bytes, 8, Ghost(|c: Seq<u8>| Self::decode(attr_words(w@), 0, seq![c])))
+    }
+}
+
+/// Planted control `mut-numeric-word-as-float`: an integer that claims, as a floating-point number must, 4 bytes that are
+/// not a finite number.
+proof fn control_word_as_float(b: Seq<u8>)
+    requires
+        b.len() == 4,
+    ensures
+        I32::decode(Seq::empty(), 0, seq![b]) is NonFinite,
+{
+}
+} // verus!
+'''

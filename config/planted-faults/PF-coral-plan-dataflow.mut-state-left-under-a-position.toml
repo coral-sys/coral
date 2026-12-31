@@ -1,0 +1,8 @@
+# Control: a plan that leaves a state's value under a position of a request passes the check, so a store told of rounds would find another step under that key; find_left_otherwise must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-state-left-under-a-position"]
+site = "plan/dataflow/src/states_by_rows.rs::find_left_otherwise"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-state-left-under-a-position".edit]]
+file = "plan/dataflow/src/states_by_rows.rs"
+fn = "find_left_otherwise"
+replace = 'node_eq(&target.node, n) && !check_key_of_a_row(target)'
+with = 'node_eq(&target.node, n) && false'

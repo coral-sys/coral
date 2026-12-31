@@ -1,0 +1,8 @@
+# Control: every element of an input gets the words of the first.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-leaf-first-element"]
+site = "runtime/table-checks/src/staged_facts/kept_block/leaf.rs::put_request_input"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-leaf-first-element".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/leaf.rs"
+fn = "put_request_input"
+replace = 'let v = w[j];'
+with = 'let v = w[0];'

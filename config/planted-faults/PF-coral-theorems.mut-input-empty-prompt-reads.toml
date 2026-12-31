@@ -1,0 +1,8 @@
+# Control: the claim no longer asks that the first output behind an empty prompt reads no value; control_empty_prompt_reads_a_value must not verify.
+[planted_features.expect."PF-coral-theorems.mut-input-empty-prompt-reads"]
+site = "core/theorems/src/end_to_end/controls/aux_input.rs::control_empty_prompt_reads_a_value"
+[[planted_features.expect."PF-coral-theorems.mut-input-empty-prompt-reads".edit]]
+file = "core/spec/src/serving/session.rs"
+fn = "input_whole"
+replace = 'reads_no_aux_input(l, d, f)'
+with = 'true'

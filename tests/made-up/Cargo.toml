@@ -1,0 +1,23 @@
+[package]
+name = "coral-made-up"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral test crate: kernels that a test puts in while it runs, as checked startup asks for them. Outside the claim."
+
+[lib]
+name = "coral_made_up"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-plan-ir = { path = "../../plan/ir", version = "0.1.0" }
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

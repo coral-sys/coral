@@ -1,0 +1,16 @@
+# Control: every output of a record gets the bytes of its first batched request (expected refusal:
+# session/readouts/live.rs::Readouts::take_rows).
+# Planted control: every output gets the bytes of the record's first row. Verus refuses
+# `Readouts::take_rows`.
+[planted_features.expect."PF-coral-runtime-execution.mut-collect-other-row"]
+site = "runtime/execution/src/session/readouts/live.rs::Readouts::take_rows"
+[[planted_features.expect."PF-coral-runtime-execution.mut-collect-other-row".edit]]
+file = "runtime/execution/src/session/readouts/live.rs"
+fn = "take_rows"
+replace = '''
+            let out = StepOutput::read(b, from, len, f.n, w);
+'''
+with = '''
+            let from = f.at as usize;
+            let out = StepOutput::read(b, from, len, f.n, w);
+'''

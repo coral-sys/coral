@@ -1,0 +1,8 @@
+# Control: the table of names is read where the first loadable segment lies, whether it holds the table or not. Verus refuses place.
+[planted_features.expect."PF-coral-driver-ffi.mut-elf-table-by-another-segment"]
+site = "std/drivers/ffi/src/checks/elf.rs::place"
+[[planted_features.expect."PF-coral-driver-ffi.mut-elf-table-by-another-segment".edit]]
+file = "std/drivers/ffi/src/checks/elf.rs"
+fn = "place"
+replace = 'h.address <= a && a - h.address < h.size'
+with = 'h.address <= a'

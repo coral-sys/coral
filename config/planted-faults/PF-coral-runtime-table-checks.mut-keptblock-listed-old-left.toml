@@ -1,0 +1,8 @@
+# Control: the counts of windowed batched requests that left are kept.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-listed-old-left"]
+site = "runtime/table-checks/src/staged_facts/kept_block/windows.rs::write_listed"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-listed-old-left".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/windows.rs"
+fn = "write_listed"
+replace = 'clear(b, c, n, end, 0);'
+with = ''

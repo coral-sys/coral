@@ -1,0 +1,645 @@
+#![feature(prelude_import)]
+//! A text for each form of the table that kv_write and the text of the signs have not. Nothing here means anything: `each_form.rs` holds what rustc says
+//! that the attributes write of it against `each_form.expanded.txt`.
+extern crate std;
+#[prelude_import]
+use std::prelude::rust_2021::*;
+use coral_kernel_contract_forms::{kernel_contract, part};
+
+#[doc = " Every kind of a header, of a buffer and of a launch."]
+#[allow(non_snake_case, unused_variables, unused_assignments, unused_imports,
+unused_mut, missing_docs, clippy :: all)]
+pub mod launches {
+    use super::*;
+    use ::coral_plan_contract_builders::{self as k_, *};
+    pub struct Row {
+        pub list: k_::Builds,
+        pub one: k_::Builds,
+        pub CARDS: usize,
+        pub K: usize,
+        pub L: usize,
+        pub M: u64,
+        pub on: &'static str,
+    }
+    #[automatically_derived]
+    #[doc(hidden)]
+    unsafe impl ::core::clone::TrivialClone for Row { }
+    #[automatically_derived]
+    impl ::core::clone::Clone for Row {
+        #[inline]
+        fn clone(&self) -> Self {
+            let _: ::core::clone::AssertParamIsClone<k_::Builds>;
+            let _: ::core::clone::AssertParamIsClone<k_::Builds>;
+            let _: ::core::clone::AssertParamIsClone<usize>;
+            let _: ::core::clone::AssertParamIsClone<u64>;
+            let _: ::core::clone::AssertParamIsClone<&'static str>;
+            *self
+        }
+    }
+    #[automatically_derived]
+    impl ::core::marker::Copy for Row { }
+    pub type Variant = k_::Variant<Row>;
+    struct Named_ {
+        list: &'static [&'static k_::Binary],
+        one: &'static [&'static k_::Binary],
+    }
+    #[automatically_derived]
+    #[doc(hidden)]
+    unsafe impl ::core::clone::TrivialClone for Named_ { }
+    #[automatically_derived]
+    impl ::core::clone::Clone for Named_ {
+        #[inline]
+        fn clone(&self) -> Self {
+            let _:
+                    ::core::clone::AssertParamIsClone<&'static [&'static k_::Binary]>;
+            let _:
+                    ::core::clone::AssertParamIsClone<&'static [&'static k_::Binary]>;
+            *self
+        }
+    }
+    #[automatically_derived]
+    impl ::core::marker::Copy for Named_ { }
+    const NAMED_: &[Named_] =
+        &[Named_ { list: LISTS, one: &[&builds::ONE] },
+                    Named_ { list: LISTS, one: &[&builds::ONE] }];
+    #[deny(unused_variables)]
+    const fn launched_(row_: usize, at_: usize)
+        -> (usize, &'static [&'static k_::Binary]) {
+        let Named_ { list, one } = NAMED_[row_];
+        let all_ = [one, list, one,
+one, one, one];
+        (all_.len(), all_[at_])
+    }
+    const TIMES_: usize = launched_(0, 0).0;
+    pub const LAUNCHES: &[&[&k_::Binary]] =
+        &{
+                let (mut all_, mut at_) =
+                    ([&[] as &[&k_::Binary]; NAMED_.len() * TIMES_], 0);
+                while at_ < all_.len() {
+                    all_[at_] = launched_(at_ / TIMES_, at_ % TIMES_).1;
+                    at_ += 1;
+                }
+                all_
+            };
+    pub const BUILDS_: &[k_::NamedBuilds] =
+        &[k_::NamedBuilds { said: "LISTS", each: true, all: LISTS },
+                    k_::NamedBuilds {
+                        said: "builds::ONE",
+                        each: false,
+                        all: &[&builds::ONE],
+                    },
+                    k_::NamedBuilds { said: "LISTS", each: true, all: LISTS },
+                    k_::NamedBuilds {
+                        said: "builds::ONE",
+                        each: false,
+                        all: &[&builds::ONE],
+                    }];
+    pub const TEXT: k_::DeclaredText =
+        k_::DeclaredText { name: "launches", declared, builds: BUILDS_ };
+    const SAID_: k_::Contract<Row> =
+        k_::Contract {
+            name: "launches",
+            sizes: &["ROWS", "BLOCKS"],
+            numbers: &["n", "s"],
+            say: say_,
+            gpus: gpus_,
+        };
+    pub fn variant(variant_: usize, n: k_::ParamIxWire, ROWS: usize,
+        s: k_::ParamIxWire, BLOCKS: usize) -> Result<Variant, k_::WhyNot> {
+        SAID_.variant(variant_,
+            k_::AskedSizes::nothing().live(n, ROWS).param(s).size(BLOCKS))
+    }
+    pub fn said(variant_: u64, args_: &[i64])
+        -> Result<k_::DeclaredWire, k_::WhyNot> {
+        SAID_.said(variant_, args_)
+    }
+    pub fn declared(variant_: u64, args_: &[i64])
+        -> Option<k_::DeclaredWire> {
+        said(variant_, args_).ok()
+    }
+    fn gpus_(row_: &Row) -> k_::Gpus { k_::Gpus::Alike(row_.CARDS) }
+    fn say_(b_: &mut k_::Builder, variant_: usize, much_: k_::Saying)
+        -> Option<Row> {
+        let n = b_.live("n", "ROWS", 1);
+        let ROWS = n.size();
+        let s = b_.live("s", "ROWS", 2);
+        let BLOCKS = b_.size("BLOCKS");
+        let (mut left_, mut found_) = (variant_, None);
+        if left_ == 0 {
+            let list = k_::Builds::Each(LISTS);
+            let one = k_::Builds::One(&builds::ONE);
+            let CARDS = 2;
+            let K = b_.counted(k_::add(8, k_::mul(2, 3)));
+            let L = b_.counted(k_::sub(K, 1));
+            let M =
+                scale(&TABLE, vec(([1, 2]))).to_bits();
+            let on = "[HERE, THERE]";
+            found_ = Some(Row { list, one, CARDS, K, L, M, on });
+        }
+        left_ = left_.wrapping_sub(1);
+        if left_ == 0 {
+            let list = k_::Builds::Each(LISTS);
+            let one = k_::Builds::One(&builds::ONE);
+            let CARDS = 1;
+            let K = 8;
+            let L = 7;
+            let M = 0;
+            let on = "HERE";
+            found_ = Some(Row { list, one, CARDS, K, L, M, on });
+        }
+        left_ = left_.wrapping_sub(1);
+        let row_: Row = found_?;
+        let Row { list, one, CARDS, K, L, M, on } = row_;
+        if much_ == k_::Saying::RowAlone {
+            k_::looked_for(b_, list, ROWS);
+            return Some(row_);
+        }
+        let one = k_::one(b_, one);
+        let list = k_::each(b_, list, ROWS);
+        let build_ = &list;
+        let LONG = b_.constant(build_, "LONG");
+        let WIDE = b_.constant(build_, "WIDE");
+        let WIDTH = b_.constant(&one, "WIDTH");
+        let LIST_WIDTH = b_.constant(&list, "WIDTH");
+        let THREADS = b_.threads(&one);
+        let io =
+            buffers::Buffers::new(f32, b_.counted(k_::add(K, 1)), ceil(K, L),
+                b_.counted(round_up(k_::mul(K, 2), L)), K, n, s, b_);
+        let err = k_::Buf::flag(b_, "err", u32);
+        let made =
+            k_::Buf::scratch(b_, "made", f32, vec(([k_::dim(ROWS), k_::dim(K)])));
+        let unread =
+            k_::Buf::unread(b_, "unread", i32, vec(([k_::dim(ROWS)])));
+        let pick =
+            if PICKED {
+                k_::Buf::facts(b_, "pick", i32, vec(([k_::dim(n)])))
+            } else { k_::Buf::none(i32) };
+        let only_a_contract_says_this_ = ();
+        {
+            let all_ =
+                k_::with( vec(([k_::stated("K", K), k_::stated("sizes", k_::add(L, 1))])),
+                    more(K, b_));
+            b_.built(&one, all_);
+        }
+        #[deny(unused_variables)]
+        let a =
+            {
+                let at_ =
+                    {
+                        let (grid_, slots_) =
+                            ( vec(([k_::num(div_ceil(ROWS, THREADS)), k_::num(2)])),
+                                k_::with( vec(([k_::slot("x", k_::seen(io.x)),
+                                                    k_::slot("y",
+                                                        k_::plus_bytes(k_::written(io.y), k_::mul(K, 4))),
+                                                    k_::slot("z", k_::plus_bytes(io.x, 8)),
+                                                    k_::slot("t",
+                                                        k_::tmap(k_::seen(k_::flat(io.x, ROWS)), vec(([k_::map_size(K), k_::map_size(k_::mul(L, 2)),
+                                                                            k_::num(0)])))), k_::slot("s", k_::shown_as(io.pool, u8)),
+                                                    k_::slot("r",
+                                                        k_::shown_as(k_::seen(k_::rows(io.x, 3)), i64)),
+                                                    k_::slot("q", k_::reads(io.x, k_cell())),
+                                                    k_::slot("p",
+                                                        k_::fields( vec(([k_::slot("0", K),
+                                                                            k_::slot("inner",
+                                                                                k_::fields( vec(([k_::slot("L", L)]))))])))), k_::slot("o", bits(M))])),
+                                    strides(f32, K, b_)));
+                        b_.launch(grid_, &one, slots_)
+                    };
+                let after_ = b;
+                b_.after(at_, after_);
+                at_
+            };
+        {
+            let at_ =
+                {
+                    let slots_ =
+                        k_::with( vec(([k_::slot("x", k_::seen(io.x))])), plain(b_));
+                    b_.call(&list, slots_)
+                };
+            let after_ = vec(([a, b]));
+            b_.after(at_, after_);
+            b_.rows_by(at_, made, vec(([io.x, io.y])));
+        } { let at_ = { let (grid_, slots_) = (vec(([k_::num(ROWS)])), k_::with(::alloc::vec::Vec::new(), given(K, n, io.x, b_))); b_.launch(grid_, &one, slots_) };
+}
+        {
+            let at_ =
+                {
+                    let (grid_, slots_) =
+                        ( vec(([k_::num(ROWS)])), vec(([k_::slot("x", io.x.on(q))])));
+                    b_.launch_on(q, grid_, &one, slots_)
+                };
+        }
+        #[deny(unused_variables)]
+        let c =
+            {
+                let at_ =
+                    {
+                        let slots_ =
+                            (0..CARDS).map(|q|
+                                        k_::SlotsOfGpu {
+                                            slots: vec(([k_::slot("x", k_::seen(io.x.on(q)))])),
+                                        }).collect();
+                        b_.call_on_all(&one, slots_)
+                    };
+                at_
+            };
+        #[deny(unused_variables)]
+        let d =
+            (0..CARDS).map(|q|
+                        {
+                            let at_ =
+                                {
+                                    let (grid_, slots_) =
+                                        ( vec(([k_::num(ROWS)])), vec(([k_::slot("x", k_::seen(io.x.on(q)))])));
+                                    b_.launch(grid_, &one, slots_)
+                                };
+                            let after_ = c;
+                            b_.after(at_, after_);
+                            at_
+                        }).collect::<Vec<_>>();
+        #[deny(unused_variables)]
+        let all = vec(([a, c]));
+        { let () = only_a_contract_says_this_; b_.masked_none(); }
+        { let () = only_a_contract_says_this_; b_.masked(k_::rows(io.x, 1)); }
+        b_.places(io.x);
+        b_.places(io.y);
+        b_.idle(io.x.on(1));
+        b_.checks(k_::le(K, L));
+        b_.checks(k_::eq(L, 7));
+        buffers::apply(all, io, b_);
+        Some(row_)
+    }
+}
+#[allow(non_snake_case, unused_variables, unused_assignments, unused_imports,
+unused_mut, missing_docs, clippy :: all)]
+pub mod together {
+    use super::*;
+    use ::coral_plan_contract_builders::{self as k_, *};
+    pub struct Row {
+        pub one: k_::Builds,
+        pub two: k_::Builds,
+        pub CARDS: usize,
+        pub on: &'static str,
+    }
+    #[automatically_derived]
+    #[doc(hidden)]
+    unsafe impl ::core::clone::TrivialClone for Row { }
+    #[automatically_derived]
+    impl ::core::clone::Clone for Row {
+        #[inline]
+        fn clone(&self) -> Self {
+            let _: ::core::clone::AssertParamIsClone<k_::Builds>;
+            let _: ::core::clone::AssertParamIsClone<k_::Builds>;
+            let _: ::core::clone::AssertParamIsClone<usize>;
+            let _: ::core::clone::AssertParamIsClone<&'static str>;
+            *self
+        }
+    }
+    #[automatically_derived]
+    impl ::core::marker::Copy for Row { }
+    pub type Variant = k_::Variant<Row>;
+    struct Named_ {
+        one: &'static [&'static k_::Binary],
+        two: &'static [&'static k_::Binary],
+    }
+    #[automatically_derived]
+    #[doc(hidden)]
+    unsafe impl ::core::clone::TrivialClone for Named_ { }
+    #[automatically_derived]
+    impl ::core::clone::Clone for Named_ {
+        #[inline]
+        fn clone(&self) -> Self {
+            let _:
+                    ::core::clone::AssertParamIsClone<&'static [&'static k_::Binary]>;
+            let _:
+                    ::core::clone::AssertParamIsClone<&'static [&'static k_::Binary]>;
+            *self
+        }
+    }
+    #[automatically_derived]
+    impl ::core::marker::Copy for Named_ { }
+    const NAMED_: &[Named_] = &[Named_ { one: &[&ONE], two: &[&TWO] }];
+    #[deny(unused_variables)]
+    const fn launched_(row_: usize, at_: usize)
+        -> (usize, &'static [&'static k_::Binary]) {
+        let Named_ { one, two } = NAMED_[row_];
+        let all_ = [two, one, two];
+        (all_.len(), all_[at_])
+    }
+    const TIMES_: usize = launched_(0, 0).0;
+    pub const LAUNCHES: &[&[&k_::Binary]] =
+        &{
+                let (mut all_, mut at_) =
+                    ([&[] as &[&k_::Binary]; NAMED_.len() * TIMES_], 0);
+                while at_ < all_.len() {
+                    all_[at_] = launched_(at_ / TIMES_, at_ % TIMES_).1;
+                    at_ += 1;
+                }
+                all_
+            };
+    pub const BUILDS_: &[k_::NamedBuilds] =
+        &[k_::NamedBuilds { said: "ONE", each: false, all: &[&ONE] },
+                    k_::NamedBuilds { said: "TWO", each: false, all: &[&TWO] }];
+    pub const TEXT: k_::DeclaredText =
+        k_::DeclaredText { name: "together", declared, builds: BUILDS_ };
+    const SAID_: k_::Contract<Row> =
+        k_::Contract {
+            name: "together",
+            sizes: &["ROWS"],
+            numbers: &["n"],
+            say: say_,
+            gpus: gpus_,
+        };
+    pub fn variant(variant_: usize, n: k_::ParamIxWire, ROWS: usize)
+        -> Result<Variant, k_::WhyNot> {
+        SAID_.variant(variant_, k_::AskedSizes::nothing().live(n, ROWS))
+    }
+    pub fn said(variant_: u64, args_: &[i64])
+        -> Result<k_::DeclaredWire, k_::WhyNot> {
+        SAID_.said(variant_, args_)
+    }
+    pub fn declared(variant_: u64, args_: &[i64])
+        -> Option<k_::DeclaredWire> {
+        said(variant_, args_).ok()
+    }
+    fn gpus_(row_: &Row) -> k_::Gpus { k_::Gpus::Together(row_.CARDS) }
+    fn say_(b_: &mut k_::Builder, variant_: usize, much_: k_::Saying)
+        -> Option<Row> {
+        let n = b_.live("n", "ROWS", 0);
+        let ROWS = n.size();
+        let (mut left_, mut found_) = (variant_, None);
+        if left_ == 0 {
+            let one = k_::Builds::One(&ONE);
+            let two = k_::Builds::One(&TWO);
+            let CARDS = 2;
+            let on = "HERE";
+            found_ = Some(Row { one, two, CARDS, on });
+        }
+        left_ = left_.wrapping_sub(1);
+        let row_: Row = found_?;
+        let Row { one, two, CARDS, on } = row_;
+        if much_ == k_::Saying::RowAlone { return Some(row_); }
+        let one = k_::one(b_, one);
+        let two = k_::one(b_, two);
+        let io = buffers::Buffers::new(n, b_);
+        let only_a_contract_says_this_ = ();
+        if ONCE {
+            {
+                let at_ =
+                    {
+                        let slots_ = ::alloc::vec::Vec::new();
+                        b_.call(&two, slots_)
+                    };
+            }
+        } else {
+            {
+                let at_ =
+                    {
+                        let slots_ = ::alloc::vec::Vec::new();
+                        b_.call(&one, slots_)
+                    };
+            }
+        }
+        for q in 0..CARDS {
+            {
+                let at_ =
+                    {
+                        let slots_ = ::alloc::vec::Vec::new();
+                        b_.call(&two, slots_)
+                    };
+            }
+        }
+        buffers::apply(io, b_);
+        Some(row_)
+    }
+}
+#[allow(non_snake_case, unused_variables, unused_assignments, unused_imports,
+unused_mut, missing_docs, clippy :: all)]
+pub mod buffers {
+    use super::*;
+    use ::coral_plan_contract_builders::{self as k_, *};
+    pub struct Buffers {
+        pub F: k_::NumFormat,
+        pub K: usize,
+        pub n: k_::LiveCount,
+        pub s: k_::LiveCount,
+        pub held: k_::LiveCount,
+        pub x: k_::Buf,
+        pub y: k_::Buf,
+        pub z: k_::Buf,
+        pub pool: k_::Buf,
+        pub state: k_::Buf,
+        pub index: k_::Buf,
+    }
+    #[automatically_derived]
+    #[doc(hidden)]
+    unsafe impl ::core::clone::TrivialClone for Buffers { }
+    #[automatically_derived]
+    impl ::core::clone::Clone for Buffers {
+        #[inline]
+        fn clone(&self) -> Self {
+            let _: ::core::clone::AssertParamIsClone<k_::NumFormat>;
+            let _: ::core::clone::AssertParamIsClone<usize>;
+            let _: ::core::clone::AssertParamIsClone<k_::LiveCount>;
+            let _: ::core::clone::AssertParamIsClone<k_::LiveCount>;
+            let _: ::core::clone::AssertParamIsClone<k_::LiveCount>;
+            let _: ::core::clone::AssertParamIsClone<k_::Buf>;
+            let _: ::core::clone::AssertParamIsClone<k_::Buf>;
+            let _: ::core::clone::AssertParamIsClone<k_::Buf>;
+            let _: ::core::clone::AssertParamIsClone<k_::Buf>;
+            let _: ::core::clone::AssertParamIsClone<k_::Buf>;
+            let _: ::core::clone::AssertParamIsClone<k_::Buf>;
+            *self
+        }
+    }
+    #[automatically_derived]
+    impl ::core::marker::Copy for Buffers { }
+    impl Buffers {
+        pub fn new(F: ::coral_plan_contract_builders::NumFormat, K: usize,
+            n: ::coral_plan_contract_builders::LiveCount,
+            s: ::coral_plan_contract_builders::LiveCount,
+            held: ::coral_plan_contract_builders::LiveCount, b_: &mut k_::Builder)
+            -> Self {
+            let mut counts_ = k_::PartCounts::none();
+            let ROWS = counts_.live(b_, "ROWS", n, 0);
+            let REQS = counts_.live(b_, "REQS", s, 0);
+            let x =
+                k_::Buf::input(b_, "x", F, vec(([k_::dim(n), k_::dim(K)])));
+            let y =
+                k_::Buf::output_apart(b_, "y", F, vec(([k_::dim(n), k_::dim(K)])), K);
+            let z =
+                k_::Buf::inout(b_, "z", F, vec(([k_::dim(n)])));
+            let pool = k_::Buf::pool(b_, "pool", F, n);
+            let state =
+                k_::Buf::store(b_, "state", F, vec(([k_::dim(8), k_::dim(K)])));
+            let index =
+                k_::Buf::index(b_, "index", i32, vec(([k_::dim(n)])));
+            Buffers { F, K, n, s, held, x, y, z, pool, state, index }
+        }
+    }
+    pub fn apply(all: Vec<k_::LaunchRef>, io_: Buffers,
+        b_: &mut k_::Builder) {
+        let Buffers { F, K, n, s, held, x, y, z, pool, state, index } = io_;
+        let mut counts_ = k_::PartCounts::none();
+        let ROWS = counts_.live(b_, "ROWS", n, 0);
+        let REQS = counts_.live(b_, "REQS", s, 0);
+        #[deny(unused_variables)]
+        let pick =
+            k_::Buf::facts(b_, "pick", i32, vec(([k_::dim(n)])));
+        #[deny(unused_variables)]
+        let (x0, x1) = (b_.port(k_::in_port(x)), b_.port(k_::flat(y, 2)));
+        let mut pieces_ = k_::Pieces::of(x);
+        #[deny(unused_variables)]
+        let (left, right) =
+            (pieces_.next(b_.counted(K)),
+                pieces_.next(b_.counted(k_::add(K, 1))));
+        b_.keep(pieces_.rest());
+        {
+            let at_ = all.clone();
+            b_.reads_at(at_.clone(), k_::over(left, K));
+        }
+        #[deny(unused_variables)]
+        let old =
+            b_.port({
+                    let mut box_ = k_::bounds();
+                    #[allow(unused_variables)]
+                    let t = box_.below(n);
+                    #[allow(unused_variables)]
+                    let (p, i) = box_.split(t, 16);
+                    #[allow(unused_variables)]
+                    let w = box_.equal(pick.at(t), K);
+                    box_.view(pool.byte(k_::mul(8,
+                                                            p))).pin(t,
+                                                k_::le(t,
+                                                    p)).when(pick.at(t)).only(k_::lt(i,
+                                            2)).members(k_::add(pick.at(t),
+                                        1)).key(k_::key::place(t,
+                                    i)).scaled(scales.byte(k_::mul(2, p))).holds(f32)
+                });
+        #[deny(unused_variables)]
+        let kept = b_.carry(old, k_::sub(t, 1));
+        #[deny(unused_variables)]
+        let sums =
+            b_.op("coral/sum", vec(([k_::word(1), None, k_::word(code(F))])), vec(([x0, x1])), K);
+        #[deny(unused_variables)]
+        let wide =
+            b_.op("coral/concat",
+                k_::with_words( vec(([k_::word(1)])), k_::times_word(K, CARDS)), x0,
+                k_::mul(K, 2));
+        #[deny(unused_variables)]
+        let more =
+            b_.op("coral/concat",
+                k_::with_words( vec(([k_::word(1)])), ::alloc::vec::Vec::new()), x0, K);
+        #[deny(unused_variables)]
+        let ports =
+            (0..K).map(|q| b_.port(k_::rows(x, q))).collect::<Vec<_>>();
+        b_.mirror(k_::rows(x, 2), x0);
+        #[deny(unused_variables)]
+        let half = k_::add(K, 1);
+        for q in 1..K {
+            b_.gives({
+                    let mut box_ = k_::bounds();
+                    #[allow(unused_variables)]
+                    let e = box_.below(K);
+                    box_.view(y.element(q, e))
+                }, sums);
+        }
+        b_.op_into(k_::live_rows(y), "coral/sum", vec(([k_::word(K)])), vec(([sums])));
+        b_.gather(k_::rows(y, 1), x0);
+        b_.gather_as(k_::live_rows(y), "coral/gather", vec(([k_::word(K)])), x0);
+        b_.store_every(k_::live_rows(y), 4, "coral/keep", vec(([k_::word(K)])), x0);
+        b_.covers_gather("coral/gather", vec(([k_::word(K)])));
+        if K {
+            {
+                let at_ = all.clone();
+                let fact_ = k_::eq(x.at_row(t, e), 0);
+                b_.ensures_at(at_.clone(), fact_);
+                let fact_ = tokens(K, x, b_);
+                b_.ensures_at(at_.clone(), fact_);
+            }
+            {
+                let at_ = vec(([a, b])).clone();
+                let fact_ = k_::eq(k_::rem(x.at(0), 2), 0);
+                b_.once(at_.clone(), fact_);
+            }
+        }
+        let fact_ =
+            k_::apart({
+                    let mut box_ = k_::bounds();
+                    #[allow(unused_variables)]
+                    let t = box_.below(n);
+                    box_.term(x.at(t))
+                },
+                {
+                    let mut box_ = k_::bounds();
+                    #[allow(unused_variables)]
+                    let t = box_.below(n);
+                    box_.term(x.at(t))
+                });
+        b_.requires(fact_);
+    }
+}
+#[allow(non_snake_case, unused_variables, unused_assignments, unused_imports,
+unused_mut, missing_docs, clippy :: all)]
+pub fn picks(n: ::coral_plan_contract_builders::LiveCount,
+    s: ::coral_plan_contract_builders::LiveCount,
+    pick: ::coral_plan_contract_builders::Buf,
+    table: ::coral_plan_contract_builders::Buf,
+    b_: &mut ::coral_plan_contract_builders::Builder)
+    -> ::coral_plan_contract_builders::Facts {
+    let say_ =
+        {
+            use ::coral_plan_contract_builders::{self as k_, *};
+            |n: ::coral_plan_contract_builders::LiveCount,
+                s: ::coral_plan_contract_builders::LiveCount,
+                pick: ::coral_plan_contract_builders::Buf,
+                table: ::coral_plan_contract_builders::Buf, b_: &mut k_::Builder|
+                {
+                    let mut counts_ = k_::PartCounts::none();
+                    let ROWS = counts_.live(b_, "ROWS", n, 0);
+                    let REQS = counts_.live(b_, "REQS", s, 0);
+                    let pick =
+                        pick.is(b_, i32, vec(([k_::dim(n)])));
+                    let table =
+                        table.is_table(b_, i32, k_::rows_of(4, n, 8), 2);
+                    b_.keyed(pick);
+                    k_::facts( vec(([k_::fact(k_::le(0, pick.at(0)))])))
+                }
+        };
+    say_(n, s, pick, table, b_)
+}
+#[allow(non_snake_case, unused_variables, unused_assignments, unused_imports,
+unused_mut, missing_docs, clippy :: all)]
+pub fn both(K: usize, x: ::coral_plan_contract_builders::Buf,
+    b_: &mut ::coral_plan_contract_builders::Builder)
+    -> ::coral_plan_contract_builders::Facts {
+    let say_ =
+        {
+            use ::coral_plan_contract_builders::{self as k_, *};
+            |K: usize, x: ::coral_plan_contract_builders::Buf,
+                b_: &mut k_::Builder|
+                {
+                    let mut counts_ = k_::PartCounts::none();
+                    let x =
+                        x.is(b_, i32, vec(([k_::dim(K)])));
+                    k_::facts( vec(([k_::fact(k_::eq(x.at(0), 0))])))
+                }
+        };
+    say_(K, x, b_)
+}
+#[allow(non_snake_case, unused_variables, unused_assignments, unused_imports,
+unused_mut, missing_docs, clippy :: all)]
+pub fn strides(F: ::coral_plan_contract_builders::NumFormat, K: usize,
+    b_: &mut ::coral_plan_contract_builders::Builder)
+    -> Vec<::coral_plan_contract_builders::NamedSlot> {
+    use ::coral_plan_contract_builders::{self as k_, *}; let mut counts_ = k_::PartCounts::none();
+vec(([k_::slot("K", K), k_::slot("stride", k_::mul(K, size(F)))]))
+} #[allow(non_snake_case, unused_variables, unused_assignments, unused_imports, unused_mut, missing_docs, clippy :: all)] pub fn given(K: usize, n: ::coral_plan_contract_builders::LiveCount, x: ::coral_plan_contract_builders::Buf, b_: &mut ::coral_plan_contract_builders::Builder) -> Vec<::coral_plan_contract_builders::NamedSlot> { use ::coral_plan_contract_builders::{self as k_, *}; let mut counts_ = k_::PartCounts::none(); let ROWS = counts_.live(b_, "ROWS", n, 0); let x = x.is(b_, f32, vec(([k_::dim(n), k_::dim(K)]))); vec(([k_::slot("x", k_::seen(x)), k_::slot("rows", ROWS)]))
+}
+#[allow(non_snake_case, unused_variables, unused_assignments, unused_imports,
+unused_mut, missing_docs, clippy :: all)]
+pub fn more(K: usize, b_: &mut ::coral_plan_contract_builders::Builder)
+    -> Vec<::coral_plan_contract_builders::StatedWord> {
+    use ::coral_plan_contract_builders::{self as k_, *}; vec(([k_::stated("K", K), k_::stated("act", "silu"),
+                    k_::stated("none", k_::neg(1))]))
+}

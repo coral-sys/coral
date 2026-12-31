@@ -1,0 +1,8 @@
+# Control: each entry with staged bytes counts as an upload of our own, one out of a host cache slot too; the item behind it is then no upload that host code filled.
+[planted_features.expect."PF-coral-runtime-session.mut-every-staged-entry-ours"]
+site = "runtime/session/src/execution_state/proved/records_sent.rs::lemma_upload_listed"
+[[planted_features.expect."PF-coral-runtime-session.mut-every-staged-entry-ours".edit]]
+file = "runtime/session/src/execution_state/proved/records_sent.rs"
+fn = "is_restore_upload_entry"
+replace = '!no_kept_source('
+with = 'false && !no_kept_source('

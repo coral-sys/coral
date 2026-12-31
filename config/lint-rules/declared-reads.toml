@@ -1,0 +1,14 @@
+# A crate declares every directory outside its own that it reads by a literal path: a path built from
+# `CARGO_MANIFEST_DIR` (`env!`, `option_env!`, `std::env::var`) with the path literals of the same statement, or the
+# literal of `include_str!`, `include_bytes!` or `include!`. Cargo records no edge for such a read, so PR CI's crate
+# selection (tools/affected.py) picks the reader only through the crate's `[package.metadata.coral] reads` list
+# (relative to the crate; an entry covers the directory and everything under it). Test code counts. Not seen: a path
+# assembled across statements or held in a variable.
+#
+# Needs no entry: a read into a crate the reader depends on by path (affected.py selects the reader as a dependent), or
+# under one of `workspace_inputs` outside every crate. That list is affected.py's WORKSPACE_WIDE, read from here: a
+# change there selects every crate.
+[ast.rules.declared-reads]
+kind = "declared_reads"
+tests = true
+workspace_inputs = ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "rust-toolchain", ".cargo", "config/consumers", "tools"]

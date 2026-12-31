@@ -1,0 +1,8 @@
+# Control: a plan that brings back two pages has the number of the last one.
+[planted_features.expect."PF-coral-plan-dataflow.mut-back-numbers-two-places"]
+site = "plan/dataflow/src/restore_params.rs::restore_params"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-back-numbers-two-places".edit]]
+file = "plan/dataflow/src/restore_params.rs"
+fn = "restore_params"
+replace = 'if o != n {'
+with = 'if false {'

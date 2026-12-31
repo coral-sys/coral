@@ -1,0 +1,15 @@
+# Who may say what an operator accepts beside its exact value. `acceptable` in graph/ir says it once, by the operator's class: a copy has to be exact, a
+# result that a kernel rounds has to have the right length. Only an operator that chooses writes a rule of its own, `decides`, and there are four: the
+# word that is sampled, the experts that are chosen, by groups (`experts/choice.rs`) or among all (`routed.rs`), and the entries that a query chooses (`choice.rs`).
+# That last choice may be made in parts (`choice_in_parts.rs`): each part's rule says one too, the choice among the parts has one answer, and `lemma_choice_of_parts` proves that the two together allow no result
+# that `BlockChoice` does not. So no operator can bring a number for how near a kernel has to come: that number is the
+# tester's, and no proof here depends on one. A new choosing operator is a change of the claim's words, not of this list alone.
+# Control: tools/lint_tests/test_contract_core.py.
+[ast.rules.decides-at-home]
+kind = "forbid_item_names"
+level = "deny"
+include = ["core/**", "runtime/**", "support/**", "plan/**", "graph/**", "std/**", "tests/simulated-backend/**", "tests/simulated-driver/**", "tests/block-diffusion-plugins/**", "server/**", "engines/**", "cli/**"]
+exclude = ["graph/ir/src/plugin/op.rs", "std/ops/dense/src/sample.rs", "std/ops/dense/src/choice.rs", "std/ops/dense/src/choice_in_parts.rs", "std/ops/dense/src/experts/choice.rs", "std/ops/dense/src/routed.rs"]
+fns = [{ name = "decides" }]
+reason = "says what an operator accepts beside its exact value, which only the sampled word and the choice of experts do"
+help = "name the operator's class, Exact or Rounded, and give its `exact`: graph/ir's `acceptable` says the rest, and how near a kernel has to come is the tester's policy"

@@ -1,0 +1,11 @@
+# One step plan of DeepSeek-V4-Flash with its own drafter on four NVIDIA H100s with their collectives (`coral serve h100-deepseek4-drafts`, all 43 layers), by coral_plan_schema::steps::lines: <requests> <steps> <launches> <SHA-256>,
+# then `compared <job> <commit>`. The launches of all four GPUs are in the count and in the hash. It is one of the two plans with the most launches of that server; the other takes 4,096 rows.
+# compared: the launches of the step's one graph on each GPU, in order; the plan's waits, streams and preds are in the hash and were not compared.
+# Each round compared the record's storage, the words read back, and what the step's requests have in every store and layer with those of the same launches made one at a time, in turn for two sets of requests of other lengths,
+# and no byte differed. Of a collective both halves were sent, then both waited for. The index's sorted list was compared by the rule that the trust assumption graph-faithful-replay states; it stood in another order in every round.
+# 31 requests with a last token and up to eleven draft tokens each, beside one with the rest of its prompt, of up to 2,051 tokens. 300 rounds with four graphs queued, 100 of one graph at a time, 100 of its launches with no wait
+# between them; the pages of other requests were looked at behind one. 68 kinds of planted faults were seen in every round of theirs. 13.7 GB were compared a round. The experts' weights were thinned so that at most one part of a
+# sum is not 0: with the published ones two runs of one launch differ in their last bits.
+# The hash is of the plan. How its graph is captured, instantiated and launched, and the CUDA runtime that does it, are not in it, but in programs.txt. No server reads this file (../mi210/README.md).
+gpus 4
+32 2048 9540 2ae72d94ac84c02f9f6db8ef4bd9542aaacecf0a67bd01579938812ab4c63026 compared h100-20261229-g43b bdf6d86cf1e805abea8a1ad2d53ee36df6fc98f1

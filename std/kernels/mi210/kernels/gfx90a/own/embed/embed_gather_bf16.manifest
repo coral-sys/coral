@@ -1,0 +1,29 @@
+coral-code-object 1
+entry embed_gather_bf16
+symbol coral_embed_gather
+target hip:gfx90a:64
+code-sha256 8fa05e19a06610e247a3593f738bf0f27d5caf18f700b977faf23df334091ab4
+block 256x1x1
+shared 0
+family dims rows n vocab
+family grid rows 1 1
+family launch_bounds 256
+family param tok buf read i32 contiguous rows
+family param table buf read bf16 row_major mul(vocab,n)
+family param out buf write bf16 row_major mul(rows,n)
+family param err buf readwrite u32 contiguous 1
+family param rows i64 rows
+family param n i64 n
+family param vocab i64 vocab
+family rel AtLeast rows 1
+family rel AtLeast n 1
+family rel AtLeast vocab 1
+family rel AtMost rows 16777215
+family end
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8

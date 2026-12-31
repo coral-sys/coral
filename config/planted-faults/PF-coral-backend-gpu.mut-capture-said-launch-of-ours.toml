@@ -1,0 +1,8 @@
+# Control: the check is shown the function that we asked for in place of the one that the driver said. Verus refuses shown_node.
+[planted_features.expect."PF-coral-backend-gpu.mut-capture-said-launch-of-ours"]
+site = "std/backends/gpu/src/capture/read_back.rs::shown_node"
+[[planted_features.expect."PF-coral-backend-gpu.mut-capture-said-launch-of-ours".edit]]
+file = "std/backends/gpu/src/capture/read_back.rs"
+fn = "shown_node"
+replace = 'func: info.func,'
+with = 'func: match &calls[0] { GraphCall::Kernel { launch, .. } => launch.func, GraphCall::Lib { .. } => info.func },'

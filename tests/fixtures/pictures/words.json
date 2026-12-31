@@ -1,0 +1,251 @@
+{
+ "place": 262144,
+ "chats": [
+  {
+   "name": "picture then text",
+   "messages": [
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "image"
+      },
+      {
+       "type": "text",
+       "text": "What is in this picture?"
+      }
+     ]
+    }
+   ],
+   "ids": [
+    2,
+    105,
+    2364,
+    109,
+    255999,
+    -256,
+    256000,
+    108,
+    3689,
+    563,
+    528,
+    672,
+    6083,
+    236881,
+    106,
+    107,
+    105,
+    4368,
+    107
+   ]
+  },
+  {
+   "name": "text, picture, text",
+   "messages": [
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Look at this"
+      },
+      {
+       "type": "image"
+      },
+      {
+       "type": "text",
+       "text": "and say its colour."
+      }
+     ]
+    }
+   ],
+   "ids": [
+    2,
+    105,
+    2364,
+    107,
+    13908,
+    657,
+    672,
+    108,
+    255999,
+    -256,
+    256000,
+    108,
+    624,
+    1879,
+    1061,
+    10348,
+    236761,
+    106,
+    107,
+    105,
+    4368,
+    107
+   ]
+  },
+  {
+   "name": "line ends beside it",
+   "messages": [
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Look:\n"
+      },
+      {
+       "type": "image"
+      },
+      {
+       "type": "text",
+       "text": "\n\nWhat colour?"
+      }
+     ]
+    }
+   ],
+   "ids": [
+    2,
+    105,
+    2364,
+    107,
+    13908,
+    236787,
+    108,
+    255999,
+    -256,
+    256000,
+    108,
+    3689,
+    10348,
+    236881,
+    106,
+    107,
+    105,
+    4368,
+    107
+   ]
+  },
+  {
+   "name": "two that touch",
+   "messages": [
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "image"
+      },
+      {
+       "type": "image"
+      },
+      {
+       "type": "text",
+       "text": "Which is larger?"
+      }
+     ]
+    }
+   ],
+   "ids": [
+    2,
+    105,
+    2364,
+    109,
+    255999,
+    -256,
+    256000,
+    110,
+    255999,
+    -256,
+    256000,
+    108,
+    24249,
+    563,
+    6268,
+    236881,
+    106,
+    107,
+    105,
+    4368,
+    107
+   ]
+  },
+  {
+   "name": "two messages",
+   "messages": [
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "image"
+      },
+      {
+       "type": "text",
+       "text": "What is it?"
+      }
+     ]
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "A box."
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "And this?"
+      },
+      {
+       "type": "image"
+      }
+     ]
+    }
+   ],
+   "ids": [
+    2,
+    105,
+    2364,
+    109,
+    255999,
+    -256,
+    256000,
+    108,
+    3689,
+    563,
+    625,
+    236881,
+    106,
+    107,
+    105,
+    4368,
+    107,
+    236776,
+    3673,
+    236761,
+    106,
+    107,
+    105,
+    2364,
+    107,
+    3133,
+    672,
+    236881,
+    108,
+    255999,
+    -256,
+    256000,
+    108,
+    106,
+    107,
+    105,
+    4368,
+    107
+   ]
+  }
+ ]
+}

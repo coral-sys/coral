@@ -1,0 +1,8 @@
+# Control: a unit that passes by more facts than its own is not asked whether its own events know the words of its pins (check_unit_by_more).
+[planted_features.expect."PF-coral-plan-units.mut-pin-words-unasked"]
+site = "plan/units/src/static_bindings.rs::check_unit_by_more"
+[[planted_features.expect."PF-coral-plan-units.mut-pin-words-unasked".edit]]
+file = "plan/units/src/static_bindings.rs"
+fn = "check_unit_by_more"
+replace = '!check_pins_from(t.frame, k, &y.known)'
+with = 'false'

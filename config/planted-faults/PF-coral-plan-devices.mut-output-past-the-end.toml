@@ -1,0 +1,8 @@
+# Control: only the first byte of an output's cell has to lie in the block that is written.
+[planted_features.expect."PF-coral-plan-devices.mut-output-past-the-end"]
+site = "plan/devices/src/outputs/places.rs::check_cell_in_run"
+[[planted_features.expect."PF-coral-plan-devices.mut-output-past-the-end".edit]]
+file = "plan/devices/src/outputs/places.rs"
+fn = "check_cell_in_run"
+replace = 'c.width'
+with = '1'

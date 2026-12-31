@@ -1,0 +1,9 @@
+# Control: the plan that fills a slot may be one that no arguments fit (can_run); check_kept_source_filled must not
+# verify.
+[planted_features.expect."PF-coral-plan-devices.mut-host-kept-cannot-run"]
+site = "plan/devices/src/host_static/uses.rs::check_kept_source_filled"
+[[planted_features.expect."PF-coral-plan-devices.mut-host-kept-cannot-run".edit]]
+file = "plan/devices/src/host_static/uses.rs"
+fn = "check_kept_source_filled"
+replace = 'shown || runs::check_can_run(d, y.plan, steps)'
+with = 'true'

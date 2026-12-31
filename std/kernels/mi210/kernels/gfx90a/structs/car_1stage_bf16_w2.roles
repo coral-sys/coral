@@ -1,0 +1,18 @@
+# Each slot is rank r's Signal block (absolute rank, own rank included); slots at or past the group's world are null.
+# The kernel writes slot [block][rank] of every rank's start/end flags and reads its own block (self_sg).
+signals[0] peer_opt:readwrite
+signals[1] peer_opt:readwrite
+signals[2] peer_opt:readwrite
+signals[3] peer_opt:readwrite
+signals[4] peer_opt:readwrite
+signals[5] peer_opt:readwrite
+signals[6] peer_opt:readwrite
+signals[7] peer_opt:readwrite
+signals[8] peer_opt:readwrite
+signals[9] peer_opt:readwrite
+signals[10] peer_opt:readwrite
+signals[11] peer_opt:readwrite
+signals[12] peer_opt:readwrite
+signals[13] peer_opt:readwrite
+signals[14] peer_opt:readwrite
+signals[15] peer_opt:readwrite

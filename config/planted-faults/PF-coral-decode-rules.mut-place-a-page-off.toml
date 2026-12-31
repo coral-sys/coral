@@ -1,0 +1,60 @@
+# Control: the position that a token rule gives is 128 more than the step's place, the same in each function of the rule, and the rule still says that the leaf is the plain place. A block with
+# such positions names the cached positions of another page. No promise of `StepRule` but `is_place` refuses it, since a
+# rule may give a place any number. The token rule's own `lemma_reads` refuses it too, but speaks of that rule alone.
+[planted_features.expect."PF-coral-decode-rules.mut-place-a-page-off"]
+site = "std/decode/rules/src/token/sample_one.rs::SampleOne::is_place"
+[[planted_features.expect."PF-coral-decode-rules.mut-place-a-page-off".edit]]
+file = "std/decode/rules/src/token/sample_one.rs"
+fn = "SampleOne::place_leaf"
+replace = 'token_place_leaf(token_links(self.words()), at)'
+with = '''
+if at(token_links(self.words()).input_edge) <= u32::MAX {
+            position(at(token_links(self.words()).input_edge) + 128)
+        } else {
+            position(at(token_links(self.words()).input_edge))
+        }
+'''
+[[planted_features.expect."PF-coral-decode-rules.mut-place-a-page-off".edit]]
+file = "std/decode/rules/src/token/sample_one.rs"
+fn = "SampleOne::lemma_leaf_named"
+replace = 'lemma_token_place_leaf(token_links(self.words()), at);'
+with = '''
+lemma_token_place_leaf(token_links(self.words()), at);
+        lemma_token_place_leaf(token_links(self.words()), |e: coral_spec::model::graph::EdgeId| at(e) + 128);
+'''
+[[planted_features.expect."PF-coral-decode-rules.mut-place-a-page-off".edit]]
+file = "std/decode/rules/src/token/sample_one.rs"
+fn = "SampleOne::place_leaf_exec"
+replace = 'position_exec(on.input)'
+with = '''
+if on.input <= u32::MAX as u64 {
+            position_exec(on.input + 128)
+        } else {
+            position_exec(on.input)
+        }
+'''
+[[planted_features.expect."PF-coral-decode-rules.mut-place-a-page-off".edit]]
+file = "std/decode/rules/src/token/sample_one.rs"
+fn = "SampleOne::place_rises_exec"
+replace = 'if on.input > i32::MAX as u64 || steps > i32::MAX as usize - on.input as usize {'
+with = 'if on.input > (i32::MAX - 128) as u64 || steps > (i32::MAX - 128) as usize - on.input as usize {'
+[[planted_features.expect."PF-coral-decode-rules.mut-place-a-page-off".edit]]
+file = "std/decode/rules/src/token/sample_one.rs"
+fn = "SampleOne::place_rises_exec"
+replace = 't.wf() && t.codec is Int && t.words() == seq![on.input + k]'
+with = 't.wf() && t.codec is Int && t.words() == seq![on.input + 128 + k]'
+[[planted_features.expect."PF-coral-decode-rules.mut-place-a-page-off".edit]]
+file = "std/decode/rules/src/token/sample_one.rs"
+fn = "SampleOne::place_rises_exec"
+replace = 'lemma_token_place_leaf(token_links(self.words()), at@(k));'
+with = 'lemma_token_place_leaf(token_links(self.words()), |e: coral_spec::model::graph::EdgeId| at@(k)(e) + 128);'
+[[planted_features.expect."PF-coral-decode-rules.mut-place-a-page-off".edit]]
+file = "std/decode/rules/src/token/sample_one.rs"
+fn = "SampleOne::place_rises_exec"
+replace = 'lemma_position((on.input + k) as nat);'
+with = 'lemma_position((on.input + 128 + k) as nat);'
+[[planted_features.expect."PF-coral-decode-rules.mut-place-a-page-off".edit]]
+file = "std/decode/rules/src/token/sample_one.rs"
+fn = "SampleOne::place_rises_exec"
+replace = 'Some(on.input as u32)'
+with = 'Some(on.input as u32 + 128)'

@@ -1,0 +1,22 @@
+# Control: a unit that reads is listed twice. Verus refuses the invariant that a unit is named once.
+[planted_features.expect."PF-coral-runtime-runner.mut-hostunits-named-twice"]
+site = "runtime/runner/src/host_units.rs::host_units"
+[[planted_features.expect."PF-coral-runtime-runner.mut-hostunits-named-twice".edit]]
+file = "runtime/runner/src/host_units.rs"
+fn = "host_units"
+replace = '''
+            let ghost before = named;
+'''
+with = '''
+            if let HostWork::Read(f) = &w {
+                let f = *f;
+                add_unit(&mut units, &mut kernel, u, HostWork::Read(f));
+                proof {
+                    named = named.push((u, HostWork::Read(f)));
+                    if ids_distinct::<O>() {
+                        reveal(named_mean);
+                    }
+                }
+            }
+            let ghost before = named;
+'''

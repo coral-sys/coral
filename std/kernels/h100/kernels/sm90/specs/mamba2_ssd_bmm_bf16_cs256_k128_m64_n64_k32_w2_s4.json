@@ -1,0 +1,39 @@
+{
+ "entry": "mamba2_ssd_bmm_bf16_cs256_k128_m64_n64_k32_w2_s4",
+ "compiler": "triton",
+ "reason": "vLLM 0.33.0 Mamba-2 prefill, _bmm_chunk_fwd: CB = C B^T per chunk (vLLM key chunk_size 256, K = d_state 128, not causal), as mamba_chunk_scan_combined_varlen and causal_conv1d_fn launch it for mamba2-130m (bf16, one H100). The kernel is @triton.autotune'd: vLLM benchmarks every candidate config at its first launch per key and keeps the fastest, so its pick can differ between runs and hosts; this entry fixes the config vLLM picked in the capture run (litmus/h100-capture-prefill-2026-12-12.log, TUNED line). Every specialization, constant, warp and stage count is the one vLLM's JIT compiled (cubin f4023e07f2f4e3771cf6bf774ca7b45e7eeacd729cb7034f30f7ef6e694042d7 in the capture).",
+ "path": "src/vllm_tree",
+ "module": "vllm.model_executor.layers.mamba.ops.ssd_bmm",
+ "source_sha256": "4d0d7dcd63dea72c6a805c0c64a1282edde66c6374a4ccad27a9070bf956b163",
+ "kernel": "_bmm_chunk_fwd_kernel",
+ "target": "cuda:90:32",
+ "num_warps": 2,
+ "num_stages": 4,
+ "triton": "3.8.0",
+ "params": {
+  "a_ptr": "*bf16:16",
+  "b_ptr": "*bf16:16",
+  "out_ptr": "*fp32:16",
+  "cu_chunk_seqlens_ptr": "*i32:16",
+  "chunk_size": 256,
+  "K": 128,
+  "ngroups": 1,
+  "stride_a_seqlen": "i64:16",
+  "stride_a_head": "i64:16",
+  "stride_ak": 1,
+  "stride_b_seqlen": "i64:16",
+  "stride_b_head": "i64:16",
+  "stride_bk": 1,
+  "stride_out_chunk": "i64:16",
+  "stride_out_head": "i64:16",
+  "stride_outm": "i64:16",
+  "stride_outn": 1,
+  "IS_CAUSAL": false,
+  "dot_dtype": {
+   "dtype": "bf16"
+  },
+  "BLOCK_SIZE_M": 64,
+  "BLOCK_SIZE_N": 64,
+  "BLOCK_SIZE_K": 32
+ }
+}

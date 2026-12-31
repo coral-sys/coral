@@ -1,0 +1,8 @@
+# Control: a plan back may leave a buffer of the state's store out.
+[planted_features.expect."PF-coral-runtime-execution.mut-trip-store-not-named"]
+site = "runtime/execution/src/session/path/open/offload_layout.rs::check_state_buffers_left"
+[[planted_features.expect."PF-coral-runtime-execution.mut-trip-store-not-named".edit]]
+file = "runtime/execution/src/session/path/open/offload_layout.rs"
+fn = "check_state_buffers_left"
+replace = 'Some(None) => !own,'
+with = 'Some(None) => true,'

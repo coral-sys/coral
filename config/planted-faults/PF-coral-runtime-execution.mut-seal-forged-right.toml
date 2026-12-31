@@ -1,0 +1,10 @@
+# Control: verified startup writes a right for a session of its choice in place of the devices' own. seal_of must not compile (private fields).
+[planted_features.expect."PF-coral-runtime-execution.mut-seal-forged-right"]
+site = "runtime/execution/src/session/startup_rows.rs::seal_of"
+by = "compiler"
+obligation = { says = ["disallowed: constructor for an opaque datatype"] }
+[[planted_features.expect."PF-coral-runtime-execution.mut-seal-forged-right".edit]]
+file = "runtime/execution/src/session/startup_rows.rs"
+fn = "seal_of"
+replace = 'let tracked right = devices.seal.borrow_mut().tracked_take();'
+with = 'let tracked right = coral_runtime_plugin::plugin::open::SealRight { sid: arbitrary(), d: v.d() };'

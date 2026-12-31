@@ -1,0 +1,12 @@
+# Control: an entry fact may read a kept output that no plan computes; check_pick must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-picks-no-writer"]
+site = "plan/dataflow/src/kept_picks.rs::check_pick"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-picks-no-writer".edit]]
+file = "plan/dataflow/src/kept_picks.rs"
+fn = "check_pick"
+replace = '''
+if !found {
+        return Err(refuse_pick(q, CAUSE_NO_PICKS, vec![x as i64]));
+    }
+'''
+with = ''

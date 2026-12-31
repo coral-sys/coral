@@ -1,0 +1,8 @@
+# Control: no exception is shown behind a word (lemma_no_exception_is_clean).
+[planted_features.expect."PF-coral-theorems.mut-exceptions-hidden"]
+site = "core/theorems/src/execution/kernel_contract/named.rs::lemma_no_exception_is_clean"
+[[planted_features.expect."PF-coral-theorems.mut-exceptions-hidden".edit]]
+file = "core/theorems/src/execution/run/emissions_explained/named_holds.rs"
+fn = "exceptions_rested_on"
+replace = 'rests_on(w, id).intersect(mk.misses)'
+with = 'ISet::empty()'

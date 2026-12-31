@@ -1,0 +1,64 @@
+{"id": "r00", "prompt": "The capital of France is", "max_tokens": 128}
+{"id": "r01", "prompt": "def fibonacci(n):", "max_tokens": 128}
+{"id": "r02", "prompt": "Once upon a time, in a small village by the sea, there lived", "max_tokens": 128}
+{"id": "r03", "prompt": "The three laws of thermodynamics state that", "max_tokens": 128}
+{"id": "r04", "prompt": "Translate to French: \"The weather is nice today, so we will walk to the market.\"", "max_tokens": 128}
+{"id": "r05", "prompt": "Q: What is 17 multiplied by 23? A: Let's think step by step.", "max_tokens": 128}
+{"id": "r06", "prompt": "import numpy as np\n\ndef softmax(x):", "max_tokens": 128}
+{"id": "r07", "prompt": "The main causes of the First World War were", "max_tokens": 128}
+{"id": "r08", "prompt": "SELECT name, COUNT(*) FROM orders", "max_tokens": 128}
+{"id": "r09", "prompt": "Photosynthesis is the process by which", "max_tokens": 128}
+{"id": "r10", "prompt": "人工智能的未来发展趋势是", "max_tokens": 128}
+{"id": "r11", "prompt": "Here is a haiku about autumn leaves:", "max_tokens": 128}
+{"id": "r12", "prompt": "The difference between TCP and UDP is", "max_tokens": 128}
+{"id": "r13", "prompt": "In Rust, ownership means that", "max_tokens": 128}
+{"id": "r14", "prompt": "Dear hiring manager, I am writing to apply for", "max_tokens": 128}
+{"id": "r15", "prompt": "The recipe for a classic margherita pizza calls for", "max_tokens": 128}
+{"id": "r16", "prompt": "To prove that the square root of 2 is irrational, assume", "max_tokens": 128}
+{"id": "r17", "prompt": "The stock market fell sharply on Monday after", "max_tokens": 128}
+{"id": "r18", "prompt": "<html>\n<head>\n<title>", "max_tokens": 128}
+{"id": "r19", "prompt": "Mount Everest, the highest mountain on Earth,", "max_tokens": 128}
+{"id": "r20", "prompt": "User: Can you explain what a hash table is?\nAssistant:", "max_tokens": 128}
+{"id": "r21", "prompt": "The water cycle begins when the sun heats the surface of oceans and lakes, and", "max_tokens": 128}
+{"id": "r22", "prompt": "A good unit test should be small, fast, and focused on a single behavior. For example,", "max_tokens": 128}
+{"id": "r23", "prompt": "The French Revolution began in 1789, when", "max_tokens": 128}
+{"id": "r24", "prompt": "Here are five tips for getting a better night's sleep:\n1.", "max_tokens": 128}
+{"id": "r25", "prompt": "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:", "max_tokens": 128}
+{"id": "r26", "prompt": "The main difference between a virus and a bacterium is that", "max_tokens": 128}
+{"id": "r27", "prompt": "Chapter One\n\nThe train pulled into the station just after midnight, and the platform was empty except for", "max_tokens": 128}
+{"id": "r28", "prompt": "To make a cup of green tea, first heat the water to about 80 degrees Celsius, then", "max_tokens": 128}
+{"id": "r29", "prompt": "Summary of the meeting:\n- The team agreed to move the release to next Tuesday.\n-", "max_tokens": 128}
+{"id": "r30", "prompt": "In linear algebra, an eigenvector of a square matrix is a nonzero vector that", "max_tokens": 128}
+{"id": "r31", "prompt": "The Great Wall of China was built over many centuries to", "max_tokens": 128}
+{"id": "r32", "prompt": "Customer: Hi, I ordered a blue jacket last week but received a red one.\nAgent:", "max_tokens": 128}
+{"id": "r33", "prompt": "Water boils at 100 degrees Celsius at sea level, but at higher altitudes it boils at a lower temperature because", "max_tokens": 128}
+{"id": "r34", "prompt": "#include <stdio.h>\n\nint main(void) {\n    int i;\n    for (i = 0; i < 10; i++) {", "max_tokens": 128}
+{"id": "r35", "prompt": "The best way to learn a new language is to", "max_tokens": 128}
+{"id": "r36", "prompt": "Abstract: We study the problem of scheduling jobs on parallel machines to minimize the total completion time. Our main result is", "max_tokens": 128}
+{"id": "r37", "prompt": "La Tour Eiffel a été construite pour l'Exposition universelle de 1889, et", "max_tokens": 128}
+{"id": "r38", "prompt": "Der Rhein ist einer der längsten Flüsse Europas. Er entspringt in den Alpen und", "max_tokens": 128}
+{"id": "r39", "prompt": "El café es una de las bebidas más populares del mundo. Se cultiva principalmente en", "max_tokens": 128}
+{"id": "r40", "prompt": "Step 1: Preheat the oven to 180 degrees Celsius.\nStep 2:", "max_tokens": 128}
+{"id": "r41", "prompt": "The theory of evolution by natural selection, first proposed by Charles Darwin, explains how", "max_tokens": 128}
+{"id": "r42", "prompt": "A haiku has three lines with five, seven, and five syllables. Here is one about the ocean:", "max_tokens": 128}
+{"id": "r43", "prompt": "git commit -m \"Fix off-by-one error in the pagination logic\"\n\nThis commit changes the loop bound so that", "max_tokens": 128}
+{"id": "r44", "prompt": "The sum of the first n positive integers is n(n+1)/2. To see why, write the sum forwards and backwards:", "max_tokens": 128}
+{"id": "r45", "prompt": "When a central bank raises interest rates, borrowing becomes more expensive, which tends to", "max_tokens": 128}
+{"id": "r46", "prompt": "Question: Which planet is known as the Red Planet, and why?\nAnswer:", "max_tokens": 128}
+{"id": "r47", "prompt": "The library opens at nine in the morning on weekdays and at ten on weekends. On public holidays,", "max_tokens": 128}
+{"id": "r48", "prompt": "SELECT customers.name, SUM(orders.total) AS spent\nFROM customers\nJOIN orders ON orders.customer_id = customers.id", "max_tokens": 128}
+{"id": "r49", "prompt": "Kubernetes is an open-source system for automating the deployment, scaling, and management of", "max_tokens": 128}
+{"id": "r50", "prompt": "The old lighthouse keeper climbed the spiral stairs every evening to light the lamp. One night, he noticed", "max_tokens": 128}
+{"id": "r51", "prompt": "Dear Professor Smith,\n\nThank you for taking the time to meet with me yesterday. I wanted to follow up on", "max_tokens": 128}
+{"id": "r52", "prompt": "An HTTP GET request asks the server to return a resource. A POST request, by contrast,", "max_tokens": 128}
+{"id": "r53", "prompt": "The human heart has four chambers: two atria and two ventricles. Blood enters the heart through", "max_tokens": 128}
+{"id": "r54", "prompt": "fn main() {\n    let numbers = vec![3, 1, 4, 1, 5, 9, 2, 6];\n    let total: i32 = numbers.iter().sum();", "max_tokens": 128}
+{"id": "r55", "prompt": "In the game of chess, the knight moves in an L shape: two squares in one direction and then", "max_tokens": 128}
+{"id": "r56", "prompt": "Climate scientists measure past temperatures using ice cores, tree rings, and", "max_tokens": 128}
+{"id": "r57", "prompt": "Pros and cons of working from home:\nPros:\n- No commute\n-", "max_tokens": 128}
+{"id": "r58", "prompt": "The Pythagorean theorem states that in a right triangle, the square of the hypotenuse equals", "max_tokens": 128}
+{"id": "r59", "prompt": "Breaking news: Heavy rain has caused flooding in several towns along the river, and officials are urging residents to", "max_tokens": 128}
+{"id": "r60", "prompt": "A linked list is a data structure in which each element points to the next. Compared with an array, a linked list", "max_tokens": 128}
+{"id": "r61", "prompt": "東京は日本の首都であり、", "max_tokens": 128}
+{"id": "r62", "prompt": "Once the dough has doubled in size, punch it down and", "max_tokens": 128}
+{"id": "r63", "prompt": "The committee reviewed all forty applications and selected three finalists based on", "max_tokens": 128}

@@ -1,0 +1,8 @@
+# Control: one port of closed blocks leaves out the counts of every port of its unit, so a kernel may write the length table that another port counts through (add_members).
+[planted_features.expect."PF-coral-plan-verifier.mut-steady-count-of-the-unit"]
+site = "plan/verifier/src/only_upload.rs::add_members"
+[[planted_features.expect."PF-coral-plan-verifier.mut-steady-count-of-the-unit".edit]]
+file = "plan/verifier/src/only_upload.rs"
+fn = "add_members"
+replace = 'add_count(d, q, u, i, &said, out);'
+with = 'add_count(d, q, u, 0, &said, out);'

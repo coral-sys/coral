@@ -1,0 +1,11 @@
+# Control: The unit of a step that does not count is free while its record runs.
+# Verus refuses release_last_rejected_unit.
+[planted_features.expect."PF-coral-memory-pools.mut-units-spare-is-free-at-once"]
+site = "std/memory/pools/src/units/proposed_steps.rs::RecurrentStatePool::release_last_rejected_unit"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-spare-is-free-at-once".edit]]
+file = "std/memory/pools/src/units/proposed_steps.rs"
+fn = "RecurrentStatePool::release_last_rejected_unit"
+replace = '''
+        self.release_unit_after_record(u, self.last[s]);'''
+with = '''
+        self.release_unit_after_record(u, 0);'''

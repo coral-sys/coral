@@ -1,0 +1,8 @@
+# Control: a batched request whose first listed page begins one position behind the first that its step reads passes.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-window-page-left-early"]
+site = "runtime/table-checks/src/staged_facts/written/window_laws.rs::request_meets"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-window-page-left-early".edit]]
+file = "runtime/table-checks/src/staged_facts/written/window_laws.rs"
+fn = "request_meets"
+replace = 'gone > old.saturating_sub(back - 1)'
+with = 'gone > old.saturating_sub(back - 1) + 1'

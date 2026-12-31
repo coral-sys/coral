@@ -1,0 +1,10 @@
+# Provenance of the vendored vLLM file under this directory. Never edited; sha256 is of our bytes.
+
+[[file]]
+path = "hadacore/hadamard_transform_cuda.cu"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+commit = "5f121cffb49909094ea8bc34ed6523656296afb0"
+upstream_path = "csrc/quantization/hadamard/hadacore/hadamard_transform_cuda.cu"
+license = "BSD-3-Clause"
+sha256 = "f0819f514003ddbcb41d73a060af6c0f2fa16e21b856a4576966de4dee0f354d"

@@ -1,0 +1,9 @@
+# Control: a call that changes the session does not show the claim of the tokens that went out.
+# Our own server never asks `claim_for_stream`, so what it has is the line of each call. Refused where each call puts the session back.
+[planted_features.expect."PF-coral-runtime-serving.mut-call-claims-nothing"]
+site = "runtime/serving/src/running.rs::RunningSession::put_back"
+[[planted_features.expect."PF-coral-runtime-serving.mut-call-claims-nothing".edit]]
+file = "runtime/serving/src/running.rs"
+fn = "RunningSession::put_back"
+replace = 's.claimed();'
+with = ''

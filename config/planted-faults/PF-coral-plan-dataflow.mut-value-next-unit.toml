@@ -1,0 +1,8 @@
+# Control: a kernel's write may run past the end of the record's unit (expected refusal: kept_values_writes.rs::check_cell_within_unit).
+[planted_features.expect."PF-coral-plan-dataflow.mut-value-next-unit"]
+site = "plan/dataflow/src/kept_values_writes.rs::check_cell_within_unit"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-value-next-unit".edit]]
+file = "plan/dataflow/src/kept_values_writes.rs"
+fn = "check_cell_within_unit"
+replace = 'if s.0 < 0 || s.1 as i128 + w.width as i128 > c.layout.page_bytes as i128 {'
+with = 'if s.0 < 0 {'

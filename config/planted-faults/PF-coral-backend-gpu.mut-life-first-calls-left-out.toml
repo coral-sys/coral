@@ -1,0 +1,8 @@
+# Control: the first calls count as done though some were not made. waited must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-life-first-calls-left-out"]
+site = "std/backends/gpu/src/device/life/join_gate/first_calls.rs::waited"
+[[planted_features.expect."PF-coral-backend-gpu.mut-life-first-calls-left-out".edit]]
+file = "std/backends/gpu/src/device/life/join_gate/first_calls.rs"
+fn = "waited"
+replace = 'self.waited = self.made == self.round.calls.len();'
+with = 'self.waited = true;'

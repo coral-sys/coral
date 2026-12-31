@@ -1,0 +1,21 @@
+# Control: a crate that may look at a log owner takes its log out, which is enough for a `Done` beside a borrowed ticket; the compiler refuses.
+[planted_features.expect."PF-coral-simulated-backend.mut-cpu-log-of-row"]
+site = "tests/simulated-backend/src/backend.rs::control_log_of_row"
+by = "compiler"
+obligation = { says = ["error[E0616]: field `log`"] }
+[[planted_features.expect."PF-coral-simulated-backend.mut-cpu-log-of-row".edit]]
+file = "tests/simulated-backend/src/backend.rs"
+replace = '''
+} // verus!
+
+#[cfg(test)]
+'''
+with = '''
+/// Says that a borrowed ticket's work is done, by the log of a row that it was shown.
+fn control_log_of_row(row: &BorrowedRecords<'_>, t: Tracked<&Submitted>) -> Tracked<Done> {
+    coral_runtime_submission::tokens::observe_done(row.log, t)
+}
+} // verus!
+
+#[cfg(test)]
+'''

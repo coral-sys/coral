@@ -1,0 +1,28 @@
+# Control: a step is told that none came before it on its chain (expected refusal:
+# ExecutionState::push_values_of_request).
+# Planted control: a step is told that none came before it on its chain, so it gets the first step's position. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-values-place-zero"]
+site = "runtime/session/src/execution_state/submit/values.rs::ExecutionState::push_values_of_request"
+[[planted_features.expect."PF-coral-runtime-session.mut-values-place-zero".edit]]
+file = "runtime/session/src/execution_state/submit/values.rs"
+fn = "push_values_of_request"
+replace = '''
+= BatchedRequestAddedSteps {
+            first: s.first,
+            count: s.count as usize,
+            chain_steps_before: s.previous_step_count as u64,
+            inner: e.inner,
+            last: e.last,
+            step_inputs,
+        };
+        let ghost'''
+with = '''
+= BatchedRequestAddedSteps {
+            first: s.first,
+            count: s.count as usize,
+            chain_steps_before: 0,
+            inner: e.inner,
+            last: e.last,
+            step_inputs,
+        };
+        let ghost'''

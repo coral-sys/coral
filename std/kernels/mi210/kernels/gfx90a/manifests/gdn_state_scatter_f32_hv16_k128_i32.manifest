@@ -1,0 +1,19 @@
+coral-code-object 1
+entry gdn_state_scatter_f32_hv16_k128_i32
+symbol coral_gdn_state_copy_i32
+target hip:gfx90a:64
+code-sha256 09dda383639484906ca379ac50b92479728197027e9e0a541ff41d052433ced7
+block 256
+shared 0
+param pool ptr 16
+param buf ptr 16
+param entries ptr 4
+param seqs i64 1
+const CORAL_STATE 262144
+const CORAL_SCATTER 1
+provenance source src/gdn_state_copy_i32.hip 0ab48bb98431609f257dfbfef721df69eff178c5f1ce640a8cb88c0459e34328
+provenance compiler hipcc 7.1.25424-4179531dcd --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=gdn_state_scatter_f32_hv16_k128_i32 -O3 -DCORAL_STATE=262144 -DCORAL_SCATTER=1
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8

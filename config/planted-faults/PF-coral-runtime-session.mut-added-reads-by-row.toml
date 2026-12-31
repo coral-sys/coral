@@ -1,0 +1,19 @@
+# Control: an output has the number of its batched request, so behind a batched request that gives none it is another batched request's output; added must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-added-reads-by-row"]
+site = "runtime/session/src/execution_state/submit/notes.rs::ExecutionState::added"
+[[planted_features.expect."PF-coral-runtime-session.mut-added-reads-by-row".edit]]
+file = "runtime/session/src/execution_state/submit/notes.rs"
+fn = "ExecutionState::added"
+replace = '''
+self.session_num,
+                        record: k,
+                        index: given + j as u64,
+                    },
+                );
+                j += 1;
+            }'''
+with = '''
+self.session_num, record: k, index: i as u64 },
+                );
+                j += 1;
+            }'''

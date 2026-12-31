@@ -1,0 +1,17 @@
+# Experts: one weight input where the words ask for two.
+[planted_features.expect."PF-coral-op-dense.mut-expert-product-part-missing"]
+site = "std/ops/dense/src/experts/examples.rs::control_expert_product_part_missing"
+[[planted_features.expect."PF-coral-op-dense.mut-expert-product-part-missing".edit]]
+file = "std/ops/dense/src/experts/examples.rs"
+after = "example_expert_product_own"
+with = '''
+/// Planted control `mut-expert-product-part-missing`: one weight input where the words ask for two.
+proof fn control_expert_product_part_missing() {
+    let ins = own_rows().take(3);
+    reveal(single);
+    reveal(expert_product_exact);
+    reveal(product_fits);
+    assert(ins.len() == 3);
+    assert(ExpertProduct::exact(seq![3, 2, 2, 1, 1, 1, 2, 2, 0], ins) is Some);
+}
+'''

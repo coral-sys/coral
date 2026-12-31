@@ -1,0 +1,76 @@
+{
+ "entry": "vllm034_moe_sum_bf16_k8",
+ "compiler": "nvcc",
+ "reason": "vLLM 0.34's moe_sum_vec_kernel<bf16, int32_t, TOPK 8, PAD_AWARE false> (ops.moe_sum without topk_ids, one GPU): out[t, :] = bf16(sum_k f32(input[t, k, :])) over 16-byte vectors; grid min(ceil(T * d / 8 / 256), 65535), block 256; topk_ids and expert_map null, their strides 0. Flags: vLLM 0.34's CUDA build of its stable-ABI extension (CMakeLists.txt: CUDA standard 20, Release -O3 -DNDEBUG; torch 2.14's COMMON_NVCC_FLAGS minus the four __CUDA_NO_* defines CUDA >= 12 drops (cmake/utils.cmake), -DENABLE_FP8, TORCH_TARGET_VERSION 2.11, USE_CUDA, TORCH_EXTENSION_NAME of its target); target sm_90 (vLLM's CUDA_SUPPORTED_ARCHS 9.0). The source and its includes are vLLM v0.34.0 62d4bc3c (src/vllm) and torch 2.14.0's own headers (src/torch/include, from the torch-2.14.0 wheel vLLM 0.34 pins), all verbatim: nothing is shimmed. Borrowed vLLM kernel: no error word.",
+ "file": "src/vllm/csrc/moe/moe_align_sum_kernels.cu",
+ "source_sha256": "bc362844967500ad76b5ad063664c3968e766debca1dd549514860f3ff3f0710",
+ "kernel": "_ZN4vllm3moe18moe_sum_vec_kernelIN3c108BFloat16EiLi8ELb0EEEvPT_PKS4_lillPKT0_PKill",
+ "target": "cuda:90:32",
+ "block": 256,
+ "shared": 0,
+ "trees": [
+  "src/torch/include",
+  "src/vllm/csrc"
+ ],
+ "flags": [
+  "-std=c++20",
+  "-DNDEBUG",
+  "--expt-relaxed-constexpr",
+  "-DENABLE_FP8",
+  "-DTORCH_TARGET_VERSION=0x020B000000000000ULL",
+  "-DUSE_CUDA",
+  "-DTORCH_EXTENSION_NAME=_moe_C_stable_libtorch"
+ ],
+ "params": [
+  [
+   "out",
+   "ptr",
+   16
+  ],
+  [
+   "input",
+   "ptr",
+   16
+  ],
+  [
+   "num_tokens",
+   "i64",
+   1
+  ],
+  [
+   "d",
+   "i32",
+   1
+  ],
+  [
+   "stride_token",
+   "i64",
+   1
+  ],
+  [
+   "stride_topk",
+   "i64",
+   1
+  ],
+  [
+   "topk_ids",
+   "ptr",
+   4
+  ],
+  [
+   "expert_map",
+   "ptr",
+   4
+  ],
+  [
+   "stride_tk_token",
+   "i64",
+   1
+  ],
+  [
+   "stride_tk_k",
+   "i64",
+   1
+  ]
+ ]
+}

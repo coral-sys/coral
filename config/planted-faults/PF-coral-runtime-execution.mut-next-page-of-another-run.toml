@@ -1,0 +1,8 @@
+# Control: a page is taken for the next one of a request slot though another step stands before it; `is_next_after` must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-next-page-of-another-run"]
+site = "runtime/execution/src/session/control/prefix_cache/tiered_marks/reach.rs::TieredMarks::is_next_after"
+[[planted_features.expect."PF-coral-runtime-execution.mut-next-page-of-another-run".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/tiered_marks/reach.rs"
+fn = "TieredMarks::is_next_after"
+replace = 'Some(last) => before != NONE && self.entries[before as usize].step == last,'
+with = 'Some(last) => before != NONE && self.entries[before as usize].step <= last,'

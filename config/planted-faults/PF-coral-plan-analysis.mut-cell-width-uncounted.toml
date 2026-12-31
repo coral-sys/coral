@@ -1,0 +1,8 @@
+# Control: a cell is said to lie in the first bytes of its buffer when its first byte does, so its last ones may lie behind them.
+[planted_features.expect."PF-coral-plan-analysis.mut-cell-width-uncounted"]
+site = "plan/analysis/src/box_ranges.rs::check_cell_in_prefix"
+[[planted_features.expect."PF-coral-plan-analysis.mut-cell-width-uncounted".edit]]
+file = "plan/analysis/src/box_ranges.rs"
+fn = "check_cell_in_prefix"
+replace = 'r.1 as i128 + c.width as i128 > end'
+with = 'r.1 as i128 > end'

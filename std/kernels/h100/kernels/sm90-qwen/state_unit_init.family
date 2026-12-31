@@ -1,0 +1,69 @@
+# state_unit_init.family: what each parameter of the own state_unit_init builds means (source
+# ../../../mi210/kernels/gfx90a/src/state_unit_init.hip): the pool is written (each zeroed or copied-into write unit)
+# and read (each copied read unit); the row's write unit index and read unit index (i32 words each) and its has-state
+# flag (RowHasState, i32) are read. The builds' manifests list the binary's parameters; this file gives each pointer its
+# role for the clean kernel reader, and its format. The three index words are i32 by the source (lines 36 and 37). The source moves the
+# pool's bytes 16 at a time and reads no value, so what the pool holds is each build's own, by its spec.
+
+# specs/state_unit_init_u524288_s32.json, line 4: the recurrent state, [32][128][128] f32.
+entry state_unit_init_u524288_s32
+param pool buf readwrite f32 row_major units*CORAL_UNIT
+param write buf read i32 contiguous rows
+param read buf read i32 contiguous rows
+param has_state buf read i32 contiguous rows
+param n i64
+end
+
+# specs/state_unit_init_u12288_s12.json, line 4: the convolution's window, [8192][3] bf16.
+entry state_unit_init_u12288_s12
+param pool buf readwrite bf16 row_major units*CORAL_UNIT*2
+param write buf read i32 contiguous rows
+param read buf read i32 contiguous rows
+param has_state buf read i32 contiguous rows
+param n i64
+end
+
+# specs/state_unit_init_u262144_s16.json, line 4: the recurrent state, [16][128][128] f32.
+entry state_unit_init_u262144_s16
+param pool buf readwrite f32 row_major units*CORAL_UNIT
+param write buf read i32 contiguous rows
+param read buf read i32 contiguous rows
+param has_state buf read i32 contiguous rows
+param n i64
+end
+
+# specs/state_unit_init_u6144_s6.json, line 4: the convolution's window, [4096][3] bf16.
+entry state_unit_init_u6144_s6
+param pool buf readwrite bf16 row_major units*CORAL_UNIT*2
+param write buf read i32 contiguous rows
+param read buf read i32 contiguous rows
+param has_state buf read i32 contiguous rows
+param n i64
+end
+
+# specs/state_unit_init_u16384_s16.json, line 4: the convolution's window with one draft, [8192][4] bf16.
+entry state_unit_init_u16384_s16
+param pool buf readwrite bf16 row_major units*CORAL_UNIT*2
+param write buf read i32 contiguous rows
+param read buf read i32 contiguous rows
+param has_state buf read i32 contiguous rows
+param n i64
+end
+
+# specs/state_unit_init_u24576_s24.json, line 4: the convolution's window with three drafts, [8192][6] bf16.
+entry state_unit_init_u24576_s24
+param pool buf readwrite bf16 row_major units*CORAL_UNIT*2
+param write buf read i32 contiguous rows
+param read buf read i32 contiguous rows
+param has_state buf read i32 contiguous rows
+param n i64
+end
+
+# specs/state_unit_init_u8192_s8.json, line 4: the convolution's window with one draft, [4096][4] bf16.
+entry state_unit_init_u8192_s8
+param pool buf readwrite bf16 row_major units*CORAL_UNIT*2
+param write buf read i32 contiguous rows
+param read buf read i32 contiguous rows
+param has_state buf read i32 contiguous rows
+param n i64
+end

@@ -1,0 +1,16 @@
+# fa3_combine_bf16_k128_s64: what the kernel does through each pointer and descriptor field of its Params (hand-written, from
+# FA3's mha_fwd and the kernel's reads: the forward writes O, LSE and the split partials and updates the tile
+# semaphore; the combine writes O and LSE and resets the semaphore; every other pointer, set or null, is read).
+# The clean reader applies it to structs/<entry>.fields.
+params.ptr_O_partial read 4*params.shape_O_partial.2*params.stride_O_partial.2
+params.ptr_LSE_partial read 4*params.shape_LSE_partial.1*params.stride_LSE_partial.1
+params.ptr_O write
+params.ptr_LSE write
+params.cu_seqlens read
+params.seqused opt:read
+params.num_splits_dynamic_ptr read
+params.varlen_batch_idx_ptr opt:read
+params.semaphore_to_reset write
+scheduler_params.cu_seqlens_q read
+scheduler_params.seqused_q opt:read
+scheduler_params.prepare_seqlen_q_ptr read

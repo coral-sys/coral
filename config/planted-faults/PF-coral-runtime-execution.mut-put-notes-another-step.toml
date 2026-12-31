@@ -1,0 +1,8 @@
+# Control: the host cache's tables note another step for a new mark than the one that read its page; then a copy that ends late could be taken for another mark's, and two marks would have one step.
+[planted_features.expect."PF-coral-runtime-execution.mut-put-notes-another-step"]
+site = "runtime/execution/src/session/control/prefix_cache/tiered_marks.rs::TieredMarks::put"
+[[planted_features.expect."PF-coral-runtime-execution.mut-put-notes-another-step".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/tiered_marks.rs"
+fn = "TieredMarks::put"
+replace = 'let x = MarkTableEntry { step: page.number,'
+with = 'let x = MarkTableEntry { step: 0,'

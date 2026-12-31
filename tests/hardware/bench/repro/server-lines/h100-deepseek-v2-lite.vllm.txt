@@ -1,0 +1,1 @@
+INFO 12-29 03:36:13 [fused_moe.py:1239] Using configuration from /PATH/deepseek-v2-lite-moe-blocks/E=64,N=1408,device_name=NVIDIA_H100_80GB_HBM3.json for MoE layer.

@@ -1,0 +1,22 @@
+coral-code-object 1
+entry fx_tile
+symbol fx_tile
+target cuda:sm_90:32
+code-sha256 c0a01c4499b9adc4e52550ab2b3140ecf5c1f1b565eb62627bdb3e59d4e1ab63
+block 32x4x2
+shared 0
+family dims n
+family grid ceil(n,128) 1 1
+family launch_bounds 1024
+family param tag tag
+family param x opt readwrite f32 contiguous n
+family param out alias_opt x
+family param n i64 n
+family end
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8

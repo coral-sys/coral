@@ -1,0 +1,3 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+owed coral/std/backends/cuda/src/lib.rs as f7acd391cfff574fe87f52c6ca97633552440a0511598780e2a0a286761c3701 since cb87132b37059fffac4ecdde0e381dae0c22e990: #26166 names alone, and a move of functions of the driver runtime
+owed coral/std/backends/cuda/src/lib.rs as 0d2daf74ae910cc730ed2b29107377288e47e2512e64d3fe6a2658dbf7c9767e since 5ae7debb27ba78f91958272b38d10cef81ed15c3: #27016: what no server calls is gone from the drivers, a read-back of one node, its argument words, old copies and a hand-made product among it; the calls that a capture and a launch make are the same

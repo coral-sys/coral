@@ -1,0 +1,26 @@
+# `coral/turn-cos` at the next position.
+[planted_features.expect."PF-coral-op-dense.mut-turn-next-position"]
+site = "std/ops/dense/src/angles.rs::control_turn_next_position"
+[[planted_features.expect."PF-coral-op-dense.mut-turn-next-position".edit]]
+file = "std/ops/dense/src/angles.rs"
+replace = '''
+use vstd::prelude::*;
+'''
+with = '''
+#[cfg(verus_keep_ghost)]
+use crate::examples::example_turn_cos;
+use vstd::prelude::*;
+'''
+[[planted_features.expect."PF-coral-op-dense.mut-turn-next-position".edit]]
+file = "std/ops/dense/src/angles.rs"
+replace = '''
+impl Named for TurnSin {
+'''
+with = '''
+/// Planted control `mut-turn-next-position`: the angle of the next position.
+proof fn control_turn_next_position() {
+    example_turn_cos();
+    assert(TurnCos::exact(seq![1, 2, 0], seq![seq![seq![3real]], seq![seq![1real, 2real]]]) == Some(seq![cos(4real), cos(8real)]));
+}
+impl Named for TurnSin {
+'''

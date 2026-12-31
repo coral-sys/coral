@@ -1,0 +1,20 @@
+# Control: the check of a path's sizes forgets the most host memory that may be pinned, and hands on no limit.
+[planted_features.expect."PF-coral-runtime-execution.mut-check-drops-the-limit"]
+site = "runtime/execution/src/session/path/open.rs::ReadyPath::check"
+[[planted_features.expect."PF-coral-runtime-execution.mut-check-drops-the-limit".edit]]
+file = "runtime/execution/src/session/path/open.rs"
+fn = "check"
+replace = '''
+(
+            sizes.homes,
+            sizes.allocation_homes,
+            sizes.limit,
+            sizes.stores,
+            sizes.depth,'''
+with = '''
+(
+            sizes.homes,
+            sizes.allocation_homes,
+            u64::MAX,
+            sizes.stores,
+            sizes.depth,'''

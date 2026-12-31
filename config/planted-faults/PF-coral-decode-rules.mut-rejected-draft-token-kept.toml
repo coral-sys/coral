@@ -1,0 +1,13 @@
+# Control: the rule keeps the step of the first rejected draft token too; SampleOne::commit must fail.
+[planted_features.expect."PF-coral-decode-rules.mut-rejected-draft-token-kept"]
+site = "std/decode/rules/src/token/sample_one.rs::SampleOne::commit"
+[[planted_features.expect."PF-coral-decode-rules.mut-rejected-draft-token-kept".edit]]
+file = "std/decode/rules/src/token/sample_one.rs"
+fn = "commit"
+replace = '''
+        keep_first(c, many)
+'''
+with = '''
+        let many = if (many as usize) < c.outs.len() { many + 1 } else { many };
+        keep_first(c, many)
+'''

@@ -1,0 +1,25 @@
+# In the engine's own code and in the documentation, a function, module or field in backticks (two words with `_` between them,
+# three letters each or more) and a type of one word is a word of the code. See type-names-in-text.
+# Not read, for want of a form that tells our names from others': kernels, plugins, servers and tools, whose comments name the functions
+# of vendors, of models' authors and of Python, THIRD_PARTY.md, which is about the code of others, and words without backticks.
+# Controls: tools/lint_tests/test_names_in_text.py.
+[ast.rules.fn-names-in-text]
+kind = "names_in_text"
+level = "deny"
+tests = true
+quoted = true
+files = ["{core,support,graph,plan,runtime}/**/*.{rs,toml,md}", "docs/**/*.md", "../docs/**/*.md", "{README,CLAUDE}.md"]
+beside = ["../ci", "../.claude", "../.github", "../tools", "../docs"]
+vendored = "UPSTREAM.toml"
+not_code = ["config/lint-rules/**", "tools/lint_tests/test_names_in_text.py"]
+names = ['[a-z][a-z0-9]{2,}(_[a-z0-9]+)*_[a-z][a-z0-9]{2,}', '[A-Z][a-z]{2,}\d*']
+known = [
+  { names = ["readable_rows", "released_pages", "token_slot"], files = ["plan/dataflow/**"], reason = "notation: the head of same_step_kv_read.rs says what each stands for" },
+  { names = ["chunk_index"], files = ["core/spec/src/serving/*.rs"], reason = "the first part of the pair that the sentence is about" },
+  { names = ["modeling_deepseek", "modeling_llama", "sliding_attention"], files = ["docs/guarantee/*.md"], reason = "a file or a word of the model's authors" },
+  { names = ["Maj", "eager_threshold", "pointer_range", "weight_edge"], reason = "a word of Z3, of Triton, of the SHA-256 standard, and an example of a limit's name" },
+  { names = ["Planner", "evicted_pages", "get_port", "has_guesses", "lemma_eviction_preserves_live_pages"], files = ["docs/architecture.d/*.md", "docs/designs/*.md"], reason = "an example in the naming rules" },
+  { names = ["Delete", "Improve", "Prove", "Retention", "row_satisfies_model_check"], files = ["../docs/*.md"], reason = "an example of a title, and its first word" },
+  { names = ["Core"], files = ["docs/architecture.d/*.md"], reason = "a tier, in a drawing" },
+  { names = ["Adm", "Cancel"], files = ["docs/guarantee/*.md"], reason = "notation that the page defines: a set, and an ending of a request" },
+]

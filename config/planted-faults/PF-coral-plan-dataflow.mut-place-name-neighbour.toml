@@ -1,0 +1,8 @@
+# Control: a batch token's position word may be the one of the batch token behind it (lemma_off_position).
+[planted_features.expect."PF-coral-plan-dataflow.mut-place-name-neighbour"]
+site = "plan/dataflow/src/place_name.rs::lemma_off_position"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-place-name-neighbour".edit]]
+file = "plan/dataflow/src/place_name.rs"
+fn = "off_position"
+replace = 'table(w.pos, 0, 0)'
+with = 'table(w.pos, 1, 0)'

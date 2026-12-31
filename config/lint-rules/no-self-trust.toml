@@ -1,0 +1,19 @@
+# No code that takes itself out of the check. `#[verus::trusted]` exempts an item, and all that stands in it, from `--no-cheating`: `assume`, `admit`, `external_body` and
+# `assume_termination` pass there (seen under Verus 0.2026.12.27: `ensures false` by `assume(false)`, 1 verified, 0 errors), so a checked root (tools/api_safety.py) would say of itself what nobody
+# proved. `#[verus::trusted(spec)]` lets such code rest on what carries it. What Coral trusts stands in trust/assumptions, never in an attribute.
+# The other words of the list take something as given on any crate without that flag, and all but six are without it. `assume_external_impl`: that an impl which Verus does not read keeps its trait's
+# contract. `assume_compatibility_with_trait_spec`: that a method keeps what its trait promises, where the trait's specification has no word of it. `assume_unsupported_attributes`: that an attribute of
+# Rust which Verus does not know changes nothing. `external_derive`: that derived code needs no reading. `externals_available_without_declaration`: that a function without a specification may be called.
+# Each word itself is refused as code, in every crate that Verus reads and every plain one but the one below: so no spelling is left out (`r#`, spaces, `#![..]`, `cfg_attr`, a macro that puts the
+# path together from its arguments). Comments and strings are not code. Controls: tools/lint_tests/test_shipped_code.py.
+[ast.rules.no-self-trust]
+kind = "tcb_boundary"
+level = "deny"
+forbid = ["trusted", "assume_external_impl", "assume_compatibility_with_trait_spec", "assume_unsupported_attributes", "external_derive", "externals_available_without_declaration"]
+# Verus's words that nobody writes
+absent = ["assume_external_impl", "assume_compatibility_with_trait_spec", "assume_unsupported_attributes", "external_derive", "externals_available_without_declaration"]
+exclude = [
+  "server/command/**",  # plain Rust that Verus never reads: it counts the trusted premises it prints, in a field of that name
+]
+tests = true
+reason = "as code, anywhere that Verus could read it (the attribute `verus::trusted` takes what carries it out of --no-cheating, the others take something as given without a word in the trust table); prove it; what is trusted has a row in trust/assumptions"

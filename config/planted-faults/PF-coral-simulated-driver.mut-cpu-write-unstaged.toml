@@ -1,0 +1,8 @@
+# Control: cpu_write's entry forgets the bytes the upload staged.
+[planted_features.expect."PF-coral-simulated-driver.mut-cpu-write-unstaged"]
+site = "tests/simulated-driver/src/device.rs::cpu_write"
+[[planted_features.expect."PF-coral-simulated-driver.mut-cpu-write-unstaged".edit]]
+file = "tests/simulated-driver/src/device.rs"
+fn = "cpu_write"
+replace = 'let ghost st = Some(cpu_staged(d, w.bytes@));'
+with = 'let ghost st = None;'

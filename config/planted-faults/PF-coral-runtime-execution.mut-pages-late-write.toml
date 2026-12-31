@@ -1,0 +1,8 @@
+# A record may store into the cell that a batched request of a later record still reads.
+[planted_features.expect."PF-coral-runtime-execution.mut-pages-late-write"]
+site = "runtime/execution/src/session/sources.rs::lemma_cells_left"
+[[planted_features.expect."PF-coral-runtime-execution.mut-pages-late-write".edit]]
+file = "runtime/execution/src/session/sources.rs"
+fn = "others_left"
+replace = 'rows_left(r, n, c, p, units) && p.tables'
+with = 'p.tables'

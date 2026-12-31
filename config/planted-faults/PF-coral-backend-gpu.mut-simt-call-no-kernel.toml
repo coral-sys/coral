@@ -1,0 +1,9 @@
+# Control: call_of gives a call that does not hold its entry's kernel. call_of must not verify.
+# Planted negative control `mut-simt-call-no-kernel`: the call does not hold the entry's kernel.
+[planted_features.expect."PF-coral-backend-gpu.mut-simt-call-no-kernel"]
+site = "std/backends/gpu/src/backend/vendor.rs::call_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-simt-call-no-kernel".edit]]
+file = "std/backends/gpu/src/backend/vendor.rs"
+fn = "call_of"
+replace = 'let kernel = e.kernel;'
+with = 'let kernel = None;'

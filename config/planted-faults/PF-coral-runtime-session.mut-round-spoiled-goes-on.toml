@@ -1,0 +1,8 @@
+# Control: a block that the rule cannot use counts as an output, and the next round goes on from it; `hears` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-round-spoiled-goes-on"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests/heard.rs::ActiveRequestTable::hears"
+[[planted_features.expect."PF-coral-runtime-session.mut-round-spoiled-goes-on".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests/heard.rs"
+fn = "ActiveRequestTable::hears"
+replace = 'if !self.shape.form.words && !j.usable {'
+with = 'if false {'

@@ -1,0 +1,8 @@
+# Control: a stride that is no product of what lies before it counts as packed.
+[planted_features.expect."PF-coral-plan-devices.mut-box-overlap"]
+site = "plan/devices/src/boxes.rs::check_elements_apart"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-overlap".edit]]
+file = "plan/devices/src/boxes.rs"
+fn = "check_elements_apart"
+replace = 'if !check_stride_follows(k, m) {'
+with = 'if false {'

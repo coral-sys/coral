@@ -1,0 +1,8 @@
+# Tests that write a contract by hand and take it through the plan verifier, or cut a plan by the builder's own functions. A stricter rule there refuses what
+# they wrote, and no edited crate's own tests show it: a rule that refuses an empty list of nodes, for example, breaks a helper of the tests of the H100's applications. The plans of 42-plan-tests.toml are the served ones,
+# those of 46-witness-tests.toml the witnesses'. Left to main, over the check's
+# 30 s a program: those of the MI210's applications (Gemma's alone 64 s).
+[premerge]
+"coral/plan/schema/**" = ["coral-llama31-h100=tests::", "coral-qwen36-h100=tests::", "coral-deepseek2-h100=tests::", "coral-qwen36-h100-fp8=tests::", "coral-server-startup=boot::"]
+"coral/std/models/llama31/**" = ["coral-llama31-h100=tests::", "coral-qwen36-h100=tests::", "coral-deepseek2-h100=tests::", "coral-qwen36-h100-fp8=tests::", "coral-server-startup=boot::"]
+"coral/std/planners/lm/**" = ["coral-llama31-h100=tests::", "coral-qwen36-h100=tests::", "coral-deepseek2-h100=tests::", "coral-qwen36-h100-fp8=tests::", "coral-server-startup=boot::"]

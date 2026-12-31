@@ -1,0 +1,41 @@
+coral-code-object 1
+entry act8_mn_bf16_e4m3_g128_ue8m0
+symbol _Z42per_token_group_quant_8bit_register_kernelIN3c108BFloat16ENS0_13Float8_e4m3fnELb1ELb1ELi128EEvPKT_PvPflfffii
+target cuda:sm_90a:32
+code-sha256 9150269db24d7b191cb6ff6f50961376fde43febdef0dd9f43d03f79c888f43d
+block 256
+shared 0
+param input ptr 16
+param output_q ptr 16
+param output_s ptr 16
+param num_groups i64 1
+param eps f32 1
+param min_8bit f32 1
+param max_8bit f32 1
+param scale_num_rows i32 1
+param scale_stride i32 1
+family dims rows cols
+family grid ceil(mul(rows,cols),4096) 1 1
+family launch_bounds 1024
+family rel Divides 128 cols
+family end
+provenance source src/vllm/csrc/quantization/w8a8/fp8/per_token_group_quant.cu 500824a06295c611a19bf2c506192632fa8c99352d3f94fae43e23c7f7a206ef
+provenance shim include/dispatch_utils.h d1e53b270e3fe250afbe07235553a8d790c59481086fa419877be118d567f892
+provenance shim include/torch/csrc/stable/accelerator.h 92f71ea1654de94b876e85927a99b876f2de27faede14d5409aedbad8d4e8a28
+provenance shim include/torch/csrc/stable/ops.h 7bec881b0deb352532ab875b0fc97f15429f788d9c5366373679724a65f077f3
+provenance shim include/torch/csrc/stable/tensor.h 226a3010c0a4d6d9e9957179906f0fb6a32a2da85e9cb2e3a9224818b48ccc44
+provenance shim include/torch/headeronly/macros/cmake_macros.h 8a6a31a7ed7a94c4fcefa5f968d18cb2f934168575b11fe17fb560a33b56bd17
+provenance shim include/torch_utils.h ca9f1ead26a199d9c33cc73a8ee16a6086b698d6a5bd312c6c92cfd226fdc61a
+provenance tree src/vllm/csrc e8fb030a095f6f05f9a13b87d2605eb1e90798642f44f6ead58a3aef84060f1b
+provenance tree src/torch b5f42b023c0bd978c294017dc7c4c7a618717b229c8390e8f9256faabead4f08
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3 -std=c++20 --expt-relaxed-constexpr --expt-extended-lambda -DENABLE_FP8 -DUSE_CUDA -DTORCH_TARGET_VERSION=0x020B000000000000ULL -DNDEBUG -Iinclude -Isrc/vllm/csrc -Isrc/torch
+provenance image nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1 module-id _500824a0_24_per_token_group_quant_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 4
+abi 36 4
+abi 40 4
+abi 44 4
+abi 48 4

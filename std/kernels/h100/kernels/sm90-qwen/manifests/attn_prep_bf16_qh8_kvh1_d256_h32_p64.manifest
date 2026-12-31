@@ -1,0 +1,53 @@
+coral-code-object 1
+entry attn_prep_bf16_qh8_kvh1_d256_h32_p64
+symbol coral_attn_prep
+target cuda:sm_90:32
+code-sha256 69bf2e3e6016971fe354dfcdc8e87d4c6521d7a99f68c3c7b9c71a104daccf43
+block 128
+shared 512
+param qkv ptr 16
+param q ptr 16
+param k_pool ptr 16
+param v_pool ptr 16
+param table ptr 16
+param slots ptr 16
+param pos_ptr ptr 16
+param cos_sin ptr 16
+param qn ptr 16
+param kn ptr 16
+param q_eps f32 1
+param k_eps f32 1
+param stride_in i64 1
+param stride_table i64 1
+param stride_page i64 1
+param stride_head i64 1
+param stride_tok i64 1
+param global_scratch null 1
+param profile_scratch null 1
+const D 256
+const HALF 32
+const KVH 1
+const PAGE 64
+const QH 8
+provenance source ../../../mi210/kernels/gfx90a/src/attn.py e81947bd77e31c55d8574daff7b14c618829ea5580c9c0a05e1b427ec54b72d6
+provenance compiler triton 3.6.0 warps 4 stages 2 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 74caf5e34b66d9f3a429af689c1c7128daba1d8208df60e81106b115c00d6fca
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 4
+abi 84 4
+abi 88 8
+abi 96 8
+abi 104 8
+abi 112 8
+abi 120 8
+abi 128 8
+abi 136 8

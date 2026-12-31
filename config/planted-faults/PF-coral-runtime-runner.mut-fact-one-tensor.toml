@@ -1,0 +1,8 @@
+# Control: an entry fact is compared with the length of the row's first tensor alone.
+[planted_features.expect."PF-coral-runtime-runner.mut-fact-one-tensor"]
+site = "runtime/runner/src/loader/entry.rs::check_plain"
+[[planted_features.expect."PF-coral-runtime-runner.mut-fact-one-tensor".edit]]
+file = "runtime/runner/src/loader/entry.rs"
+fn = "check_plain"
+replace = 'n != len as u64'
+with = 'n != files[f].tensor(t).len() as u64'

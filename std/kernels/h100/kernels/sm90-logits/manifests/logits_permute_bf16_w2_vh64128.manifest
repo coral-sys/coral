@@ -1,0 +1,20 @@
+coral-code-object 1
+entry logits_permute_bf16_w2_vh64128
+symbol coral_logits_permute
+target cuda:sm_90a:32
+code-sha256 3355ead17ce72f8eda271b5740bfe9d0046764a0134240a5dcc446bb3e35dbc4
+block 256
+shared 0
+param in ptr 16
+param out ptr 16
+param rows i64 1
+param vh i64 1
+param world i64 1
+provenance source src/logits_permute.cu 369343bd4258101461ce4854bad59c40bd86cde2deee09e5069a2c0f22915f25
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _369343bd_17_logits_permute_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8

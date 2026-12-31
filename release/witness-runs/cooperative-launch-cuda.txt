@@ -1,0 +1,12 @@
+coral witness record v1
+witness: cooperative-launch
+vendor: cuda
+commit: 10a7e18dfe8e0516525715a15b4a2a7ee06a4412
+harness: coral/engines/clean/simt/witness/cooperative_witness.cu git 9eb32d7a19aa8811a1b448dfa08e09af94a76733
+harness: coral/engines/clean/simt/witness/run.sh git 117e3051c19d981e9789c8d915366f0a1ad5db68
+command: ssh <redacted> cd ~wrec-10a7e18dfe8e && WHO=kp-tma CLASS=parity NGPU=1 ~gpuq.sh run bash ./run.sh cooperative_witness
+control: oversized_grid_direct REFUSED
+control: oversized_grid_capture REFUSED
+result: fit_grid=396 direct=ok graph_replays=50 bad=0
+verdict: PASS
+exit: 0

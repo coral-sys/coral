@@ -1,0 +1,14 @@
+# Control: the edge from the call before on the lane is not asked for, so two calls may run at once. joins_into must not verify.
+# Planted control: the edge from the call before on the lane is not asked for, so a graph without it passes and the two calls may
+# run at once. Verus refuses `joins_into`.
+[planted_features.expect."PF-coral-backend-gpu.mut-capture-join-unread"]
+site = "std/backends/gpu/src/capture/order.rs::joins_into"
+[[planted_features.expect."PF-coral-backend-gpu.mut-capture-join-unread".edit]]
+file = "std/backends/gpu/src/capture/order.rs"
+fn = "joins_into"
+replace = '''
+if let Some(a) = call_before(l, b) {
+        is_joined(Ghost(calls), Ghost(l@), rb, Ghost(height), ends, a, b)?;
+    }
+'''
+with = ''

@@ -1,0 +1,9 @@
+# Control: the claim does not say that a later step keeps the parents of the step before; a round that reads a part of its prompt then stands on a chain, so
+# the control that refuses it must not verify.
+[planted_features.expect."PF-coral-theorems.mut-goes-on-part-of-the-prompt"]
+site = "core/theorems/src/end_to_end/controls/goes_on.rs::control_part_of_the_prompt"
+[[planted_features.expect."PF-coral-theorems.mut-goes-on-part-of-the-prompt".edit]]
+file = "core/spec/src/serving/session.rs"
+fn = "goes_on"
+replace = 'keeps_parents(w.r.step_graph, s, p, l.kept)'
+with = 'true'

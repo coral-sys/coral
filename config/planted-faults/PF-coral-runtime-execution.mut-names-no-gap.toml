@@ -1,0 +1,9 @@
+# Control of the log of inbox names (session/inbox_names.rs): the next name may start where the last one ends, as if `HostAddresses` left no address
+# between them. The log's order (`names_in_order`) must refuse it.
+[planted_features.expect."PF-coral-runtime-execution.mut-names-no-gap"]
+site = "runtime/execution/src/session/inbox_names.rs::lemma_log_named"
+[[planted_features.expect."PF-coral-runtime-execution.mut-names-no-gap".edit]]
+file = "runtime/execution/src/session/inbox_names.rs"
+fn = "name_gap"
+replace = '    1'
+with = '    0'

@@ -1,0 +1,69 @@
+{
+ "entry": "prompts_parted",
+ "compiler": "hipcc",
+ "hipcc": "7.1.25424-4179531dcd",
+ "reason": "own: parts the rows of a step for two attention kernels, vLLM's split pair for the rows behind the end of a request's last full page and AMD's paged attention for the others, which then reads no place that the text has not written; a launch of the contract mixed_ck",
+ "file": "src/prompts_parted.hip",
+ "source_sha256": "9332629a2a2b12a77261ebbfb1fb216d09e3c664ab11c894248894d9ba39e220",
+ "kernel": "coral_prompts_parted",
+ "target": "hip:gfx90a:64",
+ "block": 256,
+ "defines": {},
+ "params": [
+  [
+   "starts",
+   "ptr",
+   4
+  ],
+  [
+   "lens",
+   "ptr",
+   4
+  ],
+  [
+   "few",
+   "ptr",
+   4
+  ],
+  [
+   "fast",
+   "ptr",
+   4
+  ],
+  [
+   "full",
+   "ptr",
+   4
+  ],
+  [
+   "places",
+   "ptr",
+   4
+  ],
+  [
+   "requests",
+   "i32",
+   1
+  ],
+  [
+   "rows",
+   "i32",
+   1
+  ],
+  [
+   "most",
+   "i32",
+   1
+  ],
+  [
+   "page",
+   "i32",
+   1
+  ],
+  [
+   "room",
+   "i32",
+   1
+  ]
+ ]
+}

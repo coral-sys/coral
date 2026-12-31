@@ -1,0 +1,15 @@
+# Control: a device id of one session gets its records a second time; the counted maker of the records refuses
+# (`SessionIds::fresh` asks that the device id had none).
+[planted_features.expect."PF-coral-runtime-submission.mut-registration-twice"]
+site = "runtime/submission/src/registration.rs::control_second_records"
+[[planted_features.expect."PF-coral-runtime-submission.mut-registration-twice".edit]]
+file = "runtime/submission/src/registration.rs"
+after = "lemma_push_contains"
+with = '''
+/// `mut-registration-twice`: two sets of records for one device id. The second call is refused, the first is not.
+fn control_second_records(dev: Ghost<coral_spec::execution::memory::DeviceId>) {
+    let mut ids = SessionIds::open();
+    let _first = SessionIds::fresh(Tracked(ids.borrow_mut()), dev);
+    let _second = SessionIds::fresh(Tracked(ids.borrow_mut()), dev);
+}
+'''

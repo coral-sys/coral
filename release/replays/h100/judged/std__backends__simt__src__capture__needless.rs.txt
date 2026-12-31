@@ -1,0 +1,3 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+moved coral/std/backends/simt/src/capture/needless.rs coral/std/backends/gpu/src/capture/needless.rs c0505f724321a60c7f9fb86bb23c2c28a982e417d2a545473c8c063968bb4ab5
+owed coral/std/backends/gpu/src/capture/needless.rs as acd2f81dfd96433a75f8b44fdd5c68ed3607d8380b0a5255e7f014c1891b6743 since 33c8327e6cb735d52011ae802ec6106a43c1f6dc: #26632: the first list for four GPUs, compared by bdf6d86c; what the file changed between that commit and main no reader has judged

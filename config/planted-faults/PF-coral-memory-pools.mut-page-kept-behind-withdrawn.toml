@@ -1,0 +1,9 @@
+# Control: A page goes to the prefix cache though the one before it was taken out, as after a fault.
+# A later request would read a page that was made from a bad one. Verus refuses keep.
+[planted_features.expect."PF-coral-memory-pools.mut-page-kept-behind-withdrawn"]
+site = "std/memory/pools/src/pool.rs::PagePool::keep"
+[[planted_features.expect."PF-coral-memory-pools.mut-page-kept-behind-withdrawn".edit]]
+file = "std/memory/pools/src/pool.rs"
+fn = "PagePool::keep"
+replace = 'if !self.cached[b as usize] {'
+with = 'if false {'

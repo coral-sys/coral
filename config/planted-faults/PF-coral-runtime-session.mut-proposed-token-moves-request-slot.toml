@@ -1,0 +1,8 @@
+# Control: a batched request with one proposed token moves its request slot at the launch, before anybody judged the proposed token; note_batched_requests must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-proposed-token-moves-request-slot"]
+site = "runtime/session/src/execution_state/checked_execution/go/noted.rs::note_batched_requests"
+[[planted_features.expect."PF-coral-runtime-session.mut-proposed-token-moves-request-slot".edit]]
+file = "runtime/session/src/execution_state/checked_execution/go/noted.rs"
+fn = "note_batched_requests"
+replace = 'n > 1 && line.old >= line.prompt'
+with = 'n > 2 && line.old >= line.prompt'

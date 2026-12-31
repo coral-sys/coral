@@ -1,0 +1,14 @@
+coral witness record v1
+witness: graph-buffer-liveness-cuda
+vendor: cuda
+commit: 7f8d6c51f528e1fad212be04df61fe7dd56e034f
+harness: coral/tests/hardware/ffi-contract git 8f7b96bf44825fe943344e0223fe2634171cbd95
+code: ffi-contract sha256:426586a120c54810e1b49ea0f110f7d913b6d27e9c99d7581556cc9a219dd308
+code: ffi-contract-immediate-free sha256:4d6402ff696002bd3b6dc413c8740b1c7c3c66d954e43478dbead416141de896
+code: fill.cubin sha256:4817320ce18dfef4fb4ac9d9fc07449654b963ec05216c89480aed78dc84671d
+command: ffi-contract liveness --vendor cuda --devices 0 --cases 50 --control-bin ffi-contract-immediate-free
+result: 50 of 50 rounds kept the dropped buffer's bytes
+control: immediate-free CAUGHT
+result: control (DeviceFree::release freeing at once): exit Some(1): round 0: FAIL the raw copy into B's address is refused (1): B is no longer allocated
+verdict: PASS: witness and control
+exit: 0

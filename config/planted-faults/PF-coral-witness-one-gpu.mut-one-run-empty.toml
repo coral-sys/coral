@@ -1,0 +1,14 @@
+# Control: the example's result is asked of a run with no record, no event and no output, of which
+# the assumptions could hold as well; lemma_real must not verify.
+[planted_features.expect."PF-coral-witness-one-gpu.mut-one-run-empty"]
+site = "tests/witness/one-gpu/src/serves.rs::lemma_real"
+[[planted_features.expect."PF-coral-witness-one-gpu.mut-one-run-empty".edit]]
+file = "tests/witness/one-gpu/src/serves.rs"
+fn = "serves_here"
+replace = '''
+    &&& r.invocations.len() == 3 && r.invocations[0].plan == LOAD_PLAN && r.invocations[1].plan == TOKEN_PLAN && r.invocations[2].plan == TOKEN_PLAN
+'''
+with = '''
+    let r = Run { invocations: Seq::empty(), trace: DeviceTrace { mem0: r.trace.mem0, ops: Seq::empty() }, emitted: Seq::empty(), ..r };
+    &&& r.invocations.len() == 3 && r.invocations[0].plan == LOAD_PLAN && r.invocations[1].plan == TOKEN_PLAN && r.invocations[2].plan == TOKEN_PLAN
+'''

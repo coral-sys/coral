@@ -1,0 +1,8 @@
+# Control: a later run may have taken in any words before its own. That a told word left out, or one that nobody was told, is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-again-any-word-before"]
+site = "core/theorems/src/serving/segments.rs::control_other_word_before"
+[[planted_features.expect."PF-coral-theorems.mut-again-any-word-before".edit]]
+file = "core/spec/src/serving/session.rs"
+fn = "output_chain_valid_from"
+replace = '&&& forall|i: int| 0 < i < c.len() ==> goes_on(w, l, #[trigger] c[i], c[i - 1], outs[i - 1])'
+with = ''

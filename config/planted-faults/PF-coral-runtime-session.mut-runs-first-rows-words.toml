@@ -1,0 +1,8 @@
+# Control: the tokens of every batched request go to the first one's place; `whole_runs` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-runs-first-rows-words"]
+site = "runtime/session/src/execution_state/submit/runs.rs::whole_runs"
+[[planted_features.expect."PF-coral-runtime-session.mut-runs-first-rows-words".edit]]
+file = "runtime/session/src/execution_state/submit/runs.rs"
+fn = "whole_runs"
+replace = 'out.set(m * inputs.len() + y, run);'
+with = 'out.set(y, run);'

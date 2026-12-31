@@ -1,0 +1,8 @@
+# Control: the release claim alone, and not that the trace tells what the gate gave; lemma_given_answered must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-answers-given-unstated"]
+site = "runtime/session/src/execution_state/theorem/answered.rs::lemma_given_answered"
+[[planted_features.expect."PF-coral-runtime-session.mut-answers-given-unstated".edit]]
+file = "runtime/session/src/execution_state/theorem/answered.rs"
+fn = "lemma_given_answered"
+replace = 'claim_right(&g, s),'
+with = 'release_claim(s.trace(Gate::opened(&g).pins)) && claimed_by_any(s.trace(Gate::opened(&g).pins)),'

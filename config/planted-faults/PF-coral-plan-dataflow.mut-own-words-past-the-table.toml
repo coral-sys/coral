@@ -1,0 +1,8 @@
+# Control: a guard may load the word behind those that the facts cover (check_loads_below).
+[planted_features.expect."PF-coral-plan-dataflow.mut-own-words-past-the-table"]
+site = "plan/dataflow/src/own_words/found.rs::check_loads_below"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-own-words-past-the-table".edit]]
+file = "plan/dataflow/src/own_words/found.rs"
+fn = "check_loads_below"
+replace = '        if i.0 < 0 || i.1 >= n {'
+with = '        if i.0 < 0 || i.1 > n {'

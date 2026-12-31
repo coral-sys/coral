@@ -1,0 +1,22 @@
+# Control: the communicators end while graphs may live.
+[planted_features.expect."PF-coral-runtime-runner.mut-teardown-comms-first"]
+site = "runtime/runner/src/runner/sides/teardown.rs::control_comms_first"
+[[planted_features.expect."PF-coral-runtime-runner.mut-teardown-comms-first".edit]]
+file = "runtime/runner/src/runner/sides/teardown.rs"
+after = "lemma_sides_may_end"
+with = '''
+/// `mut-teardown-comms-first`: the communicators end while graphs may live; refused here.
+proof fn control_comms_first<B: Backend>(s: Sides<B>, cs: SealedCommunicators<B>, begun: AllAbortsBegun<B>)
+    requires
+        s.inv(),
+        at_rest(s.devices()),
+        tokens_right::<B>(cs@, s.devices()),
+        begun.of() == handle_ids(s.devices()),
+    ensures
+        call_requires(end_devices::<B>, (s.devs, cs, begun)),
+{
+    reveal(at_rest);
+    reveal(no_graph);
+    reveal(close::may_end);
+}
+'''

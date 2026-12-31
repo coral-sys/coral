@@ -1,0 +1,35 @@
+[package]
+name = "coral-test-contract-answers"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Coral test crate: holds what the kernel contracts of one tree say against what those of another say. Outside the claim."
+
+[lib]
+name = "coral_test_contract_answers"
+path = "src/lib.rs"
+
+[[bin]]
+name = "contract-judge"
+path = "src/main.rs"
+
+[dependencies]
+coral-cpu-kernels = { path = "../cpu-kernels", version = "0.1.0" }
+coral-graph-ir = { path = "../../graph/ir", version = "0.1.0" }
+coral-plan-kernel-declarations = { path = "../../plan/kernel-declarations", version = "0.1.0" }
+coral-kernel-h100 = { path = "../../std/kernels/h100", version = "0.1.0" }
+coral-kernel-mi210 = { path = "../../std/kernels/mi210", version = "0.1.0" }
+coral-plan-ir = { path = "../../plan/ir", version = "0.1.0" }
+coral-plan-schema = { path = "../../plan/schema", version = "0.1.0" }
+coral-tcb = { path = "../../support/sha256", version = "0.1.0" }
+coral-spec = { path = "../../core/spec", version = "0.1.0" }
+
+[dev-dependencies]
+coral-plan-contract-builders = { path = "../../plan/contract-builders", version = "0.1.0" }
+coral-kernel-contract-parts = { path = "../../std/kernels/contract-parts", version = "0.1.0" }
+
+[lints]
+workspace = true

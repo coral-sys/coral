@@ -1,0 +1,8 @@
+# Control of the counts that a step brings home (session/startup/counts.rs): one that reaches the host and that nobody reads, or that is written over first, is refused.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-count-unread"]
+site = "runtime/execution/src/session/startup/counts.rs::open_counts"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-count-unread".edit]]
+file = "runtime/execution/src/session/startup/counts.rs"
+fn = "open_counts"
+replace = 'let read = count_is_read_x(d, q, u, &s, steps);'
+with = 'let read = true;'

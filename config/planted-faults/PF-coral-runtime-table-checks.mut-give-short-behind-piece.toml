@@ -1,0 +1,9 @@
+# Control: a batched request with proposed tokens may stand behind a prompt's piece, between two runs of the prompts' rule.
+# Verus refuses many_give.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-give-short-behind-piece"]
+site = "runtime/table-checks/src/staged_facts/written/rows_give.rs::many_give"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-give-short-behind-piece".edit]]
+file = "runtime/table-checks/src/staged_facts/written/rows_give.rs"
+fn = "many_give"
+replace = ' || (k.pieces && short && !front)'
+with = ''

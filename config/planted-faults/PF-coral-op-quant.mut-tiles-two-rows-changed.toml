@@ -1,0 +1,11 @@
+# Two rows of an FP4 matrix may stand for one another in the card's form. Refused where the sixteen words are shown to come from their own rows.
+[planted_features.expect."PF-coral-op-quant.mut-tiles-two-rows-changed"]
+site = "std/ops/quant/src/humming/tiled_bytes.rs::lay_sixteen"
+[[planted_features.expect."PF-coral-op-quant.mut-tiles-two-rows-changed".edit]]
+file = "std/ops/quant/src/humming/tiled_bytes.rs"
+replace = '''
+    let more = sixteen(a, b);
+'''
+with = '''
+    let more = sixteen(b, a);
+'''

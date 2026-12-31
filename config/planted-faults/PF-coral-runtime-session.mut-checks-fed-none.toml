@@ -1,0 +1,14 @@
+# Control: a batched request feeds no row of the output that it names.
+# Planted control: a row feeds no row of the output that it names. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-checks-fed-none"]
+site = "runtime/session/src/execution_state/submit/checks.rs::ExecutionState::fed_token_ids"
+[[planted_features.expect."PF-coral-runtime-session.mut-checks-fed-none".edit]]
+file = "runtime/session/src/execution_state/submit/checks.rs"
+fn = "fed_token_ids"
+replace = '''
+        if !some {
+'''
+with = '''
+        let some = true;
+        if !some {
+'''

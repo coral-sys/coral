@@ -1,0 +1,8 @@
+# Control: a value on the list stands for another one that names its cached positions by other positions.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-judged-by-other-positions"]
+site = "plan/dataflow/src/kept_named.rs::has_value"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-judged-by-other-positions".edit]]
+file = "plan/dataflow/src/kept_named.rs"
+fn = "has_value"
+replace = 'm == n && same_cells_x(a, &d.plans[q].entry[x])'
+with = 'same_cells_x(a, &d.plans[q].entry[x])'

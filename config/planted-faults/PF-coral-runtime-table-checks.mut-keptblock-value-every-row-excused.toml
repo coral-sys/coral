@@ -1,0 +1,8 @@
+# Control: a plan that excuses the batched requests that the GPU feeds excuses every batched request.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-value-every-row-excused"]
+site = "runtime/table-checks/src/staged_facts/kept_block/listed.rs::ListedBatch::values_between"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keptblock-value-every-row-excused".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/listed.rs"
+fn = "values_between"
+replace = 'Some(f) => at + i < f.ups.len() && f.ups[at + i].is_some(),'
+with = 'Some(_) => true,'

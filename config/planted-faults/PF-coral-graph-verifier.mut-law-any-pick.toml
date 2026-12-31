@@ -1,0 +1,8 @@
+# Control: a law's inner read passes whatever steps of its range it picks.
+[planted_features.expect."PF-coral-graph-verifier.mut-law-any-pick"]
+site = "graph/verifier/src/law.rs::check_input"
+[[planted_features.expect."PF-coral-graph-verifier.mut-law-any-pick".edit]]
+file = "graph/verifier/src/law.rs"
+fn = "check_input"
+replace = 'inp.lo == 0 && inp.pick.is_each() && match inp.hi {'
+with = 'inp.lo == 0 && match inp.hi {'

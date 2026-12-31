@@ -1,0 +1,8 @@
+# Control: a step takes the output before it from a window that reads the ends of blocks.
+[planted_features.expect."PF-coral-plan-ir.mut-links-parent-any-pick"]
+site = "plan/ir/src/plugin/links.rs::input_reads_parent"
+[[planted_features.expect."PF-coral-plan-ir.mut-links-parent-any-pick".edit]]
+file = "plan/ir/src/plugin/links.rs"
+fn = "input_reads_parent"
+replace = '(i.edge == l.across || i.edge == l.within) && i.lo == 1 && two && i.pick.is_each()'
+with = '(i.edge == l.across || i.edge == l.within) && i.lo == 1 && two'

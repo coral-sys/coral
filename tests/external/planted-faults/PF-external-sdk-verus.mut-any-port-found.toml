@@ -1,0 +1,10 @@
+# Control of a proof through the SDK: it says that a lookup by value returns the very port that was asked for, which is false when two ports read one input. Verus has to refuse it.
+# refused with: error: postcondition not satisfied
+# refused with: && found == port,
+[planted_features.expect."PF-external-sdk-verus.mut-any-port-found"]
+site = "sdk-verus/src/lib.rs::lookup_preserves_input"
+[[planted_features.expect."PF-external-sdk-verus.mut-any-port-found".edit]]
+file = "sdk-verus/src/lib.rs"
+fn = "lookup_preserves_input"
+replace = '&& node.inputs[found] == node.inputs[port],'
+with = '&& found == port,'

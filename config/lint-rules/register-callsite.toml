@@ -1,0 +1,9 @@
+# A kernel enters a GPU's runtime through `DriverRuntime::register_pinned` (std/drivers/ffi). Outside the trusted crates, only the
+# callers that assumption `code-pin` (trust/assumptions/code-pin.md) names may call it. Like every rule, it skips test files (`test_files` in verus-lint.toml), so the harnesses under
+# tests/hardware/ are not checked.
+[ast.rules.register-callsite]
+kind = "restricted_constructors"
+ledger = { file = "trust/assumptions", key_column = "Function", sites_column = "Authorized call sites" }
+constructors = [
+  { name = "DriverRuntime::register_pinned", function = "register_pinned", home = ["support/sha256/**", "support/real-axioms/**", "std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**"] },
+]

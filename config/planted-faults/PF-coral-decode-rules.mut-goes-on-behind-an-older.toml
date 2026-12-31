@@ -1,0 +1,9 @@
+# Control: a log in which an entry may go on from an older step than the last that its request kept. What the request kept is no chain then, so the
+# proof that each entry goes on from the chain's last step must not verify (StepRule::lemma_kept_chain rests on it).
+[planted_features.expect."PF-coral-decode-rules.mut-goes-on-behind-an-older"]
+site = "std/decode/rules/src/token/stream/client.rs::lemma_starts_or_goes_on"
+[[planted_features.expect."PF-coral-decode-rules.mut-goes-on-behind-an-older".edit]]
+file = "std/decode/rules/src/token/stream.rs"
+fn = "just_before"
+replace = '(#[trigger] h[k]).req != h[i].req'
+with = '(#[trigger] h[k]).req != h[i].req || k > i0'

@@ -1,0 +1,9 @@
+# Control: admission makes the stream with the name of another gate than the emitter's.
+# The last sentence of the claim would say nothing of such a stream. Verus refuses what admission promises of it.
+[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-other-gates-name"]
+site = "runtime/output-streams/src/emit.rs::Emitter::admit"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-other-gates-name".edit]]
+file = "runtime/output-streams/src/emit.rs"
+fn = "admit"
+replace = 'let ghost of = TokenOwner { gate: self.gate@, req: q };'
+with = 'let ghost of = TokenOwner { gate: self.session@.id(), req: q };'

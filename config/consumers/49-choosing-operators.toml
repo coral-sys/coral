@@ -1,0 +1,6 @@
+# That two devices decided alike is said of decisions alone, and a decision is what an operator's kind calls one. This test sorts the operators of the linked lists by hand into those that take some of several and those
+# that compute or move numbers. An operator that is new in a list, or has another name, is in neither sort, and the test would turn red only after the change landed. The globs are the files that hold the lists.
+[claim]
+"coral/std/ops/dense/src/operators.rs" = ["coral-test-plans/tiny=choosing_operators::every_operator_that_takes_some_of_several_is_a_decision"]
+"coral/std/rewrites/quant/src/fp8.rs" = ["coral-test-plans/tiny=choosing_operators::every_operator_that_takes_some_of_several_is_a_decision"]
+"coral/std/rewrites/deepseek4/src/lists.rs" = ["coral-test-plans/tiny=choosing_operators::every_operator_that_takes_some_of_several_is_a_decision"]

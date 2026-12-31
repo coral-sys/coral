@@ -1,0 +1,10 @@
+# Control of the record's upload (runner/record/events.rs): one slot is uploaded twice, and the second upload does not hold
+# the `Done` of the first. The fault is in the code that makes the entry; what two uses of a slot must know (`must_know`) and
+# what the list says of them (`knew_uploads`) stand as they are.
+[planted_features.expect."PF-coral-runtime-runner.mut-record-upload-no-last-done"]
+site = "runtime/runner/src/runner/record/events.rs::Sides::upload_event"
+[[planted_features.expect."PF-coral-runtime-runner.mut-record-upload-no-last-done".edit]]
+file = "runtime/runner/src/runner/record/events.rs"
+fn = "Sides::upload_event"
+replace = 'both.tracked_push(hd);'
+with = ''

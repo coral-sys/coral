@@ -1,0 +1,10 @@
+# Control: a request that is still served counts as over, so an entry goes to it; theorem_over_stays
+# must not verify.
+# Planted negative control `mut-overlap-late-word`: a request that is served counts as over, so an entry goes to it (theorem_over_stays must not verify).
+[planted_features.expect."PF-coral-runtime-session.mut-overlap-late-word"]
+site = "runtime/session/src/execution_state/overlap.rs::theorem_over_stays"
+[[planted_features.expect."PF-coral-runtime-session.mut-overlap-late-word".edit]]
+file = "runtime/session/src/execution_state/overlap.rs"
+fn = "over"
+replace = 'let ended = !self.live(q);'
+with = 'let ended = true;'

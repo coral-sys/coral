@@ -1,0 +1,8 @@
+# Control: the count of the kept outputs stands where the number of their parameter is meant, and the number where the count is; both are cast, so it builds.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-kept-count-for-number"]
+site = "runtime/table-checks/src/staged_facts/record_params.rs::of"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-kept-count-for-number".edit]]
+file = "runtime/table-checks/src/staged_facts/record_params.rs"
+fn = "of"
+replace = 'check(v.as_slice(), n.prev, kept)?'
+with = 'check(v.as_slice(), kept as u64, n.prev as usize)?'

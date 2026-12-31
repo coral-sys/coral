@@ -1,0 +1,8 @@
+# Control: a second line of a size's name is passed over when it has a word too few or too many.
+[planted_features.expect."PF-coral-backend-gpu.mut-maps-carrier-skipped"]
+site = "std/backends/gpu/src/layout/maps.rs::named_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-maps-carrier-skipped".edit]]
+file = "std/backends/gpu/src/layout/maps.rs"
+fn = "named_of"
+replace = 'if f.len() >= 2 && is_word(c.b, f[0], Word::Carry)'
+with = 'if f.len() == 5 && is_word(c.b, f[0], Word::Carry)'

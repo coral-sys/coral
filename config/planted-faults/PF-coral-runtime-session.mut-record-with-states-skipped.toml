@@ -1,0 +1,8 @@
+# Control: a record that leaves states is noted as one that touches no store, so the store would keep the older states and the units would say that they went on; told_to_stores must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-record-with-states-skipped"]
+site = "runtime/session/src/execution_state/submit/send.rs::ExecutionState::told_to_stores"
+[[planted_features.expect."PF-coral-runtime-session.mut-record-with-states-skipped".edit]]
+file = "runtime/session/src/execution_state/submit/send.rs"
+fn = "told_to_stores"
+replace = 'let told = if self.skips_stores(x, Ghost(was), Ghost(w), Ghost(v)) {'
+with = 'let told = if true {'

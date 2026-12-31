@@ -1,0 +1,2 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+owed coral/std/backends/gpu/src/backend/vendor/raw/launch.rs as none since fe08fbf291de42e4114ae6217884958e57481c93: #26774 the trusted calls of vendor.rs stand in files of their own under vendor/raw; what a launch hands the vendor is as it was

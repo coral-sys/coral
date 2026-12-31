@@ -1,0 +1,20 @@
+# Control of the buffer parts (buffer_part.rs of the engine): a value in a request's buffer part may lie in host memory,
+# where a buffer has another place in each record
+# (expected refusal: buffer_part.rs::check_buffer_parts).
+# Planted control: a value in a buffer part may lie in host memory. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-request-slot-host"]
+site = "runtime/execution/src/session/opened_plans/buffer_part.rs::check_buffer_parts"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-request-slot-host".edit]]
+file = "runtime/execution/src/session/opened_plans/buffer_part.rs"
+fn = "check_buffer_parts"
+replace = '''
+there = matches!(buffer_part_param_in(&es[i]), Ok(None)) || off_host_x(
+                d,
+                q,
+                &es[i],
+                &mut steps,
+            );
+            if'''
+with = '''
+there = true;
+            if'''

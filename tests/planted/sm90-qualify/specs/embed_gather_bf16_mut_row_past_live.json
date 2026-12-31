@@ -1,0 +1,58 @@
+{
+ "entry": "embed_gather_bf16_mut_row_past_live",
+ "planted": "frame",
+ "refused_with": "a write outside",
+ "compiler": "nvcc",
+ "reason": "planted control of embed_gather_bf16 on sm_90 (never declared or deployed): the last row that the launch names also writes the first 8 values of the row behind it, ones: behind the class, at every number of live rows",
+ "patch": [
+  "../../../mi210/kernels/gfx90a/src/embed.hip",
+  "for (int64_t c = t; c < n / 8; c += 256) dst[c] = ok ? src[c] : make_uint4(0, 0, 0, 0);",
+  "for (int64_t c = t; c < n / 8 + (row + 1 == rows); c += 256)\n      dst[c] = c == n / 8 ? make_uint4(0x3f803f80u, 0x3f803f80u, 0x3f803f80u, 0x3f803f80u) : ok ? src[c] : make_uint4(0, 0, 0, 0);"
+ ],
+ "file": "../../../mi210/kernels/gfx90a/src/embed.hip",
+ "source_sha256": "ffb9dec834e655383bbf655863a5c8d351e1f5b82d6f884c47c8031076fb1126",
+ "kernel": "coral_embed_gather",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "params": [
+  [
+   "tok",
+   "ptr",
+   4
+  ],
+  [
+   "table",
+   "ptr",
+   16
+  ],
+  [
+   "out",
+   "ptr",
+   16
+  ],
+  [
+   "err",
+   "ptr",
+   4
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "n",
+   "i64",
+   1
+  ],
+  [
+   "vocab",
+   "i64",
+   1
+  ]
+ ]
+}

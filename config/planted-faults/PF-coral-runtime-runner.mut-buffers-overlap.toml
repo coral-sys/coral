@@ -1,0 +1,14 @@
+# Control: two host-buffer slots may overlap without being one. Verus refuses lemma_buffer_waits (two ops
+# that share a byte need not be on one range).
+[planted_features.expect."PF-coral-runtime-runner.mut-buffers-overlap"]
+site = "runtime/runner/src/runner/order/buffers.rs::lemma_buffer_waits"
+[[planted_features.expect."PF-coral-runtime-runner.mut-buffers-overlap".edit]]
+file = "runtime/runner/src/runner/order/buffers.rs"
+fn = "same_or_apart"
+replace = '''
+    let ok = a == b || a.disjoint(b);
+'''
+with = '''
+    let ok = a == b || a.disjoint(b);
+    let ok = true;
+'''

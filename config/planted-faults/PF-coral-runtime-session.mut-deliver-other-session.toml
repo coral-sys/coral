@@ -1,0 +1,14 @@
+# Control: the name of another session's output delivers the one here that has its number.
+# Planted control: the name of another session's output delivers the one here that has its number. Verus refuses `ExecutionState::numbers_of`.
+[planted_features.expect."PF-coral-runtime-session.mut-deliver-other-session"]
+site = "runtime/session/src/execution_state/deliver.rs::ExecutionState::numbers_of"
+[[planted_features.expect."PF-coral-runtime-session.mut-deliver-other-session".edit]]
+file = "runtime/session/src/execution_state/deliver.rs"
+fn = "numbers_of"
+replace = '''
+            if other {
+'''
+with = '''
+            let other = false;
+            if other {
+'''

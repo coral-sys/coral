@@ -1,0 +1,25 @@
+[package]
+name = "coral-simulated-driver"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+description = "Coral's simulated CPU device: verified memory, the kernel table and one kernel run."
+
+[dependencies]
+vstd.workspace = true
+coral-runtime-submission = { path = "../../runtime/submission", version = "0.1.0" }
+coral-spec = { path = "../../core/spec", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

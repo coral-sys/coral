@@ -1,0 +1,8 @@
+# Control: the port a carry operand starts from may show another request's batch token at an item that goes on (lemma_carry_shows_own).
+[planted_features.expect."PF-coral-theorems.mut-carry-neighbour"]
+site = "core/theorems/src/execution/kernel_contract/piece.rs::lemma_carry_shows_own"
+[[planted_features.expect."PF-coral-theorems.mut-carry-neighbour".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "carry_members_exact"
+replace = '&&& port_in_own_past(w, gi, k, b, x, init)'
+with = '&&& true'

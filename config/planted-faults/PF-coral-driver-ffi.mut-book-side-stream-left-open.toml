@@ -1,0 +1,8 @@
+# Control: a capture whose side stream is not joined back makes a graph. Verus refuses makes_a_graph.
+[planted_features.expect."PF-coral-driver-ffi.mut-book-side-stream-left-open"]
+site = "std/drivers/ffi/src/checks/book.rs::CaptureBook::makes_a_graph"
+[[planted_features.expect."PF-coral-driver-ffi.mut-book-side-stream-left-open".edit]]
+file = "std/drivers/ffi/src/checks/book.rs"
+fn = "CaptureBook::makes_a_graph"
+replace = "self.tally.covered == self.tally.side_ops"
+with = "self.tally.covered <= self.tally.side_ops"

@@ -1,0 +1,36 @@
+# Qwen3.6-35B-A3B BF16's fused-MoE tile table, two H100s, expert parallel: 128 local experts per GPU (coral_model_fused_moe::FusedMoeSet form:
+# `<site> <lo> <hi> <up-entry> <down-entry>`, rows = the launch's tokens).
+#
+# The tiles are vLLM 0.34's tuned H100 config for this shape, configs/E=128,N=512,device_name=NVIDIA_H100_80GB_HBM3.json
+# (vendored in ../src/vllm034_tree): vLLM picks the config whose key is nearest the token count, a tie going to the
+# smaller key (try_get_optimal_moe_config); the comment names the keys each rung serves. BF16 runs no SWAP_AB, TMA or
+# tensor descriptors. Both sites take the same ladder (vLLM keys the config by token count only); decode stops at the
+# 128 rows a decode step holds (32 lanes x 4 with three drafts), prefill at the 8192 a wide pass takes.
+#
+decode 1 1 q36_bf16_up_m16_n64_k128_g1_w4_s3 q36_bf16_dn_m16_n64_k128_g1_w4_s3  # key 1
+decode 2 6 q36_bf16_up_m16_n64_k64_g1_w4_s5 q36_bf16_dn_m16_n64_k64_g1_w4_s5  # key 2,4
+decode 7 12 q36_bf16_up_m16_n64_k128_g1_w4_s3 q36_bf16_dn_m16_n64_k128_g1_w4_s3  # key 8
+decode 13 20 q36_bf16_up_m16_n64_k128_g16_w4_s3 q36_bf16_dn_m16_n64_k128_g16_w4_s3  # key 16
+decode 21 28 q36_bf16_up_m16_n64_k64_g1_w4_s4 q36_bf16_dn_m16_n64_k64_g1_w4_s4  # key 24
+decode 29 40 q36_bf16_up_m16_n64_k128_g1_w4_s2 q36_bf16_dn_m16_n64_k128_g1_w4_s2  # key 32
+decode 41 56 q36_bf16_up_m32_n128_k128_g16_w4_s2 q36_bf16_dn_m32_n128_k128_g16_w4_s2  # key 48
+decode 57 80 q36_bf16_up_m16_n128_k256_g1_w4_s2 q36_bf16_dn_m16_n128_k256_g1_w4_s2  # key 64
+decode 81 112 q36_bf16_up_m32_n128_k128_g16_w8_s3 q36_bf16_dn_m32_n128_k128_g16_w8_s3  # key 96
+decode 113 128 q36_bf16_up_m32_n64_k128_g16_w4_s5 q36_bf16_dn_m32_n64_k128_g16_w4_s5  # key 128
+#
+prefill 1 1 q36_bf16_up_m16_n64_k128_g1_w4_s3 q36_bf16_dn_m16_n64_k128_g1_w4_s3  # key 1
+prefill 2 6 q36_bf16_up_m16_n64_k64_g1_w4_s5 q36_bf16_dn_m16_n64_k64_g1_w4_s5  # key 2,4
+prefill 7 12 q36_bf16_up_m16_n64_k128_g1_w4_s3 q36_bf16_dn_m16_n64_k128_g1_w4_s3  # key 8
+prefill 13 20 q36_bf16_up_m16_n64_k128_g16_w4_s3 q36_bf16_dn_m16_n64_k128_g16_w4_s3  # key 16
+prefill 21 28 q36_bf16_up_m16_n64_k64_g1_w4_s4 q36_bf16_dn_m16_n64_k64_g1_w4_s4  # key 24
+prefill 29 40 q36_bf16_up_m16_n64_k128_g1_w4_s2 q36_bf16_dn_m16_n64_k128_g1_w4_s2  # key 32
+prefill 41 56 q36_bf16_up_m32_n128_k128_g16_w4_s2 q36_bf16_dn_m32_n128_k128_g16_w4_s2  # key 48
+prefill 57 80 q36_bf16_up_m16_n128_k256_g1_w4_s2 q36_bf16_dn_m16_n128_k256_g1_w4_s2  # key 64
+prefill 81 112 q36_bf16_up_m32_n128_k128_g16_w8_s3 q36_bf16_dn_m32_n128_k128_g16_w8_s3  # key 96
+prefill 113 192 q36_bf16_up_m32_n64_k128_g16_w4_s5 q36_bf16_dn_m32_n64_k128_g16_w4_s5  # key 128
+prefill 193 384 q36_bf16_up_m16_n128_k256_g1_w4_s3 q36_bf16_dn_m16_n128_k256_g1_w4_s3  # key 256
+prefill 385 768 q36_bf16_up_m16_n128_k128_g16_w8_s3 q36_bf16_dn_m16_n128_k128_g16_w8_s3  # key 512
+prefill 769 1280 q36_bf16_up_m16_n128_k256_g1_w4_s2 q36_bf16_dn_m16_n128_k256_g1_w4_s2  # key 1024
+prefill 1281 2560 q36_bf16_up_m32_n128_k128_g1_w4_s3 q36_bf16_dn_m32_n128_k128_g1_w4_s3  # key 1536,2048
+prefill 2561 3584 q36_bf16_up_m64_n64_k64_g1_w4_s3 q36_bf16_dn_m64_n64_k64_g1_w4_s3  # key 3072
+prefill 3585 8192 q36_bf16_up_m64_n128_k128_g1_w4_s2 q36_bf16_dn_m64_n128_k128_g1_w4_s2  # key 4096

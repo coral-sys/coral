@@ -1,0 +1,217 @@
+{
+ "covered_rows": [
+  8,
+  8
+ ],
+ "entry": "q_mtp_in",
+ "key": {
+  "code_sha256": "dae1860fe828ca3f15474c6321c7a6e332b7c0d53ffb10e8afd85c6b41475434",
+  "decl_digest": "cb4049c8a0bbfc4d22df6859dc55fe64e131edcc2b80fb4a2eff6ae4374f2cc8",
+  "entry": "q_mtp_in",
+  "launch_config": {
+   "block": [
+    256,
+    1,
+    1
+   ],
+   "cluster": null,
+   "grid_rule": "[rows * p:lane_rows, 1, 1]",
+   "pdl": {
+    "enabled": false
+   },
+   "shared": 0
+  },
+  "operands": [
+   null,
+   null,
+   null,
+   null,
+   {
+    "dtype": "I32",
+    "layout": "RowMajor",
+    "row": 0
+   },
+   {
+    "dtype": "I32",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   {
+    "dtype": "Bf16",
+    "layout": "RowMajor",
+    "row": 0
+   },
+   {
+    "dtype": "Bf16",
+    "layout": "RowMajor",
+    "row": 0
+   },
+   {
+    "dtype": "I32",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   {
+    "dtype": "Bf16",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   {
+    "dtype": "Bf16",
+    "layout": "Contiguous",
+    "row": 0
+   },
+   {
+    "dtype": "Bf16",
+    "layout": "RowMajor",
+    "row": 0
+   },
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "ops": [
+   "node.embed",
+   "node.rms_norm",
+   "node.concat"
+  ],
+  "output_match_summary": {
+   "mode": "approximate",
+   "outputs": {
+    "cat": "admissible"
+   }
+  },
+  "rel_spec_runtime_encoding": "7b22657874656e7473223a7b7d2c2272656c6174696f6e73223a7b22636174223a7b22616363657074223a2261646d69737369626c65222c22636c617373223a226633325f616363222c22656c656d223a2262663136222c226b696e64223a2272656c222c226f7261636c65223a226636345f726566222c2272656c5f726f77223a22325e2d38222c22726f77223a343039362c22756c7073223a312e307d7d2c227772697474656e223a7b7d7d",
+  "target": "cuda:sm_90:32",
+  "vendor_config_bytes": "",
+  "view_digest": "27ba4897029dafec6467d8a4b859fda6042e44814c4c06dacae0094dec5e2118"
+ },
+ "lines": [
+  "5f1988bc203bf814daa7d2508a31424911122813522f4f280c29d738ff18472b"
+ ],
+ "log_sha256": "9ff264ff785e7844ea5ab3630cff881abf9881d4029a08d3a1b47dccb0619547",
+ "measured": {
+  "admissible": {
+   "controls": {
+    "cases": [],
+    "status": "pass"
+   },
+   "held": [],
+   "locality_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "nonfinite_ok": {
+    "cases": [],
+    "status": "pass"
+   },
+   "shared": [
+    {
+     "operand": "hsrc",
+     "reason": "fixed_span"
+    },
+    {
+     "operand": "sel",
+     "reason": "fixed_span"
+    },
+    {
+     "operand": "we",
+     "reason": "fixed_span"
+    },
+    {
+     "operand": "wh",
+     "reason": "fixed_span"
+    },
+    {
+     "operand": "hidden",
+     "reason": "fixed_span"
+    },
+    {
+     "operand": "ring",
+     "reason": "fixed_span"
+    }
+   ],
+   "unowned": [],
+   "unperturbed": []
+  },
+  "numeric_controls": [
+   {
+    "output": "cat",
+    "plant": "one_off",
+    "shape": "rows8_vocab248320_hidden2048_ring1_lane_rows1_src_rows1_select1_offset2_sel_len0",
+    "share": 7.3791574279379155,
+    "status": "refused",
+    "why": "element 27301 (row 6): 6.5 vs reference 6.09375, allowed 0.0550537109375"
+   },
+   {
+    "output": "cat",
+    "plant": "drift",
+    "shape": "rows8_vocab248320_hidden2048_ring1_lane_rows1_src_rows1_select1_offset2_sel_len0",
+    "share": 3.9910913140311806,
+    "status": "refused",
+    "why": "element 0 (row 0): 1.6171875 vs reference 1.5625, allowed 0.03125"
+   },
+   {
+    "output": "cat",
+    "plant": "zero_small",
+    "shape": "rows8_vocab248320_hidden2048_ring1_lane_rows1_src_rows1_select1_offset2_sel_len0",
+    "share": 5.0152284263959395,
+    "status": "refused",
+    "why": "element 6 (row 0): 0 vs reference 0.046142578125, allowed 0.023681640625"
+   }
+  ],
+  "outputs": {
+   "cat": {
+    "max_err_over_bound": 0.5701559020044543,
+    "rho_hw": {
+     "abs": 0.03125,
+     "rel_row": 0.0051813471502590676
+    }
+   }
+  },
+  "run": {
+   "derived": [],
+   "libs": [
+    {
+     "path": "/usr/local/nvidia/lib64/libcuda.so.580.196.07",
+     "sha256": "a5c77bf2de83c0ec06ecd368d224c3e0d653d658d6f99319921e976f21867b14"
+    }
+   ],
+   "libs_sha256": "e1096184fcebef9f67912f2f1710c7bb8876840b9559a58e8c5109256c730f5a",
+   "runner_sha256": "96a7c833d7bc7258d42c55580d4074eebc6d15dfd54381909825f3c91eb47007",
+   "tool_commit": "7aa0012482c92d1cae056dc79a10601dfb3b3c3c"
+  }
+ },
+ "obligations": {
+  "exec_ok": {
+   "cases": [
+    "rows8_vocab248320_hidden2048_ring1_lane_rows1_src_rows1_select1_offset2_sel_len0"
+   ],
+   "status": "pass"
+  },
+  "frame_ok": {
+   "cases": [
+    "rows8_vocab248320_hidden2048_ring1_lane_rows1_src_rows1_select1_offset2_sel_len0"
+   ],
+   "status": "pass"
+  },
+  "read_ok": {
+   "cases": [
+    "rows8_vocab248320_hidden2048_ring1_lane_rows1_src_rows1_select1_offset2_sel_len0"
+   ],
+   "status": "pass"
+  },
+  "rho_ok": {
+   "cases": [
+    "rows8_vocab248320_hidden2048_ring1_lane_rows1_src_rows1_select1_offset2_sel_len0"
+   ],
+   "status": "pass"
+  }
+ },
+ "receipt_sha256": "77c8b38026ba3dc47611bcd74e314c43f969415589fa8eadb588bf8ba6866d5c",
+ "report_sha256": "22c006cf9df409c15bbb60b9a39db162962e8e7c88e0a6fa48cd81aab99119e1",
+ "runner": "h100-live",
+ "schema": "coral-litmus-receipt/1"
+}

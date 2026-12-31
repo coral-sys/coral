@@ -1,0 +1,42 @@
+{
+ "entry": "state_unit_init_u262144_s16",
+ "compiler": "hipcc",
+ "reason": "own: gfx90a build (hipcc of ROCm 7.1, as state_slots_copy_w6144) of the sm_90 entry of the same name, same source and constants: each row's starting state set up in its write unit before the decode kernels update that unit in place. A row whose has_state is 0 gets a unit of zeros, else its read unit is copied when it is another one; a row whose write unit is 0 is skipped. Unit: the gated delta state of one request at one rank of two (Qwen3.6, [16][128][128] f32, 1 MiB): CORAL_UNIT 262144 4-byte words, CORAL_SPLIT 16 blocks a row; grid (rows, 16), 256 threads.",
+ "file": "src/state_unit_init.hip",
+ "source_sha256": "5e46ae6b21f334fe8424a135cc3e13a00425ff6b5d8ca0e9d1f4e31fa9a9bc0e",
+ "kernel": "coral_state_unit_init",
+ "target": "hip:gfx90a:64",
+ "block": 256,
+ "defines": {
+  "CORAL_UNIT": 262144,
+  "CORAL_SPLIT": 16
+ },
+ "hipcc": "7.1.25424-4179531dcd",
+ "params": [
+  [
+   "pool",
+   "ptr",
+   16
+  ],
+  [
+   "write",
+   "ptr",
+   4
+  ],
+  [
+   "read",
+   "ptr",
+   4
+  ],
+  [
+   "has_state",
+   "ptr",
+   4
+  ],
+  [
+   "n",
+   "i64",
+   1
+  ]
+ ]
+}

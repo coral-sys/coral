@@ -1,0 +1,35 @@
+# sample.family: the MI210 (gfx90a) device sampler `coral_sample_bf16` (src/sample.hip over src/sample.cuh, this
+# project's own kernel, built by specs/sample_bf16.json with hipcc of ROCm 7.1) as an own kernel. Read by
+# tools/kbuild/family.py with the build's manifest (manifests/<entry>.manifest) and code object; it writes own/sample/<entry>.manifest. The
+# declaration of sample_bf16 is the catalog contract. The H100 (sm_90)
+# build of the same header (src/sample.cu, std/kernels/h100/kernels/sm90-sampler/specs/sample_bf16*.json) has the same
+# entries and parameters; the clean engine's ABI reader keys these lines by entry, so they serve both targets.
+#
+# The operation: the sampling op (coral_spec ops::sample, sample_row) on each row r < rows: out[r] is the token of
+# bf16 logits row logits[r * vocab ..] under the row's seven u32 settings words words[7 r ..] (the op's attribute
+# words: temperature, top-k, top-p and min-p as f32 bits and i32, the stream's two halves, the seeded flag) at the
+# absolute position pos[r]: the pick, -1 for no candidate, -2 for a non-finite logit. Judged through one logits-domain
+# witness against coral-kernels-cpu's oracle::sample (clean-receipts sample.rs), never bit for bit.
+#
+# Dims: rows = the sampled rows of the step; vocab = the logits row's width (Llama 3.1 8B 128256, Gemma 3 27B 262208).
+#
+# Conventions:
+# - One 1024-thread workgroup per row (grid rows 1 1); a workgroup past rows returns at once.
+# - rows * 1024 < 2^32: HIP starts no launch with 2^32 threads or more in one dimension (hipModuleLaunchKernel).
+# - words is seven u32 words a row, pos and out one i64 word a row; rows and vocab are i64 words, bound to the dims.
+
+entry sample_bf16
+dims rows vocab
+grid rows 1 1
+block 1024
+param logits buf read bf16 contiguous rows*vocab
+param words buf read u32 contiguous rows*7
+param pos buf read i64 contiguous rows
+param out buf write i64 contiguous rows
+param rows i64 rows
+param vocab i64 vocab
+rel AtLeast rows 1
+rel AtLeast vocab 1
+rel AtMost rows 4194303
+built ROWS_MOST
+end

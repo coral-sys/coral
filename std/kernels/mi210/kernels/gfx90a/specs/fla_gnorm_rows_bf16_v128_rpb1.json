@@ -1,0 +1,36 @@
+{
+ "entry": "fla_gnorm_rows_bf16_v128_rpb1",
+ "compiler": "triton",
+ "reason": "vLLM's FLA gated RMS norm (layer_norm_fwd_kernel, layernorm_guard.py), verbatim from the same vendored module and source digest as fla_gnorm_decode_bf16_hv16_v128, compiled the way vLLM's Qwen3-Next GDN layer calls it: RMSNormGated(head_v_dim = 128, group_size None, norm_before_gate, silu) on x and z reshaped to rows of 128 (_layer_norm_fn_impl: x.reshape(-1, 128), z.reshape(-1, 128) made contiguous), so M = tokens x value heads, one group (ngroups = 1), N = BLOCK_N = 128, the shared bf16 weight [128] (weight.shape == (N,)), row strides 128 for x, y and z (contiguous [M, 128] rows), IS_RMS_NORM, HAS_Z, NORM_BEFORE_GATE, ACTIVATION silu, no bias, num_warps 1 (vLLM's min(max(BLOCK_N // 256, 1), 8)), num_stages 2, grid (cdiv(M, ROWS_PER_BLOCK), 1). ROWS_PER_BLOCK 1: vLLM's calc_rows_per_block(M) = min(next_power_of_2(cdiv(M, 2 x 104 CUs)), 4), one entry per value (1 for M <= 208, 2 for M <= 416, 4 above). Rstd is the F32 [M] scratch (ngroups x M). B and Mean are None. M is always a multiple of 16 (tokens x 16 value heads), so vLLM's JIT specializes it as divisible by 16 (i32:16).",
+ "path": "src/vllm_tree",
+ "module": "vllm.third_party.flash_linear_attention.ops.layernorm_guard",
+ "source_sha256": "014fe7c612f4d5987c23fdb8a2734eb415ef5de0cbee66309c13c95149ac992a",
+ "kernel": "layer_norm_fwd_kernel",
+ "target": "hip:gfx90a:64",
+ "num_warps": 1,
+ "num_stages": 2,
+ "params": {
+  "X": "*bf16:16",
+  "Y": "*bf16:16",
+  "W": "*bf16:16",
+  "B": null,
+  "Z": "*bf16:16",
+  "Mean": null,
+  "Rstd": "*fp32:16",
+  "stride_x_row": 128,
+  "stride_y_row": 128,
+  "stride_z_row": 128,
+  "M": "i32:16",
+  "N": 128,
+  "eps": "fp32",
+  "BLOCK_N": 128,
+  "ROWS_PER_BLOCK": 1,
+  "HAS_BIAS": false,
+  "HAS_Z": true,
+  "NORM_BEFORE_GATE": true,
+  "IS_RMS_NORM": true,
+  "ACTIVATION": {
+   "str": "silu"
+  }
+ }
+}

@@ -1,0 +1,8 @@
+# Control: a port of the first GPU over all tokens of the step stays as it stands (say_port).
+[planted_features.expect."PF-coral-plan-dataflow.mut-card-all-rows-stay"]
+site = "plan/dataflow/src/card_rows/unit.rs::say_port"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-card-all-rows-stay".edit]]
+file = "plan/dataflow/src/card_rows/unit.rs"
+fn = "say_port"
+replace = 'p.view.bounds.len() > 0 && linear_eq('
+with = 'false && linear_eq('

@@ -1,0 +1,11 @@
+# Every engine's claim (`engines/**/src/claim.rs`) names the trust assumptions its theorem rests on when run
+# (`pub const PREMISES`), each a row of trust/README.md or trust/assumptions/. No application has a claim of its own: they serve by the checked roots
+# (engines/shared, engines/<model>/<card>-session), so today this instance judges no file (tools/hygiene.py, WAITING_RULES); it is kept because its `row_patterns` are the one definition of how
+# a row names a premise (a row's first cell, a trusted-crate row's path, or a `**name**:` or `**name** (scope):`
+# definition), which tools/hygiene.py (doc-assumptions, row-refs) reads. It has no per-seam `require` entries: the first
+# application with a claim of its own adds the ones it needs.
+[ast.rules.claim-premises]
+kind = "declared_premises"
+include = ["engines/**/src/claim.rs"]
+ledger = ["trust/README.md", "trust/assumptions"]
+row_patterns = ['\*\*([A-Za-z0-9_-]+)\*\*(?: \([^)]*\))?:', '^\|\s*`([A-Za-z0-9_/-]+)`\s*\|', '^-\s+`([A-Za-z0-9_-]+)`\s*:']

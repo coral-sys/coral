@@ -1,0 +1,20 @@
+{"code": {"class": "Gemma3ForConditionalGeneration", "transformers": "5.12.1", "torch": "2.14.0+cpu"}, "weights_sha256": "f689b87c366a7590d08e7640338c6e7eb621348b8adcbcce0ccab0521ccb60df",
+ "chats": [
+  {"shape": "in front", "content": [[1], "beziiu"], "tokens": [10, 10, 10, 22, 6, 27, 17, 28], "lead": 0.06502},
+  {"shape": "in front, the other pictures", "content": [[0], "beziiu"], "tokens": [2, 2, 2, 2, 2, 2, 2, 2], "lead": 0.02959},
+  {"shape": "in the middle", "content": ["vnbeg", [1], "mqssbd"], "tokens": [13, 10, 29, 29, 29, 13, 13, 13], "lead": 0.02169},
+  {"shape": "in the middle, the other pictures", "content": ["vnbeg", [0], "mqssbd"], "tokens": [29, 29, 29, 29, 29, 13, 13, 13], "lead": 0.02067},
+  {"shape": "over the end of a record", "content": ["pmcyb", [1], "qdlxbwxqb"], "tokens": [6, 6, 2, 0, 3, 28, 28, 28], "lead": 0.03817},
+  {"shape": "over the end of a record, the other pictures", "content": ["pmcyb", [0], "qdlxbwxqb"], "tokens": [2, 2, 28, 28, 28, 28, 28, 28], "lead": 0.18937},
+  {"shape": "over it at another place", "content": ["nb", [1], "mdsztqo"], "tokens": [29, 29, 27, 27, 27, 22, 21, 21], "lead": 0.04462},
+  {"shape": "over it at another place, the other pictures", "content": ["nb", [0], "mdsztqo"], "tokens": [29, 29, 27, 27, 27, 22, 29, 21], "lead": 0.14025},
+  {"shape": "behind a text longer than the window", "content": ["tnalxevjelxbvdrcg", [1], "wywomr"], "tokens": [15, 24, 24, 24, 24, 24, 24, 24], "lead": 0.02513},
+  {"shape": "behind a text longer than the window, the other pictures", "content": ["tnalxevjelxbvdrcg", [0], "wywomr"], "tokens": [4, 24, 24, 24, 24, 24, 24, 24], "lead": 0.22208},
+  {"shape": "two", "content": ["osv", [1], "zkfdb", [0], "pnsp"], "tokens": [10, 10, 28, 4, 4, 4, 4, 4], "lead": 0.04302},
+  {"shape": "two, the other pictures", "content": ["osv", [0], "zkfdb", [1], "pnsp"], "tokens": [10, 10, 4, 4, 4, 4, 4, 4], "lead": 0.08414},
+  {"shape": "two far apart", "content": ["ujzd", [0], "dmqrdhzfxjjgn", [1], "uizpo"], "tokens": [4, 15, 26, 27, 27, 27, 22, 4], "lead": 0.04138},
+  {"shape": "two far apart, the other pictures", "content": ["ujzd", [1], "dmqrdhzfxjjgn", [0], "uizpo"], "tokens": [4, 4, 4, 4, 4, 4, 4, 4], "lead": 0.02241},
+  {"shape": "a longer question behind the same beginning", "content": ["pmcyb", [1], "qdlxbwxqb", "and more."], "tokens": [28, 28, 17, 4, 4, 4, 4, 4], "lead": 0.18147},
+  {"shape": "another question behind the same picture", "content": ["pmcyb", [1], "pdmvlupso"], "tokens": [4, 10, 10, 27, 27, 27, 28, 28], "lead": 0.07051},
+  {"shape": "no picture", "content": ["no picture at all."], "tokens": [26, 11, 28, 6, 6, 6, 6, 15], "lead": 0.18345}
+]}

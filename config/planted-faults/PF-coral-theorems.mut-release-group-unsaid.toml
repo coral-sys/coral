@@ -1,0 +1,8 @@
+# Control: the bridge no longer asks that the GPUs of a collective joined one group; theorem_release must not verify.
+[planted_features.expect."PF-coral-theorems.mut-release-group-unsaid"]
+site = "core/theorems/src/end_to_end/release_claim.rs::theorem_release"
+[[planted_features.expect."PF-coral-theorems.mut-release-group-unsaid".edit]]
+file = "core/theorems/src/end_to_end/release_claim.rs"
+fn = "theorem_release"
+replace = 'handles_cover_collectives(t.opened.d, t.world.device_handles, t.world.joins),'
+with = ''

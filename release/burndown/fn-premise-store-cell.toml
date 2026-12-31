@@ -1,0 +1,4 @@
+key = "fn:premise_store_cell"
+owner = "lead4-engine-state"
+target = "Fri 2027-01-08 12:00 PT: paused by user directive 2026-12-22 18:32 PT until the proto-v11 GO decision; Wed 2026-12-23 18:00 PT: the store integration proves that the cell a paged reader reads at decl_read_pos is the one its writer stored, so layout-codec's declared::paged drops premise_store_cell"
+names = ["premise_store_cell"]

@@ -1,0 +1,8 @@
+# Control: two cells of one buffer are apart wherever they lie: the overlap rule is not asked (check_never_meet).
+[planted_features.expect."PF-coral-plan-analysis.mut-boxed-not-asked"]
+site = "plan/analysis/src/boxed_cells.rs::check_never_meet"
+[[planted_features.expect."PF-coral-plan-analysis.mut-boxed-not-asked".edit]]
+file = "plan/analysis/src/boxed_cells.rs"
+fn = "check_never_meet"
+replace = 'asked.meet_only(ps, &known, (x, y), MeetingRef::Never, steps)'
+with = 'true'

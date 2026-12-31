@@ -1,0 +1,8 @@
+# Control: the prompt's last step is not let go as its request leaves: a name lost with each request; `release_request_steps` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-round-prompt-never-let-go"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests/counts.rs::release_request_steps"
+[[planted_features.expect."PF-coral-runtime-session.mut-round-prompt-never-let-go".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests/counts.rs"
+fn = "release_request_steps"
+replace = 'if x.input_own {'
+with = 'if false {'

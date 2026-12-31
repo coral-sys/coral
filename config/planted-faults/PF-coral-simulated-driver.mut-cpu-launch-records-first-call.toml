@@ -1,0 +1,8 @@
+# Control: cpu_launch records only the first call it ran.
+[planted_features.expect."PF-coral-simulated-driver.mut-cpu-launch-records-first-call"]
+site = "tests/simulated-driver/src/device.rs::cpu_launch"
+[[planted_features.expect."PF-coral-simulated-driver.mut-cpu-launch-records-first-call".edit]]
+file = "tests/simulated-driver/src/device.rs"
+fn = "cpu_launch"
+replace = 'cpu_sents(log.dev(), calls@)'
+with = 'cpu_sents(log.dev(), calls@.take(1))'

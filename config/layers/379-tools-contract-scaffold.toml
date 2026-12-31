@@ -1,0 +1,20 @@
+# tools/contract-scaffold (coral-contract-scaffold): the command that writes the generated files of the kernel crates and checks a contract without
+# a GPU, and the table of launch digests. It reads the manifests (std/kernels/manifest) and makes a digest as the server's startup does (std/backends
+# and std/backends/gpu, under the band tables of std/tuning, a collective's call in the types of std/drivers/ffi, support/sha256's SHA-256). Its tests hold what it writes against the
+# kernel crates (std/kernels), the vendor's own number of a type (std/drivers) and startup's words (runtime/plugin). Serving never links it.
+[[layer]]
+name = "tools/contract-scaffold"
+dir = "tools/contract-scaffold"
+may_depend_on = [
+  "runtime/plugin",
+  "std/backends",
+  "std/backends/gpu",
+  "std/drivers",
+  "std/drivers/ffi",
+  "std/kernels/h100",
+  "std/kernels/manifest",
+  "std/kernels/mi210",
+  "std/tuning/h100",
+  "std/tuning/mi210",
+  "support/sha256",
+]

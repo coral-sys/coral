@@ -1,0 +1,8 @@
+# Control: the tokens that came are made for the plan's first input, whichever takes them late; `late_token_ids` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-half-other-input"]
+site = "runtime/session/src/execution_state/submit/opened.rs::ExecutionState::late_token_ids"
+[[planted_features.expect."PF-coral-runtime-session.mut-half-other-input".edit]]
+file = "runtime/session/src/execution_state/submit/opened.rs"
+fn = "ExecutionState::late_token_ids"
+replace = '&inputs[late], batch'
+with = '&inputs[0], batch'

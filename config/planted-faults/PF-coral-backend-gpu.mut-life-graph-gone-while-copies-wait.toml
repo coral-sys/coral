@@ -1,0 +1,8 @@
+# Control: a graph is taken off though copies wait to be handed over, so nothing was at rest. graph_unmade must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-life-graph-gone-while-copies-wait"]
+site = "std/backends/gpu/src/device/life/gpu.rs::graph_unmade"
+[[planted_features.expect."PF-coral-backend-gpu.mut-life-graph-gone-while-copies-wait".edit]]
+file = "std/backends/gpu/src/device/life/gpu.rs"
+fn = "graph_unmade"
+replace = 'self.log.waiting || '
+with = ''

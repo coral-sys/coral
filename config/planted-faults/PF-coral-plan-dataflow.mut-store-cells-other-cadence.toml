@@ -1,0 +1,8 @@
+# Control: a port may read a cached position for each block by a fact that keeps one for blocks of another length.
+[planted_features.expect."PF-coral-plan-dataflow.mut-store-cells-other-cadence"]
+site = "plan/dataflow/src/store_cells.rs::check_reads_store"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-store-cells-other-cadence".edit]]
+file = "plan/dataflow/src/store_cells.rs"
+fn = "check_reads_store"
+replace = 'n as u64 == k && '
+with = ''

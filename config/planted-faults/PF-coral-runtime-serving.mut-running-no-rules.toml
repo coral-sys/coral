@@ -1,0 +1,9 @@
+# Control: clients are told of no decode rule of the plan; RunningSession::model_info must not
+# verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-running-no-rules"]
+site = "runtime/serving/src/running.rs::RunningSession::model_info"
+[[planted_features.expect."PF-coral-runtime-serving.mut-running-no-rules".edit]]
+file = "runtime/serving/src/running.rs"
+fn = "model_info"
+replace = 'rules: rules_again(self.model.rules.as_slice()),'
+with = 'rules: Vec::new(),'

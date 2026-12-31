@@ -1,0 +1,33 @@
+[package]
+name = "coral-backend-gpu-init"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "The initialization of a SIMT GPU by checked code, for every vendor: files against their pins, GPUs ready to open."
+
+[lib]
+name = "coral_backend_gpu_init"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-collections = { path = "../../../support/collections", version = "0.1.0" }
+coral-backend-gpu = { path = "../gpu", version = "0.1.0" }
+coral-plan-ir = { path = "../../../plan/ir", version = "0.1.0" }
+coral-plan-devices = { path = "../../../plan/devices", version = "0.1.0" }
+coral-plan-schema = { path = "../../../plan/schema", version = "0.1.0" }
+coral-runtime-plugin = { path = "../../../runtime/plugin", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus. A new
+# control adds no line here: its name is the value of the compiler cfg `coral_mut`.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

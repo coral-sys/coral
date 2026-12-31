@@ -1,0 +1,30 @@
+coral-code-object 1
+entry v4_expert_constants_i32
+symbol coral_v4_expert_constants
+target cuda:sm_90:32
+code-sha256 2801b9051b7c1fa00ea519dfd8091d289c5a576f1871451e6cb5ec02913f4a14
+block 1024
+shared 0
+param locks ptr 4
+param own ptr 4
+param factors ptr 4
+param num_locks i32 1
+param experts i32 1
+param from i32 1
+param count i32 1
+param factor i32 1
+family dims num_locks experts count
+family grid 1 1 1
+family launch_bounds 1024
+family end
+provenance source src/coral/v4_expert_constants.cu b65180bb229d9c1628566e838b58aba737eeb2630abcc08c760c6be584f6b3ba
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _b65180bb_22_v4_expert_constants_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 4
+abi 28 4
+abi 32 4
+abi 36 4
+abi 40 4

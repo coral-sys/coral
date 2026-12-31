@@ -1,0 +1,8 @@
+# Control: a row that takes a token in is let through to a plan that has no input for one, so its token would reach no kernel; values_without_tokens must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-token-row-without-an-input"]
+site = "runtime/session/src/execution_state/submit/runs.rs::values_without_tokens"
+[[planted_features.expect."PF-coral-runtime-session.mut-token-row-without-an-input".edit]]
+file = "runtime/session/src/execution_state/submit/runs.rs"
+fn = "values_without_tokens"
+replace = '!matches!(p.link.take, LinkInputs::Parent)'
+with = 'false'

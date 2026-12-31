@@ -1,0 +1,26 @@
+coral-code-object 1
+entry draft_head_input_bf16
+symbol coral_draft_head_input
+target cuda:sm_90:32
+code-sha256 c136b359da9915783823a8a51d255d913fc46cc54baf4583cd6799aa0389fbe6
+block 128
+shared 0
+param ids ptr 4
+param table ptr 8
+param row ptr 8
+param out ptr 8
+param vocab i32 1
+param width i32 4
+family dims rows vocab width
+family grid rows 1 1
+family launch_bounds 128
+family end
+provenance source src/draft_head_input.cu 958f7cc987d34cfddec748e1a032f76d9711c9fa14c02d3492373f1aee62b0b1
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _958f7cc9_19_draft_head_input_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 4
+abi 36 4

@@ -1,0 +1,19 @@
+# Build gates and tests that are red on main itself, for a named reason, with an owner and an expiry. tools/bar.sh
+# (pre-merge only) still runs them and prints their output, but does not fail a pull request on a red listed
+# here: a red that is main's blocks every landing, including the ones that touch none of it. coral-main-quick and
+# coral-main-tests keep every gate absolute (but the test rows below), so main stays red until the owner fixes it. An entry past `until` no
+# longer excuses anything, so it must be fixed or renewed with a reason; set it at most 12 h ahead.
+# Delete an entry in the change that fixes it.
+#   gate = "<lint.sh step>"            excuses lint-rest when that step fails. Only for a step with no finding lines
+#                                      to compare (builds, such as mutate). The finding gates (hygiene, sites,
+#                                      meta, complete: tools/lint_basediff.py's FINDING_GATES) take no row: bar.sh runs each on
+#                                      the merge base and fails only on a finding the base lacks.
+#   test = "<job>:<crate>::<test>"     excuses that one failed test of a job that judges by this table
+#                                      (coral-main-tests' hourly release-claim-tests: tools/cargo_test_basediff.py
+#                                      --main-red release-claim-tests). The test still runs and is printed by name; any
+#                                      other failure of the job still fails it. This is the one exception to "main
+#                                      keeps every gate absolute": a known red, owned and dated here, does not hold
+#                                      the job's range back.
+# lint-tests takes no row either: tools/lint_controls_basediff.py reruns each failed test on the merge base and fails
+# only on a failure the base lacks or a test whose file the change edits.
+# Checked by tools/main_red.py (test_main_red.py) and tools/lint_basediff.py (test_lint_basediff.py).

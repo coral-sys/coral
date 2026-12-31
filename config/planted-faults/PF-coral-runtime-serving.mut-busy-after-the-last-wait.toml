@@ -1,0 +1,8 @@
+# Control: the record that was just waited for counts as one that can still be waited for, so a wait is told with nothing in flight. The batch behind a wait must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-busy-after-the-last-wait"]
+site = "runtime/serving/src/running/batch_session.rs::RunningSession::wait_and_maybe_submit_batched_requests"
+[[planted_features.expect."PF-coral-runtime-serving.mut-busy-after-the-last-wait".edit]]
+file = "runtime/serving/src/running/batch_session.rs"
+fn = "RunningSession::wait_and_maybe_submit_batched_requests"
+replace = 'let w = went_out(x, unread > 1, kept);'
+with = 'let w = went_out(x, unread > 0, kept);'

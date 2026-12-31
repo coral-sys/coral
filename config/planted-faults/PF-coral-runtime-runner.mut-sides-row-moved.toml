@@ -1,0 +1,9 @@
+# Control of the op-by-op path with hosts (runner/sides.rs): a unit runs at host 0 and not at its own, so
+# another registered device id's log would change under its name.
+[planted_features.expect."PF-coral-runtime-runner.mut-sides-row-moved"]
+site = "runtime/runner/src/runner/sides.rs::Sides::host_unit"
+[[planted_features.expect."PF-coral-runtime-runner.mut-sides-row-moved".edit]]
+file = "runtime/runner/src/runner/sides.rs"
+fn = "host_unit"
+replace = 'let side = &mut self.hosts[owner];'
+with = 'let side = &mut self.hosts[0];'

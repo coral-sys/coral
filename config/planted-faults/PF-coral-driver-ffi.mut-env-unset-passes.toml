@@ -1,0 +1,8 @@
+# Control: a line that the process lost passes.
+[planted_features.expect."PF-coral-driver-ffi.mut-env-unset-passes"]
+site = "std/drivers/ffi/src/checks/env.rs::HeldEnv::judge"
+[[planted_features.expect."PF-coral-driver-ffi.mut-env-unset-passes".edit]]
+file = "std/drivers/ffi/src/checks/env.rs"
+fn = "HeldEnv::judge"
+replace = 'if !line_is_set(now, &self.lines[j])'
+with = 'if false'

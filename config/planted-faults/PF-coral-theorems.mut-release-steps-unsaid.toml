@@ -1,0 +1,8 @@
+# Control: the claim no longer says that the records and the graph of steps are of one run. That a graph one step short is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-release-steps-unsaid"]
+site = "core/theorems/src/end_to_end/controls/step.rs::control_graph_short"
+[[planted_features.expect."PF-coral-theorems.mut-release-steps-unsaid".edit]]
+file = "core/spec/src/claim.rs"
+fn = "session_trace_consistent"
+replace = 'steps_in_graph(t) && '
+with = ''

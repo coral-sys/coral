@@ -1,0 +1,9 @@
+# Control: a plan that states a value at its end counts as one that only proposes, so it could read
+# words back that no fact names beside an output; proposes_x must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-proposals-state-a-value"]
+site = "plan/dataflow/src/proposals.rs::proposes_x"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-proposals-state-a-value".edit]]
+file = "plan/dataflow/src/proposals.rs"
+fn = "proposes_x"
+replace = ' || !check_states_no_value(&p.exit, steps)'
+with = ''

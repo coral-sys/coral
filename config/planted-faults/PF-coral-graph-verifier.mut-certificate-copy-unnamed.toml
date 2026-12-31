@@ -1,0 +1,8 @@
+# Control: an input that reads a copied node may name no copy.
+[planted_features.expect."PF-coral-graph-verifier.mut-certificate-copy-unnamed"]
+site = "graph/verifier/src/copies.rs::check_edge"
+[[planted_features.expect."PF-coral-graph-verifier.mut-certificate-copy-unnamed".edit]]
+file = "graph/verifier/src/copies.rs"
+fn = "check_edge"
+replace = 'let named = t[b].copies[i].is_some();'
+with = 'let named = true;'

@@ -1,0 +1,8 @@
+# Control: a group starts though a rank was refused. all_have must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-life-gate-after-a-refusal"]
+site = "std/backends/gpu/src/device/life/join_gate.rs::all_have"
+[[planted_features.expect."PF-coral-backend-gpu.mut-life-gate-after-a-refusal".edit]]
+file = "std/backends/gpu/src/device/life/join_gate.rs"
+fn = "all_have"
+replace = '!self.refused && '
+with = ''

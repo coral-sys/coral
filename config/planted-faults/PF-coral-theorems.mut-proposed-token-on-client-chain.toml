@@ -1,0 +1,12 @@
+# Control: a step of a client's chain may have been fed any token. That a token of the client from a step behind a rejected proposed token breaks the claim must not verify.
+[planted_features.expect."PF-coral-theorems.mut-proposed-token-on-client-chain"]
+site = "core/theorems/src/end_to_end/controls.rs::lemma_mismatched_proposed_token_follows_no_output"
+[[planted_features.expect."PF-coral-theorems.mut-proposed-token-on-client-chain".edit]]
+file = "core/spec/src/serving/session.rs"
+fn = "goes_on"
+replace = '''
+&& TensorDataV::meaning(
+            out,
+            w.sem.codecs,
+        ) == Some(w.r.ingress[id])'''
+with = ''

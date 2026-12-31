@@ -1,0 +1,13 @@
+# Control: the host reads an exit fact with no order after a unit that may write it; check_fact must
+# not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-host-read-unordered"]
+site = "plan/devices/src/host_reads.rs::check_fact"
+[[planted_features.expect."PF-coral-plan-devices.mut-host-read-unordered".edit]]
+file = "plan/devices/src/host_reads.rs"
+fn = "check_fact"
+replace = '''
+if let Some(w) = first_unordered(d, p, u, b, steps) {
+        return Err(refuse_at(NOT_ORDERED, q, Some(UnitIx(w as u64)), x));
+    }
+'''
+with = ''

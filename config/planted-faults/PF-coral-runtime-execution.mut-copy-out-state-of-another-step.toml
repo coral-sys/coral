@@ -1,0 +1,9 @@
+# Control: the state that goes out is not looked at: it may be one of another step than its page's last.
+# Verus refuses one_text.
+[planted_features.expect."PF-coral-runtime-execution.mut-copy-out-state-of-another-step"]
+site = "runtime/execution/src/session/control/prefix_cache/transfers/offload.rs::one_text"
+[[planted_features.expect."PF-coral-runtime-execution.mut-copy-out-state-of-another-step".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/transfers/offload.rs"
+fn = "one_text"
+replace = 'if p.state_after >= p.marks.len() || s != p.marks[p.state_after].step'
+with = 'if p.state_after >= p.marks.len()'

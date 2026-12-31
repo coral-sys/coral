@@ -1,0 +1,56 @@
+{
+ "entry": "few_rows_by_input_n4",
+ "compiler": "hipcc",
+ "hipcc": "7.1.25424-4179531dcd",
+ "reason": "own: y = x W for up to 4 rows on weights stored by input, the first of two launches: the sums over ranges of the inputs. The library reads so wide a matrix at three quarters of the card's speed at these rows, and vLLM's small kernel wants the weights as the file has them, a second copy",
+ "file": "src/few_rows_by_input.hip",
+ "source_sha256": "2949ce15dc23bca703d14bbd91bfb3b237f204a5bac2915a92862a85882a1fa9",
+ "kernel": "coral_few_rows_by_input",
+ "target": "hip:gfx90a:64",
+ "block": [
+  64,
+  16
+ ],
+ "defines": {
+  "ROWS_LO": 0,
+  "ROWS_HI": 4,
+  "OUTPUTS": 128
+ },
+ "params": [
+  [
+   "w",
+   "ptr",
+   4
+  ],
+  [
+   "x",
+   "ptr",
+   8
+  ],
+  [
+   "shares",
+   "ptr",
+   4
+  ],
+  [
+   "rows",
+   "i32",
+   1
+  ],
+  [
+   "K",
+   "i32",
+   1
+  ],
+  [
+   "M",
+   "i32",
+   1
+  ],
+  [
+   "parts",
+   "i32",
+   1
+  ]
+ ]
+}

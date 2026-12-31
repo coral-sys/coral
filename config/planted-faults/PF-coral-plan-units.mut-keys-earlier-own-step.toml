@@ -1,0 +1,8 @@
+# Control: a read of the earlier steps of a chain may take the token's own step in: its window begins at 0 (check_reaches).
+[planted_features.expect."PF-coral-plan-units.mut-keys-earlier-own-step"]
+site = "plan/units/src/key_forms.rs::check_reaches"
+[[planted_features.expect."PF-coral-plan-units.mut-keys-earlier-own-step".edit]]
+file = "plan/units/src/key_forms.rs"
+fn = "check_reaches"
+replace = 'PortReach::Earlier => w.edge == n.chain && w.lo == 1 &&'
+with = 'PortReach::Earlier => w.edge == n.chain && w.lo <= 1 &&'

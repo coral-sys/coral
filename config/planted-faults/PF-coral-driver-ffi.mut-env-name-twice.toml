@@ -1,0 +1,8 @@
+# Control: a second line of one name is taken.
+[planted_features.expect."PF-coral-driver-ffi.mut-env-name-twice"]
+site = "std/drivers/ffi/src/checks/env.rs::HeldEnv::hold"
+[[planted_features.expect."PF-coral-driver-ffi.mut-env-name-twice".edit]]
+file = "std/drivers/ffi/src/checks/env.rs"
+fn = "HeldEnv::hold"
+replace = 'if self.rows[k].name.same(&line.name)'
+with = 'if false'

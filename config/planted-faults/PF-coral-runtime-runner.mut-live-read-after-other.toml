@@ -1,0 +1,25 @@
+# Control of a session that failed (runner/record/live.rs): the host's read after another device's call failed.
+[planted_features.expect."PF-coral-runtime-runner.mut-live-read-after-other"]
+site = "runtime/runner/src/runner/record/live.rs::control_read_after_other"
+[[planted_features.expect."PF-coral-runtime-runner.mut-live-read-after-other".edit]]
+file = "runtime/runner/src/runner/record/live.rs"
+after = "lemma_read_may_run"
+with = '''
+/// `mut-live-read-after-other`: another device's call failed, so the session is over; the host's read must be refused, here at
+/// `control_read_after_other`, though the device whose readback filled the slot still works.
+proof fn control_read_after_other<B: Backend>(
+    s: &mut Sides<B>,
+    at_owner: (usize, usize),
+    call: (Ghost<EventRef>, Ghost<Seq<u8>>),
+    view: Ghost<DevRange>,
+    src: B::Slot,
+    held: Tracked<Seq<&Done>>,
+)
+    requires
+        read_asks(*s, at_owner, call.0, view, src, held),
+        !s.live(),
+    ensures
+        call_requires(Sides::<B>::host_read, (s, at_owner, call, view, src, held)),
+{
+}
+'''

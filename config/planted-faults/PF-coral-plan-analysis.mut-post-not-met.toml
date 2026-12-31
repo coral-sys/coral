@@ -1,0 +1,14 @@
+# Control: a fact's source passes though it shares no device with its reader, so the plan orders the
+# two nowhere (int_facts_sourced); check_post must not verify.
+[planted_features.expect."PF-coral-plan-analysis.mut-post-not-met"]
+site = "plan/analysis/src/int_pass.rs::check_post"
+[[planted_features.expect."PF-coral-plan-analysis.mut-post-not-met".edit]]
+file = "plan/analysis/src/int_pass.rs"
+fn = "check_post"
+replace = '''
+if !check_share_card(&k2.events[e], &k.events[j], steps) {
+        return Err(
+            reach_refusal(CAUSE_POST_NOT_MEET, Some(UnitIx(c as u64)), refusal_number_pair(j, i)),
+        );
+    }'''
+with = ''

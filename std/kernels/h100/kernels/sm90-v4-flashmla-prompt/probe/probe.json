@@ -1,0 +1,7 @@
+{
+ "note": "The struct layout probe (tools/kbuild/cuda_rebuild.py): built with this spec's nvcc flags and include trees in the pinned image, run, and written as each entry's by-value struct field table, structs/<entry>.fields.",
+ "spec": "flashmla_v4_prompt_four",
+ "source": "probe/layout_probe.cu",
+ "elements": "probe/elements_probe.cu",
+ "param": "params"
+}

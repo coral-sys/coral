@@ -1,0 +1,8 @@
+# Control: a rule of several steps a record opens although a step may read its token on the GPU; `open_rule` must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-rule-wide-on-gpu"]
+site = "runtime/execution/src/session/opened_rule.rs::open_rule"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-rule-wide-on-gpu".edit]]
+file = "runtime/execution/src/session/opened_rule.rs"
+fn = "open_rule"
+replace = 'let by_host = links.fed && !feeds;'
+with = 'let by_host = links.fed;'

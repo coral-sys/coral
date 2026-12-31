@@ -1,0 +1,2 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+owed coral/std/drivers/ffi/src/runtime/rows.rs as none since 65cc52359096a008e1415e1b4b22b1ee1f1bab35: #27020 lets CUDA move a page by one 3D copy and holds each store as a part of one allocation; no launch, no order and no argument of one changes. A copy is no node of a captured graph

@@ -1,0 +1,21 @@
+[package]
+name = "coral-operator-values"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "What an operator's formula gives in 64-bit floats, one function an operator: for the walk of a model's graph that is held to its authors' code, for the simulated CPU's kernels, and for the oracle that judges a card's. Never used by serving."
+
+[lib]
+name = "coral_operator_values"
+path = "src/lib.rs"
+
+[dependencies]
+
+[lints]
+workspace = true
+
+[package.metadata.verus]
+verify = false

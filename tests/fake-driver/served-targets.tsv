@@ -1,0 +1,15 @@
+# Which test of main starts the server of each target that `coral serve` lists, and asks it: on the fake GPU, by the shared boot, over HTTP. A line each:
+# target, number of GPUs, the file under tests/ and the test's name in it. A case that several programs run stands in support/: that one is run by fake_serve_mi210_text_drafts.rs on one GPU and by fake_serve_mi210_two_llama_text_drafts.rs on two. Where there is none yet: target, GPUs, `owed`, who owes it and the last day of it.
+# cli/tests/served_by_a_test.rs holds it against the list. A row may be owed before its target is listed.
+mi210	1	support/text_draft_cases.rs	as_many_drafts_as_are_worth_it
+mi210	2	fake_serve_mi210_two.rs	llama_is_served_on_two_mi210s
+mi210-drafter	2	support/trained_head_cases.rs	a_right_heads_draft_tokens_are_all_accepted
+mi210-gemma3	2	fake_serve_mi210_two.rs	gemma3_is_served_on_two_mi210s
+mi210-gemma3-pictures	2	pictures_mi210_two.rs	gemma3_answers_a_chat_with_a_picture
+h100	1	fake_serve_h100.rs	chats_of_many_clients_with_a_stop_token_are_answered
+h100-qwen36	1	fake_serve_h100_qwen36.rs	states_are_their_own_chats
+h100-deepseek-v2	1	fake_serve_h100_deepseek.rs	chats_go_on_and_the_cards_own_table_is_asked
+h100-qwen36-fp8	1	fake_serve_h100_fp8.rs	requests_take_every_size_of_a_step
+h100-qwen36-fp8-mtp	1	fake_serve_h100_fp8_speculative.rs	some_draft_tokens_stay_and_some_go_back
+h100-deepseek-v2-drafter	1	support/trained_head_cases.rs	a_right_heads_draft_tokens_are_all_accepted
+h100-deepseek4-drafts	4	fake_serve_h100_deepseek4_drafts/main.rs	chats_come_back_with_every_fifth_draft_token_wrong

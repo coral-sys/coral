@@ -1,0 +1,8 @@
+# Control: place 0 of a window's store is told as place 0 of the whole texts' store; the page's last step is the same in both.
+[planted_features.expect."PF-coral-runtime-session.mut-filled-of-another-store"]
+site = "runtime/session/src/execution_state/copies_filled.rs::lemma_other_store_refused"
+[[planted_features.expect."PF-coral-runtime-session.mut-filled-of-another-store".edit]]
+file = "runtime/session/src/execution_state/copies_filled.rs"
+fn = "host_place_kind_matches"
+replace = '0 <= k < x.tables.len() && x.tables[k] == Some(c.store_or_table as int)'
+with = '0 <= k < x.tables.len()'

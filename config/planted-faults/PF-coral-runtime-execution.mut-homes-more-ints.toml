@@ -1,0 +1,9 @@
+# A record takes more integers than its plan has parameters: a value that no plan reads would go out with it. `params_of` must refuse.
+# Planted control `mut-homes-more-ints`: a list longer than the plan's parameters is taken (params_of must not verify).
+[planted_features.expect."PF-coral-runtime-execution.mut-homes-more-ints"]
+site = "runtime/execution/src/session/homes.rs::params_of"
+[[planted_features.expect."PF-coral-runtime-execution.mut-homes-more-ints".edit]]
+file = "runtime/execution/src/session/homes.rs"
+fn = "params_of"
+replace = 'let other = ints.len() != f.params.len();'
+with = 'let other = ints.len() < f.params.len();'

@@ -1,0 +1,8 @@
+# Control: a number may be read from memory, where the plan does not say it.
+[planted_features.expect."PF-coral-plan-devices.mut-slot-loaded"]
+site = "plan/devices/src/slot_asks.rs::check_number_argument"
+[[planted_features.expect."PF-coral-plan-devices.mut-slot-loaded".edit]]
+file = "plan/devices/src/slot_asks.rs"
+fn = "check_number_argument"
+replace = 'if !v.words.is_empty() {'
+with = 'if false {'

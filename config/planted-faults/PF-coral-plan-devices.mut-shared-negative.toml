@@ -1,0 +1,8 @@
+# Control: a need that grows with an argument below 0 is taken.
+[planted_features.expect."PF-coral-plan-devices.mut-shared-negative"]
+site = "plan/devices/src/shared_need.rs::check_shared_need_met"
+[[planted_features.expect."PF-coral-plan-devices.mut-shared-negative".edit]]
+file = "plan/devices/src/shared_need.rs"
+fn = "check_shared_need_met"
+replace = 'if least < 0 {'
+with = 'if false {'

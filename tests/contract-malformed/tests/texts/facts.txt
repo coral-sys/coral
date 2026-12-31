@@ -1,0 +1,297 @@
+# At which launch a fact is asked, left or used.
+piece copy
+#[part]
+pub fn copy<const W: usize, n: Live<ROWS>>(x: In![f32; n, W], y: Out![f32; n, W]) {
+    items![n];
+    let [x] = ports![x];
+    y = op("o/f", [W], [x]);
+}
+end
+piece listed
+#[part]
+pub fn listed<const W: usize>(list: In![i32; W]) {
+    facts![forall |t < W| 0 <= list[t] && list[t] < W];
+}
+end
+text two_launches with lists, copy, listed
+#[kernel_contract({ prep: PREP, run: RUN, W: 8, on: ONE_GPU },)]
+pub fn c<const W: usize, rows: Live<ROWS>>(io: copy::Buffers<W, rows>, list: Scratch![i32; W]) {
+    let first = launch([1], prep { x: &io.x, list: &mut list });
+    let second = launch([1], run { x: &io.x, y: &mut io.y, list: &list }).after(first);
+    ensures![at first: forall |t < W| 0 <= list[t] && list[t] < W];
+    requires![at second: forall |t < W| 0 <= list[t] && list[t] < W];
+    requires![at [second]: 0 <= rows];
+    copy(io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault facts/042f04 of two_launches
+-     ensures![at first: forall |t < W| 0 <= list[t] && list[t] < W];
+-     requires![at second:
++     requires![at first:
+says a fact about scratch that no launch before it wrote
+text asked_and_written_over of two_launches
+- list: &list }).after(first);
++ list: both(list) }).after(first);
+fault facts/0f0ff7 of asked_and_written_over
+- ensures![at first:
++ ensures![at second:
+says and does not leave the fact
+fault facts/1f5375 of two_launches
+-     requires![at second:
++     ensures![at second:
+says a launch leaves a fact, and writes no buffer of it
+text written_again of two_launches
+- prep: PREP,
++ prep: PREP, mid: MID,
+-     let second = launch([1], run { x: &io.x, y: &mut io.y, list: &list }).after(first);
++     let between = launch([1], mid { x: &io.x }).after(first);
++     let again = launch([1], prep { x: &io.x, list: &mut list }).after(between);
++     let second = launch([1], run { x: &io.x, y: &mut io.y, list: &list }).after(again);
+- ensures![at first:
++ ensures![at again:
+fault facts/23398c of written_again
+- ensures![at again:
++ ensures![at first:
+says a launch writes a buffer of a fact that an earlier one leaves
+fault facts/410c03 of written_again
+- ensures![at again:
++ ensures![at first: forall |t < W| 0 <= list[t] && list[t] < W];
++     ensures![at again:
+says a launch writes a buffer of a fact that an earlier one leaves
+text left_twice of two_launches
+- list: &list }).after(first);
++ list: both(list) }).after(first);
+-     ensures![at first: forall |t < W| 0 <= list[t] && list[t] < W];
+-     requires![at second:
++     ensures![at second:
+fault facts/572e59 of left_twice
+- ensures![at second:
++ ensures![at first:
+says a launch writes a buffer of a fact that an earlier one leaves
+text nobody_after of two_launches
+- prep: PREP,
++ prep: PREP, mid: MID,
+-     requires![at second: forall |t < W| 0 <= list[t] && list[t] < W];
++
+-     ensures![at first:
++     let last = launch([1], mid { x: &io.x }).after(second);
++     requires![at last: 0 <= rows];
++     ensures![at first:
+fault facts/7fd1d3 of nobody_after
+- ensures![at first:
++ ensures![at last:
+says a launch leaves a fact, and writes no buffer of it
+text once_left of two_launches
+-     requires![at second: forall |t < W| 0 <= list[t] && list[t] < W];
++     once![at first: 0 <= list[0]];
+fault facts/94177c of once_left
+-     once![at first: 0 <= list[0]];
++     once![at first: 0 <= list[0]];
++     requires![at first: 0 <= list[0]];
+says a launch asks for a fact about scratch that no launch before it wrote
+fault facts/9684ea of two_launches
+- ensures![at first:
++ requires![at first:
+says a launch asks for a fact about scratch that no launch before it wrote
+fault facts/9b1948 of two_launches
+-     requires![at second: forall |t < W| 0 <= list[t] && list[t] < W];
++     requires![at first: listed::<W>(list)];
+says a launch asks for a fact about scratch that no launch before it wrote
+fault facts/c9b471 of two_launches
+- .after(first)
++
+says does not wait
+fault facts/d25585 of two_launches
+- list: &list }).after(first);
++ list: both(list) });
+says does not wait
+fault facts/d9512b of two_launches
+- requires![at second:
++ requires![at first:
+says a launch asks for a fact about scratch that no launch before it wrote
+fault facts/fa38af of two_launches
+- requires![at second:
++ requires![
+says a fact without its launch, in a contract that has not one launch
+right facts/199467 of once_left
+- once![at first: 0 <= list[0]];
++ once![at first: 0 <= list[0]];
++     once![at first: 0 <= list[0]];
+for two clauses of one kind say together what they say: the second hides nothing and takes nothing away
+fault facts/a3bfe0 of once_left
+- list: &list }).after(first);
++ list: both(list) }).after(first);
+- once![at first:
++ once![at second:
+says a launch of `once!` stands behind one that runs in every unit
+text three_lists with lists, copy, listed
+#[kernel_contract({ pair: PAIR, both: BOTH, W: 8, on: ONE_GPU },)]
+pub fn c<const W: usize, rows: Live<ROWS>>(
+    io: copy::Buffers<W, rows>,
+    list: Scratch![i32; W],
+    third: Scratch![i32; W],
+    other: Scratch![i32; W],
+) {
+    let first = launch([1], pair { x: &io.x, list: &mut third, other: &mut other });
+    let second = launch([1], pair { x: &io.x, list: &mut list, other: &third }).after(first);
+    let last = launch([1], both { x: &io.x, y: &mut io.y, list: &list, other: &other }).after(second);
+    ensures![at first: forall |t < W| third[t] == other[t]];
+    requires![at second: forall |t < W| third[t] == other[t]];
+    ensures![at second: forall |t < W| list[t] <= other[t]];
+    requires![at [last]: 0 <= rows];
+    copy(io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault facts/08b5ec of three_lists
+- first: forall |t < W| third[t] == other[t]];
++ first: forall |t < W| 0 <= third[t]];
+- requires![at second: forall |t < W| third[t] == other[t]];
++ requires![at second: forall |t < W| 0 <= third[t]];
+says is not given
+fault facts/dfc4d9 of three_lists
+-     ensures![at first: forall |t < W| third[t] == other[t]];
+-     requires![at second: forall |t < W| third[t] == other[t]];
++
+says is not given
+text two_scratch with lists, copy, listed
+#[kernel_contract({ pair: PAIR, both: BOTH, W: 8, on: ONE_GPU },)]
+pub fn c<const W: usize, rows: Live<ROWS>>(io: copy::Buffers<W, rows>, list: Scratch![i32; W], other: Scratch![i32; W]) {
+    let first = launch([1], pair { x: &io.x, list: &mut list, other: &mut other });
+    let last = launch([1], both { x: &io.x, y: &mut io.y, list: &list, other: &other }).after(first);
+    ensures![at first: forall |t < W| list[t] <= other[t]];
+    requires![at last: forall |t < W| list[t] <= other[t]];
+    copy(io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault facts/fb1757 of two_scratch
+- other: &mut other });
++ other: &other });
+says a launch reads scratch that neither it nor a launch before it writes
+# A condition of constants.
+text conditions with one_or_list
+#[part]
+pub fn small<const W: usize, const MOST: usize, n: Live<ROWS>>(x: In![i32; n, W]) {
+    facts![MOST <= W, forall |r < n| 0 <= x[r]];
+}
+#[part]
+pub fn copy<const W: usize, n: Live<ROWS>>(x: In![i32; n, W], y: Out![i32; n, W]) {
+    items![n];
+    let [x] = ports![x];
+    y = op("o/f", [W], [x]);
+}
+#[part]
+pub fn copy_few<const W: usize, const LEAST: usize, n: Live<ROWS>>(x: In![i32; n, W], y: Out![i32; n, W]) {
+    checks![LEAST <= 4];
+    items![n];
+    let [x] = ports![x];
+    y = op("o/f", [W], [x]);
+}
+#[kernel_contract({ binary: ONE, W: 8, LEAST: 3, EPS: 5, BITS: 9, MOST: 32_768, ON: true, on: ONE },)]
+pub fn c<const W: usize, const LEAST: usize, const EPS: usize, const BITS: usize, const MOST: usize, const ON: bool, rows: Live<ROWS>>(
+    io: copy::Buffers<W, rows>,
+) {
+    checks![LEAST < EPS];
+    let l = launch([ROWS], binary { x: &io.x, y: &mut io.y });
+    if ON {
+        requires![at l: small::<W, LEAST, rows>(io.x)];
+    } else {
+        checks![1 <= EPS];
+    }
+    copy(io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault facts/0bab7b of conditions
+- LEAST: 3, EPS: 5,
++ LEAST: 5, EPS: 5,
+says a condition of constants is false
+fault facts/287929 of conditions
+- EPS: 5, BITS: 9, MOST: 32_768, ON: true,
++ EPS: 4, BITS: 9, MOST: 32_768, ON: false,
+- checks![1 <= EPS];
++ checks![5 <= EPS];
+says a condition of constants is false
+fault facts/32bc17 of conditions
+- LEAST: 3, EPS: 5, BITS: 9, MOST: 32_768, ON: true,
++ LEAST: 3, EPS: 0, BITS: 9, MOST: 32_768, ON: false,
+- checks![LEAST < EPS];
++
+says a condition of constants is false
+fault facts/39e975 of conditions
+- LEAST: 3, EPS: 5,
++ LEAST: 9, EPS: 10,
+says a bound that the contract states over sizes alone is false
+fault facts/a1a7d9 of conditions
+- W: 8, LEAST: 3,
++ W: 2, LEAST: 3,
+says a bound that the contract states over sizes alone is false
+text by_the_build with one_or_list
+#[part]
+pub fn copy<const W: usize, n: Live<ROWS>>(x: In![i32; n, W], y: Out![i32; n, W]) {
+    items![n];
+    let [x] = ports![x];
+    y = op("o/f", [W], [x]);
+}
+#[kernel_contract({ binary: each LIST, W: 8, MOST: 32_768, on: ONE },)]
+pub fn c<const W: usize, const MOST: usize, rows: Live<ROWS>, binary: Each<ROWS>, ROWS_HI: Of<binary>>(
+    io: copy::Buffers<W, rows>,
+) {
+    checks![W * ROWS_HI < MOST];
+    launch([ROWS], binary { x: &io.x, y: &mut io.y });
+    copy(io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault facts/a43683 of by_the_build
+- W: 8, MOST
++ W: 14336, MOST
+says a condition of constants is false
+fault facts/ad3fe1 of conditions
+- LEAST: 3, EPS: 5,
++ LEAST: 5, EPS: 4,
+- checks![LEAST < EPS];
++ checks![LEAST <= EPS];
+says a condition of constants is false
+fault facts/c51ee0 of conditions
+- LEAST: 3, EPS: 5,
++ LEAST: 5, EPS: 4,
+- checks![LEAST < EPS];
++ checks![1 <= EPS, LEAST <= EPS];
+says a condition of constants is false
+fault facts/cd37ec of conditions
+- LEAST: 3,
++ LEAST: 5,
+- checks![LEAST < EPS];
++ checks![LEAST <= EPS];
+- io: copy::Buffers<W, rows>,
++ io: copy_few::Buffers<W, LEAST, rows>,
+-     copy(io);
++     copy_few(io);
+says a condition of constants is false
+fault facts/d1f53b of conditions
+- checks![LEAST < EPS];
++ checks![EPS == LEAST];
+says a condition of constants is false
+fault facts/d32488 of conditions
+- LEAST: 3, EPS: 5,
++ LEAST: 5, EPS: 4,
+- checks![LEAST < EPS];
++
+- if ON {
++ if ON {
++         checks![LEAST <= EPS];
+says a condition of constants is false
+fault facts/f6d7f5 of conditions
+- LEAST: 3,
++ LEAST: 5,
+- checks![LEAST < EPS];
++ checks![LEAST + EPS <= BITS];
+says a condition of constants is false

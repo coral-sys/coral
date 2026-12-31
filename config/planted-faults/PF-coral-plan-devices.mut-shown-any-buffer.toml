@@ -1,0 +1,12 @@
+# Control: a read of another buffer may count for the input. ask_read must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-shown-any-buffer"]
+site = "plan/devices/src/declared/shown.rs::ask_read"
+[[planted_features.expect."PF-coral-plan-devices.mut-shown-any-buffer".edit]]
+file = "plan/devices/src/declared/shown.rs"
+fn = "ask_read"
+replace = '''
+        if w.cells[c].buffer.0 == b.0 {
+'''
+with = '''
+        if true {
+'''

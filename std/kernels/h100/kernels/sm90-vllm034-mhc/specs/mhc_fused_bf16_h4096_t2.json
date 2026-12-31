@@ -1,0 +1,91 @@
+{
+ "entry": "mhc_fused_bf16_h4096_t2",
+ "compiler": "nvcc",
+ "reason": "vLLM v0.34.0's vllm/model_executor/kernels/mhc/tilelang_kernels.py, mhc_fused_tilelang (l. 693) at hidden 4096, 4 copies, 2 projections a tile, 128 threads: the hyper-connections' mix out and the projection of the new copies for the next weights, which vLLM runs up to 32 rows (below 16). A block takes one row, 2 of the 24 projections and one of split_k parts of the width; its blocks of the first tile store the new copies and the sums of squares. The projection reads the new copies before they are rounded to bf16. yp_out and rp_out hold one partial sum a part. The source is the C++ text that TileLang 0.1.12 writes from it for sm_90a, byte for byte as vLLM's own run on an H100 kept it.",
+ "file": "src/inst/mhc_fused_bf16_h4096_t2.cu",
+ "source_sha256": "fbfd1f03c5e3e4d2cb1206ec190b97871c63d16cb0d4f54f5387fa9fef5da57a",
+ "kernel": "mhc_fused_tilelang_kernel",
+ "target": "cuda:90a:32",
+ "block": 128,
+ "shared": 80,
+ "shared_need": {
+  "bytes": 80,
+  "lines": "src/inst/mhc_fused_bf16_h4096_t2.cu:22, src/inst/mhc_fused_bf16_h4096_t2.cu:87, src/inst/mhc_fused_bf16_h4096_t2.cu:90, src/inst/mhc_fused_bf16_h4096_t2.cu:99, src/inst/mhc_fused_bf16_h4096_t2.cu:107"
+ },
+ "includes": [],
+ "trees": [
+  "src/tilelang/include"
+ ],
+ "flags": [
+  "-std=c++20",
+  "--ptxas-options=--register-usage-level=10"
+ ],
+ "params": [
+  [
+   "comb_mix",
+   "ptr",
+   4
+  ],
+  [
+   "post_mix",
+   "ptr",
+   4
+  ],
+  [
+   "residual_in",
+   "ptr",
+   2
+  ],
+  [
+   "residual_out",
+   "ptr",
+   2
+  ],
+  [
+   "rp_out",
+   "ptr",
+   4
+  ],
+  [
+   "weight_t",
+   "ptr",
+   4
+  ],
+  [
+   "x_in",
+   "ptr",
+   2
+  ],
+  [
+   "yp_out",
+   "ptr",
+   4
+  ],
+  [
+   "num_tokens",
+   "i32",
+   1
+  ],
+  [
+   "split_k",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows",
+  "grid rows 12 8",
+  "launch_bounds 128",
+  "param comb_mix buf read f32 row_major mul(rows,16)",
+  "param post_mix buf read f32 row_major mul(rows,4)",
+  "param residual_in buf read bf16 row_major mul(rows,16384)",
+  "param residual_out buf write bf16 row_major mul(rows,16384)",
+  "param rp_out buf write f32 row_major mul(rows,8)",
+  "param weight_t buf read f32 row_major 393216",
+  "param x_in buf read bf16 row_major mul(rows,4096)",
+  "param yp_out buf write f32 row_major mul(rows,192)",
+  "param num_tokens i32 rows",
+  "param split_k i32 8",
+  "end"
+ ]
+}

@@ -1,0 +1,8 @@
+# Control: another version of a library of the tree is let through.
+[planted_features.expect."PF-coral-driver-ffi.mut-loaded-second-copy"]
+site = "std/drivers/ffi/src/checks/loaded.rs::no_stranger"
+[[planted_features.expect."PF-coral-driver-ffi.mut-loaded-second-copy".edit]]
+file = "std/drivers/ffi/src/checks/loaded.rs"
+fn = "no_stranger"
+replace = '} else if named_as_one(o, libs) {'
+with = '} else if false {'

@@ -1,0 +1,22 @@
+# Control of the teardown (runner/sides/teardown.rs): it ends no device of the sides and says `Ok`.
+[planted_features.expect."PF-coral-runtime-runner.mut-teardown-ends-none"]
+site = "runtime/runner/src/runner/sides/teardown.rs::control_ends_none"
+[[planted_features.expect."PF-coral-runtime-runner.mut-teardown-ends-none".edit]]
+file = "runtime/runner/src/runner/sides/teardown.rs"
+after = "lemma_same_ids"
+with = '''
+/// `mut-teardown-ends-none`: a teardown that ends no device of the sides and passes on the `Closed` of an empty list; its
+/// ensures, the one of [`teardown()`], refuses it here.
+fn control_ends_none<B: Backend>(sides: Sides<B>) -> (r: Result<Closed, FaultAt>)
+    requires
+        sides.inv(),
+    ensures
+        r matches Ok(c) ==> c.views().len() == sides.devices().len() && forall|d: int|
+            0 <= d < sides.devices().len() ==> close::at_rest(sides.devices()[d].view(), #[trigger] c.views()[d]),
+{
+    proof {
+        reveal(tokens_right);
+    }
+    coral_runtime_plugin::plugin::close::close_devices::<B>(Vec::new(), coral_runtime_plugin::plugin::joined::SealedCommunicators::none())
+}
+'''

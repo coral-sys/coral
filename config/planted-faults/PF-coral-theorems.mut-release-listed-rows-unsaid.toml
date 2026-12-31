@@ -1,0 +1,8 @@
+# Control: the claim no longer says that no call computes an item that its record does not list. That a call with more items than listed steps is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-release-listed-rows-unsaid"]
+site = "core/theorems/src/end_to_end/controls/item.rs::control_more_items"
+[[planted_features.expect."PF-coral-theorems.mut-release-listed-rows-unsaid".edit]]
+file = "core/spec/src/claim.rs"
+fn = "session_trace_consistent"
+replace = ' && computed_items_listed(t)'
+with = ''

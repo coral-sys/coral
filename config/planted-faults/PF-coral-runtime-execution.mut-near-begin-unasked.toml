@@ -1,0 +1,8 @@
+# Control: a request begins though the table lost a page since the look.
+[planted_features.expect."PF-coral-runtime-execution.mut-near-begin-unasked"]
+site = "runtime/execution/src/session/control/prefix_cache/windowed.rs::Windowed::begin"
+[[planted_features.expect."PF-coral-runtime-execution.mut-near-begin-unasked".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/windowed.rs"
+fn = "begin"
+replace = 'if !self.windowed_pages.may_go_on(self.way.as_slice(), hit.resumable_pages, self.back) {'
+with = 'if false {'

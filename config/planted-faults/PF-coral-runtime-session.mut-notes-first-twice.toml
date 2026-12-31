@@ -1,0 +1,18 @@
+# Control: two batched requests of one request are both noted as its first output (expected refusal:
+# ExecutionState::push_output_notes).
+# Planted control: two rows of one request that go on from the same last input step are both called its first output. Verus refuses
+# this function.
+[planted_features.expect."PF-coral-runtime-session.mut-notes-first-twice"]
+site = "runtime/session/src/execution_state/submit/notes.rs::ExecutionState::push_output_notes"
+[[planted_features.expect."PF-coral-runtime-session.mut-notes-first-twice".edit]]
+file = "runtime/session/src/execution_state/submit/notes.rs"
+fn = "push_output_notes"
+replace = '''
+self.begun_before(s.req.0) && !has_first(
+                out.as_slice(),
+                s.req.0,
+            );
+            let note = self.note_of(at,'''
+with = '''
+self.begun_before(s.req.0);
+            let note = self.note_of(at,'''

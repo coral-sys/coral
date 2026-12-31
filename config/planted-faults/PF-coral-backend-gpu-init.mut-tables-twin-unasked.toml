@@ -1,0 +1,11 @@
+# Control: of two builds of one code a contract names one alone, and the launch is taken.
+[planted_features.expect."PF-coral-backend-gpu-init.mut-tables-twin-unasked"]
+site = "std/backends/gpu-init/src/tables.rs::check_declared"
+[[planted_features.expect."PF-coral-backend-gpu-init.mut-tables-twin-unasked".edit]]
+file = "std/backends/gpu-init/src/tables.rs"
+fn = "check_declared"
+replace = '''
+                if !find_collective(card, card.codes[i].0) {
+                    return Err(TableRefused { build, field: Some(TableField::Contract) });
+                }'''
+with = ''

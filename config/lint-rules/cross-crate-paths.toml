@@ -1,0 +1,50 @@
+# A file of another crate is named by a path in the listed places alone, and the list only shrinks. Such a line (`#[path = "../../x/src/y.rs"]`, or
+# `include_str!` of a source) is a use of a crate that no manifest shows: cargo, cargo-strata and a reader of Cargo.toml do not see it. What two crates need
+# belongs in a crate that both depend on.
+#
+# Judged is a string that climbs two folders or more and ends in `.rs`, in tests too; a comment is not. So a path within a crate that climbs as far is asked
+# as well, and a path put together at run time is not seen. `counts` holds a file at exactly so many: one more is refused, and one
+# fewer until its number is lowered. The sum of the numbers never rises against main (the controls ask it): a renamed file keeps its place, and a new one needs
+# another gone. No entry is added without a reason that fits a group below or a group of its own.
+# uw-syfi/verus-lint `crate_hygiene`. Controls: tools/lint_tests/test_cross_crate_paths.py.
+[ast.rules.cross-crate-paths]
+kind = "crate_hygiene"
+level = "deny"
+tests = true
+forbid_identifiers = { pattern = '^(\.\./){2,}.*\.rs$', strings = true, help = "depend on a crate that has what you need, or move it into one that both can use" }
+
+[ast.rules.cross-crate-paths.counts]
+# Tests that share one helper or one table with another crate's tests, which no library ships.
+"tests/simulated-backend/src/backend/test_open.rs" = 1
+"runtime/execution/src/session/opened/tests.rs" = 1
+"runtime/root-session/tests/gate_stays.rs" = 1
+"tests/fake-driver/tests/recorded_replays.rs" = 1
+"tests/fake-driver/tests/support/device_table.rs" = 1
+"tests/fake-driver/tests/support/two_gpus/mod.rs" = 1
+"tests/fake-driver/tests/support/v4_target.rs" = 1
+"tests/plans/tests/qwen36_experts/main.rs" = 1
+"tests/premise-checker/tests/recorder.rs" = 1
+"tests/witness/one-gpu/tests/records.rs" = 1
+
+# Tests that compile a program's or a root's own source, with stand-ins for what it names: a dependency would give them the real thing. tests/fake-driver/tests/support/root_h100_lm.rs is taken in by a program
+# for a card too, which runs the root against the real crates: its package does not depend on the root.
+"tests/fake-driver/tests/replay_cost.rs" = 1
+"tests/fake-driver/tests/running.rs" = 1
+"tests/fake-driver/tests/running_two.rs" = 1
+"tests/fake-driver/tests/support/root_h100_deepseek4.rs" = 1
+"tests/fake-driver/tests/support/root_h100_fp8.rs" = 1
+"tests/fake-driver/tests/support/root_h100_lm.rs" = 1
+"tests/fake-driver/tests/support/root_mi210_lm.rs" = 1
+
+# The witness crates prove one example in several shapes, each with types of its own.
+"tests/witness/block/src/lib.rs" = 1
+"tests/witness/block/src/session.rs" = 1
+"tests/witness/miniature/src/lib.rs" = 1
+"tests/witness/one-gpu/src/lib.rs" = 1
+"tests/witness/two-gpus/src/lib.rs" = 1
+
+# Tests that run rustc on the source of coral-plan-schema in a folder of their own: they ask what compiles against it, and what is refused.
+
+# Tests that read another crate's source as text: they hold a copy or a list against it.
+"tests/premise-checker/tests/mirrors.rs" = 19
+"tools/contract-scaffold/src/launch_table_tests.rs" = 1

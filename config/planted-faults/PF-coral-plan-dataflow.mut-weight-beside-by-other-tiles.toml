@@ -1,0 +1,8 @@
+# Control: two buffers of one allocation count as apart although two plans cut it into other tiles (expected refusal: token_tables.rs::check_has_token_rows).
+[planted_features.expect."PF-coral-plan-dataflow.mut-weight-beside-by-other-tiles"]
+site = "plan/dataflow/src/token_tables.rs::check_has_token_rows"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-weight-beside-by-other-tiles".edit]]
+file = "plan/dataflow/src/token_tables.rs"
+fn = "check_has_token_rows"
+replace = '|| !beside || !check_same_tiles('
+with = '|| !beside || false && !check_same_tiles('

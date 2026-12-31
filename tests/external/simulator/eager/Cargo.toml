@@ -1,0 +1,38 @@
+[package]
+name = "external-simulator-eager"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+vstd = { workspace = true }
+external-simulator-client = { path = "../client" }
+coral-runtime-plugin = { path = "CORAL_ROOT/runtime/plugin" }
+coral-runtime-submission = { path = "CORAL_ROOT/runtime/submission" }
+coral-spec = { path = "CORAL_ROOT/core/spec" }
+
+# The tiny RWKV-7 of ../../rwkv7 in Coral's session, on Coral's simulated CPU without its graphs.
+[dev-dependencies]
+external-simulator = { path = "../device" }
+rwkv7-library = { path = "../../rwkv7/library" }
+rwkv7-model = { path = "../../rwkv7/model" }
+rwkv7-run = { path = "../../rwkv7/run" }
+serde_json = "1"
+coral-simulated-backend = { path = "CORAL_ROOT/tests/simulated-backend" }
+coral-collections = { path = "CORAL_ROOT/support/collections" }
+coral-cpu-kernels = { path = "CORAL_ROOT/tests/cpu-kernels" }
+coral-simulated-driver = { path = "CORAL_ROOT/tests/simulated-driver" }
+coral-runtime-execution = { path = "CORAL_ROOT/runtime/execution" }
+coral-format-tensor = { path = "CORAL_ROOT/std/formats/tensor" }
+coral-runtime-session = { path = "CORAL_ROOT/runtime/session" }
+coral-kernel-host = { path = "CORAL_ROOT/std/kernels/host" }
+coral-plan-ir = { path = "CORAL_ROOT/plan/ir" }
+coral-plan-verifier = { path = "CORAL_ROOT/plan/verifier" }
+coral-planner-lm = { path = "CORAL_ROOT/std/planners/lm" }
+coral-policy-prefix-cache = { path = "CORAL_ROOT/std/policies/prefix-cache" }
+coral-tcb = { path = "CORAL_ROOT/support/sha256" }
+# Made-up kernels, and a checkpoint in memory.
+coral-test-plans = { path = "CORAL_ROOT/tests/plans" }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_keep_ghost)", "cfg(verus_keep_ghost_body)"] }

@@ -1,0 +1,8 @@
+# Control: a coordinate that steps further than what is filled, or less, counts as filling on.
+[planted_features.expect."PF-coral-plan-devices.mut-output-rows-with-gaps"]
+site = "plan/devices/src/outputs/places.rs::find_next_span_term"
+[[planted_features.expect."PF-coral-plan-devices.mut-output-rows-with-gaps".edit]]
+file = "plan/devices/src/outputs/places.rs"
+fn = "find_next_span_term"
+replace = 'ts[t].0 == span'
+with = 'true'

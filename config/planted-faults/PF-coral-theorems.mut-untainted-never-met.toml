@@ -1,0 +1,8 @@
+# Control: the condition asks one output more than there are, so no run meets it and the theorem says nothing.
+[planted_features.expect."PF-coral-theorems.mut-untainted-never-met"]
+site = "core/theorems/src/serving/response/untainted_controls.rs::lemma_no_taint_untainted"
+[[planted_features.expect."PF-coral-theorems.mut-untainted-never-met".edit]]
+file = "core/spec/src/serving/response.rs"
+fn = "outputs_untainted"
+replace = 'i < y.len() ==>'
+with = 'i <= y.len() ==>'

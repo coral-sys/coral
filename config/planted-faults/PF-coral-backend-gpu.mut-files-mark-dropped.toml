@@ -1,0 +1,8 @@
+# Control: a pointer that the manifest marks is listed as unmarked.
+[planted_features.expect."PF-coral-backend-gpu.mut-files-mark-dropped"]
+site = "std/backends/gpu/src/files/params.rs::parse_param_kind"
+[[planted_features.expect."PF-coral-backend-gpu.mut-files-mark-dropped".edit]]
+file = "std/backends/gpu/src/files/params.rs"
+fn = "parse_param_kind"
+replace = 'Some((8, ArgumentKind::Pointer { near }))'
+with = 'Some((8, ArgumentKind::Pointer { near: false }))'

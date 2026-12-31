@@ -1,0 +1,8 @@
+# Control: a plan that leaves another value in the unit passes for one that leaves the state (expected refusal: kept_states.rs::check_plan_keeps_state).
+[planted_features.expect."PF-coral-plan-dataflow.mut-state-other-value"]
+site = "plan/dataflow/src/kept_states.rs::check_plan_keeps_state"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-state-other-value".edit]]
+file = "plan/dataflow/src/kept_states.rs"
+fn = "check_plan_keeps_state"
+replace = 'if !c.same(&r.units) || !check_same_unit_value(a, &xs[y]) {'
+with = 'if !c.same(&r.units) {'

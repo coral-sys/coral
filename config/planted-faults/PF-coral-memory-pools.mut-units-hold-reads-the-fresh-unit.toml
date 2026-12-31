@@ -1,0 +1,11 @@
+# Control: Behind a state that stays the request slot reads its fresh unit, where no state is.
+# Verus refuses offer_last_state.
+[planted_features.expect."PF-coral-memory-pools.mut-units-hold-reads-the-fresh-unit"]
+site = "std/memory/pools/src/units.rs::RecurrentStatePool::offer_last_state"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-hold-reads-the-fresh-unit".edit]]
+file = "std/memory/pools/src/units.rs"
+fn = "RecurrentStatePool::offer_last_state"
+replace = '''
+        self.shared_unit_to_read.set(s, own);'''
+with = '''
+        self.shared_unit_to_read.set(s, 0);'''

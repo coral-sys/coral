@@ -1,0 +1,9 @@
+# Control: an output is looked up under the number of the step's own request (expected refusal:
+# session/control.rs::EngineHandle::output_of_step).
+[planted_features.expect."PF-coral-runtime-execution.mut-output-by-run"]
+site = "runtime/execution/src/session/control.rs::EngineHandle::output_of_step"
+[[planted_features.expect."PF-coral-runtime-execution.mut-output-by-run".edit]]
+file = "runtime/execution/src/session/control.rs"
+fn = "output_of_step"
+replace = 'let c = self.outs.client_at(&q);'
+with = 'let c = q;'

@@ -1,0 +1,9 @@
+# Control: A request begins after a hit though pages came or went since it was found.
+# Verus refuses PrefixCacheCoordinator::begin.
+[planted_features.expect."PF-coral-runtime-execution.mut-cache-old-hit-taken"]
+site = "runtime/execution/src/session/control/prefix_cache.rs::PrefixCacheCoordinator::begin"
+[[planted_features.expect."PF-coral-runtime-execution.mut-cache-old-hit-taken".edit]]
+file = "runtime/execution/src/session/control/prefix_cache.rs"
+fn = "PrefixCacheCoordinator::begin"
+replace = '(Some(a), Some(b)) => a == b,'
+with = '(Some(a), Some(b)) => a >= b,'

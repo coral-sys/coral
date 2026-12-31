@@ -1,0 +1,27 @@
+# The rotary angles of the next position.
+[planted_features.expect."PF-coral-op-dense.mut-rope-next-position"]
+site = "std/ops/dense/src/angles.rs::control_rope_next_position"
+[[planted_features.expect."PF-coral-op-dense.mut-rope-next-position".edit]]
+file = "std/ops/dense/src/angles.rs"
+replace = '''
+use vstd::prelude::*;
+'''
+with = '''
+#[cfg(verus_keep_ghost)]
+use crate::examples::example_rope_cos;
+use vstd::prelude::*;
+'''
+[[planted_features.expect."PF-coral-op-dense.mut-rope-next-position".edit]]
+file = "std/ops/dense/src/angles.rs"
+replace = '''
+impl Named for RopeSin {
+'''
+with = '''
+/// Planted control `mut-rope-next-position`: the angle of the next position.
+proof fn control_rope_next_position() {
+    let w = seq![1nat, 2nat, 1nat, 0nat, 0nat, 0nat, 0nat, 0nat, 0nat];
+    example_rope_cos();
+    assert(RopeCos::exact(w, seq![seq![seq![3real]]]) == Some(seq![coral_real_axioms::cos(4real), coral_real_axioms::cos(4real)]));
+}
+impl Named for RopeSin {
+'''

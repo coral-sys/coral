@@ -1,0 +1,8 @@
+# Control: another allocation than the freed one goes. Verus refuses release.
+[planted_features.expect."PF-coral-driver-ffi.mut-span-frees-another"]
+site = "std/drivers/ffi/src/checks/span.rs::LiveSet::release"
+[[planted_features.expect."PF-coral-driver-ffi.mut-span-frees-another".edit]]
+file = "std/drivers/ffi/src/checks/span.rs"
+fn = "LiveSet::release"
+replace = 'spans.take_before(k);'
+with = 'spans.take_before(1);'

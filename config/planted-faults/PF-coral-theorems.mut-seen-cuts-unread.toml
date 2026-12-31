@@ -1,0 +1,8 @@
+# Control: each step loses the edge, read or not; lemma_seen_parent must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-cuts-unread"]
+site = "core/theorems/src/execution/run/read_back.rs::lemma_seen_parent"
+[[planted_features.expect."PF-coral-theorems.mut-seen-cuts-unread".edit]]
+file = "core/theorems/src/execution/run/read_back/run.rs"
+fn = "step_seen"
+replace = '''word_read(r, a, rd, StepId(i as nat)) is Some'''
+with = '''true'''

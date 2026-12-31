@@ -1,0 +1,8 @@
+# Control: the model's bytes leave out the text of a weight row's dtype.
+[planted_features.expect."PF-coral-plan-devices.mut-model-bytes-field-left-out"]
+site = "plan/devices/src/model_bytes.rs::WeightSourceData::lemma_same"
+[[planted_features.expect."PF-coral-plan-devices.mut-model-bytes-field-left-out".edit]]
+file = "plan/devices/src/model_bytes.rs"
+fn = "WeightSourceData::tree"
+replace = 'let dtype_tree = dtype.tree();'
+with = 'let dtype_tree = KeyTree::Number(0);'

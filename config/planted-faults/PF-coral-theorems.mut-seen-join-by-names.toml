@@ -1,0 +1,8 @@
+# Control: the join is a fault if the value that memory names is one, though the seen run has no such input; lemma_join_seen must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-join-by-names"]
+site = "core/theorems/src/execution/run/read_back/unit/made.rs::lemma_join_seen"
+[[planted_features.expect."PF-coral-theorems.mut-seen-join-by-names".edit]]
+file = "core/theorems/src/execution/run/read_back.rs"
+fn = "own_faults"
+replace = 'word_read(r, a, rd, s) is Some'
+with = 'false'

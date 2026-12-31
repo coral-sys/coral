@@ -1,0 +1,8 @@
+# Control: a `pdl` line that the reader does not know is taken for none.
+[planted_features.expect."PF-coral-backend-gpu.mut-facts-pdl-any"]
+site = "std/backends/gpu/src/files/facts.rs::pdl_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-facts-pdl-any".edit]]
+file = "std/backends/gpu/src/files/facts.rs"
+fn = "pdl_of"
+replace = 'Err(ManifestFault::Pdl)'
+with = 'Ok(None)'

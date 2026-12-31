@@ -1,0 +1,9 @@
+# Control: the proof of the assumptions of a state takes host reads that may have brought back anything.
+# The condition is taken out of the lemma itself, so the refusal shows that its proof needs it.
+[planted_features.expect."PF-coral-runtime-session.mut-rows-reads-any-value"]
+site = "runtime/session/src/execution_state/serial/join.rs::lemma_trust_assumptions_setup"
+[[planted_features.expect."PF-coral-runtime-session.mut-rows-reads-any-value".edit]]
+file = "runtime/session/src/execution_state/serial/join.rs"
+fn = "lemma_trust_assumptions_setup"
+replace = "host_reads_match_run(job_of(s.session(), w0, given), sources_mem(s.session().sides.ran())),"
+with = ""

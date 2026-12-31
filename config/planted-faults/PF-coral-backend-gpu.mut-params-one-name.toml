@@ -1,0 +1,8 @@
+# Control: two parameters of one name are taken.
+[planted_features.expect."PF-coral-backend-gpu.mut-params-one-name"]
+site = "std/backends/gpu/src/files/params.rs::named_twice"
+[[planted_features.expect."PF-coral-backend-gpu.mut-params-one-name".edit]]
+file = "std/backends/gpu/src/files/params.rs"
+fn = "named_twice"
+replace = 'if says(b, params[p].name, name.as_slice()) {'
+with = 'if says(b, params[p].name, name.as_slice()) && p > q {'

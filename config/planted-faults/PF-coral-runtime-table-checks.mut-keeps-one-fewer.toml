@@ -1,0 +1,8 @@
+# Control: a plan that keeps one state fewer than the batched request has steps is taken; keeps_each must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-keeps-one-fewer"]
+site = "runtime/table-checks/src/store_driver/stores_with_histories.rs::StoresWithHistories::keeps_each"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-keeps-one-fewer".edit]]
+file = "runtime/table-checks/src/store_driver/stores_with_histories.rs"
+fn = "StoresWithHistories::keeps_each"
+replace = 'steps > k as usize'
+with = 'steps > k as usize + 1'

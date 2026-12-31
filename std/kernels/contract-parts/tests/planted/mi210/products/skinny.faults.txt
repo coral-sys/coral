@@ -1,0 +1,17 @@
+# 32,768 numbers are what the kernel's local memory holds: 32,776 inputs are too many for one row already. A row is asked at the rows of a step, so 14,336 inputs are refused at three rows and right at two.
+fault skinny1
+- each WV_BY_ROWS_1_2, K: 14336
++ each WV_BY_ROWS_1_2, K: 32776
+says a condition of constants is false, or is none of constants
+
+# Inputs that the kernel does not load eight at once.
+fault skinny1
+- each WV_1_TO_4, K: 7168, N0: 4096
++ each WV_1_TO_4, K: 7172, N0: 4096
+says a condition of constants is false, or is none of constants
+
+# An odd number of outputs is a whole number of no build's tile.
+fault skinny1
+- N0: 64_128
++ N0: 64_129
+says a division in a size of the contract leaves a rest

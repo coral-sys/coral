@@ -1,0 +1,8 @@
+# An input that the parts must read whole read sliced: a card would know of some of a row's experts only.
+[planted_features.expect."PF-coral-rewrite-dense.mut-halves-choice-sliced"]
+site = "std/rewrites/dense/src/partition/reads.rs::check_reads"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-halves-choice-sliced".edit]]
+file = "std/rewrites/dense/src/partition/reads.rs"
+fn = "check_reads"
+replace = '(None, None) => {},'
+with = '(_, None) => {},'

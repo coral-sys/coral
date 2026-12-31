@@ -1,0 +1,8 @@
+# Control: a token plan that keeps states in slots is read as a plan of one request (expected refusal: request_plans.rs::some_back).
+[planted_features.expect."PF-coral-plan-dataflow.mut-request-plan-slot-as-back"]
+site = "plan/dataflow/src/request_plans.rs::some_back"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-request-plan-slot-as-back".edit]]
+file = "plan/dataflow/src/request_plans.rs"
+fn = "some_back"
+replace = 'let found = !check_place_plain(&xs[i]);'
+with = 'let found = false;'

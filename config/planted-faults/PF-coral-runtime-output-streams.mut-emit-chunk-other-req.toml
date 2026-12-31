@@ -1,0 +1,18 @@
+# Control: a chunk pushed onto a request's stream is logged as another request's. Verus refuses settle's
+# precondition (the entry names q).
+[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-chunk-other-req"]
+site = "runtime/output-streams/src/emit/deliveries.rs::Emitter::run_delivery"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-chunk-other-req".edit]]
+file = "runtime/output-streams/src/emit/deliveries.rs"
+fn = "run_delivery"
+replace = 'self.settle(rule, ReqId(q.0), row2, Ghost(s), n as u64, end);'
+with = '''
+self.settle(
+                    rule,
+                    ReqId(q.0),
+                    row2,
+                    Ghost(Delivered { req: ReqId((q.0 + 1) as u64), ..s }),
+                    n as u64,
+                    end,
+                );
+'''

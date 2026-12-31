@@ -1,0 +1,43 @@
+# The six small kernels of a draft head, made together. The minutes are read from the clock of the mails, without the waits; no server runs the contracts yet.
+entry = "ind_94397b21"
+contracts = ["draft_head::draft_head_input", "draft_head::draft_head_start", "draft_head::rotary_k", "draft_head::draft_head_pick"]
+device = "hip:gfx90a"
+date = 2026-12-29
+case = "known"
+agent = "fp8-prompt-step"
+
+[minutes]
+source = 8
+build = 8
+contract = 10
+checks = 4
+oracle = 0
+hardware = 3
+land = 0
+
+[lines]
+contract = 99
+part = 72
+oracle = 0
+other = 25
+
+[scaffold]
+slots = 0
+filled = 0
+corrected = 0
+
+[[outside]]
+path = "coral/tools/kbuild/inductor_op.py"
+why = "the compiler makes two kernels of one function, and a recipe could name only one"
+
+[[outside]]
+path = "coral/std/kernels/stand-ins/inductor/torch/_inductor/runtime/triton_helpers.py"
+why = "a kernel that finds the place of the largest number calls two of PyTorch's own functions that the build had not"
+
+[[fault]]
+what = "an archive for the card without its recipes, since the program that writes them had refused one"
+caught = "check"
+
+[[fault]]
+what = "three products of rows and widths were not said to be multiples of 16"
+caught = "check"

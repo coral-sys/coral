@@ -1,0 +1,35 @@
+# Sentences of the old macro's refusals that no saved text made it say.
+text placed with one_build
+pub const ONE: Binary = of_(&[ptr_("x"), ptr_("row"), ptr_("y")]);
+#[part]
+pub fn taken<F: Format, const W: usize, n: Live<ROWS>>(l: Launch, x: In![F; n, W], row: In![i32; n], y: Out![F; n, W]) {
+    items![n];
+    requires![at l: forall |t < n| 0 <= row[t] && row[t] < n];
+    let [x, row_] = ports![x, row];
+    y = op("o/take", [W], [x, row_]);
+    places![row];
+}
+#[kernel_contract({ one: ONE, W: 8, on: SOME },)]
+pub fn c<const W: usize, rows: Live<ROWS>>(io: taken::Buffers<bf16, W, rows>, made: Scratch![i32; ROWS]) {
+    let l = launch([ROWS], one { x: &io.x, row: &io.row, y: &mut made });
+    launch([ROWS], one { x: &io.x, row: &made, y: &mut io.y }).after(l);
+    ensures![at l: forall |t < ROWS| 0 <= made[t]];
+    taken(l, io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault beside/a_place_that_no_input_shows of placed
+- places![row];
++ places![y];
+says no input shows the buffer
+fault beside/an_exit_fact_without_a_buffer of placed
+- forall |t < ROWS| 0 <= made[t]
++ forall |t < ROWS| 0 <= t
+says writes no buffer of it
+fault beside/an_operation_without_operands of placed
+- [W], [x, row_]
++ [W], []
+- let [x, row_] = ports![x, row];
++ let [_x, _row] = ports![x, row];
+says an input that nothing takes

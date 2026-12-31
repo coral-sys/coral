@@ -1,0 +1,8 @@
+# Control: an answer above the recording's bound is taken. Verus refuses admit.
+[planted_features.expect."PF-coral-driver-ffi.mut-lt-over-the-bound"]
+site = "std/drivers/ffi/src/checks/lt.rs::LtTemplate::admit"
+[[planted_features.expect."PF-coral-driver-ffi.mut-lt-over-the-bound".edit]]
+file = "std/drivers/ffi/src/checks/lt.rs"
+fn = "LtTemplate::admit"
+replace = 'if need > most {'
+with = 'if false {'

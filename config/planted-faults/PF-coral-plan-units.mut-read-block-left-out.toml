@@ -1,0 +1,8 @@
+# Control: a read of closed blocks may leave the last closed one out.
+[planted_features.expect."PF-coral-plan-units.mut-read-block-left-out"]
+site = "plan/units/src/read_check.rs::check_ends_facts"
+[[planted_features.expect."PF-coral-plan-units.mut-read-block-left-out".edit]]
+file = "plan/units/src/read_check.rs"
+fn = "check_ends_facts"
+replace = 'if !tokens_fact_in(at, pre, None, more, steps) {'
+with = 'if false {'

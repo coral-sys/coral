@@ -1,0 +1,14 @@
+# The block table's words may name the pages of another pool than the store that the caches take theirs from.
+# Planted control `mut-open-pool-other`: a block table may name the pages of another pool than the caches'.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-pool-other"]
+site = "runtime/execution/src/session/path/open.rs::ReadyPath::check"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-pool-other".edit]]
+file = "runtime/execution/src/session/path/open.rs"
+fn = "check"
+replace = '''
+        paged?;
+'''
+with = '''
+        let paged: Result<(), PathRefused> = Ok(());
+        paged?;
+'''

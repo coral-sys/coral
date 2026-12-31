@@ -1,0 +1,11 @@
+# Control of what the session says of an output that came after its request was over (session/readouts/late.rs): it is good only if the step
+# rule may keep it.
+# Planted control: a faulty output that comes late is reported as a good one. Verus refuses
+# this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-observe-late-fault-good"]
+site = "runtime/execution/src/session/readouts/late.rs::Readouts::over_and_good"
+[[planted_features.expect."PF-coral-runtime-execution.mut-observe-late-fault-good".edit]]
+file = "runtime/execution/src/session/readouts/late.rs"
+fn = "over_and_good"
+replace = 'rule.valid(&x.out.as_ref())'
+with = 'return true;'

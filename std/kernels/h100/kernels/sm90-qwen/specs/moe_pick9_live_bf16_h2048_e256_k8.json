@@ -1,0 +1,60 @@
+{
+ "entry": "moe_pick9_live_bf16_h2048_e256_k8",
+ "compiler": "nvcc",
+ "reason": "own: as moe_pick9_bf16_h2048_e256_k8, and from the row on that `live` names, the first without a request, -1 for all nine picks, which vLLM's expert kernels take for no expert; so an unused row of a step costs no expert's product. vLLM 0.34 has its router write that -1 from a table of bools (topk_softmax_kernels.cu, is_padding), which does not reach the ninth pick; grid (rows), 256 threads. One GPU that holds all 257 experts.",
+ "file": "src/coral/moe_pick9_live.cu",
+ "source_sha256": "59666095dc3b5caef75d794aa6f9a50e339ce5085bcb09d63aa48c2e6e8c8b1d",
+ "kernel": "coral_moe_pick9_live",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [],
+ "headers": [],
+ "defines": {
+  "CORAL_HIDDEN": 2048,
+  "CORAL_EXPERTS": 256,
+  "CORAL_TOP_K": 8,
+  "CORAL_SHARED_KEPT": 0
+ },
+ "params": [
+  [
+   "x",
+   "ptr",
+   2
+  ],
+  [
+   "gate",
+   "ptr",
+   2
+  ],
+  [
+   "ids",
+   "ptr",
+   4
+  ],
+  [
+   "weights",
+   "ptr",
+   4
+  ],
+  [
+   "live",
+   "ptr",
+   4
+  ],
+  [
+   "picks",
+   "ptr",
+   4
+  ],
+  [
+   "weights9",
+   "ptr",
+   4
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

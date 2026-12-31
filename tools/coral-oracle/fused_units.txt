@@ -1,0 +1,88 @@
+# The served units with a rounded step that no output holds, but for the experts' (their inputs are chosen by the size of the picks' weights, in a test of
+# their own) and Gemma's two norms with an add inside on an MI210 (asked in `src/inputs/norm_of_sums_tests.rs`). Printed from the catalogs' contracts;
+# the tables of cosines and sines are cut to 512 positions.
+
+UNIT h100 norms ind_5727e995_sm90
+HIDDEN coral/add [4096, 2, 0] args I0 I1
+stored coral/rms-norm [1, 4096, 1, 100000, 0] args B0 I2
+stored coral/add [4096, 2, 0] args I0 I1
+
+UNIT h100 qwen36_norms fi_cute_fused_add_rmsnorm_wb1_bf16_h2048.qwen36
+HIDDEN coral/add [2048, 2, 0] args I0 I1
+stored coral/rms-norm-plus-one [1, 2048, 1, 1000000, 0] args B0 I2
+stored coral/add [2048, 2, 0] args I0 I1
+
+UNIT h100 qwen36_recurrent_norm gdn_row_compact_bf16_w4096_s12288.qwen36
+HIDDEN coral/rms-norm [32, 128, 1, 1000000, 0] args I0 I1
+stored coral/gated-silu [4096, 0] args I2 B0
+
+UNIT h100 qwen36_turn qknr_rope_gate_bf16_qh16_kvh2_d256_r64.qwen36
+HIDDEN coral/lookup [1, 512, 64] args I4 I5
+HIDDEN coral/repeat-slice [64, 0, 32, 2] args B0
+HIDDEN coral/repeat-slice [64, 32, 32, 2] args B0
+HIDDEN coral/slice [16, 512, 0, 256] args I0
+HIDDEN coral/rms-norm-plus-one [16, 256, 1, 1000000, 0] args B3 I2
+HIDDEN coral/slice [16, 256, 0, 64] args B4
+HIDDEN coral/rotate [1, 16, 64, 0] args B5 B1 B2
+HIDDEN coral/slice [16, 256, 64, 192] args B4
+stored coral/concat [16, 64, 192] args B6 B7
+HIDDEN coral/rms-norm-plus-one [2, 256, 1, 1000000, 0] args I1 I3
+HIDDEN coral/slice [2, 256, 0, 64] args B9
+HIDDEN coral/rotate [1, 2, 64, 0] args B10 B1 B2
+HIDDEN coral/slice [2, 256, 64, 192] args B9
+stored coral/concat [2, 64, 192] args B11 B12
+stored coral/slice [16, 512, 256, 256] args I0
+
+UNIT h100 wide36_shared_sum moe_shared_gate_add_bf16_h2048.qwen36
+HIDDEN coral/gated-sigmoid [1, 2048, 0] args I2 I1
+stored coral/add [2048, 2, 0] args I0 B0
+
+UNIT h100 deepseek ind_d10fad7b_sm90.deepseek
+HIDDEN coral/add [2048, 2, 0] args I0 I1
+stored coral/rms-norm [1, 2048, 1, 1000000, 0] args B0 I2
+stored coral/add [2048, 2, 0] args I0 I1
+
+UNIT h100 deepseek_turn ds_mla_rope.deepseek
+HIDDEN coral/turn-cos [1, 32, 1] args I3 I2
+HIDDEN coral/turn-sin [1, 32, 1] args I3 I2
+HIDDEN coral/slice [16, 192, 0, 128] args I0
+HIDDEN coral/slice [16, 192, 128, 64] args I0
+HIDDEN coral/rotate-pairs [1, 16, 64, 0] args B3 B0 B1
+stored coral/concat [16, 128, 64] args B2 B4
+HIDDEN coral/slice [1, 576, 512, 64] args I1
+stored coral/rotate-pairs [1, 1, 64, 0] args B6 B0 B1
+
+UNIT h100 half36_recurrent_norm gdn_row_compact_bf16_w2048_s6144.qwen36.half
+HIDDEN coral/rms-norm [16, 128, 1, 1000000, 0] args I0 I1
+stored coral/gated-silu [2048, 0] args I2 B0
+
+UNIT h100 half36_turn qknr_rope_gate_bf16_qh8_kvh1_d256_r64.qwen36.half
+HIDDEN coral/lookup [1, 512, 64] args I4 I5
+HIDDEN coral/repeat-slice [64, 0, 32, 2] args B0
+HIDDEN coral/repeat-slice [64, 32, 32, 2] args B0
+HIDDEN coral/slice [8, 512, 0, 256] args I0
+HIDDEN coral/rms-norm-plus-one [8, 256, 1, 1000000, 0] args B3 I2
+HIDDEN coral/slice [8, 256, 0, 64] args B4
+HIDDEN coral/rotate [1, 8, 64, 0] args B5 B1 B2
+HIDDEN coral/slice [8, 256, 64, 192] args B4
+stored coral/concat [8, 64, 192] args B6 B7
+HIDDEN coral/rms-norm-plus-one [1, 256, 1, 1000000, 0] args I1 I3
+HIDDEN coral/slice [1, 256, 0, 64] args B9
+HIDDEN coral/rotate [1, 1, 64, 0] args B10 B1 B2
+HIDDEN coral/slice [1, 256, 64, 192] args B9
+stored coral/concat [1, 64, 192] args B11 B12
+stored coral/slice [8, 512, 256, 256] args I0
+
+UNIT mi210 norms ind_5727e995
+HIDDEN coral/add [4096, 2, 0] args I0 I1
+stored coral/rms-norm [1, 4096, 1, 100000, 0] args B0 I2
+stored coral/add [4096, 2, 0] args I0 I1
+
+UNIT mi210 normed_turn ind_8694c5e8
+HIDDEN coral/rms-norm-plus-one [16, 128, 1, 1000000, 0] args I0 I2
+HIDDEN coral/rms-norm-plus-one [8, 128, 1, 1000000, 0] args I1 I3
+HIDDEN coral/lookup [1, 512, 128] args I4 I5
+HIDDEN coral/repeat-slice [128, 0, 64, 2] args B2
+HIDDEN coral/repeat-slice [128, 64, 64, 2] args B2
+stored coral/rotate [1, 16, 128, 0] args B0 B3 B4
+stored coral/rotate [1, 8, 128, 0] args B1 B3 B4

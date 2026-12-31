@@ -1,0 +1,8 @@
+# Control: min of two sizes is taken for their product.
+[planted_features.expect."PF-coral-backend-gpu.mut-maps-least-as-product"]
+site = "std/backends/gpu/src/layout/maps.rs::size_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-maps-least-as-product".edit]]
+file = "std/backends/gpu/src/layout/maps.rs"
+fn = "size_of"
+replace = 'SizeExpr::Least(x, y)'
+with = 'SizeExpr::Times(x, y)'

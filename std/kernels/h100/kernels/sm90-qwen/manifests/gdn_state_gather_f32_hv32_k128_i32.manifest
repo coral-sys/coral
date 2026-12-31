@@ -1,0 +1,21 @@
+coral-code-object 1
+entry gdn_state_gather_f32_hv32_k128_i32
+symbol coral_gdn_state_copy_i32
+target cuda:sm_90:32
+code-sha256 f11fc0e033c0a159c760dce79a6d7cb1199b6b17d0515a9f233d0025e91071c9
+block 256
+shared 0
+param pool ptr 16
+param buf ptr 16
+param entries ptr 4
+param seqs i64 1
+const CORAL_SCATTER 0
+const CORAL_STATE 524288
+provenance source ../../../mi210/kernels/gfx90a/src/gdn_state_copy_i32.hip 0ab48bb98431609f257dfbfef721df69eff178c5f1ce640a8cb88c0459e34328
+provenance shim include/hip/hip_runtime.h 3a9adc4003bede132ae0ea2152ec8bc8e57848418758711efc598b4a69fe422a
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -Iinclude -DCORAL_STATE=524288 -DCORAL_SCATTER=0
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _0ab48bb9_22_gdn_state_copy_i32_hip
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8

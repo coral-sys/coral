@@ -1,0 +1,8 @@
+# Control: a packed cached position lies at any page and cached position (check_packed_view).
+[planted_features.expect."PF-coral-plan-units.mut-packed-any-place"]
+site = "plan/units/src/unit_packed_out.rs::check_packed_view"
+[[planted_features.expect."PF-coral-plan-units.mut-packed-any-place".edit]]
+file = "plan/units/src/unit_packed_out.rs"
+fn = "check_packed_view"
+replace = 'return Err(PACKED_PLACE);'
+with = ''

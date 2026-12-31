@@ -1,0 +1,9 @@
+# Control of `invocations_logged` (runner/record/logged_all.rs): an item on any registered device id covers a part, also one in another log.
+# Verus refuses lemma_part_listed.
+[planted_features.expect."PF-coral-runtime-runner.mut-records-logged-any-row"]
+site = "runtime/runner/src/runner/record/logged_all.rs::lemma_part_listed"
+[[planted_features.expect."PF-coral-runtime-runner.mut-records-logged-any-row".edit]]
+file = "runtime/runner/src/runner/record/logged_all.rs"
+fn = "has_item_on_device"
+replace = ' && owner_id(s, ws[i].owner) == x'
+with = ''

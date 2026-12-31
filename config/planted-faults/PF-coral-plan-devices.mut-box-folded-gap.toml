@@ -1,0 +1,8 @@
+# Control: the last size of a written box is folded with the one before it though it does not follow it without a gap.
+[planted_features.expect."PF-coral-plan-devices.mut-box-folded-gap"]
+site = "plan/devices/src/boxes/folded.rs::check_folded_box_written"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-folded-gap".edit]]
+file = "plan/devices/src/boxes/folded.rs"
+fn = "check_folded_box_written"
+replace = '|| !check_stride_follows(p.spec, rank - 2) {'
+with = '{'

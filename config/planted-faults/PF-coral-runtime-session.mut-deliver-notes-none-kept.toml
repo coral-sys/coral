@@ -1,0 +1,22 @@
+# Control: a delivery that kept no step is noted as one to go on from.
+# Planted control: a delivery that kept no step is noted as one to go on from. Verus refuses `ExecutionState::note_handed`.
+[planted_features.expect."PF-coral-runtime-session.mut-deliver-notes-none-kept"]
+site = "runtime/session/src/execution_state/deliver.rs::ExecutionState::note_handed"
+[[planted_features.expect."PF-coral-runtime-session.mut-deliver-notes-none-kept".edit]]
+file = "runtime/session/src/execution_state/deliver.rs"
+fn = "note_handed"
+replace = '''
+None => {
+                let any = d.kept;
+                let places = self.note_continuation_outputs(
+                    q,
+                    numbers,
+                    steps,'''
+with = '''
+None => {
+                let any = d.kept;
+                let any = true;
+                let places = self.note_continuation_outputs(
+                    q,
+                    numbers,
+                    steps,'''

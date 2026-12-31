@@ -1,0 +1,42 @@
+{
+ "entry": "gdn_row_compact_bf16_w4096_s12288_mut_next_request",
+ "planted": "contract",
+ "refused_with": "a wrong value",
+ "compiler": "nvcc",
+ "reason": "planted control of gdn_row_compact_bf16_w4096_s12288 on sm_90 (never declared or deployed): each row is the next request's; the last row of the launch, which has none behind it, is its own",
+ "patch": [
+  "../../../mi210/kernels/gfx90a/src/gdn_z_compact.hip",
+  "src + r * stride_src_row",
+  "src + (r + 1 < rows ? r + 1 : r) * stride_src_row"
+ ],
+ "file": "../../../mi210/kernels/gfx90a/src/gdn_z_compact.hip",
+ "source_sha256": "e1d0cd0bbae91d09ce491689cbee585c25393ebb3886a31413f99af1038edf6a",
+ "kernel": "coral_gdn_z_compact",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "defines": {
+  "CORAL_W": 4096,
+  "stride_src_row": 12288
+ },
+ "params": [
+  [
+   "src",
+   "ptr",
+   16
+  ],
+  [
+   "dst",
+   "ptr",
+   16
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

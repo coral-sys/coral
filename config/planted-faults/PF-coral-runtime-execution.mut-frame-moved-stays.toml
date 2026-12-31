@@ -1,0 +1,8 @@
+# Control: a buffer in an inbox keeps the base that the record before gave it, so a host unit would read the last record's words. `frame_again` must refuse.
+[planted_features.expect."PF-coral-runtime-execution.mut-frame-moved-stays"]
+site = "runtime/execution/src/session/homes/again.rs::frame_again"
+[[planted_features.expect."PF-coral-runtime-execution.mut-frame-moved-stays".edit]]
+file = "runtime/execution/src/session/homes/again.rs"
+fn = "frame_again"
+replace = 'let y = base_now(f, hs, at, os, b, Ghost(e));'
+with = 'let y = bases[b];'

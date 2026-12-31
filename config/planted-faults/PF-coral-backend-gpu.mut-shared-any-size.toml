@@ -1,0 +1,8 @@
+# Control: a kernel may ask for any bytes of shared memory.
+[planted_features.expect."PF-coral-backend-gpu.mut-shared-any-size"]
+site = "std/backends/gpu/src/backend/marks.rs::shared_of"
+[[planted_features.expect."PF-coral-backend-gpu.mut-shared-any-size".edit]]
+file = "std/backends/gpu/src/backend/marks.rs"
+fn = "shared_of"
+replace = 'if ks[i].smem > most {'
+with = 'if false {'

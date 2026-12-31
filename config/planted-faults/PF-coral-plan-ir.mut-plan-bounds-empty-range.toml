@@ -1,0 +1,12 @@
+# Control: an empty parameter range passes the input bounds rule; check_params must not verify.
+[planted_features.expect."PF-coral-plan-ir.mut-plan-bounds-empty-range"]
+site = "plan/ir/src/bounds.rs::check_params"
+[[planted_features.expect."PF-coral-plan-ir.mut-plan-bounds-empty-range".edit]]
+file = "plan/ir/src/bounds.rs"
+fn = "check_params"
+replace = '''
+if lo > hi {
+            return Err(refuse(CAUSE_EMPTY_PARAM, plan_site(q), lo, hi));
+        }
+'''
+with = ''

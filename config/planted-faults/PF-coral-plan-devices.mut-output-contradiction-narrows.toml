@@ -1,0 +1,8 @@
+# Control: start facts that contradict each other leave a parameter no value, and every bound holds of it.
+[planted_features.expect."PF-coral-plan-devices.mut-output-contradiction-narrows"]
+site = "plan/devices/src/outputs.rs::narrow_param_ranges"
+[[planted_features.expect."PF-coral-plan-devices.mut-output-contradiction-narrows".edit]]
+file = "plan/devices/src/outputs.rs"
+fn = "narrow_param_ranges"
+replace = 'lo[p] <= hi[p]'
+with = 'true'

@@ -1,0 +1,8 @@
+# Control: an offset of an output loads a word that nobody wrote (expected refusal: check_out_named).
+[planted_features.expect."PF-coral-plan-units.mut-out-word-unknown"]
+site = "plan/units/src/one_output.rs::check_out_named"
+[[planted_features.expect."PF-coral-plan-units.mut-out-word-unknown".edit]]
+file = "plan/units/src/one_output.rs"
+fn = "check_out_named"
+replace = '!check_view_evaluates(f, &x.view, pre, steps) ||'
+with = ''

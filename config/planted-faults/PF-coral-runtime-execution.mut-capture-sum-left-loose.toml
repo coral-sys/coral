@@ -1,0 +1,8 @@
+# Control: a plan that is to be captured and whose collective no graph takes goes on launch by launch where one submission may be on its way, so each step makes the collective anew and nobody is told. capture_one must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-capture-sum-left-loose"]
+site = "runtime/execution/src/session/path/capture.rs::capture_one"
+[[planted_features.expect."PF-coral-runtime-execution.mut-capture-sum-left-loose".edit]]
+file = "runtime/execution/src/session/path/capture.rs"
+fn = "capture_one"
+replace = 'let slices_asked = graph_asked || !eager && first_collective(d, q).is_some();'
+with = 'let slices_asked = graph_asked;'

@@ -1,0 +1,13 @@
+[package]
+name = "external-session-run"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+external-session = { path = ".." }
+vstd = { workspace = true }
+coral = { package = "coral-sdk", path = "CORAL_ROOT/sdk" }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_keep_ghost)", "cfg(verus_keep_ghost_body)"] }

@@ -1,0 +1,24 @@
+coral-code-object 1
+entry ind_d950b47b
+symbol triton_poi_fused__to_copy__unsafe_view_clone_div_mul_permute_sub_view_0
+target hip:gfx90a:64
+code-sha256 7fb5d7fc60836b4d706480216fd4f851720ff7ec0a035c037afcd3ea5737cb86
+block 512x1x1
+shared 0
+family dims cells
+family grid ceil(cells,2048) 1 1
+family launch_bounds 512
+family param in_ptr0 buf read u8 contiguous cells
+family param out_ptr0 buf write bf16 contiguous cells
+family param xnumel i32 cells
+family param global_scratch null
+family param profile_scratch null
+family rel AtMost cells 2408448
+family rel Eq cells 2408448
+family rel Divides 16 cells
+family end
+abi 0 8
+abi 8 8
+abi 16 4
+abi 24 8
+abi 32 8

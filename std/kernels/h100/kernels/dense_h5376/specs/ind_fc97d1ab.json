@@ -1,0 +1,19 @@
+{
+ "entry": "ind_fc97d1ab",
+ "compiler": "triton",
+ "reason": "vLLM v0.34.0's generated kernel triton_poi_fused_gelu_mul_slice_1 (Gemma 3 27B on one H100, Inductor, the compiled graph of the w4-vllm-ref ref8 run on the H100 host, 2026-12-14: vllm 0.34.0, torch 2.14.0+cu130, triton 3.8.0, checkpoint google/gemma-3-27b-it with config.json sha256 cabd884f5e0d4f01a5bd7fe14bd4bacd0bd83f3725a02acbdc4e72dc001835fa; cache key 4bbe1bad54f1), verbatim: GELU-tanh and mul over each 43008-wide gate/up row. Compiled for cuda:90:32; its launch config is the capture's autotune result (the .best_config beside the source).",
+ "triton": "3.8.0",
+ "path": "src/inductor",
+ "module": "k_fc97d1ab",
+ "source_sha256": "fc97d1ab4f0578d6646a97f40d0b30a75268beb08aaaf78dc6ea0cff55ea0a9d",
+ "kernel": "triton_poi_fused_gelu_mul_slice_1",
+ "target": "cuda:90:32",
+ "num_warps": 4,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "out_ptr0": "*bf16:16",
+  "xnumel": "i32:16",
+  "XBLOCK": 1024
+ }
+}

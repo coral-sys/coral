@@ -1,0 +1,8 @@
+# Control: a step's changes carry other counts than the pages of its batched requests, so a pass may go past the pages of its request (expected refusal: record_group/ahead.rs::TablesAhead::of).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-record-counts-any"]
+site = "runtime/table-checks/src/staged_facts/record_group/ahead.rs::TablesAhead::of"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-record-counts-any".edit]]
+file = "runtime/table-checks/src/staged_facts/record_group/ahead.rs"
+fn = "of"
+replace = 'part_used = next.used;'
+with = 'part_used.push(usize::MAX);'

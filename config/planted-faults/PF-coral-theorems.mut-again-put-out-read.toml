@@ -1,0 +1,8 @@
+# Control: a new token may be computed from what a later run put out at a told place. That it is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-again-put-out-read"]
+site = "core/theorems/src/serving/segments.rs::control_put_out_read"
+[[planted_features.expect."PF-coral-theorems.mut-again-put-out-read".edit]]
+file = "core/spec/src/serving/session.rs"
+fn = "output_chain_valid_from"
+replace = '&&& put_out_unread(w, l, c, from)'
+with = ''

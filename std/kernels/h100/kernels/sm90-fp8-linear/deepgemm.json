@@ -1,0 +1,71 @@
+{
+ "upstream": "vllm-project/DeepGEMM 82ca617e5879d0efb0aba5b91b1c81852588af6f (vLLM v0.34.0's cmake/external_projects/deepgemm.cmake)",
+ "num_sms": 132,
+ "buckets": [
+  32,
+  64,
+  128,
+  256,
+  512,
+  1024,
+  2048,
+  4096,
+  8192
+ ],
+ "shapes": [
+  {
+   "n": 12288,
+   "k": 2048,
+   "sites": "Qwen3.6 TP1 gated delta net in_proj_qkv then in_proj_z, stacked"
+  },
+  {
+   "n": 9216,
+   "k": 2048,
+   "sites": "Qwen3.6 TP1 attention q_proj (query and gate) then k_proj then v_proj, stacked; the MTP layer's too"
+  },
+  {
+   "n": 2048,
+   "k": 4096,
+   "sites": "Qwen3.6 TP1 gated delta net out_proj and attention o_proj"
+  },
+  {
+   "n": 1024,
+   "k": 2048,
+   "sites": "Qwen3.6 shared expert gate_proj then up_proj, stacked (TP1, and TP2 where expert parallelism keeps it whole)"
+  },
+  {
+   "n": 2048,
+   "k": 512,
+   "sites": "Qwen3.6 shared expert down_proj (TP1, and TP2 where expert parallelism keeps it whole)"
+  },
+  {
+   "n": 6144,
+   "k": 2048,
+   "sites": "Qwen3.6 TP2 (per rank) gated delta net in_proj_qkv then in_proj_z, stacked"
+  },
+  {
+   "n": 4608,
+   "k": 2048,
+   "sites": "Qwen3.6 TP2 (per rank) attention q_proj (query and gate) then k_proj then v_proj, stacked"
+  },
+  {
+   "n": 2048,
+   "k": 2048,
+   "sites": "Qwen3.6 TP2 (per rank) gated delta net out_proj and attention o_proj"
+  },
+  {
+   "n": 512,
+   "k": 2048,
+   "sites": "Qwen3.6 EP2 (per rank) shared expert gate_proj then up_proj, stacked (each rank's half of the shared expert's width)"
+  },
+  {
+   "n": 2048,
+   "k": 256,
+   "sites": "Qwen3.6 EP2 (per rank) shared expert down_proj (each rank's half of the shared expert's width)"
+  }
+ ],
+ "swapab": {
+  "upstream": "flashinfer-ai/flashinfer v0.7.3 (775207deb34055667df89ed618fb4b06fc84de74), csrc/nv_internal/tensorrt_llm/deep_gemm (vLLM v0.34.0's requirements/cuda.txt pins flashinfer-python==0.7.3)",
+  "m_threshold": 32
+ }
+}

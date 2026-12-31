@@ -1,0 +1,8 @@
+# Control: a batched request of two steps passes on a plan whose batched requests run one, so its start is not its own number.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-give-two-steps"]
+site = "runtime/table-checks/src/staged_facts/written/rows_give.rs::store_gives"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-give-two-steps".edit]]
+file = "runtime/table-checks/src/staged_facts/written/rows_give.rs"
+fn = "store_gives"
+replace = '(!k.one_step || (m.count <= 1 && m.least >= 1))'
+with = 'true'

@@ -1,0 +1,9 @@
+# Control: to an engine the running session says that its state is there, whatever happened to it,
+# which is what a trait's default says; lemma_engine_says must not verify.
+[planted_features.expect."PF-coral-runtime-serving.mut-seam-whole-default"]
+site = "runtime/serving/src/seam.rs::lemma_engine_says"
+[[planted_features.expect."PF-coral-runtime-serving.mut-seam-whole-default".edit]]
+file = "runtime/serving/src/seam.rs"
+fn = "whole"
+replace = 'Self::whole(self)'
+with = 'true'

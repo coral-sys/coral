@@ -1,0 +1,33 @@
+# A card's declaration of a kernel is trusted (assumption kernel-declarations); what a catalog makes a plan's contract with is a proposal, which a start holds against
+# that declaration, and is not counted as trusted code (tcb-inventory). So nothing of the declaration's own path may be made by the proposer's code: a fault there would then
+# stand on both sides, and the comparison would not see it. The files here are those of plan/schema that the declaration goes through, the crate that hands it to a
+# start, and each card's table. The files of the contracts' texts are not here: `#[kernel_contract]` names `contract_entry::EntryOrigin` in the method `origin` that it
+# writes for a catalog; that what it writes for a declaration names none of these is a test of the macro (`a_declaration_names_no_proposer`).
+# Control: tools/lint_tests/test_declaration_asks_no_proposer.py.
+[ast.rules.declaration-asks-no-proposer]
+kind = "forbid_use_path"
+level = "deny"
+include = [
+  "plan/contract-builders/src/card.rs",
+  "plan/contract-builders/src/variant.rs",
+  "plan/kernel-declarations/src/**",
+  "plan/schema/src/binary.rs",
+  "plan/schema/src/contract_data.rs",
+  "plan/schema/src/declared.rs",
+  "plan/schema/src/ids.rs",
+  "plan/schema/src/normal.rs",
+  "plan/schema/src/normal/names.rs",
+  "std/kernels/contract-parts/src/**",
+  "std/kernels/h100-declarations/src/**",
+  "std/kernels/h100/src/declared.rs",
+  "std/kernels/mi210-declarations/src/**",
+  "std/kernels/mi210/src/declared.rs",
+]
+paths = [
+  "crate::binary::constant", "crate::binary::place", "crate::binary::scaled_at", "crate::contract_entry", "crate::contract_form", "crate::data", "crate::plan_numbers", "crate::kernel", "crate::origin", "crate::text_read", "crate::*",
+  "super::binary::constant", "super::binary::place", "super::binary::scaled_at", "super::contract_entry", "super::contract_form", "super::data", "super::plan_numbers", "super::kernel", "super::origin", "super::text_read", "super::*",
+  "super::super::contract_entry", "super::super::contract_form", "super::super::data", "super::super::plan_numbers", "super::super::kernel", "super::super::origin", "super::super::text_read", "super::super::*",
+  "coral_plan_schema::binary::constant", "coral_plan_schema::binary::place", "coral_plan_schema::binary::scaled_at", "coral_plan_schema::contract_entry", "coral_plan_schema::contract_form", "coral_plan_schema::data", "coral_plan_schema::plan_numbers", "coral_plan_schema::kernel", "coral_plan_schema::origin", "coral_plan_schema::text_read", "coral_plan_schema::*",
+  "crate::need", "super::need", "coral_kernel_contract_parts::need",
+]
+help = "what a declaration needs stands in a file that is counted (declared.rs); what a plan proposes is held against it"

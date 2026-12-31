@@ -1,0 +1,8 @@
+# Control of the look at a record's counts (session/execution_state/observe/counts.rs): a record that brought no bytes tells nothing, and is no record whose GPUs decided alike.
+[planted_features.expect."PF-coral-runtime-session.mut-observe-count-if-owed"]
+site = "runtime/session/src/execution_state/observe/counts.rs::ExecutionState::counts_are_zero"
+[[planted_features.expect."PF-coral-runtime-session.mut-observe-count-if-owed".edit]]
+file = "runtime/session/src/execution_state/observe/counts.rs"
+fn = "ExecutionState::counts_are_zero"
+replace = 'None => xs.is_empty(),'
+with = 'None => true,'

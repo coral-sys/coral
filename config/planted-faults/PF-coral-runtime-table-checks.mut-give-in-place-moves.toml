@@ -1,0 +1,8 @@
+# Control: a request that starts from another unit goes into a step in place.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-give-in-place-moves"]
+site = "runtime/table-checks/src/staged_facts/written/rows_give.rs::not_in_place"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-give-in-place-moves".edit]]
+file = "runtime/table-checks/src/staged_facts/written/rows_give.rs"
+fn = "not_in_place"
+replace = 'asks.1 && writes[d] != reads[d].from'
+with = 'false'

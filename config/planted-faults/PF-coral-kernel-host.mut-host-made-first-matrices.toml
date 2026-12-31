@@ -1,0 +1,8 @@
+# Control: a GPU that gets the first experts of all in place of its own is refused, where the kernel makes the bytes of the part.
+[planted_features.expect."PF-coral-kernel-host.mut-host-made-first-matrices"]
+site = "std/kernels/host/src/made.rs::Making::make"
+[[planted_features.expect."PF-coral-kernel-host.mut-host-made-first-matrices".edit]]
+file = "std/kernels/host/src/made.rs"
+fn = "make"
+replace = 'let first = run.first as u64;'
+with = 'let first = 0u64;'

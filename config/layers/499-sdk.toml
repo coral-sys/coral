@@ -1,0 +1,33 @@
+# External consumers depend on this facade. No implementation crate depends on it.
+[[layer]]
+name = "sdk"
+dir = "sdk"
+may_depend_on = [
+  "core/spec",
+  "core/theorems",
+  "graph/ir",
+  "graph/verifier",
+  "plan/contract-builders",
+  "plan/dataflow",
+  "plan/ir",
+  "plan/schema",
+  "plan/verifier",
+  "runtime/execution",
+  "runtime/plugin",
+  "runtime/requests",
+  "runtime/serving",
+  "runtime/submission",
+  "runtime/table-checks",
+  "server/scheduling-policy",
+  "server/worker",
+  "std/decode",
+  "std/formats",
+  "std/kernels",
+  "std/kernels/contract-forms",
+  "std/ops",
+  "std/planners",
+  "support/math",
+  "support/real-axioms",
+]
+external_allow = []
+external_build = true

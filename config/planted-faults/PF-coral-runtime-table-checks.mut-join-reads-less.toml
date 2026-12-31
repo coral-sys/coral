@@ -1,0 +1,8 @@
+# A record may list less than its plan reads.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-join-reads-less"]
+site = "runtime/table-checks/src/cell_join.rs::lemma_point_read"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-join-reads-less".edit]]
+file = "runtime/table-checks/src/cell_join.rs"
+fn = "reads_match_entry_fact"
+replace = 'rec.reads(p) == listed(w, st.names, l, p)'
+with = 'rec.reads(p) ==> listed(w, st.names, l, p)'

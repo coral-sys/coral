@@ -1,0 +1,8 @@
+# Control: copies up and down count as one way. Verus refuses one_way_apart.
+[planted_features.expect."PF-coral-driver-ffi.mut-read-both-ways"]
+site = "std/drivers/ffi/src/checks/read.rs::one_way_apart"
+[[planted_features.expect."PF-coral-driver-ffi.mut-read-both-ways".edit]]
+file = "std/drivers/ffi/src/checks/read.rs"
+fn = "one_way_apart"
+replace = 'if to_host == up || c.src.parts().1 != up || c.n == 0 || to < end {'
+with = 'if c.n == 0 || to < end {'

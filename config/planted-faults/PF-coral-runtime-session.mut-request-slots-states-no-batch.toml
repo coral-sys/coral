@@ -1,0 +1,14 @@
+# Control: a record of one request without a batch goes, though its kernels leave no state (runtime/session/src/execution_state/submit/states_by_request_slot.rs): the units of its request slot would say that they did.
+[planted_features.expect."PF-coral-runtime-session.mut-request-slots-states-no-batch"]
+site = "runtime/session/src/execution_state/submit/states_by_request_slot.rs::writes_in_place"
+[[planted_features.expect."PF-coral-runtime-session.mut-request-slots-states-no-batch".edit]]
+file = "runtime/session/src/execution_state/submit/states_by_request_slot.rs"
+fn = "writes_in_place"
+replace = '''
+{
+    !one && keeps == 1
+}'''
+with = '''
+{
+    keeps == 1
+}'''

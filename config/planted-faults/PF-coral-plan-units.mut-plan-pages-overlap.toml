@@ -1,0 +1,8 @@
+# Control: a row longer than the bytes between rows passes, so two rows of a page overlap.
+[planted_features.expect."PF-coral-plan-units.mut-plan-pages-overlap"]
+site = "plan/units/src/paged_value_layout.rs::PagedValueLayoutData::find_rows_end"
+[[planted_features.expect."PF-coral-plan-units.mut-plan-pages-overlap".edit]]
+file = "plan/units/src/paged_value_layout.rs"
+fn = "PagedValueLayoutData::find_rows_end"
+replace = 'if size <= self.rb as i128 && end <= pb as i128 {'
+with = 'if end <= pb as i128 {'

@@ -1,0 +1,12 @@
+# Control: a term that says which items store an output may read an element (expected refusal: check_lives_lead).
+[planted_features.expect."PF-coral-plan-units.mut-out-live-any-term"]
+site = "plan/units/src/one_output.rs::check_lives_lead"
+[[planted_features.expect."PF-coral-plan-units.mut-out-live-any-term".edit]]
+file = "plan/units/src/one_output.rs"
+fn = "check_lives_lead"
+replace = '''
+if !item {
+            return false;
+        }
+'''
+with = ''

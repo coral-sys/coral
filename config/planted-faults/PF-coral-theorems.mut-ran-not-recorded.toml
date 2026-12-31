@@ -1,0 +1,8 @@
+# Control: the claim no longer counts the events of a call. That a record without them breaks it must not verify.
+[planted_features.expect."PF-coral-theorems.mut-ran-not-recorded"]
+site = "core/theorems/src/end_to_end/controls/ran.rs::control_call_not_recorded"
+[[planted_features.expect."PF-coral-theorems.mut-ran-not-recorded".edit]]
+file = "core/spec/src/execution/run/calls_ran.rs"
+fn = "call_ran"
+replace = ' && st.units[u].events.len() == c.events.len()'
+with = ''

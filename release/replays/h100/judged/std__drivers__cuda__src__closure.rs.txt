@@ -1,0 +1,2 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+owed coral/std/drivers/cuda/src/closure.rs as 401d66d6ab672b23ea50d367dd495110225c7c09aaf5d37646417da8addc8163 since 64fe4f8e0c0193eef0f78cb637ca5ee3ac66bdab: #26810: which variables a library may open under is judged by one checked type; the calls that a capture records are as before

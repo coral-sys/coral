@@ -1,0 +1,18 @@
+# Control: the tokens of another session of the same server.
+# The trace and the witness are of one session, the gate of another.
+[planted_features.expect."PF-coral-runtime-plugin.mut-gate-other-session"]
+site = "runtime/plugin/src/plugin/serving/gate.rs::control_other_session"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-gate-other-session".edit]]
+file = "runtime/plugin/src/plugin/serving/gate.rs"
+after = "lemma_end_is_last"
+with = '''
+fn control_other_session(g: &mut Gate, q: ReqId, item: StreamItem, Ghost(t): Ghost<SessionTrace>, Tracked(seen): Tracked<&DeviceRecordsSeen>) -> (w: ReleasedToken)
+    requires
+        t.opened == Gate::opened(old(g)) && t.world == DeviceRecordsSeen::says(seen) && t.asked.contains_key(q) && release_claim(t) && claimed_by_any(t),
+        t.asked == Gate::asked(old(g)),
+        t.world.sid != Gate::session(old(g)),
+        client_may_have_read(t, q, Gate::given(old(g), q).push(response_item(item))),
+{
+    g.release_token(q, item, Ghost(t), Tracked(seen))
+}
+'''

@@ -1,0 +1,17 @@
+# Control: a look at the handles of one session and a side of another.
+[planted_features.expect."PF-coral-runtime-plugin.mut-look-two-sessions"]
+site = "runtime/plugin/src/plugin/serving/seen.rs::control_two_sessions"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-look-two-sessions".edit]]
+file = "runtime/plugin/src/plugin/serving/seen.rs"
+after = "look"
+with = '''
+fn control_two_sessions<B: DeviceRecords>(arena: &SealedArena, devs: &[B], hosts: &[HostSide])
+    requires
+        every_registered_device(arena.registered(), devs@, hosts@),
+        forall|d: int| 0 <= d < devs@.len() ==> (#[trigger] devs@[d]).wf() && devs@[d].view().sid == arena.sid(),
+        forall|h: int| 0 <= h < hosts@.len() ==> (#[trigger] hosts@[h]).wf(),
+        hosts@.len() > 0 && hosts@[0].sid() != arena.sid(),
+{
+    let _ = look(arena, devs, hosts);
+}
+'''

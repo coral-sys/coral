@@ -1,0 +1,40 @@
+# Control of a record's launch tickets: the later slices are not looked at, so a launch before a slice of its GPU is
+# called its registered device id's last and gives a ticket, by which the session sees that the GPU finished. ends_owner must not verify.
+[planted_features.expect."PF-coral-runtime-runner.mut-record-row-end-no-slice"]
+site = "runtime/runner/src/runner/record/submits.rs::ends_owner"
+[[planted_features.expect."PF-coral-runtime-runner.mut-record-row-end-no-slice".edit]]
+file = "runtime/runner/src/runner/record/submits.rs"
+fn = "ends_owner"
+replace = '''
+while n < runs.at.len()
+        invariant
+            x == runs.at@ && holds_unsliced_events(w, x) && w == *rec.events && r3 == (
+                rec.k as nat,
+                rec.frame,
+                w@,
+            ),
+            at_place(w, x, (i, at.1 as int, k)) && runs_fit(s@, r3, *runs),
+            i == at.0 && at.1 <= n <= x.len() && 0 <= i < w@.len() && !in_slice(x, i) && *owner
+                == w@[i].owner,
+            forall|a: int| at.1 <= a < n ==> *owner != LogOwner::Device((#[trigger] x[a]).dev),
+        decreases x.len() - n,
+    {
+        if owner.same(&LogOwner::Device(runs.at[n].dev)) {
+            proof {
+                let a = x[n as int];
+                assert(a.lo < a.hi) by {
+                    reveal(runs_fit);
+                }
+                runs_at::lemma_slice_owner(s@, r3, *runs, n as int, a.lo as int);
+                assert(i < a.lo) by {
+                    reveal(at_place);
+                    reveal(in_slice);
+                    assert(!(x[n as int].lo <= i < x[n as int].hi));
+                }
+                assert(w@[a.lo as int].owner == w@[i].owner);
+            }
+            return false;
+        }
+        n += 1;
+    }'''
+with = ''

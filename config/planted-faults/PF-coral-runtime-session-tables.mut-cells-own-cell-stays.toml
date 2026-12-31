@@ -1,0 +1,8 @@
+# A write destroys only what `spoils` names: with one that is always false a record writes over a held value and nobody sees it.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-cells-own-cell-stays"]
+site = "runtime/session-tables/src/cells.rs::lemma_own_cell_overwritten"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-cells-own-cell-stays".edit]]
+file = "runtime/session-tables/src/cells.rs"
+fn = "write_destroys_cell"
+replace = 'w == d || spoils(w, d)'
+with = 'spoils(w, d)'

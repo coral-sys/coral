@@ -1,0 +1,71 @@
+coral-code-object 1
+entry fi_gdn_prefill_rows_bf16
+symbol kernel_cutlass_kernel_flashinfergdn_kernelsdelta_rule_dsldelta_rule_sm90_FullyFusedDeltaRuleSm90_object_at__tensorptrf32gmemalign16o1_tensorptrf32gmemalign16o1_CopyAtom_ThrID10_TVLayoutSr_0
+target cuda:sm_90a:32
+code-sha256 0b595cfa282921cc4ac8663dd5f2f4e1011798fc4f6a28501a121aaa267df74d
+block 512
+shared 185728
+param g_alpha b16 16
+param g_beta b16 16
+param tma_atom_q tmap 16
+param tma_tensor_q b12 1
+param tma_atom_k tmap 16
+param tma_tensor_k b12 1
+param tma_atom_v tmap 16
+param tma_tensor_v b12 1
+param tma_atom_o tmap 16
+param tma_tensor_o b12 1
+param g_state b48 16
+param g_init_state b48 16
+param g_state_indices b16 4
+param g_tensormaps b16 128
+param g_load_tensormaps b16 128
+param cu_seqlens b16 8
+param scale f32 1
+param num_q_heads i32 1
+param num_k_heads i32 1
+param num_v_heads i32 1
+param num_sab_heads i32 1
+param num_seqs i32 1
+param total_checkpoints i32 1
+param checkpoint_every_n_tokens i32 1
+family dims rows seqs
+family carry rows in tma_tensor_q 0
+family tmap tma_atom_q bf16 dims 128 rows 16 strides 4096 256 box 64 64 1 swizzle 128b l2 128b read
+family tmap tma_atom_k bf16 dims 128 rows 16 strides 4096 256 box 64 64 1 swizzle 128b l2 128b read
+family tmap tma_atom_v bf16 dims 128 rows 32 strides 8192 256 box 64 64 1 swizzle 128b l2 128b read
+family tmap tma_atom_o bf16 dims 128 rows 32 strides 8192 256 box 16 64 1 swizzle 32b l2 128b write
+family shared-need 185728
+family end
+provenance source flashinfer.gdn_kernels.delta_rule_dsl.delta_rule_sm90 46b8c471f5621d38418c0db9dd2b51392f1b1079b42da34ff60be8d5f8121256
+provenance tree src/flashinfer da116dcf6e6757af684489d4c254566903aa3a1b10f5ebaed20454a5cc1c7e55
+provenance shim include/flashinfer/__init__.py 03c0d9b798c081b2e267b5f1ae3f96da26ad790b38300429d05be7e7576dd2aa
+provenance shim include/flashinfer/gdn_kernels/__init__.py 15be067b557ac0b9a42ed9692e324b8e4af057a3644d79e451681f72907a0517
+provenance shim include/flashinfer/utils.py 4df675b4b44f24499b96d32a6c30df678018dd93a6807bdf8ed6eca66c3b84d6
+provenance compiler cutedsl 4.8.0 cu13 sm_90a enable-tvm-ffi
+provenance cutedsl-wheels 6336a8a43fe2ffd85a44f42f1a7f4d7dbf00484af692abbcad4d2b61c1b3bcb0
+provenance call delta_rule_prefill_dsl_sm90 14996ed7624c6b317d7138acb46afa52d71975261423c7a3d54171f9a37088f9
+abi 0 16
+abi 16 16
+abi 48 128
+abi 176 12
+abi 240 128
+abi 368 12
+abi 432 128
+abi 560 12
+abi 624 128
+abi 752 12
+abi 768 48
+abi 816 48
+abi 864 16
+abi 880 16
+abi 896 16
+abi 912 16
+abi 928 4
+abi 932 4
+abi 936 4
+abi 940 4
+abi 944 4
+abi 948 4
+abi 952 4
+abi 956 4

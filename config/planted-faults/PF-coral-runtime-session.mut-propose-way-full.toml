@@ -1,0 +1,8 @@
+# Control: a pass goes out though every place on the way is taken, so it would take the outbox of a record that the host has not read yet.
+[planted_features.expect."PF-coral-runtime-session.mut-propose-way-full"]
+site = "runtime/session/src/execution_state/propose.rs::ExecutionState::may_go"
+[[planted_features.expect."PF-coral-runtime-session.mut-propose-way-full".edit]]
+file = "runtime/session/src/execution_state/propose.rs"
+fn = "ExecutionState::may_go"
+replace = 'if self.path.step_submissions_in_flight() >= self.path.depth() || self.path.next_record()'
+with = 'if self.path.next_record()'

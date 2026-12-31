@@ -1,0 +1,22 @@
+coral-code-object 1
+entry ind_da55bf16
+symbol triton_poi_fused_mul_rocm_unquantized_gemm_silu_slice_view_1
+target hip:gfx90a:64
+code-sha256 5e3335b4ea1de30f15dcaba274a30080e76cdbfdfd03eea9081ae67b97e6fbd7
+code-text-sha256 8b1f62f6a0fab0af36ce2981ccadf90e1e3f034f9cce1e531838ec196f32b8b3
+block 256
+shared 0
+param in_ptr0 ptr 16
+param out_ptr0 ptr 16
+param xnumel i32 16
+param global_scratch null 1
+param profile_scratch null 1
+const XBLOCK 1024
+provenance source k_da55bf16 da55bf16a58bfdf720822554916784663efbea9ec482f69f378527800ffb2145
+provenance compiler triton 3.8.0 warps 4 stages 1 line-info off
+provenance triton-files-sha256 cf673875be70b48ca0815c00878a9351c6c802d01a85932c150681577c8cffda
+abi 0 8
+abi 8 8
+abi 16 4
+abi 24 8
+abi 32 8

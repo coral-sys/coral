@@ -1,0 +1,8 @@
+# Control: verified startup asks the loads of the plans that copy pages, and leaves out all others.
+[planted_features.expect."PF-coral-runtime-execution.mut-reserved-pages-other-plans-asked"]
+site = "runtime/execution/src/session/homes/reserved_pages.rs::check_reserved_pages"
+[[planted_features.expect."PF-coral-runtime-execution.mut-reserved-pages-other-plans-asked".edit]]
+file = "runtime/execution/src/session/homes/reserved_pages.rs"
+fn = "check_reserved_pages"
+replace = 'if !copies[q] {'
+with = 'if copies[q] {'

@@ -1,0 +1,8 @@
+# Control: a word that the rule refuses counts as read; lemma_unkept_stays must not verify.
+[planted_features.expect."PF-coral-theorems.mut-seen-word-not-kept"]
+site = "core/theorems/src/execution/run/read_back.rs::lemma_unkept_stays"
+[[planted_features.expect."PF-coral-theorems.mut-seen-word-not-kept".edit]]
+file = "core/theorems/src/execution/run/read_back/run.rs"
+fn = "read_of"
+replace = '''&& (a.keeps)(rd[k].out)'''
+with = ''''''

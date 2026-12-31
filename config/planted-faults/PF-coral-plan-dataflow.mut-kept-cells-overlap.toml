@@ -1,0 +1,8 @@
+# Control: the cached positions of a page may overlap.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-overlap"]
+site = "plan/dataflow/src/kept_cells_check.rs::check_cells_apart"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-cells-overlap".edit]]
+file = "plan/dataflow/src/kept_cells_check.rs"
+fn = "check_cells_apart"
+replace = 'cached_positions_end(c).is_some()'
+with = 'c.rows_per_page > 0'

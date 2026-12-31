@@ -1,0 +1,26 @@
+coral-code-object 1
+entry turn_rows_bf16
+symbol coral_turn_rows
+target cuda:sm_90:32
+code-sha256 fe5aa5599ef5ca8bf79dd8bb152bb16c67dd03a4b9bf10c9904fac3122137c49
+block 256
+shared 0
+param x ptr 2
+param cos ptr 2
+param sin ptr 2
+param y ptr 2
+param heads i32 1
+param head i32 2
+family dims rows heads head
+family grid rows 1 1
+family launch_bounds 256
+family end
+provenance source src/turn_rows.cu 134ac7f9aa3a56705aaf16be65c02a079f4570d9bc9d57b76bef201d9c0bde48
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _134ac7f9_12_turn_rows_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 4
+abi 36 4

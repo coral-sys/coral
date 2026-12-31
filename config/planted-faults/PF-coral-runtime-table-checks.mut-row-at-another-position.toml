@@ -1,0 +1,8 @@
+# Control: a batched request passes that the session tells at another position than the batch's (expected refusal: lows.rs::check_aux_input_at_position).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-row-at-another-position"]
+site = "runtime/table-checks/src/staged_facts/written/lows.rs::check_aux_input_at_position"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-row-at-another-position".edit]]
+file = "runtime/table-checks/src/staged_facts/written/lows.rs"
+fn = "check_aux_input_at_position"
+replace = 'r.pos as usize == pos && near && whole'
+with = 'near && whole'

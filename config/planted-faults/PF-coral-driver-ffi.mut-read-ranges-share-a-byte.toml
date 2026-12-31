@@ -1,0 +1,8 @@
+# Control: two ranges that share one byte are let through. Verus refuses raw_copy_ok.
+[planted_features.expect."PF-coral-driver-ffi.mut-read-ranges-share-a-byte"]
+site = "std/drivers/ffi/src/checks/read.rs::raw_copy_ok"
+[[planted_features.expect."PF-coral-driver-ffi.mut-read-ranges-share-a-byte".edit]]
+file = "std/drivers/ffi/src/checks/read.rs"
+fn = "raw_copy_ok"
+replace = 'de <= src || se <= dst'
+with = 'de - 1 <= src || se <= dst'

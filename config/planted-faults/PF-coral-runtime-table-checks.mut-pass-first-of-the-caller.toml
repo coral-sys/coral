@@ -1,0 +1,8 @@
+# Control: a table of first first positions may hold any number that the caller of a pass wrote there, such as 0 for each request (expected refusal: staged_facts/record_check/plain_pages/first_rows.rs::check_table).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-pass-first-of-the-caller"]
+site = "runtime/table-checks/src/staged_facts/record_check/plain_pages/first_rows.rs::check_table"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-pass-first-of-the-caller".edit]]
+file = "runtime/table-checks/src/staged_facts/record_check/plain_pages/first_rows.rs"
+fn = "check_table"
+replace = 'Some(y) if y == x || !exact && 0 <= y && y <= x => {},'
+with = 'Some(_) => {},'

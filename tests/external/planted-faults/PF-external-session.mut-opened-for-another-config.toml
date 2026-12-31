@@ -1,0 +1,24 @@
+# Control of a session of a user's own: his start says that the host has memory without end, whatever the caller gave. The session was then not opened for the caller's config, and Verus has to refuse the line that says so.
+# refused with: error: postcondition not satisfied
+# refused with: r matches Ok(s) ==> s.opened_for(c),
+[planted_features.expect."PF-external-session.mut-opened-for-another-config"]
+site = "session/src/lib.rs::start"
+[[planted_features.expect."PF-external-session.mut-opened-for-another-config".edit]]
+file = "session/src/lib.rs"
+fn = "start"
+replace = '''
+),
+{
+    let opened = match ServingSession::<Library<D>, Rule, Safetensors, T, WeightKernels>::open::<
+        _,
+        _,
+    >(c, target, weight_kernels'''
+with = '''
+),
+{
+    let mut own = c;
+    own.host_memory_bytes = u64::MAX;
+    let opened = match ServingSession::<Library<D>, Rule, Safetensors, T, WeightKernels>::open::<
+        _,
+        _,
+    >(own, target, weight_kernels'''

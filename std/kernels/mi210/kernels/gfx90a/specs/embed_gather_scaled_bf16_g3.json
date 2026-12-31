@@ -1,0 +1,50 @@
+{
+ "entry": "embed_gather_scaled_bf16_g3",
+ "compiler": "hipcc",
+ "reason": "custom: embed.hip's row gather with Gemma 3 27B's embedding scale (73.5) applied to each value; vLLM applies it in a second launch fused with the first norm (ind_b7dc15ae)",
+ "file": "src/embed_scaled.hip",
+ "source_sha256": "97153f11b9cb608c4decee974e9a53ee3225aace2adf972c5af9dcbc3aecbcd3",
+ "kernel": "coral_embed_gather_scaled",
+ "target": "hip:gfx90a:64",
+ "block": 256,
+ "defines": {
+  "SCALE_Q16": 4816896
+ },
+ "params": [
+  [
+   "tok",
+   "ptr",
+   4
+  ],
+  [
+   "table",
+   "ptr",
+   16
+  ],
+  [
+   "out",
+   "ptr",
+   16
+  ],
+  [
+   "err",
+   "ptr",
+   4
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "n",
+   "i64",
+   1
+  ],
+  [
+   "vocab",
+   "i64",
+   1
+  ]
+ ]
+}

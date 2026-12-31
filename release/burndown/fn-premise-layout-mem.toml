@@ -1,0 +1,4 @@
+key = "fn:premise_layout_mem"
+owner = "lead3-engine-exec"
+target = "Fri 2027-01-08 12:00 PT: paused by user directive 2026-12-22 18:32 PT until the proto-v11 GO decision; Wed 2026-12-30 18:00 PT: L14's premise bundle (boot certified::args_ok::call_facts_premises, layout_mem_asked) keeps premise_layout_mem only for a launch with a buffer in the peer workspace; every other launch takes it from its record's memory holding the cached regions (iface mem_rec::step_mem_recorded, alloc::cached_allocated, through certified::args_ok::lemma_layout_mem_at). Closes when the peer arena joins the rank's byte authority (Wave 2A step 5) and peer launches land through the ledger"
+names = ["premise_layout_mem"]

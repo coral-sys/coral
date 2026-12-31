@@ -1,0 +1,15 @@
+# Control: running code takes the arena that a proof built from its parts; Verus's mode check refuses.
+[planted_features.expect."PF-coral-runtime-plugin.mut-arena-runs"]
+site = "runtime/plugin/src/plugin/arena/built_of.rs::control_arena_runs"
+by = "compiler"
+obligation = { says = ["cannot access spec-mode place in executable context"] }
+[[planted_features.expect."PF-coral-runtime-plugin.mut-arena-runs".edit]]
+file = "runtime/plugin/src/plugin/arena/built_of.rs"
+after = "lemma_sealed_arena_of"
+with = '''
+/// Planted `mut-arena-runs`: running code takes the arena.
+fn control_arena_runs<B: Backend>(devs: Ghost<Seq<B>>, hosts: Ghost<Seq<HostSide>>, sid: Ghost<SessionId>, d: Ghost<Deployment>) -> SealedArena {
+    let ghost x = lemma_sealed_arena_of(Seq::empty(), devs@, hosts@, sid@, d@, false);
+    x
+}
+'''

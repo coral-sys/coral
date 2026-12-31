@@ -1,0 +1,8 @@
+# Control: the live rows need neither a range nor a fact that bounds them.
+[planted_features.expect."PF-coral-plan-devices.mut-output-live-uncapped"]
+site = "plan/devices/src/outputs.rs::check_bound_within"
+[[planted_features.expect."PF-coral-plan-devices.mut-output-live-uncapped".edit]]
+file = "plan/devices/src/outputs.rs"
+fn = "check_bound_within"
+replace = 'check_never_less(ns, a, b)'
+with = 'true'

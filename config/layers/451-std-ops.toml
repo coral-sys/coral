@@ -1,0 +1,27 @@
+# std/ops/ (plugin kind `ops`): op values and their relations (OpSpec). One layer for every crate of the kind, first- or
+# third-party, so an outside plugin gets the same rule. The kind edges are fixed (the unified architecture's plugin
+# kinds):
+#   formats, ops  <-  rewrites, decode  <-  models, kernels (and backends)      frontends      coral-runtime-execution  <-  policy
+# Every kind may use coral-runtime-plugin, coral-plan-verifier and the vendor-free core crates; no plugin depends on another
+# of its own kind (the layer does not list itself). The quantized operators have
+# a layer beside them (452-std-ops-quant.toml), and so have the common part of the operators that
+# only some models use (453-std-ops-shaped.toml) and each family that stands on it (454, 455). An operator's meaning is a real function, so this kind also uses
+# the math base (support/math) and the trusted real functions (support/real-axioms). The list is a rule, not an inventory of edges
+# in use (report_unused = false). Controls: tools/lint_tests/test_tiers.py (PluginKinds).
+[[layer]]
+name = "std/ops"
+dir = "std/ops"
+exclude_dirs = ["std/ops/hyper-connections", "std/ops/quant", "std/ops/shaped", "std/ops/sparse-attention"]
+allow_empty = true
+report_unused = false
+may_depend_on = [
+  "support/collections",
+  "support/math",
+  "std/kernels/manifest",
+  "support/real-axioms",
+  "core/spec",
+  "graph/ir",
+  "runtime/plugin",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

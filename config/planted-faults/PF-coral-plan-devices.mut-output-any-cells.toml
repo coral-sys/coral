@@ -1,0 +1,8 @@
+# Control: an output may lie in other bytes than its contract writes.
+[planted_features.expect."PF-coral-plan-devices.mut-output-any-cells"]
+site = "plan/devices/src/outputs.rs::check_cell_in_write_view"
+[[planted_features.expect."PF-coral-plan-devices.mut-output-any-cells".edit]]
+file = "plan/devices/src/outputs.rs"
+fn = "check_cell_in_write_view"
+replace = '!cell_eq(c, &w.write_units[u])'
+with = 'false'

@@ -1,0 +1,16 @@
+# Control: a limited input that is no weight leaf passes at open (list_input, session/opened/weight_limits.rs).
+# Planted control `mut-limit-any-value`: a value that is no weight leaf passes.
+[planted_features.expect."PF-coral-runtime-execution.mut-limit-any-value"]
+site = "runtime/execution/src/session/opened/weight_limits.rs::list_input"
+[[planted_features.expect."PF-coral-runtime-execution.mut-limit-any-value".edit]]
+file = "runtime/execution/src/session/opened/weight_limits.rs"
+fn = "list_input"
+replace = '''
+    match row {
+'''
+with = '''
+    if row.is_none() {
+        return Ok(());
+    }
+    match row {
+'''

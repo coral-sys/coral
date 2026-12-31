@@ -1,0 +1,17 @@
+# Control: a view whose cell offsets load index words reads the same bytes at every memory.
+[planted_features.expect."PF-coral-plan-devices.mut-copy-fixed-word-offset"]
+site = "plan/devices/src/copy/meets/fixed.rs::control_word_offset"
+[[planted_features.expect."PF-coral-plan-devices.mut-copy-fixed-word-offset".edit]]
+file = "plan/devices/src/copy/meets/fixed.rs"
+after = "lemma_copies_fixed"
+with = '''
+/// `mut-copy-fixed-word-offset`: a view whose cell offsets may load index words is handed in. Where its cells lie then
+/// depends on memory, so the call must be refused at `lemma_view_fixed`'s word-free premise.
+proof fn control_word_offset(v: View, args: Args, m0: Mem, m1: Mem)
+    requires
+        forall|g: int| 0 <= g < v.guards.len() ==> (#[trigger] v.guards[g]).words.len() == 0,
+        forall|c: int| 0 <= c < v.write_units.len() ==> (#[trigger] v.write_units[c]).offset.words.len() == 0,
+{
+    lemma_view_fixed(v, args, m0, m1);
+}
+'''

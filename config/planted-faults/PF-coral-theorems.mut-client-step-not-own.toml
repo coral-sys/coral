@@ -1,0 +1,8 @@
+# Control: the claim does not say that the steps whose tokens were delivered to a client are its request's own. lemma_given_at, on which the control that refuses the token of another batched request stands, must not verify.
+[planted_features.expect."PF-coral-theorems.mut-client-step-not-own"]
+site = "core/theorems/src/serving/segments.rs::lemma_given_at"
+[[planted_features.expect."PF-coral-theorems.mut-client-step-not-own".edit]]
+file = "core/spec/src/serving/session.rs"
+fn = "chain_ok"
+replace = 'w.m[q].own.contains(#[trigger] c[i]) && valid.contains(outs[i]) && gave(w, l, c[i], outs[i])'
+with = 'valid.contains(outs[i]) && gave(w, l, #[trigger] c[i], outs[i])'

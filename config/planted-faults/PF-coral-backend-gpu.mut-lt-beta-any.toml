@@ -1,0 +1,9 @@
+# Control: the BLASLt reader admits a beta past 1 in `lt-op`. op must not verify.
+# Planted control `mut-lt-beta-any`: a beta past 1 is read (the reader must admit only 0 and 1).
+[planted_features.expect."PF-coral-backend-gpu.mut-lt-beta-any"]
+site = "std/backends/gpu/src/lt/lines.rs::op"
+[[planted_features.expect."PF-coral-backend-gpu.mut-lt-beta-any".edit]]
+file = "std/backends/gpu/src/lt/lines.rs"
+fn = "op"
+replace = 'let beta_max = 1u64;'
+with = 'let beta_max = 9u64;'

@@ -1,0 +1,8 @@
+# Control: a session that went on may be given other results for the calls of its past. Then the memory of its past need not stay.
+[planted_features.expect."PF-coral-runtime-session.mut-past-other-results"]
+site = "runtime/session/src/execution_state/serial/build.rs::lemma_step_by_step"
+[[planted_features.expect."PF-coral-runtime-session.mut-past-other-results".edit]]
+file = "runtime/session/src/execution_state/serial/build.rs"
+fn = "runs_agree_on_event"
+replace = "&&& c.given[(e.step, e.unit)] == c2.given[(e.step, e.unit)]"
+with = ""

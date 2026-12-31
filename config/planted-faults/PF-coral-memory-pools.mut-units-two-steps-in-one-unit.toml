@@ -1,0 +1,9 @@
+# Control: Two steps of a batched request are written into one unit.
+# Verus refuses take_unit_for_proposed_step.
+[planted_features.expect."PF-coral-memory-pools.mut-units-two-steps-in-one-unit"]
+site = "std/memory/pools/src/units/proposed_steps.rs::RecurrentStatePool::take_unit_for_proposed_step"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-two-steps-in-one-unit".edit]]
+file = "std/memory/pools/src/units/proposed_steps.rs"
+fn = "RecurrentStatePool::take_unit_for_proposed_step"
+replace = 'self.unjudged_units.push(s, u);'
+with = 'self.unjudged_units.push(s, match self.unjudged_units.list(s) { Some(r) if r.len() > 0 => r[r.len() - 1], _ => u });'

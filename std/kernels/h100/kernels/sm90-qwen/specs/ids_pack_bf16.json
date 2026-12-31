@@ -1,0 +1,41 @@
+{
+ "entry": "ids_pack_bf16",
+ "compiler": "nvcc",
+ "reason": "sm_90 build at the two-GPU (TP2) shapes of the gfx90a entry ids_pack_bf16 (same source and constants): own: every layer's router ids (one [L, R, K] value) as BF16 into this rank's slot of the last all-reduce's id region, zeros in the others; one launch",
+ "file": "../../../mi210/kernels/gfx90a/src/ids_pack.hip",
+ "source_sha256": "ba1bc8662b634b494280aee2a01a92e6aad6de230c4ad3ee236ebe243b7b8ac0",
+ "kernel": "ids_pack",
+ "target": "cuda:90:32",
+ "block": 320,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "defines": {
+  "CORAL_K": 8,
+  "CORAL_PER": 320,
+  "CORAL_WORLD": 2
+ },
+ "params": [
+  [
+   "ids",
+   "ptr",
+   4
+  ],
+  [
+   "out",
+   "ptr",
+   2
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "rank",
+   "i32",
+   1
+  ]
+ ]
+}

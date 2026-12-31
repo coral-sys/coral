@@ -1,0 +1,8 @@
+# Control: a row that holds is taken away from the others, not added (check_factors).
+[planted_features.expect."PF-coral-plan-analysis.mut-overlap-negative-factor"]
+site = "plan/analysis/src/follows.rs::check_factors"
+[[planted_features.expect."PF-coral-plan-analysis.mut-overlap-negative-factor".edit]]
+file = "plan/analysis/src/follows.rs"
+fn = "check_factors"
+replace = 'r >= rows.len() || m < 0'
+with = 'r >= rows.len()'

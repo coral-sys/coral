@@ -1,0 +1,9 @@
+# Control: A batched request leaves a state on the way though no unit is free for it.
+# Verus refuses ways_at.
+[planted_features.expect."PF-coral-runtime-execution.mut-ways-without-a-free-unit"]
+site = "runtime/execution/src/session/control/apart_rows/ways.rs::EngineHandle::ways_at"
+[[planted_features.expect."PF-coral-runtime-execution.mut-ways-without-a-free-unit".edit]]
+file = "runtime/execution/src/session/control/apart_rows/ways.rs"
+fn = "EngineHandle::ways_at"
+replace = 'if w > 0 && ways.len() >= room {'
+with = 'if false {'

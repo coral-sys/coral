@@ -1,0 +1,8 @@
+# Control: a port counts by batch tokens where a batched request may run several; check_port must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-backs-long-rows"]
+site = "runtime/table-checks/src/staged_facts/record_open_backs.rs::check_port"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-backs-long-rows".edit]]
+file = "runtime/table-checks/src/staged_facts/record_open_backs.rs"
+fn = "check_port"
+replace = 'if t.starts.is_some() {'
+with = 'if false {'

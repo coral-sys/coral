@@ -1,0 +1,51 @@
+coral-code-object 1
+entry gdn_mtp_post_conv_f32_vh2_silu_split1
+symbol _ZN50_GLOBAL__N__1da24e87_26_fused_gdn_decode_kernel_cu31gdn_decode_post_conv_mtp_kernelIfLi2ELb0ELi1EEEvPK13__nv_bfloat16S3_S3_PKfPKvPKiS9_S9_PT_S3_S7_PS1_iiiibffNS_16GdnDecodeStridesE
+target cuda:sm_90a:32
+code-sha256 dfe72fd98e529ab89b45d4194d31c1dda17dd08ff63d85edaf03ff536c2a1cfa
+block 256
+shared 0
+param mixed_qkv ptr 16
+param a ptr 16
+param b ptr 16
+param a_log ptr 16
+param dt_bias ptr 16
+param state_indices ptr 16
+param cu_seqlens ptr 16
+param num_accepted_tokens ptr 16
+param state ptr 16
+param output_gate ptr 16
+param norm_weight ptr 16
+param out ptr 16
+param H i32 1
+param HV i32 1
+param state_indices_width i32 1
+param dt_bias_type i32 1
+param norm_weight_is_bf16 bool 1
+param scale f32 1
+param norm_eps f32 1
+param strides b40 8
+provenance source src/vllm034/csrc/gdn/fused_gdn_decode_kernel.cu 1da24e878f4dd47e9a07837309307bcd4a108d5fe982f12ce6306c607901b2cc
+provenance tree src/vllm034/csrc 998b71e1e2d2d059f1cc0917339ee015a49264cab79d5a6cbf4258a7974e521f
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3 -std=c++20 --expt-relaxed-constexpr -DENABLE_FP8 -DNDEBUG -Iinclude/vllm034/csrc/gdn -Isrc/vllm034/csrc
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _1da24e87_26_fused_gdn_decode_kernel_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 8
+abi 88 8
+abi 96 4
+abi 100 4
+abi 104 4
+abi 108 4
+abi 112 1
+abi 116 4
+abi 120 4
+abi 128 40

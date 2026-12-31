@@ -1,0 +1,8 @@
+# Control: a mark loses its pages and the table still has them.
+[planted_features.expect."PF-coral-runtime-execution.mut-near-kept-in-the-table"]
+site = "runtime/execution/src/session/control/prefix_cache/windowed_pages.rs::WindowedPages::take"
+[[planted_features.expect."PF-coral-runtime-execution.mut-near-kept-in-the-table".edit]]
+file = "runtime/execution/src/session/control/prefix_cache/windowed_pages.rs"
+fn = "take"
+replace = 'self.pages_by_mark[n as usize] = [NONE; MOST_WINDOWED];'
+with = ''

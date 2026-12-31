@@ -1,0 +1,13 @@
+# A plan whose entry facts are of kept outputs may open with no port that reads one.
+# Planted control: a plan with such entry facts and no port that reads kept outputs opens. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-feed-no-port"]
+site = "runtime/table-checks/src/staged_facts/record_open_feed.rs::open_feed"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-feed-no-port".edit]]
+file = "runtime/table-checks/src/staged_facts/record_open_feed.rs"
+fn = "open_feed"
+replace = '''
+if xs.is_empty() {
+        return Err(PlanPlacesFault::FeedKept);
+    }
+'''
+with = ''

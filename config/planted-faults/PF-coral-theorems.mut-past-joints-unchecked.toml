@@ -1,0 +1,8 @@
+# Control: collective_facts_hold without the static check joints_plain on the collectives; lemma_param_facts must not verify.
+[planted_features.expect."PF-coral-theorems.mut-past-joints-unchecked"]
+site = "core/theorems/src/execution/run/past_run.rs::lemma_param_facts"
+[[planted_features.expect."PF-coral-theorems.mut-past-joints-unchecked".edit]]
+file = "core/theorems/src/execution/run/past_run.rs"
+fn = "lemma_param_facts"
+replace = 'joints_plain(d),'
+with = ''

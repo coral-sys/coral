@@ -1,0 +1,8 @@
+# Control: two buffers of one allocation are compared as if they began at one byte.
+[planted_features.expect."PF-coral-plan-analysis.mut-spares-one-start"]
+site = "plan/analysis/src/write_spares.rs::check_unit_spares"
+[[planted_features.expect."PF-coral-plan-analysis.mut-spares-one-start".edit]]
+file = "plan/analysis/src/write_spares.rs"
+fn = "check_unit_spares"
+replace = 'cell_access_ref(v, c, s)'
+with = 'cell_access_ref(v, c, 0)'

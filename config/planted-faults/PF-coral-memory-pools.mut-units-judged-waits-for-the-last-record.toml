@@ -1,0 +1,9 @@
+# Control: A unit that the last record did not use waits for that record.
+# Verus refuses commit_last_proposed_state.
+[planted_features.expect."PF-coral-memory-pools.mut-units-judged-waits-for-the-last-record"]
+site = "std/memory/pools/src/units/proposed_steps.rs::RecurrentStatePool::commit_last_proposed_state"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-judged-waits-for-the-last-record".edit]]
+file = "std/memory/pools/src/units/proposed_steps.rs"
+fn = "RecurrentStatePool::commit_last_proposed_state"
+replace = 'let until = if r == 0 { self.last[s] } else { 0 };'
+with = 'let until = self.last[s];'

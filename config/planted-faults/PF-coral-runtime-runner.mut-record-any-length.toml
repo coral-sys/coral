@@ -1,0 +1,20 @@
+# Control: an upload takes the top staging slot whatever its length, so it could stage the wrong number of
+# bytes.
+[planted_features.expect."PF-coral-runtime-runner.mut-record-any-length"]
+site = "runtime/runner/src/runner/record/events.rs::Sides::upload_arm"
+[[planted_features.expect."PF-coral-runtime-runner.mut-record-any-length".edit]]
+file = "runtime/runner/src/runner/record/events.rs"
+fn = "upload_arm"
+replace = '''
+if !sl.stage.is_empty() && B::slot_range(&sl.stage[sl.stage.len() - 1].slot).length() != dst.length() {
+            let r = Err(InvocationRefused::SlotLength(i));
+            c.out.held = Ghost(c.out.held@.push(h));
+            c.out.left = Ghost(c.out.left@.push(Seq::<u8>::empty()));
+            proof {
+                assert(slots@ =~= sl0);
+                lemma_upload_refused::<B, K>(s0, rk3, id, sl0, (c0, *c), r);
+            }
+            return r;
+        }
+'''
+with = ''

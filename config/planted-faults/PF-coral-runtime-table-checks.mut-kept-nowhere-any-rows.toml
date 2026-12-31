@@ -1,0 +1,8 @@
+# A store that is nowhere takes batched requests that say something: a record would have a history in a store that nobody holds. Refused where its submit says that nothing was forgotten and nothing written.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-kept-nowhere-any-rows"]
+site = "runtime/table-checks/src/store_driver/kept.rs::Kept::submit"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-kept-nowhere-any-rows".edit]]
+file = "runtime/table-checks/src/store_driver/kept.rs"
+fn = "Kept::takes"
+replace = 'Kept::Nowhere { .. } => D::lists(actions) == untouched(),'
+with = 'Kept::Nowhere { .. } => true,'

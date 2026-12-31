@@ -1,0 +1,20 @@
+# A setting that nearly every target writes alike is no choice of a target: the shared code holds the value once, or a
+# constant of the shared crate does, and the one that differs says so in its own crate, engines/<model>/<card>
+# (docs/architecture.d/43-targets.md, "Where does a target's policy go?").
+#
+# It reads the applications' literals of the tables that a target fills in, and names a field where at most two of them
+# write another value than the commonest. A field left to `..BASE` is not counted, for the base writes it. A value with a
+# name of its file in it, a function or a constant (`plans`, `MAX_PAGES`), equals no other.
+# A report, no refusal (tools/cap_delta.py, REPORTED): a finding hangs on all literals and not on the field, so a request
+# that gives the last target the common value, or takes the one away that differed, would be refused for a good change.
+# Controls: tools/lint_tests/test_same_default.py; tools/test_cap_delta.py (SameDefaultReport).
+[ast.rules.same-default]
+kind = "same_field_values"
+level = "note"
+include = ["engines/**"]
+exclude = ["engines/shared/**"]  # the roots that several models share fill in no table
+types = ["Application", "BootConfig", "WorldConfig", "Measured"]
+others = 2
+least = 5  # so three write the common value at the least: of three that all differ, two are "others" too
+reason = "is no choice of a target"
+help = "hold the value once in the shared crate; a target that needs another says it in its own crate"

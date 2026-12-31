@@ -1,0 +1,8 @@
+# Control: batched request `i` of the record is another row of the block table than `i`, so the block would give it the pages of a neighbour; `check_batched_requests_in_request_slots` must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-request-slot-row-shifted"]
+site = "runtime/execution/src/session/control/apart_rows.rs::EngineHandle::check_batched_requests_in_request_slots"
+[[planted_features.expect."PF-coral-runtime-execution.mut-request-slot-row-shifted".edit]]
+file = "runtime/execution/src/session/control/apart_rows.rs"
+fn = "EngineHandle::check_batched_requests_in_request_slots"
+replace = 'if requests[i].batch_index as usize != i || q >= x.request_slot_count()'
+with = 'if q >= x.request_slot_count()'

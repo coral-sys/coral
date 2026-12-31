@@ -1,0 +1,9 @@
+# Control: a copy that was refused before the runner is noted as sent.
+[planted_features.expect."PF-coral-runtime-execution.mut-copy-refused-noted"]
+site = "runtime/execution/src/session/path/submit/copy.rs::PathParts::send_copy"
+[[planted_features.expect."PF-coral-runtime-execution.mut-copy-refused-noted".edit]]
+file = "runtime/execution/src/session/path/submit/copy.rs"
+fn = "send_copy"
+replace = 'let e = self.stop(PathFault::OutOfTurn);'
+with = '''let e = self.stop(PathFault::OutOfTurn);
+            self.notes = Ghost(PathNotes { lists: (self.notes@.lists.0, self.notes@.lists.1, self.notes@.lists.2.push(arbitrary())), ..self.notes@ });'''

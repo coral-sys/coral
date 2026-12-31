@@ -1,0 +1,14 @@
+# `lookup-rows` that takes the number for a row of its own run, whatever row the run begins at.
+[planted_features.expect."PF-coral-op-dense.mut-lookup-rows-other-run"]
+site = "std/ops/dense/src/lookup_rows.rs::control_lookup_rows_other_run"
+[[planted_features.expect."PF-coral-op-dense.mut-lookup-rows-other-run".edit]]
+file = "std/ops/dense/src/lookup_rows.rs"
+after = "example_lookup_rows"
+with = '''
+/// Planted control `mut-lookup-rows-other-run`: `lookup-rows` that takes the number for a row of its own run, whatever row the run begins at.
+proof fn control_lookup_rows_other_run() {
+    example_lookup_rows();
+    let tail = seq![seq![3real, 4real, 5real, 6real]];
+    assert(LookupRows::exact(seq![1nat, 2, 2, 1], seq![seq![seq![1real]], tail]) == Some(seq![5real, 6real]));
+}
+'''

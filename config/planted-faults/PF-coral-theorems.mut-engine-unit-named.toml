@@ -1,0 +1,8 @@
+# Control: a wrong value of a unit that the engine built is named as a kernel's miss (lemma_engine_unit_never_named).
+[planted_features.expect."PF-coral-theorems.mut-engine-unit-named"]
+site = "core/theorems/src/execution/run/emissions_explained/serve_proof.rs::lemma_engine_unit_never_named"
+[[planted_features.expect."PF-coral-theorems.mut-engine-unit-named".edit]]
+file = "core/theorems/src/execution/run/emissions_explained/named_holds.rs"
+fn = "run_marks"
+replace = '!unit_engine_built(d, r, k, u) && '
+with = ''

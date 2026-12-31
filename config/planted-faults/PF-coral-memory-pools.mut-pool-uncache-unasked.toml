@@ -1,0 +1,9 @@
+# Control: A page leaves the cache though the cache does not hold it, so a list that names a page twice gives it back under a request that reads it.
+# Verus refuses PagePool::uncache.
+[planted_features.expect."PF-coral-memory-pools.mut-pool-uncache-unasked"]
+site = "std/memory/pools/src/pool.rs::PagePool::uncache"
+[[planted_features.expect."PF-coral-memory-pools.mut-pool-uncache-unasked".edit]]
+file = "std/memory/pools/src/pool.rs"
+fn = "PagePool::uncache"
+replace = '(p as usize) < self.cached.len() && self.cached[p as usize];'
+with = '(p as usize) < self.cached.len();'

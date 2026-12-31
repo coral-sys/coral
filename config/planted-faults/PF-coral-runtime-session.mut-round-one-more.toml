@@ -1,0 +1,8 @@
+# Control: a request may be given one output more than its rule has rounds; `outputs_of` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-round-one-more"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests/counts.rs::outputs_of"
+[[planted_features.expect."PF-coral-runtime-session.mut-round-one-more".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests/counts.rs"
+fn = "outputs_of"
+replace = 'if first { behind as u32 + 1 } else { behind as u32 }'
+with = 'behind as u32 + 1'

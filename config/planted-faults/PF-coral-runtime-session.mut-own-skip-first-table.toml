@@ -1,0 +1,8 @@
+# The library's own stores pass over the runs of the first block table alone, so their records and the session's no longer go together where a step updates two tables.
+[planted_features.expect."PF-coral-runtime-session.mut-own-skip-first-table"]
+site = "runtime/session/src/execution_state/submit/send.rs::ExecutionState::own_goes"
+[[planted_features.expect."PF-coral-runtime-session.mut-own-skip-first-table".edit]]
+file = "runtime/session/src/execution_state/submit/send.rs"
+fn = "own_goes"
+replace = 'self.own.skip(Ghost(all_runs(c.updates()).len()));'
+with = 'self.own.skip(Ghost(c.updates()@[0].len()));'

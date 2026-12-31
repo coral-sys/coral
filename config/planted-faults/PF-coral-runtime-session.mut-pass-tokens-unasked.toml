@@ -1,0 +1,8 @@
+# Control: the words of a pass are not held against its cached positions; check_pass_words must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-pass-tokens-unasked"]
+site = "runtime/session/src/execution_state/propose.rs::ExecutionState::check_pass_words"
+[[planted_features.expect."PF-coral-runtime-session.mut-pass-tokens-unasked".edit]]
+file = "runtime/session/src/execution_state/propose.rs"
+fn = "ExecutionState::check_pass_words"
+replace = '=> check_tokens(c, t.byte, runs, stages)?,'
+with = '=> {},'

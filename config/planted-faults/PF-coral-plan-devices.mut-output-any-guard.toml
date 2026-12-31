@@ -1,0 +1,8 @@
+# Control: an event may write fewer points than the output has.
+[planted_features.expect."PF-coral-plan-devices.mut-output-any-guard"]
+site = "plan/devices/src/outputs.rs::check_cell_in_write_view"
+[[planted_features.expect."PF-coral-plan-devices.mut-output-any-guard".edit]]
+file = "plan/devices/src/outputs.rs"
+fn = "check_cell_in_write_view"
+replace = '!check_is_guard(o.guards.as_slice(), &w.guards[g], steps)'
+with = 'false'

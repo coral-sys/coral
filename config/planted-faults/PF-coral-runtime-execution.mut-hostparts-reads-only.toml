@@ -1,0 +1,14 @@
+# Control: the cover of a record's host parts (session/rules/host_parts.rs) does not say that one of the two
+# writes (expected refusal: host_parts.rs::lemma_host_parts_ordered).
+[planted_features.expect."PF-coral-runtime-execution.mut-hostparts-reads-only"]
+site = "runtime/execution/src/session/rules/host_parts.rs::lemma_host_parts_ordered"
+[[planted_features.expect."PF-coral-runtime-execution.mut-hostparts-reads-only".edit]]
+file = "runtime/execution/src/session/rules/host_parts.rs"
+fn = "host_cover"
+replace = '''
+    forall|a: Part, b: Part|
+'''
+with = '''
+    let one_writes = |a: Part, b: Part| true;
+    forall|a: Part, b: Part|
+'''

@@ -1,0 +1,16 @@
+# `attention` where every place sees every key place.
+[planted_features.expect."PF-coral-op-dense.mut-attention-unmasked"]
+site = "std/ops/dense/src/attention/examples.rs::control_attention_unmasked"
+[[planted_features.expect."PF-coral-op-dense.mut-attention-unmasked".edit]]
+file = "std/ops/dense/src/attention/examples.rs"
+after = "lemma_seen_one"
+with = '''
+/// Every place sees every key place, whatever the mask says.
+proof fn control_attention_unmasked() {
+    example_attention_causal();
+    assert(Attend::exact(
+        seq![2, 1, 1, 1, 1, 0, 0, 0],
+        seq![seq![seq![0real, 0real]], seq![seq![5real, 7real]], seq![seq![2real, 6real]]],
+    ) == Some(seq![4real, 4real]));
+}
+'''

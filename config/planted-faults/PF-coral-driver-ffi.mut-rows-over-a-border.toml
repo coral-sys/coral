@@ -1,0 +1,8 @@
+# Control: the end of the allocation that the first copy comes from is not asked. Verus refuses rows_at_head.
+[planted_features.expect."PF-coral-driver-ffi.mut-rows-over-a-border"]
+site = "std/drivers/ffi/src/checks/rows.rs::rows_at_head"
+[[planted_features.expect."PF-coral-driver-ffi.mut-rows-over-a-border".edit]]
+file = "std/drivers/ffi/src/checks/rows.rs"
+fn = "rows_at_head"
+replace = ' || width > src_end - s_at'
+with = ''

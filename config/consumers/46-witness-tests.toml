@@ -1,0 +1,13 @@
+# The witness crates: deployments written by hand that the plan verifier has to accept, and runs of them. No edited crate's own tests build
+# them, and the plans of coral-test-plans have other shapes: a rule can pass every served plan and refuse a true witness. About 2 s
+# more a bar, since 42-plan-tests.toml has the same paths and builds nearly all of it.
+[premerge]
+"coral/plan/ir/**" = ["coral-witness-one-gpu/*=*", "coral-witness-block/*=*"]
+"coral/core/theorems/**" = ["coral-witness-one-gpu/*=*", "coral-witness-block/*=*"]
+"coral/core/spec/**" = ["coral-witness-one-gpu/*=*", "coral-witness-block/*=*"]
+"coral/plan/analysis/**" = ["coral-witness-one-gpu/*=*", "coral-witness-block/*=*"]
+"coral/graph/**" = ["coral-witness-one-gpu/*=*", "coral-witness-block/*=*"]
+"coral/plan/units/**" = ["coral-witness-one-gpu/*=*", "coral-witness-block/*=*"]
+"coral/plan/dataflow/**" = ["coral-witness-one-gpu/*=*", "coral-witness-block/*=*"]
+"coral/plan/devices/**" = ["coral-witness-one-gpu/*=*", "coral-witness-block/*=*"]
+"coral/plan/verifier/**" = ["coral-witness-one-gpu/*=*", "coral-witness-block/*=*"]

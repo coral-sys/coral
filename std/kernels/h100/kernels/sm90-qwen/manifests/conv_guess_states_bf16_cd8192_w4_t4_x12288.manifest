@@ -1,0 +1,33 @@
+coral-code-object 1
+entry conv_guess_states_bf16_cd8192_w4_t4_x12288
+symbol coral_conv_guess_states
+target cuda:sm_90:32
+code-sha256 3809d9a493578d54cc4c520b8c6d5dc3b50c26b5c237311f3af725eed8e4d79a
+block 256
+shared 0
+param pool ptr 16
+param from ptr 4
+param to ptr 4
+param starts ptr 4
+param x ptr 16
+param window ptr 16
+param seat ptr 4
+param front ptr 4
+param n i64 1
+const CORAL_DIM 8192
+const CORAL_ROW 12288
+const CORAL_STEP 4
+const CORAL_TAPS 3
+provenance source src/conv_guess_states.hip eaac7564ec1d3153fa4abaac86e91b0a2fa7d6e736f43b9f6ddd92af6e571bff
+provenance shim include/hip/hip_runtime.h 3a9adc4003bede132ae0ea2152ec8bc8e57848418758711efc598b4a69fe422a
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -Iinclude -DCORAL_DIM=8192 -DCORAL_TAPS=3 -DCORAL_STEP=4 -DCORAL_ROW=12288
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _eaac7564_21_conv_guess_states_hip
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8

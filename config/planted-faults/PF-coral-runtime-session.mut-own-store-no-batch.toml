@@ -1,0 +1,8 @@
+# The library's own stores are asked about no batch for a record of batched requests, so they say nothing of what its kernels read and write.
+[planted_features.expect."PF-coral-runtime-session.mut-own-store-no-batch"]
+site = "runtime/session/src/execution_state/submit/block.rs::ExecutionState::own_rows"
+[[planted_features.expect."PF-coral-runtime-session.mut-own-store-no-batch".edit]]
+file = "runtime/session/src/execution_state/submit/block.rs"
+fn = "ExecutionState::own_rows"
+replace = 'let asked = if one {'
+with = 'let asked = if true {'

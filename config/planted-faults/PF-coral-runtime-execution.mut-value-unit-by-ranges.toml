@@ -1,0 +1,8 @@
+# Control: the unit of a value is taken from the parameters that have several values, so a plan that always writes unit 3 has none.
+[planted_features.expect."PF-coral-runtime-execution.mut-value-unit-by-ranges"]
+site = "runtime/execution/src/session/opened_plans.rs::open_numbers"
+[[planted_features.expect."PF-coral-runtime-execution.mut-value-unit-by-ranges".edit]]
+file = "runtime/execution/src/session/opened_plans.rs"
+fn = "open_numbers"
+replace = 'Ok(u) => Some(u),'
+with = 'Ok(_) => buffer_part,'

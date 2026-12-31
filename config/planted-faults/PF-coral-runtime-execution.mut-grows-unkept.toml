@@ -1,0 +1,16 @@
+# Control: the proof does without the requests keeping their steps (requests_kept); lemma_readout_proved_later must not
+# verify.
+# Planted control: the proof does not use that the requests keep their steps. Verus refuses the
+# `own` clause.
+[planted_features.expect."PF-coral-runtime-execution.mut-grows-unkept"]
+site = "runtime/execution/src/session/control/deliver/grows.rs::lemma_readout_proved_later"
+[[planted_features.expect."PF-coral-runtime-execution.mut-grows-unkept".edit]]
+file = "runtime/execution/src/session/control/deliver/grows.rs"
+fn = "lemma_readout_proved_later"
+replace = '''
+{
+        reveal(requests_kept);
+        assert(same_request(w2.m[x.note.req], v.served.m[x.note.req]));
+    }
+'''
+with = ''

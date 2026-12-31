@@ -1,0 +1,8 @@
+# Control: a place that a later record filled is read too.
+[planted_features.expect."PF-coral-runtime-session.mut-back-other-step"]
+site = "runtime/session/src/execution_state/copies_restored.rs::next_restore"
+[[planted_features.expect."PF-coral-runtime-session.mut-back-other-step".edit]]
+file = "runtime/session/src/execution_state/copies_restored.rs"
+fn = "next_restore"
+replace = 'if by.step != next.step {'
+with = 'if false {'

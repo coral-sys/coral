@@ -1,0 +1,21 @@
+coral-code-object 1
+entry ids_pack_bf16_per32
+symbol ids_pack
+target hip:gfx90a:64
+code-sha256 95475dff444c6d193a470bbbbe55906769dd6f47cc74ae5c25714507441e8a9e
+block 32
+shared 0
+param ids ptr 4
+param out ptr 2
+param rows i64 1
+param rank i32 1
+const CORAL_K 8
+const CORAL_PER 32
+const CORAL_WORLD 2
+provenance source src/ids_pack.hip ba1bc8662b634b494280aee2a01a92e6aad6de230c4ad3ee236ebe243b7b8ac0
+provenance compiler hipcc 6.4.43483-a187df25c --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=ids_pack_bf16_per32 -O3 -DCORAL_K=8 -DCORAL_PER=32 -DCORAL_WORLD=2
+provenance build login-node ROCm 6.4.1 (the pinned entries built in rocm/dev-ubuntu-22.04@sha256:82539fba7ae3e9c50e7c82bbb8e24d4ee1c07f1b55bea81b64f982757e5b6695 rebuild to their pins on this route; see control)
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 4

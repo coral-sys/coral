@@ -1,0 +1,40 @@
+coral-code-object 1
+entry dg1d2d_n4096_k512_b64x32_s16_c1
+symbol _ZN9deep_gemm23sm90_fp8_gemm_1d2d_implILN4cute4UMMA5MajorE0ELj0ELj4096ELj512ELj1ELj64ELj32ELj128ELj128ELj128ELj64ELj16ELj128ELj128ELj1ELb0ELj132ELNS_8GemmTypeE0EN7cutlass10bfloat16_tEEEvPfPijjj14CUtensorMap_stS9_S9_S9_
+target cuda:sm_90a:32
+code-sha256 0f08156b009d010592dd86945d60aefcf8fb5f08387192d593c1f7677c5d9a57
+block 256
+shared 205072
+param sfb ptr 16
+param grouped_layout null 1
+param shape_m u32 1
+param shape_n u32 1
+param shape_k u32 1
+param tensor_map_a tmap 16
+param tensor_map_b tmap 16
+param tensor_map_d tmap 16
+param tensor_map_sfa tmap 16
+family dims rows
+family grid 132 1 1
+family launch_bounds 256
+family carry rows in shape_m 0
+family tmap tensor_map_a u8 dims 512 rows strides packed box 128 64 swizzle 128b l2 256b read
+family tmap tensor_map_b u8 dims 512 4096 strides packed box 128 32 swizzle 128b l2 256b read
+family tmap tensor_map_d bf16 dims 4096 rows strides packed box 32 64 swizzle 64b l2 256b write
+family tmap tensor_map_sfa f32 dims mul(ceil(rows,4),4) 4 strides packed box 64 1 swizzle none l2 256b read
+family shared-need 205072
+family end
+provenance source src/inst/sm90_fp8_gemm_1d2d_n4096_k512.cu 11d33dd86c8abc8cb69db2f9def3089cad4f040c114955081a8e35889104d4dd
+provenance tree src/deepgemm/include 62dc45e2a91969290243b7a0906b33584b26baadde15073b244541feabcd3c06
+provenance tree src/cutlass/include 2c11f7d62e60469516ce3daecbea072778b20f6a545ffc413a4d3515a5dd734f
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90a -O3 -std=c++20 --compiler-options=-O3 --ptxas-options=--register-usage-level=10 --compiler-options=-fPIC --compiler-options=-fconcepts --expt-relaxed-constexpr --expt-extended-lambda --diag-suppress=39,161,174,177,186,940 --compiler-options=-Wno-deprecated-declarations,-Wno-abi -Isrc/deepgemm/include -Isrc/cutlass/include
+provenance image nvidia/cuda@sha256:eaded8d05ec577d25b882256d99da4270caf4787ec5c79408b0c1286c1efc0f1 module-id _11d33dd8_32_sm90_fp8_gemm_1d2d_n4096_k512_cu
+abi 0 8
+abi 8 8
+abi 16 4
+abi 20 4
+abi 24 4
+abi 112 128
+abi 240 128
+abi 368 128
+abi 496 128

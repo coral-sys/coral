@@ -1,0 +1,8 @@
+# Control: a unit counts as one that can go on well though it may read a host's memory. Its written-down result is given for the GPUs' bytes alone, so it need not be right.
+[planted_features.expect."PF-coral-witness-one-layer.mut-unit-reads-a-host"]
+site = "tests/witness/one-layer/src/units.rs::check_one"
+[[planted_features.expect."PF-coral-witness-one-layer.mut-unit-reads-a-host".edit]]
+file = "tests/witness/one-layer/src/units.rs"
+fn = "check_one"
+replace = "&& check_on_gpus(k, &p.frame, &d.devices)"
+with = ""

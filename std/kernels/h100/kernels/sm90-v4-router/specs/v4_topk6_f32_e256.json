@@ -1,0 +1,29 @@
+{
+ "entry": "v4_topk6_f32_e256",
+ "compiler": "triton",
+ "reason": "vLLM 0.34.0's _dsv4_topk_kernel, verbatim: the six experts of a row by sqrt(softplus(score)) + bias, and their weights: sqrt(softplus(score)) of each, times a factor, over the sum of the six. vLLM runs it in DeepSeek-V4-Flash's layers 3 to 42 (fused_topk_bias, scoring_func sqrtsoftplus, no table), in its launch: a block a row, one warp, default stages, launch_pdl on an H100. No padding mask, no images: is_padding, input_ids and bias_vl are null and image_sentinel_lo 0, which vLLM's Triton JIT specializes as divisible by 16.",
+ "path": "src/vllm034_tree",
+ "module": "vllm.model_executor.layers.fused_moe.router.dsv4_topk",
+ "source_sha256": "4827aaac56a54edc54e47fa50bfe08cc62188dc83d9949f415d1e774b3edb4e7",
+ "kernel": "_dsv4_topk_kernel",
+ "target": "cuda:90:32",
+ "num_warps": 1,
+ "num_stages": 3,
+ "triton": "3.8.0",
+ "params": {
+  "gating_output_ptr": "*fp32:16",
+  "correction_bias_ptr": "*fp32:16",
+  "is_padding_ptr": null,
+  "topk_weights_ptr": "*fp32:16",
+  "topk_ids_ptr": "*i32:16",
+  "routed_scaling_factor": "fp32",
+  "input_ids_ptr": null,
+  "bias_vl_ptr": null,
+  "image_sentinel_lo": "i32:16",
+  "NUM_EXPERTS": 256,
+  "BLOCK_N": 256,
+  "HAS_PADDING": false,
+  "HAS_VL": false,
+  "launch_pdl": true
+ }
+}

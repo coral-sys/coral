@@ -1,0 +1,9 @@
+# Control: the path takes a record in and keeps the older end of its queue, so a step is lent an end that
+# says nothing of the last copy and does not stand behind it. Verus refuses take_in.
+[planted_features.expect."PF-coral-runtime-execution.mut-ends-older-kept"]
+site = "runtime/execution/src/session/path/ends_kept.rs::take_in"
+[[planted_features.expect."PF-coral-runtime-execution.mut-ends-older-kept".edit]]
+file = "runtime/execution/src/session/path/ends_kept.rs"
+fn = "take_in"
+replace = 'let tracked r = e.with_newest_end(copies, end);'
+with = 'let tracked r = e;'

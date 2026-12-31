@@ -1,0 +1,9 @@
+# Control: writes_miss_any asks only at memories where the entry facts hold, which nobody has shown of an op not yet
+# reached; lemma_sources_miss_past must not verify.
+[planted_features.expect."PF-coral-theorems.mut-past-writes-if-facts-hold"]
+site = "core/theorems/src/execution/run/past_run.rs::lemma_sources_miss_past"
+[[planted_features.expect."PF-coral-theorems.mut-past-writes-if-facts-hold".edit]]
+file = "core/spec/src/execution/run/past_run.rs"
+fn = "writes_miss_any"
+replace = 'let asked = |k: int, u: int, j: int, m: Mem| true;'
+with = 'let asked = |k: int, u: int, j: int, m: Mem| ints_hold(contract_of(d, r.invocations[k].plan, u).events[j].int_pre, m, r.invocations[k].args);'

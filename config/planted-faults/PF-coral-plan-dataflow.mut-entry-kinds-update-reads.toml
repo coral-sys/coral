@@ -1,0 +1,8 @@
+# Control: a plan that only writes tables may read kept state.
+[planted_features.expect."PF-coral-plan-dataflow.mut-entry-kinds-update-reads"]
+site = "plan/dataflow/src/entry_kinds.rs::check_kind_known"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-entry-kinds-update-reads".edit]]
+file = "plan/dataflow/src/entry_kinds.rs"
+fn = "check_kind_known"
+replace = ' && !plan.updates_only'
+with = ''

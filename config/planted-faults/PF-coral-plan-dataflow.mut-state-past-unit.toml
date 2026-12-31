@@ -1,0 +1,8 @@
+# Control: the last element of a state may end in the next unit (expected refusal: kept_state_check.rs::count_unit_elements).
+[planted_features.expect."PF-coral-plan-dataflow.mut-state-past-unit"]
+site = "plan/dataflow/src/kept_state_check.rs::count_unit_elements"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-state-past-unit".edit]]
+file = "plan/dataflow/src/kept_state_check.rs"
+fn = "count_unit_elements"
+replace = 'last % wide != 0 || s.1 > bytes || bytes - s.1 < wide'
+with = 'last % wide != 0 || s.1 > bytes'

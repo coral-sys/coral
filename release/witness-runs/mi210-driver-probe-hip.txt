@@ -1,0 +1,50 @@
+coral witness record v1
+witness: mi210-driver-probe
+vendor: hip
+commit: 9687e7f3f760424fd1e93a6615712f27ee76e813
+harness: coral/tests/hardware/simt-capture git c2a16b30e67002bf09e3a1807f1d35eef45eceb4
+code: driver_probe sha256:89e4340798410f705eae5463429eb7d1b690df3af9c6e5f09b625c94a688465b
+driver: ROCm's pinned files, digest 79f55bf711b68319bf66557725d521e3d9eedd2ac3bcda35b4126c19ab051601
+command: driver_probe --vendor hip --repo <repo> --objects <objects> --root <root> --commit <the commit above> --seconds 25 --seed 3, one GPU
+result: up-64k: 164 rounds, 209920 copies, 13757317120 bytes, every byte looked at in every round: 0 rounds wrong
+result: up-128k: 170 rounds, 108800 copies, 14260633600 bytes, every byte looked at in every round: 0 rounds wrong
+result: up-8k-24k: 407 rounds, 629222 copies, 10309173248 bytes, every byte looked at in every round: 0 rounds wrong
+result: up-32k-48k: 202 rounds, 258560 copies, 10590617600 bytes, every byte looked at in every round: 0 rounds wrong
+result: up-wide: 212 rounds, 271360 copies, 10988994560 bytes, every byte looked at in every round: 0 rounds wrong
+result: up-8k-24k-each: 305 rounds, 471530 copies, 7725547520 bytes, every byte looked at in every round: 0 rounds wrong
+result: down-64k: 138 rounds, 176778 copies, 23876075520 bytes, every byte looked at in every round: 0 rounds wrong
+result: down-128k: 157 rounds, 100637 copies, 26751795200 bytes, every byte looked at in every round: 0 rounds wrong
+result: down-8k-24k: 361 rounds, 558467 copies, 20574019584 bytes, every byte looked at in every round: 0 rounds wrong
+result: down-wide: 236 rounds, 302316 copies, 25708216320 bytes, every byte looked at in every round: 0 rounds wrong
+result: down-8k-24k-each: 332 rounds, 513604 copies, 18921259008 bytes, every byte looked at in every round: 0 rounds wrong
+result: on-the-gpu: 229 rounds, 146789 copies, 19010590720 bytes, every byte looked at in every round: 0 rounds wrong
+result: among: 384 rounds, 580050 copies, 24950907904 bytes, every byte looked at in every round: 0 rounds wrong
+result: among-few: 1714 rounds, 364720 copies, 29942196224 bytes, every byte looked at in every round: 0 rounds wrong
+result: any: 509 rounds, 32576 copies, 14653059408 bytes, every byte looked at in every round: 0 rounds wrong
+result: pinned-anew: 143 rounds, 143000 copies, 5790928000 bytes, every byte looked at in every round: 0 rounds wrong; the memory came to an earlier place 163 times
+result: typed: 2551 rounds, 7653 copies, 9578628093 bytes, every byte looked at in every round: 0 rounds wrong
+result: weights: 84 rounds, 233 copies, 2685203012 bytes, every byte looked at in every round: 0 rounds wrong
+result: memory-anew: 56 rounds, 896 copies, 29606707200 bytes, every byte looked at in every round: 0 rounds wrong; 409 buffers came to a place that an earlier one had
+result: kernel: 188 rounds, 752 copies, 25232932864 bytes, every byte looked at in every round: 0 rounds wrong
+control: up-64k: planted faults named as what they are 20 of 20 CAUGHT
+control: up-128k: planted faults named as what they are 20 of 20 CAUGHT
+control: up-8k-24k: planted faults named as what they are 20 of 20 CAUGHT
+control: up-32k-48k: planted faults named as what they are 20 of 20 CAUGHT
+control: up-wide: planted faults named as what they are 20 of 20 CAUGHT
+control: up-8k-24k-each: planted faults named as what they are 20 of 20 CAUGHT
+control: down-64k: planted faults named as what they are 20 of 20 CAUGHT
+control: down-128k: planted faults named as what they are 20 of 20 CAUGHT
+control: down-8k-24k: planted faults named as what they are 20 of 20 CAUGHT
+control: down-wide: planted faults named as what they are 20 of 20 CAUGHT
+control: down-8k-24k-each: planted faults named as what they are 20 of 20 CAUGHT
+control: on-the-gpu: planted faults named as what they are 20 of 20 CAUGHT
+control: among: planted faults named as what they are 20 of 20 CAUGHT
+control: among-few: planted faults named as what they are 20 of 20 CAUGHT
+control: any: planted faults named as what they are 20 of 20 CAUGHT
+control: pinned-anew: planted faults named as what they are 20 of 20 CAUGHT
+control: typed: planted faults named as what they are 10 of 10 CAUGHT
+control: weights: planted faults named as what they are 5 of 5 CAUGHT
+control: memory-anew: planted faults named as what they are 5 of 5 CAUGHT
+control: kernel: planted faults named as what they are 20 of 20 CAUGHT
+verdict: VERDICT PASS
+source: log sha256:03d49cddf005430d7fda8234bd59b62b08b754df4d5b5f6d28529394cc56dce5

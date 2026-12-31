@@ -1,0 +1,14 @@
+# Control of what two uses of a slot must know (runner/order/buffers.rs, must_know): two uploads from one slot need not
+# know each other.
+[planted_features.expect."PF-coral-runtime-runner.mut-knew-no-upload-pairs"]
+site = "runtime/runner/src/runner/order/buffers.rs::lemma_uploads_must_know"
+[[planted_features.expect."PF-coral-runtime-runner.mut-knew-no-upload-pairs".edit]]
+file = "runtime/runner/src/runner/order/buffers.rs"
+fn = "must_know"
+replace = '''
+    u1.range == u2.range && (u1.writes != u2.writes || both_uploads)
+'''
+with = '''
+    let both_uploads = false;
+    u1.range == u2.range && (u1.writes != u2.writes || both_uploads)
+'''

@@ -1,0 +1,8 @@
+# Control: the name of a step that was dropped gives a token. Verus refuses `Lineage::step_at`.
+[planted_features.expect."PF-coral-runtime-session-tables.mut-step-at-dead"]
+site = "runtime/session-tables/src/lineage/find.rs::Lineage::step_at"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-step-at-dead".edit]]
+file = "runtime/session-tables/src/lineage/find.rs"
+fn = "step_at"
+replace = 'let live = self.is_live(&t);'
+with = 'let live = true;'

@@ -1,0 +1,8 @@
+# The load's staging slots go back by their length. Here a slot goes that a block table's update takes later: the path would lack a slot in the middle of an answer. `none_takes` must refuse.
+[planted_features.expect."PF-coral-runtime-execution.mut-load-over-any-length"]
+site = "runtime/execution/src/session/path/take/retire.rs::none_takes"
+[[planted_features.expect."PF-coral-runtime-execution.mut-load-over-any-length".edit]]
+file = "runtime/execution/src/session/path/take/retire.rs"
+fn = "none_takes"
+replace = 'if !past_tables(sizes, n) {'
+with = 'if n == 0 {'

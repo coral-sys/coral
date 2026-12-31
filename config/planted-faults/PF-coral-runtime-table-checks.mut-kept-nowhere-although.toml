@@ -1,0 +1,8 @@
+# The session holds no store for a kind although a plan has it: its kernels would read units that nobody gives.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-kept-nowhere-although"]
+site = "runtime/table-checks/src/served_list.rs::kept_open"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-kept-nowhere-although".edit]]
+file = "runtime/table-checks/src/served_list.rs"
+fn = "kept_open"
+replace = 'if A::compute_store_tables(d, n, q).is_some() {'
+with = 'if false {'

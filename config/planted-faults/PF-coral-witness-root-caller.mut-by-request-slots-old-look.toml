@@ -1,0 +1,11 @@
+# Control: another record goes after somebody looked at the devices' records, and the look is handed on as one of the state after it.
+[planted_features.expect."PF-coral-witness-root-caller.mut-by-request-slots-old-look"]
+site = "tests/witness/root-caller/src/calls.rs::reach"
+[[planted_features.expect."PF-coral-witness-root-caller.mut-by-request-slots-old-look".edit]]
+file = "tests/witness/root-caller/src/calls.rs"
+fn = "reach"
+replace = 'let _same = b.claims(&*s, Ghost(c));'
+with = '''
+let _same = b.claims(&*s, Ghost(c));
+    let _late = s.submit_batch(active_requests, plan, takes, &mut ends);
+'''

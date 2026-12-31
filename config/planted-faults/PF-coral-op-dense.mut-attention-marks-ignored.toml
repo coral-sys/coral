@@ -1,0 +1,16 @@
+# `attention` seeing key places marked 0.
+[planted_features.expect."PF-coral-op-dense.mut-attention-marks-ignored"]
+site = "std/ops/dense/src/attention/examples.rs::control_attention_marks_ignored"
+[[planted_features.expect."PF-coral-op-dense.mut-attention-marks-ignored".edit]]
+file = "std/ops/dense/src/attention/examples.rs"
+after = "lemma_seen_one"
+with = '''
+/// A key place marked 0 is seen all the same.
+proof fn control_attention_marks_ignored() {
+    example_attention_marks();
+    assert(Attend::exact(
+        seq![1, 1, 1, 1, 0, 0, 1, 0],
+        seq![seq![seq![0real]], seq![seq![5real], seq![7real]], seq![seq![2real], seq![6real]], seq![seq![0real], seq![1real]]],
+    ) == Some(seq![4real]));
+}
+'''

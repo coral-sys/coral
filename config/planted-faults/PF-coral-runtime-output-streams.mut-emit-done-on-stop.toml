@@ -1,0 +1,9 @@
+# Control: a request that the gate stopped before its answer was whole ends as finished (`Done`). Verus
+# refuses run_delivery's postcondition.
+[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-done-on-stop"]
+site = "runtime/output-streams/src/emit/deliveries.rs::Emitter::run_delivery"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-done-on-stop".edit]]
+file = "runtime/output-streams/src/emit/deliveries.rs"
+fn = "run_delivery"
+replace = 'None if stopped => Some(End::Fault),'
+with = 'None if stopped => Some(End::Done),'

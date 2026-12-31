@@ -1,0 +1,8 @@
+# Control: a later pass may begin behind the cached positions that those before it made, so it finds cached positions that nobody stored; check_row_order must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-pass-stage-behind-a-hole"]
+site = "runtime/session/src/execution_state/propose.rs::check_row_order"
+[[planted_features.expect."PF-coral-runtime-session.mut-pass-stage-behind-a-hole".edit]]
+file = "runtime/session/src/execution_state/propose.rs"
+fn = "check_row_order"
+replace = 'if request.old as u64 > end || ('
+with = 'if ('

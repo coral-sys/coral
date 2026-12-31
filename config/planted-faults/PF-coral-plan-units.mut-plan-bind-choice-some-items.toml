@@ -1,0 +1,8 @@
+# Control: an output that some items leave out counts for a choice that the contract reads.
+[planted_features.expect."PF-coral-plan-units.mut-plan-bind-choice-some-items"]
+site = "plan/units/src/bind_graph.rs::is_output"
+[[planted_features.expect."PF-coral-plan-units.mut-plan-bind-choice-some-items".edit]]
+file = "plan/units/src/bind_graph.rs"
+fn = "is_output"
+replace = '&& (!whole || k.outputs[o].live.is_empty()) {'
+with = '{'

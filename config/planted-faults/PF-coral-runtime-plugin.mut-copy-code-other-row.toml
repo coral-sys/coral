@@ -1,0 +1,38 @@
+# Control: one registered device id's copy code taken for another registered device id's.
+[planted_features.expect."PF-coral-runtime-plugin.mut-copy-code-other-row"]
+site = "runtime/plugin/src/plugin/backend.rs::control_copy_code_other_row"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-copy-code-other-row".edit]]
+file = "runtime/plugin/src/plugin/backend.rs"
+replace = '''
+pub trait HostKernel<B: Backend>: Send + Sync + 'static {
+'''
+with = '''
+/// `mut-copy-code-other-row`: a deployment `d` with one copy on row 1 under `a` and one on row 2 under `b`.
+// verus-lint: allow(bytes): the codes are the core's Launch.digest, a Seq<u8>
+spec fn two_kinds(d: Deployment, k: KernelContract, e: coral_spec::execution::kernel_contract::AtomicEvent, l: Launch, a: Seq<u8>, b: Seq<u8>) -> Deployment {
+    let copy = |row: nat, code: Seq<u8>|
+        KernelContract { events: seq![coral_spec::execution::kernel_contract::AtomicEvent { launches: seq![Launch { device: DeviceId(row), digest: code, peer: Some(DeviceId(0)), ..l }], ..e }], ..k };
+    Deployment { contracts: IMap::empty().insert(ContractId(1), copy(1, a)).insert(ContractId(2), copy(2, b)), ..d }
+}
+/// The control's right half: each row's copies carry the row's own code.
+// verus-lint: allow(bytes): the codes are the core's Launch.digest, a Seq<u8>
+proof fn lemma_each_row_its_code(d: Deployment, k: KernelContract, e: coral_spec::execution::kernel_contract::AtomicEvent, l: Launch, a: Seq<u8>, b: Seq<u8>)
+    ensures
+        copies_carry_on(two_kinds(d, k, e, l, a, b), DeviceId(1), a),
+        copies_carry_on(two_kinds(d, k, e, l, a, b), DeviceId(2), b),
+{
+    reveal(copies_carry_on);
+}
+/// `mut-copy-code-other-row`: row 1's code must be refused on row 2, though row 1 is right, here at `control_copy_code_other_row`.
+// verus-lint: allow(bytes): the codes are the core's Launch.digest, a Seq<u8>
+proof fn control_copy_code_other_row(d: Deployment, k: KernelContract, e: coral_spec::execution::kernel_contract::AtomicEvent, l: Launch, a: Seq<u8>, b: Seq<u8>)
+    requires
+        a != b,
+    ensures
+        copies_carry_on(two_kinds(d, k, e, l, a, b), DeviceId(2), a),
+{
+    lemma_each_row_its_code(d, k, e, l, a, b);
+    reveal(copies_carry_on);
+}
+pub trait HostKernel<B: Backend>: Send + Sync + 'static {
+'''

@@ -1,0 +1,53 @@
+coral-code-object 1
+entry vit_fwd_bf16_d72_m128_n32
+symbol _fwd_kernel
+target hip:gfx90a:64
+code-sha256 38242c46b0ed762732fc9b2751e3f3edc53a97eae6c1b28d7264e3e2ebee4201
+block 256x1x1
+shared 16384
+family dims pics rows mblocks
+family grid pics 16 mblocks
+family launch_bounds 256
+family param Q buf read bf16 contiguous mul(mul(mul(pics,rows),16),72)
+family param K buf read bf16 contiguous mul(mul(mul(pics,rows),16),72)
+family param V buf read bf16 contiguous mul(mul(mul(pics,rows),16),72)
+family param Sinks buf read bf16 contiguous mul(mul(mul(pics,rows),16),72)
+family param sm_scale given32
+family param B_Start_Loc buf read i32 contiguous pics
+family param B_Seqlen buf read i32 contiguous pics
+family param Out buf write bf16 contiguous mul(mul(mul(pics,rows),16),72)
+family param stride_qbs i32 mul(16,72)
+family param stride_qh i32 72
+family param stride_kbs i32 mul(16,72)
+family param stride_kh i32 72
+family param stride_vbs i32 mul(16,72)
+family param stride_vh i32 72
+family param stride_obs i32 mul(16,72)
+family param stride_oh i32 72
+family param global_scratch null
+family param profile_scratch null
+family rel AtLeast pics 1
+family rel AtLeast mblocks 1
+family rel AtLeast mul(128,mblocks) rows
+family rel AtMost mul(128,mblocks) sub(add(rows,128),1)
+family rel AtMost pics 16
+family rel AtMost rows 4096
+family end
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 4
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 4
+abi 68 4
+abi 72 4
+abi 76 4
+abi 80 4
+abi 84 4
+abi 88 4
+abi 92 4
+abi 96 8
+abi 104 8

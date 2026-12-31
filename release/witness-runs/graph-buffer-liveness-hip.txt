@@ -1,0 +1,14 @@
+coral witness record v1
+witness: graph-buffer-liveness-hip
+vendor: hip
+commit: 292a6ee7ddf4610269c9350c781952695693cf4a
+harness: coral/tests/hardware/ffi-contract git 8f7b96bf44825fe943344e0223fe2634171cbd95
+code: ffi-contract sha256:b38291257dc74d4d662445fba200403cdd9ea428e58ad9bdff162b4fb89e73c1
+code: ffi-contract-immediate-free sha256:561c690c5547c6cc3686029624c226600f61801ba270255d092fa5cfe777ca89
+code: fill_kernel.co sha256:96b69da302cf14217b2d592368fd8b8dbaafa56c471e8281399bf047625f85e3
+command: ffi-contract liveness --vendor hip --devices 0 --cases 50 --control-bin ffi-contract-immediate-free
+result: 50 of 50 rounds kept the dropped buffer's bytes
+control: immediate-free CAUGHT
+result: control (DeviceFree::release freeing at once): exit Some(1): round 0: FAIL the raw copy into B's address is refused (1): B is no longer allocated
+verdict: PASS: witness and control
+exit: 0

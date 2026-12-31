@@ -1,0 +1,70 @@
+{
+ "entry": "v4_index_plan_r32",
+ "compiler": "nvcc",
+ "reason": "DeepGEMM sm90_paged_mqa_logits_metadata<32, 256, 132, false> (vllm-project/DeepGEMM 82ca617e5879d0efb0aba5b91b1c81852588af6f, the commit vLLM v0.34.0 pins): once a step, which GPU block scores which part of which row. Each row has ceil(entries / 256) parts; 132 blocks share them evenly, in the rows' order. It writes 133 pairs of u32, a row and a part, where each block begins and, last, the end. The first template argument is the number of rows rounded up to 32, the most that this build takes; it reads the lengths of the rows there are and takes 0 for the others. vLLM launches it once a step (vllm/v1/attention/backends/mla/indexer.py). Grid 1, 32 threads, 4 shared bytes for each row of the build.",
+ "file": "src/inst/v4_index_plan_r32.cu",
+ "source_sha256": "605c04bf9465fadae0a457c0b0343ee8da5b9f00ef2cc1a71bad33a45fff7579",
+ "kernel": "_ZN9deep_gemm5sched30sm90_paged_mqa_logits_metadataILj32ELj256ELj132ELb0EEEvjjbjPKjS3_Pj",
+ "target": "cuda:90a:32",
+ "block": 32,
+ "shared": 128,
+ "shared_need": {
+  "bytes": 128,
+  "lines": "src/index/deepgemm/include/deep_gemm/scheduler/sm90_paged_mqa_logits.cuh:22, src/index/deepgemm/include/deep_gemm/scheduler/sm90_paged_mqa_logits.cuh:69"
+ },
+ "includes": [],
+ "trees": [
+  "src/index/deepgemm/include",
+  "src/index/cutlass/include",
+  "src/deepgemm/include",
+  "src/cutlass/include"
+ ],
+ "flags": [
+  "-std=c++20",
+  "--compiler-options=-O3",
+  "--ptxas-options=--register-usage-level=10",
+  "--compiler-options=-fPIC",
+  "--compiler-options=-fconcepts",
+  "--expt-relaxed-constexpr",
+  "--expt-extended-lambda",
+  "--diag-suppress=39,161,174,177,186,940",
+  "--compiler-options=-Wno-deprecated-declarations,-Wno-abi"
+ ],
+ "params": [
+  [
+   "batch_size",
+   "u32",
+   1
+  ],
+  [
+   "next_n",
+   "u32",
+   1
+  ],
+  [
+   "is_context_lens_2d",
+   "bool",
+   1
+  ],
+  [
+   "num_next_n_atoms",
+   "u32",
+   1
+  ],
+  [
+   "context_lens",
+   "ptr",
+   4
+  ],
+  [
+   "indices",
+   "null",
+   1
+  ],
+  [
+   "schedule_metadata",
+   "ptr",
+   4
+  ]
+ ]
+}

@@ -1,0 +1,12 @@
+# Control: verified startup takes a state at a plan's end that no kind leaves; check_left must not verify.
+[planted_features.expect."PF-coral-runtime-execution.mut-left-by-nobody"]
+site = "runtime/execution/src/session/opened_plans/left.rs::check_left"
+[[planted_features.expect."PF-coral-runtime-execution.mut-left-by-nobody".edit]]
+file = "runtime/execution/src/session/opened_plans/left.rs"
+fn = "check_left"
+replace = '''
+&& !S::left_once_x(
+                &es[y],
+                steps,
+            ) {'''
+with = '&& false {'

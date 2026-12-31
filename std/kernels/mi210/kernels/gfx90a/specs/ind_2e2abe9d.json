@@ -1,0 +1,20 @@
+{
+ "entry": "ind_2e2abe9d",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "the bias of a SigLIP layer's wide product and the GELU in its tanh form: what TorchInductor makes of PyTorch's own operations (src/torch_ops/add_bias_gelu_tanh.py); the recipe: src/inductor/k_2e2abe9d.recipe.json, run by tools/kbuild/inductor_op.py in vLLM's pinned ROCm image on one MI210. Block, warps and stages are the ones that Inductor launched there.",
+ "path": "src/inductor",
+ "module": "k_2e2abe9d",
+ "source_sha256": "2e2abe9d42bc72c4de1387d77324371ff7cc9e98b1a6579fc0a2ff80deefb68a",
+ "kernel": "triton_poi_fused_add_gelu_0",
+ "target": "hip:gfx90a:64",
+ "num_warps": 4,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "in_ptr1": "*bf16:16S",
+  "out_ptr0": "*bf16:16",
+  "xnumel": "i32:16",
+  "XBLOCK": 4096
+ }
+}

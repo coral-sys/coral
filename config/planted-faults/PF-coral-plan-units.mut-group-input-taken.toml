@@ -1,0 +1,8 @@
+# Control: a graph with an input that reads its step's whole group passes as one without.
+[planted_features.expect."PF-coral-plan-units.mut-group-input-taken"]
+site = "plan/units/src/group_inputs.rs::check_no_group_read"
+[[planted_features.expect."PF-coral-plan-units.mut-group-input-taken".edit]]
+file = "plan/units/src/group_inputs.rs"
+fn = "check_no_group_read"
+replace = 'if matches!(inputs[i].pick, PickData::Group) {'
+with = 'if false {'

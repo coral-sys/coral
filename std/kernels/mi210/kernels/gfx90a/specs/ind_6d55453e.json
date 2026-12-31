@@ -1,0 +1,26 @@
+{
+ "entry": "ind_6d55453e",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "a product, its bias and the residual rows added, and the layer norm of the sum, 1,152 wide, eps 1e-6: both halves of a SigLIP layer, and its positions: what TorchInductor makes of PyTorch's own operations (src/torch_ops/add_bias_add_layer_norm.py); the recipe: src/inductor/k_6d55453e.recipe.json, run by tools/kbuild/inductor_op.py in vLLM's pinned ROCm image on one MI210. Inductor's heuristic offers one form alone and times nothing (blocks 2 x 2048, 8 warps: 0.085 ms a launch at 4,096 rows on one MI210); these blocks and warps were the quickest of 17 tried there, 0.045 ms, the same words to 4e-6.",
+ "path": "src/inductor",
+ "module": "k_6d55453e",
+ "source_sha256": "6d55453e6277c09f28d0c2eb12e70b358438611d3722f27705a80d6621931917",
+ "kernel": "triton_red_fused_add_native_layer_norm_0",
+ "target": "hip:gfx90a:64",
+ "num_warps": 4,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "in_ptr1": "*bf16:16",
+  "in_ptr2": "*bf16:16S",
+  "in_ptr3": "*bf16:16S",
+  "in_ptr4": "*bf16:16S",
+  "out_ptr0": "*bf16:16",
+  "out_ptr3": "*bf16:16",
+  "xnumel": "i32",
+  "r0_numel": "i32:16",
+  "XBLOCK": 4,
+  "R0_BLOCK": 128
+ }
+}

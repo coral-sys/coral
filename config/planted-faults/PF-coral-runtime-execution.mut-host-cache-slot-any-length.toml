@@ -1,0 +1,8 @@
+# Control: a host cache slot of another length than the buffer is taken.
+[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-slot-any-length"]
+site = "runtime/execution/src/session/path/host_cache_slot_table.rs::HostCacheSlots::find_usable_slot"
+[[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-slot-any-length".edit]]
+file = "runtime/execution/src/session/path/host_cache_slot_table.rs"
+fn = "find_usable_slot"
+replace = '|| self.homes[n].length() != t.len {'
+with = '{'

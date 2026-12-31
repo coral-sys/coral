@@ -1,0 +1,10 @@
+# A unit keeps the step of the request that left it. A store takes that step for the new owner's, who has none, so its first row would go on from another request's state.
+# refused with: error: invariant not satisfied at end of loop body
+# refused with: row_of(#[trigger] rows@[b], asked[b])
+[planted_features.expect."PF-external-unit-state.mut-store-hands-on-an-old-step"]
+site = "unit-state/src/store.rs::UnitStore::actions"
+[[planted_features.expect."PF-external-unit-state.mut-store-hands-on-an-old-step".edit]]
+file = "unit-state/src/store.rs"
+fn = "UnitStore::actions"
+replace = 'old: whose[b].last'
+with = 'old: self.held[unit]'

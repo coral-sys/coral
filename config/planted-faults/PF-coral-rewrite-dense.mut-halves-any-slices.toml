@@ -1,0 +1,8 @@
+# The slices that the parts read are not compared with their runs: both cards may have one half of an expert, or each the other's.
+[planted_features.expect."PF-coral-rewrite-dense.mut-halves-any-slices"]
+site = "std/rewrites/dense/src/partition/reads.rs::check_reads"
+[[planted_features.expect."PF-coral-rewrite-dense.mut-halves-any-slices".edit]]
+file = "std/rewrites/dense/src/partition/reads.rs"
+fn = "check_reads"
+replace = '(Some(l), Some((rows, w))) => if !check_slices(x, &l.ops, rows, w) {'
+with = '(Some(l), Some((rows, w))) => if false {'

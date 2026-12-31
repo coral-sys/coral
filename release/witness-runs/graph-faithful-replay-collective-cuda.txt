@@ -1,0 +1,12 @@
+coral witness record v1
+witness: graph-faithful-replay-collective-cuda
+vendor: cuda
+commit: 7f8d6c51f528e1fad212be04df61fe7dd56e034f
+harness: coral/tests/hardware/graph-replay git 3de9b20a6483186d91ad3b88c5c06a626b821a8a
+code: graph_coll sha256:5039476a091a530c7f7f5132d09c4cfd91a99db0011389362fc0a5c204966963
+code: graph-replay sha256:760337238ba39ee42d0a586000763c71fccc2ecf68ad77b1d906389452adf961
+code: libnccl.so.2 sha256:618968ee277041751512e619190132a9bdf351c3ce7129c73484f6ef441ad692
+command: graph-replay --coll --probe graph_coll --nccl libnccl.so.2 --devices 0,1 --rounds 50 --dir coll
+control: stale-input CAUGHT
+verdict: 0 failure(s)
+exit: 0

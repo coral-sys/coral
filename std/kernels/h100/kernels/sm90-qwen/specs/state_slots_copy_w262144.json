@@ -1,0 +1,39 @@
+{
+ "entry": "state_slots_copy_w262144",
+ "compiler": "nvcc",
+ "reason": "sm_90 build of the own state_slots_copy source (the family operator state_slots_copy: state[dst[r]] = state[src[r]], bytes unchanged, a row with src == dst copies nothing) at one GDN state slot at TP2 (fp32 [16][128][128], 1 MiB): CORAL_STATE 262144 F32 words. Uses: the GDN/conv1d adapter's read-slot-to-write-slot copy before the in-place vendored conv, and the accept-side copy. Grid (CORAL_STATE / 1024, rows), 256 threads.",
+ "file": "../../../mi210/kernels/gfx90a/src/state_slots_copy.hip",
+ "source_sha256": "ecf74b4b607353cfa106327f2dcb861b549924dbad25d97493e53306d07369c0",
+ "kernel": "coral_state_slots_copy",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "defines": {
+  "CORAL_STATE": 262144
+ },
+ "params": [
+  [
+   "src",
+   "ptr",
+   4
+  ],
+  [
+   "dst",
+   "ptr",
+   4
+  ],
+  [
+   "state",
+   "ptr",
+   16
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ]
+ ]
+}

@@ -1,0 +1,9 @@
+# Control: an answer read by itself no longer asks that the first step behind an empty prompt reads no auxiliary input;
+# `control_answer_without_input_reads_a_value` must not verify.
+[planted_features.expect."PF-coral-theorems.mut-answer-empty-prompt-reads"]
+site = "core/theorems/src/end_to_end/controls/aux_input.rs::control_answer_without_input_reads_a_value"
+[[planted_features.expect."PF-coral-theorems.mut-answer-empty-prompt-reads".edit]]
+file = "core/spec/src/model/explanation.rs"
+fn = "is_first_output_step"
+replace = 'x.len() == 0 && reads_no_aux_input(l, d, s)'
+with = 'x.len() == 0'

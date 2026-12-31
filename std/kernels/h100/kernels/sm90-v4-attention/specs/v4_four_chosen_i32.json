@@ -1,0 +1,122 @@
+{
+ "entry": "v4_four_chosen_i32",
+ "compiler": "nvcc",
+ "reason": "This project's kernel, no vendor's: v4_four_places_i32 where an index chose the entries, in each layer. An entry that several rows of a block chose stands once in the list, with the bits of all of them.",
+ "file": "src/coral/v4_four_chosen.cu",
+ "source_sha256": "26225ff5ae898c143cf422c6eb590660795ba03ae5f5eb0c8a8fdce4534793c2",
+ "kernel": "coral_v4_four_chosen",
+ "target": "cuda:90:32",
+ "block": 128,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "choice",
+   "ptr",
+   4
+  ],
+  [
+   "starts",
+   "ptr",
+   4
+  ],
+  [
+   "lens",
+   "ptr",
+   4
+  ],
+  [
+   "closed",
+   "ptr",
+   4
+  ],
+  [
+   "counts",
+   "ptr",
+   4
+  ],
+  [
+   "from",
+   "ptr",
+   4
+  ],
+  [
+   "from_2",
+   "ptr",
+   4
+  ],
+  [
+   "list",
+   "ptr",
+   4
+  ],
+  [
+   "lengths",
+   "ptr",
+   4
+  ],
+  [
+   "requests",
+   "i32",
+   1
+  ],
+  [
+   "window",
+   "i32",
+   1
+  ],
+  [
+   "page",
+   "i32",
+   1
+  ],
+  [
+   "behind",
+   "i32",
+   1
+  ],
+  [
+   "rows_2",
+   "i32",
+   1
+  ],
+  [
+   "chosen",
+   "i32",
+   1
+  ],
+  [
+   "piece_rows",
+   "i32",
+   1
+  ],
+  [
+   "columns",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims blocks rows requests chosen columns",
+  "grid blocks 1 1",
+  "launch_bounds 128",
+  "param choice buf read i32 row_major chosen",
+  "param starts buf read i32 contiguous requests",
+  "param lens buf read i32 contiguous requests",
+  "param closed buf read i32 contiguous rows",
+  "param counts buf read i32 contiguous rows",
+  "param from buf read i32 contiguous requests",
+  "param from_2 buf read i32 contiguous requests",
+  "param list buf write i32 row_major columns",
+  "param lengths buf write i32 contiguous blocks",
+  "param requests i32 requests",
+  "param window i32",
+  "param page i32",
+  "param behind i32",
+  "param rows_2 i32",
+  "param chosen i32 chosen",
+  "param piece_rows i32",
+  "param columns i32 columns"
+ ]
+}

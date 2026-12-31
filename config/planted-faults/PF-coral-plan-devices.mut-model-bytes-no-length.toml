@@ -1,0 +1,8 @@
+# Control: a stage's two lists are written as one, with nothing between them.
+[planted_features.expect."PF-coral-plan-devices.mut-model-bytes-no-length"]
+site = "plan/devices/src/model_bytes.rs::StageData::lemma_same"
+[[planted_features.expect."PF-coral-plan-devices.mut-model-bytes-no-length".edit]]
+file = "plan/devices/src/model_bytes.rs"
+fn = "StageData::tree"
+replace = 'let kids = seq![nodes.tree(), outputs.tree()];'
+with = 'let kids = nodes.tree()->Node_0 + outputs.tree()->Node_0;'

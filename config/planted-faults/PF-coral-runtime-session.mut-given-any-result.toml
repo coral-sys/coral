@@ -1,0 +1,14 @@
+# Control: a result may be given that breaks its unit's contract. Then the run of these results does not meet the contract, and no assumption about kernels holds of it.
+[planted_features.expect."PF-coral-runtime-session.mut-given-any-result"]
+site = "runtime/session/src/execution_state/serial/units.rs::lemma_unit_done"
+[[planted_features.expect."PF-coral-runtime-session.mut-given-any-result".edit]]
+file = "runtime/session/src/execution_state/serial/units.rs"
+fn = "results_right"
+replace = '''
+int,
+        ) ==> did_right(
+            c.sem,'''
+with = '''
+int,
+        ) ==> true || did_right(
+            c.sem,'''

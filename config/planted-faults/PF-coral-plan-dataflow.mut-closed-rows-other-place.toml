@@ -1,0 +1,8 @@
+# Control: a block's write may go to the place of another value of the page (stores_read_positions_x).
+[planted_features.expect."PF-coral-plan-dataflow.mut-closed-rows-other-place"]
+site = "plan/dataflow/src/closed_block_reads.rs::stores_read_positions_x"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-closed-rows-other-place".edit]]
+file = "plan/dataflow/src/closed_block_reads.rs"
+fn = "stores_read_positions_x"
+replace = ' || !linear_eq(&a.offset.linear, &write)'
+with = ''

@@ -1,0 +1,9 @@
+# Control: an exit fact about a kept output may be about as many entries as any parameter says, 0
+# among them; check_leaves_pick must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-picks-any-count"]
+site = "plan/dataflow/src/kept_picks.rs::check_leaves_pick"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-picks-any-count".edit]]
+file = "plan/dataflow/src/kept_picks.rs"
+fn = "check_leaves_pick"
+replace = 'let own = counted == Some(picks);'
+with = 'let own = counted.is_some();'

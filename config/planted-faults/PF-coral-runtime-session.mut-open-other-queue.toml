@@ -1,0 +1,19 @@
+# Control: a session opened with another queue than asked: as many unread outputs as live requests
+# (expected refusal: open_engine).
+# Planted control: a client may leave as many outputs unread as there may be live requests. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-open-other-queue"]
+site = "runtime/session/src/execution_state/open.rs::open_engine"
+[[planted_features.expect."PF-coral-runtime-session.mut-open-other-queue".edit]]
+file = "runtime/session/src/execution_state/open.rs"
+fn = "open_engine"
+replace = '''
+Some ==> request_slots.1 is Some);
+    }
+    let (live, queue, places, salt) = limits;
+    let emit = Emitter::<R::ReqState, W>::new::<L::Ops, R>'''
+with = '''
+Some ==> request_slots.1 is Some);
+    }
+    let (live, queue, places, salt) = limits;
+    let queue = live;
+    let emit = Emitter::<R::ReqState, W>::new::<L::Ops, R>'''

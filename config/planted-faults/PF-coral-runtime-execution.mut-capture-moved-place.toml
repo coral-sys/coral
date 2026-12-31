@@ -1,0 +1,8 @@
+# Control: a captured buffer that lies at another place than its home passes verified startup. `at_home` must refuse.
+[planted_features.expect."PF-coral-runtime-execution.mut-capture-moved-place"]
+site = "runtime/execution/src/session/path/frozen.rs::at_home"
+[[planted_features.expect."PF-coral-runtime-execution.mut-capture-moved-place".edit]]
+file = "runtime/execution/src/session/path/frozen.rs"
+fn = "at_home"
+replace = 'b.0 != p.0 || b.1 != p.1 || b.2 != p.2'
+with = 'false'

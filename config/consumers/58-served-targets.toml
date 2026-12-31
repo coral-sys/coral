@@ -1,0 +1,10 @@
+# A new served target is one more round of every test that goes over the targets, and no edit of any of them: main was the first to ask, and red. The three lists that name the targets: what `coral serve` lists,
+# what the plan tests start, and which program starts each. A new target turned main red by the two that are named here.
+# The others of the family stay behind the merge: `*=targets` in their place (README.md) took 364 s more in a check. The two stand in ci/bar_gate_tests.tsv too, or the 30 s that a check gives a program would
+# leave them to main.
+# The table names tests of the pretend card's programs, so an edit of one asks for it too: a test with a new name left the table behind, and main was red.
+[claim]
+"coral/cli/src/lib.rs" = ["coral-fake-driver/qualify_covers=every_contract_of_a_served_plan_is_run_by_a_step_of_the_server", "coral-test-plans/upload_budget=every_served_step_stays_in_the_upload_budget"]
+"coral/tests/plans/support/as_started.rs" = ["coral-fake-driver/qualify_covers=every_contract_of_a_served_plan_is_run_by_a_step_of_the_server", "coral-test-plans/upload_budget=every_served_step_stays_in_the_upload_budget"]
+"coral/tests/fake-driver/served-targets.tsv" = ["coral-cli/served_by_a_test=each_served_target_is_started_and_asked_by_a_test", "coral-cli/served_by_a_test=a_target_without_a_test_is_named"]
+"coral/tests/fake-driver/tests/**" = ["coral-cli/served_by_a_test=each_served_target_is_started_and_asked_by_a_test"]

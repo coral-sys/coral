@@ -1,0 +1,18 @@
+# Control: a handle, taken as opened with another opener's files.
+[planted_features.expect."PF-coral-runtime-plugin.mut-open-files-swapped"]
+site = "runtime/plugin/src/plugin/open.rs::control_files_swapped"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-open-files-swapped".edit]]
+file = "runtime/plugin/src/plugin/open.rs"
+after = "open_all"
+with = '''
+/// `mut-open-files-swapped`: a handle, taken as opened with the files of another device's opener.
+proof fn control_files_swapped<O: BackendOpener>(openers: Seq<AtDevice<O>>, devs: Seq<O::B>)
+    requires
+        files_kept(openers, devs),
+        devs.len() == 2,
+{
+    reveal(files_kept);
+    assert(openers[1].opener.files_in(&devs[1]));
+    assert(openers[0].opener.files_in(&devs[1]));
+}
+'''

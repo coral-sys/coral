@@ -1,0 +1,8 @@
+# Control: a registered device id where the host reads a plan's values is no reader's registered device id, so other work may run there.
+[planted_features.expect."PF-coral-plan-devices.mut-host-read-row-unmarked"]
+site = "plan/devices/src/host_reads.rs::check_fact"
+[[planted_features.expect."PF-coral-plan-devices.mut-host-read-row-unmarked".edit]]
+file = "plan/devices/src/host_reads.rs"
+fn = "check_fact"
+replace = 'reading.set(i, true);'
+with = 'let _ = i;'

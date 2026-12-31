@@ -1,0 +1,8 @@
+# Control: the GPU backend says that it fills no part of a buffer at once, and a caller would cut his work by 0.
+[planted_features.expect."PF-coral-backend-gpu.mut-fill-no-thread"]
+site = "std/backends/gpu/src/backend.rs::HostThreads::threads"
+[[planted_features.expect."PF-coral-backend-gpu.mut-fill-no-thread".edit]]
+file = "std/backends/gpu/src/backend.rs"
+fn = "threads"
+replace = '        32'
+with = '        0'

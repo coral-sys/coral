@@ -1,0 +1,23 @@
+# Fixture of the family.py tests (test_family.py). Accepted: a one-extent and a three-extent block, and an optional alias of
+# an earlier readwrite buf (`res` is null, or `y` itself).
+entry fx_gemv
+dims rows cols
+grid ceil(rows/16) 1 1
+block 256
+param tag tag
+param w buf read bf16 row_major rows*cols
+param x buf read f32 contiguous cols
+param y buf readwrite f32 contiguous rows
+param res alias_opt y
+param cols i64 cols
+end
+
+entry fx_tile
+dims n
+grid ceil(n/128) 1 1
+block 32 4 2
+param tag tag
+param x opt readwrite f32 contiguous n
+param out alias_opt x
+param n i64 n
+end

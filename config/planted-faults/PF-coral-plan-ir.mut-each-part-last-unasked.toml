@@ -1,0 +1,8 @@
+# Control: one plan behind the other, the last may be left out.
+[planted_features.expect."PF-coral-plan-ir.mut-each-part-last-unasked"]
+site = "plan/ir/src/each_part.rs::Sequential::every"
+[[planted_features.expect."PF-coral-plan-ir.mut-each-part-last-unasked".edit]]
+file = "plan/ir/src/each_part.rs"
+fn = "Sequential::every"
+replace = 'while p < parts'
+with = 'while p + 1 < parts'

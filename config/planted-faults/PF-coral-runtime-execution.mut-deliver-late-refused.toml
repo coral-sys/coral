@@ -1,0 +1,18 @@
+# Control: a late output of a request that is over is refused, and stays (expected refusal:
+# session/control/deliver.rs::Delivery::deliver).
+# Planted control: such an output is judged as one of a request that goes on, and refused. Verus refuses the postcondition.
+[planted_features.expect."PF-coral-runtime-execution.mut-deliver-late-refused"]
+site = "runtime/execution/src/session/control/deliver.rs::Delivery::deliver"
+[[planted_features.expect."PF-coral-runtime-execution.mut-deliver-late-refused".edit]]
+file = "runtime/execution/src/session/control/deliver.rs"
+fn = "deliver"
+replace = '''
+if !self.emit.is_live(&ReqId(q)) {
+            proof {
+                lemma_gave(self.emit, self.emit, ReqId(q), outs@.len());
+                lemma_outs_given(self.emit, self.emit, outs@, ReqId(q), invocation);
+            }
+            return Ok(DeliveryReport { kept: false, next: Few::new(), ended: true, end: None });
+        }
+'''
+with = ''

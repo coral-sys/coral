@@ -1,0 +1,70 @@
+# norm_add.family: the MI210 (gfx90a) residual add and RMS norm entries of Llama 3.1 8B: ind_5727e995, which the plans
+# launch, and one from the Inductor kernels vLLM 0.35's compiled graph launches on ROCm after each all-reduce on two
+# ranks, onboarded as own kernels: what each parameter of each code object means. Read by tools/kbuild/family.py
+# --triton with the onboarding build's manifests (kernels/gfx90a/manifests/<entry>.manifest) and each entry's code
+# object (<entry>.hsaco); it writes own/norm_add/<entry>.manifest.
+#
+# ind_5727e995 is Inductor's output for vLLM's own op, unchanged (src/inductor/k_5727e995.py and its recipe), with no
+# error word. The other runs this project's own copy (src/inductor/k_<sha8>_nf.py): vLLM's text plus err_ptr, the
+# step's sticky u32 error word after the last pointer (read and written: an atomic or of bit 4, 0x10, for each row whose
+# f32 sum of squares is not finite).
+#
+# Every entry norms a sum of 4096-wide bf16 rows by the weight w (no unit offset), eps 1e-5, all in f32, stored bf16;
+# width and eps are compiled in (Llama 3.1 8B's hidden size and rms_norm_eps). In vLLM's call order the terms are
+# t0 = the residual (in_ptr0), t1 = the attention all-reduce (the second operand), t2 = the MLP all-reduce:
+# - ind_5727e995 (each residual add with the norm after it): y = rmsnorm(t0 + t) * w into out_ptr1 (t, the attention or
+#   the MLP output, is in_ptr1), and the sum t0 + t, rounded to bf16, into out_ptr2 (the next residual, its own output,
+#   not in place); the norm takes the unrounded f32 sum.
+# - ind_172c63c5 (after the MLP, before the next layer's QKV GEMM): t1 (in_out_ptr0) is read whole, then written with
+#   the sum (t0 + t1) + t2 (the next residual); y = rmsnorm of that sum * w into out_ptr1, its statistics from the f32
+#   sum and its scale applied to the stored bf16 sum as the kernel reloads it.
+#
+# Dims: rows = the launch's token rows.
+#
+# Conventions:
+# - Every row buffer is rows times 4096; the weight is one row of 4096.
+# - r0_numel is the constant 4096 vLLM passes (the build specialized it as divisible by 16).
+# - rows <= 65536: the weight is a 32-bit-offset (range32) pointer, which family.py checks against its 8 KiB span; the
+#   binder checks every relation at every launch.
+# - Triton's global and profile scratch are null (the compiled kernels read neither).
+# - Grids: one block per row (XBLOCK 1), Inductor's Grid1D.
+# - Dynamic LDS: each build takes 32 bytes (its manifest's `shared`, the cross-warp sum).
+
+entry ind_5727e995
+dims rows
+grid ceil(rows/XBLOCK) 1 1
+block 512
+param in_ptr0 buf read bf16 contiguous rows*4096
+param in_ptr1 buf read bf16 contiguous rows*4096
+param in_ptr2 buf read bf16 contiguous 4096
+param out_ptr1 buf write bf16 contiguous rows*4096
+param out_ptr2 buf write bf16 contiguous rows*4096
+param xnumel i32 rows
+param r0_numel i32 4096
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+built WIDTH 4096
+built EPS_NUM 1
+built EPS_DEN 100000
+built ROWS_MOST
+end
+
+entry ind_172c63c5
+dims rows
+grid ceil(rows/XBLOCK) 1 1
+block 512
+param in_out_ptr0 buf readwrite bf16 contiguous rows*4096
+param in_ptr0 buf read bf16 contiguous rows*4096
+param in_ptr1 buf read bf16 contiguous rows*4096
+param in_ptr2 buf read bf16 contiguous 4096
+param out_ptr1 buf write bf16 contiguous rows*4096
+param err_ptr buf readwrite u32 contiguous 1
+param xnumel i32 rows
+param r0_numel i32 4096
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+end

@@ -1,0 +1,17 @@
+# Control: evidence for a borrowed ticket with a log of another device.
+[planted_features.expect."PF-coral-runtime-submission.mut-observe-done-other-device"]
+site = "runtime/submission/src/tokens.rs::control_done_other_device"
+[[planted_features.expect."PF-coral-runtime-submission.mut-observe-done-other-device".edit]]
+file = "runtime/submission/src/tokens.rs"
+after = "observe_done"
+with = '''
+/// `mut-observe-done-other-device`: evidence for a ticket that names an occurrence, with a log of another device.
+fn control_done_other_device(log: &Log, t: Tracked<&Submitted>, at: Ghost<EventRef>) -> (d: Tracked<Done>)
+    requires
+        t@.refs().contains(at@),
+        t@.sid() == log.sid(),
+        t@.dev() != log.dev(),
+{
+    observe_done(log, t)
+}
+'''

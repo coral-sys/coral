@@ -1,0 +1,30 @@
+[package]
+name = "coral-graph-rewrites"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Coral graph rewrites: the optimized graph computed from the reference graph and a rewrite certificate, proved to be the graph that the core derives."
+
+[lib]
+name = "coral_graph_rewrites"
+path = "src/lib.rs"
+
+[dependencies]
+vstd.workspace = true
+coral-graph-ir = { path = "../ir", version = "0.1.0" }
+coral-theorems = { path = "../../core/theorems", version = "0.1.0" }
+coral-spec = { path = "../../core/spec", version = "0.1.0" }
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false

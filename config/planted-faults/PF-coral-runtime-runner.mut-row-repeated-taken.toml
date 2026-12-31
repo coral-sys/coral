@@ -1,0 +1,10 @@
+# Control: a row may name one tensor twice.
+[planted_features.expect."PF-coral-runtime-runner.mut-row-repeated-taken"]
+site = "runtime/runner/src/loader/model_weights.rs::check_weight_source"
+[[planted_features.expect."PF-coral-runtime-runner.mut-row-repeated-taken".edit]]
+file = "runtime/runner/src/loader/model_weights.rs"
+fn = "check_weight_source"
+replace = '''if let Some(q) = find_tensor_index(at.as_slice(), found) {
+            return Err((p, WeightSourceFault::Repeated(q)));
+        }'''
+with = 'let _ = find_tensor_index(at.as_slice(), found);'

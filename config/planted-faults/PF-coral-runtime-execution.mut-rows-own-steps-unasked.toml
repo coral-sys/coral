@@ -1,0 +1,10 @@
+# Control: two rows of a record may be one step: then units with rows apart may make one value.
+[planted_features.expect."PF-coral-runtime-execution.mut-rows-own-steps-unasked"]
+site = "runtime/execution/src/session/names.rs::lemma_apart_units"
+[[planted_features.expect."PF-coral-runtime-execution.mut-rows-own-steps-unasked".edit]]
+file = "runtime/execution/src/session/names.rs"
+fn = "lemma_apart_units"
+replace = '''
+        rows_own_steps(st.names),
+        0 <= i1'''
+with = '        0 <= i1'

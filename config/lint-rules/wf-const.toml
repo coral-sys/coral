@@ -1,0 +1,6 @@
+# A well-formedness check that returns `true` checks nothing.
+[ast.rules.wf-const]
+kind = "crate_hygiene"
+exclude = []
+tests = true
+const_true_predicates = ["wf"]

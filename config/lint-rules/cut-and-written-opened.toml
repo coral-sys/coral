@@ -1,0 +1,33 @@
+# How the claim cuts a run (`cut` and what it is made of) and writes its records down (`written` and what it is made of) are open, so that
+# the claim can be read, and opaque. Only core/spec, which defines them, and core/theorems open them; everyone else reads them
+# through the lemmas of core/theorems. So the way a run is cut can be told in other words without breaking a proof elsewhere.
+# The names are listed, and the last name of a path is compared as it is written: a reveal under another name (`use .. as ..`) is not seen.
+# Of the 20 one is not listed: `kept` (unfinished_run/trace.rs), since many functions of that name are opened elsewhere. batch.rs, listed at
+# `written`, opens a function of its own. Not `defined_in`: that form refuses every reveal, anywhere, that the lint cannot resolve.
+# uw-syfi/verus-lint `restrict_reveal`. Controls: tools/lint_tests/test_cut_and_written_opened.py.
+[ast.rules.cut-and-written-opened]
+kind = "restrict_reveal"
+level = "deny"
+tests = true
+help = "call a lemma of coral_theorems::execution::run::unfinished_run or ::written that gives what you need, or ask core/'s owner to add it to one"
+
+[ast.rules.cut-and-written-opened.symbols]
+steps_floor = ["core/spec/**", "core/theorems/**"]
+invocations_floor = ["core/spec/**", "core/theorems/**"]
+kept_lead = ["core/spec/**", "core/theorems/**"]
+cut_logs = ["core/spec/**", "core/theorems/**"]
+cut = ["core/spec/**", "core/theorems/**"]
+kept_op_indices_below = ["core/spec/**", "core/theorems/**"]
+replay = ["core/spec/**", "core/theorems/**"]
+cut_m0 = ["core/spec/**", "core/theorems/**"]
+cut_op = ["core/spec/**", "core/theorems/**"]
+cut_device_trace = ["core/spec/**", "core/theorems/**"]
+last_op = ["core/spec/**", "core/theorems/**"]
+op_at = ["core/spec/**", "core/theorems/**"]
+event_from = ["core/spec/**", "core/theorems/**"]
+events_from = ["core/spec/**", "core/theorems/**"]
+unit_from = ["core/spec/**", "core/theorems/**"]
+units_from = ["core/spec/**", "core/theorems/**"]
+invocation_from = ["core/spec/**", "core/theorems/**"]
+invocations_from = ["core/spec/**", "core/theorems/**"]
+written = ["core/spec/**", "core/theorems/**"]

@@ -1,0 +1,9 @@
+# Control: the cut keeps every emission, those of later records too, so the cut's emissions are not all backed;
+# lemma_cut_emissions must not verify.
+[planted_features.expect."PF-coral-theorems.mut-cut-emits-all"]
+site = "core/theorems/src/execution/run/unfinished_run/serving_b.rs::lemma_cut_emissions"
+[[planted_features.expect."PF-coral-theorems.mut-cut-emits-all".edit]]
+file = "core/spec/src/execution/run/unfinished_run.rs"
+fn = "cut_emitted"
+replace = 'let kept = r.emitted.filter(|e: Emission| e.invocation <= k);'
+with = 'let kept = r.emitted;'

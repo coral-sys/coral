@@ -1,0 +1,13 @@
+# The convolution's state read channel by channel, not row by row.
+[planted_features.expect."PF-coral-op-dense.mut-conv-state-by-channel"]
+site = "std/ops/dense/src/recurrent/examples.rs::control_conv_state_by_channel"
+[[planted_features.expect."PF-coral-op-dense.mut-conv-state-by-channel".edit]]
+file = "std/ops/dense/src/recurrent/examples.rs"
+after = "example_last_inputs"
+with = '''
+/// Planted control `mut-conv-state-by-channel`: rows and channels of the state exchanged.
+proof fn control_conv_state_by_channel() {
+    example_last_inputs();
+    assert(last_inputs(seq![1real, 2real, 3real, 4real, 5real, 6real], seq![7real, 8real, 9real], 2, 1) == seq![3real, 4real, 8real]);
+}
+'''

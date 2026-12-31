@@ -1,0 +1,10 @@
+# The outside crates, built from a copy outside the checkout by tools/external_build.sh (README.md).
+[workspace]
+resolver = "2"
+# Left empty: the script writes the list into its copy, each folder here with a manifest.
+members = []
+
+# The Verus standard library at Coral's pin (coral/Cargo.toml), from crates.io. At another version its types are not the ones Coral's
+# public API names, and the build fails.
+[workspace.dependencies]
+vstd = "=0.0.0-2026-12-27-0304"

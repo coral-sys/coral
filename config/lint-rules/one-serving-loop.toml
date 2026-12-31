@@ -1,0 +1,11 @@
+# One loop serves: the scheduler over request slots (server/worker/src/batch_scheduler.rs), over a session whose request slots have the pages. The rule refuses the names of a loop that keeps each request's pages by hand (`Batcher`, its
+# scheduler `Sched`) and of the calls that only such a loop makes, so that no second way to serve grows beside the one that is proved.
+# Judged: the policies, the serving loop, the engine's seam, the checked execution, the serving crate, the roots with the session that they share, the applications and the binary, with their tests.
+# Controls: tools/lint_tests/test_one_serving_loop.py.
+[ast.rules.one-serving-loop]
+level = "deny"
+kind = "crate_hygiene"
+include = ["std/policies/**", "server/**", "runtime/executor/**", "runtime/session/**", "runtime/root-session/**", "runtime/serving/**", "engines/**", "cli/**"]
+tests = true
+absent = ["Batcher", "Sched", "serve_over", "ask_policy", "submit_ahead", "submit_behind", "deliver_outputs", "alloc_slice", "reclaim_slice", "freeze_shared"]  # no file has them; the rule keeps it so
+forbid_identifiers = { pattern = '^(Batcher|Sched|serve_over|ask_policy|submit_ahead|submit_behind|deliver_outputs|alloc_slice|reclaim_slice|freeze_shared)$', strings = false, help = "one loop serves: ask the session by its seats (coral_runtime_executor::BatchExecutor)" }

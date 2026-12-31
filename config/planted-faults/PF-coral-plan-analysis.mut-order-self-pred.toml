@@ -1,0 +1,9 @@
+# Control: an event may name itself as its own predecessor (plans_forward); check_predecessors_earlier must not
+# verify.
+[planted_features.expect."PF-coral-plan-analysis.mut-order-self-pred"]
+site = "plan/analysis/src/events.rs::check_predecessors_earlier"
+[[planted_features.expect."PF-coral-plan-analysis.mut-order-self-pred".edit]]
+file = "plan/analysis/src/events.rs"
+fn = "check_predecessors_earlier"
+replace = 'let back = es[j].preds[k] >= j as u64;'
+with = 'let back = es[j].preds[k] > j as u64;'

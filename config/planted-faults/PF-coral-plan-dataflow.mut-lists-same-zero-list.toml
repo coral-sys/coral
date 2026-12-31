@@ -1,0 +1,8 @@
+# Control: the port that is compared may read places as 0 without a cell; then its copy is not shown to be the list that the unit stored.
+[planted_features.expect."PF-coral-plan-dataflow.mut-lists-same-zero-list"]
+site = "plan/dataflow/src/lists_same.rs::lemma_copied_list_matches"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-lists-same-zero-list".edit]]
+file = "plan/dataflow/src/lists_compared.rs"
+fn = "copy_of"
+replace = 'to.inputs@[p as int].zero@.len() == 0 && '
+with = ''

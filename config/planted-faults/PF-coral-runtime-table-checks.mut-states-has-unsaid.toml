@@ -1,0 +1,8 @@
+# Control: the statement says nothing of `has`, so a request could start again from zeros; lemma_state_words must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-states-has-unsaid"]
+site = "runtime/table-checks/src/staged_facts/record_states.rs::lemma_state_words"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-states-has-unsaid".edit]]
+file = "runtime/table-checks/src/staged_facts/record_states.rs"
+fn = "state_read_written"
+replace = '&&& table_word(m, args, t.has, t.has_kind, b) == Some(x.2)'
+with = ''

@@ -1,0 +1,19 @@
+# `proved_text` holds the text of kv_write that is proved whole against the served one.
+[premerge]
+"coral/std/kernels/*/src/contracts/**" = ["coral-test-contract-answers/pinned=every_build_is_asked"]
+"coral/std/kernels/contract-parts/src/**" = ["coral-test-contract-answers/proved_text=the_proved_text_is_the_macros_at_every_size"]
+"coral/std/kernels/contract-forms/src/**" = ["coral-test-contract-answers/proved_text=the_proved_text_is_the_macros_at_every_size"]
+"coral/plan/contract-builders/src/**" = ["coral-test-contract-answers/proved_text=the_proved_text_is_the_macros_at_every_size"]
+"coral/std/kernels/h100-attention/src/contracts/paged/kv_write.rs" = ["coral-test-contract-answers/proved_text=the_proved_text_is_the_macros_at_every_size"]
+"coral/tests/contract-answers/tests/proved_text.rs" = ["coral-test-contract-answers/proved_text=the_proved_text_is_the_macros_at_every_size"]
+# What every kernel contract says and which sizes it offers, held against the lists of tests/contract-answers before the merge of each edit that can change them: a text, a part, a form, a builder, a build's table or a list. Main is red behind the merge
+# of one that was not pinned again. Some 30 s. A form or a builder makes all of them, so an edit of one is asked every wrong text too, some 15 s.
+[claim]
+"coral/std/kernels/*/src/contracts/**" = ["coral-test-contract-answers/pinned=every_contract_says_what_its_digest_was_made_of", "coral-kernel-contract-parts/slots_by_name=each_buffer_of_a_shared_list_is_given_by_its_name"]
+"coral/std/kernels/contract-parts/src/**" = ["coral-test-contract-answers/pinned=every_contract_says_what_its_digest_was_made_of", "coral-kernel-contract-parts/slots_by_name=each_buffer_of_a_shared_list_is_given_by_its_name"]
+"coral/std/kernels/*/src/binaries/**" = ["coral-test-contract-answers/pinned=every_contract_says_what_its_digest_was_made_of"]
+"coral/tests/cpu-kernels/src/aux_inputs/**" = ["coral-test-contract-answers/pinned=every_contract_says_what_its_digest_was_made_of"]
+"coral/tests/contract-answers/src/contracts.rs" = ["coral-test-contract-answers/pinned=every_contract_says_what_its_digest_was_made_of"]
+"coral/tests/contract-answers/src/offered.rs" = ["coral-test-contract-answers/pinned=every_contract_says_what_its_digest_was_made_of"]
+"coral/std/kernels/contract-forms/src/**" = ["coral-test-contract-answers/pinned=every_contract_says_what_its_digest_was_made_of", "coral-test-contract-malformed/refused=every_recorded_wrong_text_is_refused_for_its_own_reason"]
+"coral/plan/contract-builders/src/**" = ["coral-test-contract-answers/pinned=every_contract_says_what_its_digest_was_made_of", "coral-test-contract-malformed/refused=every_recorded_wrong_text_is_refused_for_its_own_reason"]

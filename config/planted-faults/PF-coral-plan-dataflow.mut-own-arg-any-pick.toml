@@ -1,0 +1,8 @@
+# Control: the last member of a read over the ends of blocks counts as the batch token's own step.
+[planted_features.expect."PF-coral-plan-dataflow.mut-own-arg-any-pick"]
+site = "plan/dataflow/src/own_name.rs::own_arg"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-own-arg-any-pick".edit]]
+file = "plan/dataflow/src/own_name.rs"
+fn = "own_arg"
+replace = 'n.inputs[a].lo == 0 && n.inputs[a].pick.is_each() && matches!'
+with = 'n.inputs[a].lo == 0 && matches!'

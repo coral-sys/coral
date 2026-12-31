@@ -1,0 +1,26 @@
+coral-code-object 1
+entry rmsnorm_bf16
+symbol coral_rmsnorm
+target cuda:sm_90:32
+code-sha256 05cfbece2893f376603de95173da798678f64bea22873fa683ea7dbb69c5cabd
+block 256
+shared 0
+param x ptr 16
+param w ptr 16
+param out ptr 16
+param rows i64 1
+param n i64 1
+param eps f32 1
+const CORAL_ADD 0
+const CORAL_RESID_F32 0
+provenance source ../../../mi210/kernels/gfx90a/src/rmsnorm.hip 876061ed1eaea695c596b9fcf518bbf938059343647d64a0d90411d7b1cfb184
+provenance include bf16_rne.h 8a55c84fe6564d609dfb5506ad023197a4dd0f99c26b14c0e0a9a1f55c41fbc5
+provenance shim include/hip/hip_runtime.h 3a9adc4003bede132ae0ea2152ec8bc8e57848418758711efc598b4a69fe422a
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 --fmad=false -Iinclude -DCORAL_ADD=0 -DCORAL_RESID_F32=0
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _876061ed_11_rmsnorm_hip
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 4

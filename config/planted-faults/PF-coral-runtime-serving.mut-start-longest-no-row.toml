@@ -1,0 +1,8 @@
+# Control: a longest request without a cached position is taken, so the session would refuse every request.
+[planted_features.expect."PF-coral-runtime-serving.mut-start-longest-no-row"]
+site = "runtime/serving/src/start.rs::stores_built"
+[[planted_features.expect."PF-coral-runtime-serving.mut-start-longest-no-row".edit]]
+file = "runtime/serving/src/start.rs"
+fn = "stores_built"
+replace = 'c.max_request_tokens == 0'
+with = 'false'

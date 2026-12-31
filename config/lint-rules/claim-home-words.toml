@@ -1,0 +1,21 @@
+# core/spec holds what the release claim says. Words that have no place in it, in any form and with no exception:
+# - `broadcast` and `axiom`: a proof lives in core/theorems, and nothing is assumed beside the claim. (The three lemmas that
+#   may stand there are plain proof fns; tools/claim_home.py names them, and lists which conditions of the build and which
+#   `pub use` may stand.)
+# - text from another place: `#[path]`, `include!`, `extern crate`;
+# - an item whose reader the sign guard cannot name: a trait, a macro of its own; a test; a `global` layout.
+# A `derive` of plain data may stand: it says nothing about a run.
+# Control: tools/lint_tests/test_claim_home_words.py.
+[ast.rules.claim-home-words]
+level = "deny"
+kind = "quarantined_syntax"
+include = ["core/spec/**"]
+tests = true
+patterns = [
+  "broadcast proof", "broadcast axiom", "broadcast fn", "broadcast group", "broadcast use", "axiom fn", "#[test]",
+  "#[path", ", path =", "include!", "include_str!", "include_bytes!", "extern crate",
+  "trait", "macro_rules!",
+  "global size_of", "global layout",
+]
+reason = "in core/spec, which holds the words of the release claim alone"
+help = "a proof, a test or a helper lives in core/theorems"

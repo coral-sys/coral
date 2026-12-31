@@ -1,0 +1,24 @@
+# Control: an explanation may read any settings. That another request's settings are refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-answer-other-settings"]
+site = "core/theorems/src/serving/response/refused.rs::control_other_settings"
+[[planted_features.expect."PF-coral-theorems.mut-answer-other-settings".edit]]
+file = "core/spec/src/model/explanation.rs"
+fn = "own_values"
+replace = '''
+v.node != l.input_node && !aux_input_leaf(
+            seen_in(g, cx, x),
+            l,
+            q.input,
+            v,
+        ) && from_outside(g, v.node) && !is_pad(g, x.step_graph, v.step) ==> other_leaf(
+            g,
+            rule,
+            q,
+            x.step_graph,
+            v,'''
+with = '''
+false && from_outside(g, v.node) && !is_pad(
+            g,
+            x.step_graph,
+            v.step,
+        ) ==> other_leaf(g, rule, q, x.step_graph, v'''

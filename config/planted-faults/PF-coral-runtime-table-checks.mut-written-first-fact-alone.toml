@@ -1,0 +1,8 @@
+# Control: only the first fact of an upload is looked up, and the others are taken for laws unseen.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-written-first-fact-alone"]
+site = "runtime/table-checks/src/staged_facts/written/uploads.rs::cover_uploads"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-written-first-fact-alone".edit]]
+file = "runtime/table-checks/src/staged_facts/written/uploads.rs"
+fn = "cover_uploads"
+replace = '!is_covered(&facts[i], u, l)'
+with = '!is_covered(&facts[0], u, l)'

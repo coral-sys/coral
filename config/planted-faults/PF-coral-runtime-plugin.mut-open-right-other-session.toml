@@ -1,0 +1,8 @@
+# Control: the right that comes with the devices names another session. OpenedDevices::open must not verify (its type invariant).
+[planted_features.expect."PF-coral-runtime-plugin.mut-open-right-other-session"]
+site = "runtime/plugin/src/plugin/open.rs::OpenedDevices::open"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-open-right-other-session".edit]]
+file = "runtime/plugin/src/plugin/open.rs"
+fn = "OpenedDevices::open"
+replace = 'let tracked right = SealRight { sid: session.sid(), d };'
+with = 'let tracked right = SealRight { sid: arbitrary(), d };'

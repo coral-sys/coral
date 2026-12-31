@@ -1,0 +1,8 @@
+# Control: no fact says that the slots of a packed output lie in the pool, one a token (find_slot_facts).
+[planted_features.expect."PF-coral-plan-units.mut-packed-slots-unsaid"]
+site = "plan/units/src/unit_packed_out.rs::find_slot_facts"
+[[planted_features.expect."PF-coral-plan-units.mut-packed-slots-unsaid".edit]]
+file = "plan/units/src/unit_packed_out.rs"
+fn = "find_slot_facts"
+replace = 'check_slot_facts(pre, items, &places, x.t, steps)?;'
+with = ''

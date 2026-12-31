@@ -1,0 +1,8 @@
+# Control: a table of constant words is taken for one whose numbers grow evenly, and nobody holds them against each other.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-written-run-uneven"]
+site = "runtime/table-checks/src/staged_facts/written/const_laws.rs::run_from"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-written-run-uneven".edit]]
+file = "runtime/table-checks/src/staged_facts/written/const_laws.rs"
+fn = "run_from"
+replace = 'last.value.checked_add(by) != Some(c.value)'
+with = 'false'

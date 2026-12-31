@@ -1,0 +1,17 @@
+# runtime/session-tables (coral-runtime-session-tables): a part of the engine, the tables a session keeps: the cells that slices own, the step graph of each request, the rows it took in and the names of its inbox blocks. The same rule as
+# runtime/execution: core crates, the plan verifier and the plugin traits, and the parts below it.
+[[layer]]
+name = "runtime/session-tables"
+dir = "runtime/session-tables"
+may_depend_on = [
+  "support/collections",
+  "support/math",
+  "core/spec",
+  "runtime/session-tables",
+  "graph/ir",
+  "plan/ir",
+  "plan/units",
+  "runtime/plugin",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

@@ -1,0 +1,38 @@
+coral-code-object 1
+entry draft_prepare_decode_v034
+symbol _prepare_decode_inputs_kernel
+target cuda:sm_90:32
+code-sha256 b239f5e6e281aba63d4b96a5f142b7240b6f67ce5380151e38721842ac367e9e
+block 128
+shared 0
+param draft_tokens_ptr ptr 16
+param draft_tokens_stride i32 1
+param target_seq_lens_ptr ptr 16
+param num_rejected_ptr ptr 16
+param input_ids_ptr ptr 16
+param positions_ptr ptr 16
+param sample_src_positions_ptr ptr 16
+param query_start_loc_ptr ptr 16
+param seq_lens_ptr ptr 16
+param max_model_len i32 1
+param max_num_reqs i32 16
+param global_scratch null 1
+param profile_scratch null 1
+const ADVANCE_DRAFT_POSITIONS true
+const BLOCK_SIZE 1024
+provenance source vllm.v1.worker.gpu.spec_decode.target_dependent_ar.speculator f172b47b9c98a74ecc318dcfaeb855b0dc3941d13ff9aa9b878ed95e2ff88ec8
+provenance compiler triton 3.8.0 warps 4 stages 3 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 4
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 4
+abi 76 4
+abi 80 8
+abi 88 8

@@ -1,0 +1,51 @@
+[package]
+name = "coral-frontend-openai"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Coral OpenAI-compatible HTTP frontend: parse, admit, text, stop strings, render, transport."
+
+[lib]
+name = "coral_frontend_openai"
+path = "src/lib.rs"
+
+# Plain Rust outside the verified boundary (docs/guarantee/60-scope.md: tokenization, chat templates, the HTTP
+# server), so it uses crates.io code: Hugging Face's own `tokenizers` (pure-Rust regex, no C++ suffix array, no progress
+# bar, no downloads), minijinja for Jinja, minijinja-contrib for the Python string methods templates call, serde_json to
+# read tokenizer_config.json; the transport module's hyper (HTTP/1.1 server) over tokio with hyper-util's adapters (the
+# http-library trust assumption); and png and zune-jpeg, which decode the pictures of a chat, with flate2, which png brings
+# in any case, for a PNG's check sums.
+[dependencies]
+coral-frontend-traits = { path = "../traits", version = "0.1.0" }
+coral-runtime-requests = { path = "../../../runtime/requests", version = "0.1.0" }
+flate2.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
+minijinja.workspace = true
+minijinja-contrib.workspace = true
+png.workspace = true
+serde_json.workspace = true
+tokenizers.workspace = true
+# `sync`: the caps on connections and requests, and telling the connections that the server closes.
+tokio = { workspace = true, features = ["sync"] }
+zune-jpeg.workspace = true
+
+[dev-dependencies]
+# The memory that a request takes (src/transport/counted_tests.rs).
+allocation-counter = "=0.8.1"
+
+[package.metadata.coral]
+# Directories outside this crate that it reads, relative to this crate: a change under one selects this crate (tools/affected.py); the lint rule declared-reads
+# checks the list. The unit tests read them by the links in src/text.
+reads = ["../../../tests/fixtures/text", "../../../std/models/configs"]
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+all-features = false

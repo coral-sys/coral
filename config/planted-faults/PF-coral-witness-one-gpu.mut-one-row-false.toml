@@ -1,0 +1,9 @@
+# Control: one more assumption about what ran says that something ran which was never submitted, so no run
+# meets them all; lemma_rows must not verify.
+[planted_features.expect."PF-coral-witness-one-gpu.mut-one-row-false"]
+site = "tests/witness/one-gpu/src/together.rs::lemma_rows"
+[[planted_features.expect."PF-coral-witness-one-gpu.mut-one-row-false".edit]]
+file = "tests/witness/one-gpu/src/together.rs"
+fn = "rows_hold"
+replace = 'let more = true;'
+with = 'let more = !device_trace_logged(d, r);'

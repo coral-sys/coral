@@ -1,0 +1,8 @@
+# Control: a record that went out keeps its plan's block, so each step would make a new one.
+[planted_features.expect."PF-coral-runtime-execution.mut-sent-block-lost"]
+site = "runtime/execution/src/session/path/submit.rs::PathParts::send_group"
+[[planted_features.expect."PF-coral-runtime-execution.mut-sent-block-lost".edit]]
+file = "runtime/execution/src/session/path/submit.rs"
+fn = "send_group"
+replace = 'self.return_block(bytes, lent);'
+with = 'let _lost = (bytes, lent);'

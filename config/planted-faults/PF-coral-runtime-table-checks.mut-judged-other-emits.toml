@@ -1,0 +1,32 @@
+# Control of what a block is judged for (staged_facts/record_group.rs): the outputs may be of other batched requests than the batch's
+# (expected refusal: record_group.rs::control_judged_other_emits).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-judged-other-emits"]
+site = "runtime/table-checks/src/staged_facts/record_group.rs::control_judged_other_emits"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-judged-other-emits".edit]]
+file = "runtime/table-checks/src/staged_facts/record_group.rs"
+replace = '''
+use coral_runtime_session_tables::lineage::FedToken;
+'''
+with = '''
+#[cfg(verus_keep_ghost)]
+use crate::batch::Batch;
+use coral_runtime_session_tables::lineage::FedToken;
+'''
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-judged-other-emits".edit]]
+file = "runtime/table-checks/src/staged_facts/record_group.rs"
+after = "lemma_part_noted"
+with = '''
+/// Planted control: a block judged for the batch `b` is noted under `other`, which has the same token rows and as many outputs, of other
+/// rows. Its names and steps are the same; the batch is not: refused here.
+proof fn control_judged_other_emits(c: CheckedBlock, g: CheckedStep, b: &Batch, other: &Batch)
+    requires
+        judged_for(c, g),
+        *g.keys == InvocationKeys::Tokens(b),
+        other.den() == b.den() && other.load == b.load,
+        counts_ok(g.params.names, ints_den(c.made().params), InvocationKeys::Tokens(other), g.buffer_part),
+    ensures
+        judged_for(c, CheckedStep { keys: &InvocationKeys::Tokens(other), ..g }),
+{
+    reveal(judged_for);
+}
+'''

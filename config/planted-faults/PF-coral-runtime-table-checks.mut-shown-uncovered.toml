@@ -1,0 +1,8 @@
+# Control: the facts that no law gives are not written down, and the plan opens as if it had none.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-shown-uncovered"]
+site = "runtime/table-checks/src/staged_facts/written/uploads.rs::cover_uploads"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-shown-uncovered".edit]]
+file = "runtime/table-checks/src/staged_facts/written/uploads.rs"
+fn = "cover_uploads"
+replace = 'asked.push((x, i));'
+with = ''

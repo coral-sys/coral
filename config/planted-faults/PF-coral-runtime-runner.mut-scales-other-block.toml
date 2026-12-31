@@ -1,0 +1,8 @@
+# Control: the rows of scales are counted with the columns of a block.
+[planted_features.expect."PF-coral-runtime-runner.mut-scales-other-block"]
+site = "runtime/runner/src/loader/model_weights.rs::fits"
+[[planted_features.expect."PF-coral-runtime-runner.mut-scales-other-block".edit]]
+file = "runtime/runner/src/loader/model_weights.rs"
+fn = "fits"
+replace = 'scales[0] == blocks_exec(codes[0], s.block_rows)'
+with = 'scales[0] == blocks_exec(codes[0], s.block_cols)'

@@ -1,0 +1,8 @@
+# Control: a written box is held to its buffer alone.
+[planted_features.expect."PF-coral-plan-devices.mut-box-writes-unasked"]
+site = "plan/devices/src/boxes.rs::check_box_argument"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-writes-unasked".edit]]
+file = "plan/devices/src/boxes.rs"
+fn = "check_box_argument"
+replace = 'if !check_box_written(&p, e, steps) && !check_folded_box_written(&p, e, steps) && !check_box_written_in_parts(&p, e, steps) {'
+with = 'if false {'

@@ -1,0 +1,8 @@
+# Control: a request that its last token ends takes it in before the telling, and gets another batched request; `take_token` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-on-last-word-goes-on"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests.rs::ActiveRequestTable::take_token"
+[[planted_features.expect."PF-coral-runtime-session.mut-on-last-word-goes-on".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests.rs"
+fn = "ActiveRequestTable::take_token"
+replace = 'r.left <= 1 || '
+with = ''

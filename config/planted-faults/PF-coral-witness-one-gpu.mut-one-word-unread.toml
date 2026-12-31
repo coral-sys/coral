@@ -1,0 +1,9 @@
+# Control: a record's output is taken for the example's without a look at its bytes; one_record must
+# not verify.
+[planted_features.expect."PF-coral-witness-one-gpu.mut-one-word-unread"]
+site = "tests/witness/one-gpu/src/drive.rs::one_record"
+[[planted_features.expect."PF-coral-witness-one-gpu.mut-one-word-unread".edit]]
+file = "tests/witness/one-gpu/src/drive.rs"
+fn = "one_record"
+replace = 'let same = is_token(value.bytes.as_slice(), k - 1, Ghost(k as nat));'
+with = 'let same = true;'

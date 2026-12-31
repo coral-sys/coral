@@ -1,0 +1,8 @@
+# Control: the claim no longer says that a call started from a memory with its contract's facts. That a call without one breaks it must not verify.
+[planted_features.expect."PF-coral-theorems.mut-ran-fact-false-at-start"]
+site = "core/theorems/src/end_to_end/controls/ran.rs::control_fact_false_at_start"
+[[planted_features.expect."PF-coral-theorems.mut-ran-fact-false-at-start".edit]]
+file = "core/spec/src/execution/run/calls_ran.rs"
+fn = "call_ran"
+replace = 'entry_int_pre_holds(c, st.units[u].args, entry(st.units[u]))'
+with = 'true'

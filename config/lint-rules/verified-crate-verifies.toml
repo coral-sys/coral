@@ -1,0 +1,7 @@
+# A crate whose manifest sets `[package.metadata.verus] verify = true` holds at least one function Verus checks (a `fn`
+# with a body inside `verus!`, outside test code, not external). Without one the crate is counted as verified while
+# `cargo verus` checks nothing in it; set verify = false instead, so its files count as trusted plain Rust.
+[ast.rules.verified-crate-verifies]
+kind = "crate_hygiene"
+level = "deny"
+verified_needs_verus = true

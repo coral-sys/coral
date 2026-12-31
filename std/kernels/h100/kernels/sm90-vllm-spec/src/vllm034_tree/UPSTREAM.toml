@@ -1,0 +1,47 @@
+# Provenance of the vendored vLLM files under this directory. They are never edited; sha256 is of our bytes and is also
+# the source_sha256 of every spec (../../specs/*.json) that compiles from it. Everything else here is this project's
+# import shim (_coral_shim.py and the one-line modules beside it), not vLLM source.
+
+# Users: the MTP drafter's input kernels (draft_prepare_prefill_v034, draft_prepare_decode_v034,
+# draft_update_inputs_v034_h2048: target_dependent_ar/speculator.py), its KV slot kernel (slot_mappings_v034_cp1:
+# block_table.py, with buffer_utils.py for its @triton.jit helper _load_ptr) and its greedy pick
+# (greedy_argmax_partial_v034_v248320, greedy_argmax_finish_v034_s61: sample/greedy_argmax.py), as vLLM 0.34's MTP
+# proposer runs them for Qwen3.6 with num_speculative_tokens 3.
+
+first_party = ["UPSTREAM.toml", "_coral_shim.py", "**/__init__.py", "torch/**", "numpy/**", "vllm/config/**", "vllm/forward_context.py", "vllm/logger.py", "vllm/utils/**", "vllm/v1/conf_compute_utils.py", "vllm/v1/attention/**", "vllm/v1/worker/utils.py", "vllm/v1/worker/gpu/dp_utils.py", "vllm/v1/worker/gpu/input_batch.py", "vllm/v1/worker/gpu/spec_decode/autoregressive/**"]
+
+[[file]]
+path = "vllm/v1/worker/gpu/spec_decode/target_dependent_ar/speculator.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "vllm/v1/worker/gpu/spec_decode/target_dependent_ar/speculator.py"
+license = "Apache-2.0"
+sha256 = "f172b47b9c98a74ecc318dcfaeb855b0dc3941d13ff9aa9b878ed95e2ff88ec8"
+
+[[file]]
+path = "vllm/v1/worker/gpu/block_table.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "vllm/v1/worker/gpu/block_table.py"
+license = "Apache-2.0"
+sha256 = "3433729cad5aa5fceb312e0a8d9ffabb3f7327dbdd18966d576e64d090313020"
+
+[[file]]
+path = "vllm/v1/worker/gpu/buffer_utils.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "vllm/v1/worker/gpu/buffer_utils.py"
+license = "Apache-2.0"
+sha256 = "49d79a7b166c55869c66ca6d832f8121ad160acb7299ce0af4ff61dc05606374"
+
+[[file]]
+path = "vllm/v1/worker/gpu/sample/greedy_argmax.py"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "vllm/v1/worker/gpu/sample/greedy_argmax.py"
+license = "Apache-2.0"
+sha256 = "567454a2477878a0bc36b072104ababec67fb75220f13e0e5d1b34a1e9e4d6e8"

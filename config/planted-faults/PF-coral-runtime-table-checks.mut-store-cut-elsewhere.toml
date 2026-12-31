@@ -1,0 +1,8 @@
+# Control: The table with the places of the states on the way is opened though it is sent to another place.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-store-cut-elsewhere"]
+site = "runtime/table-checks/src/staged_facts/record_open_stores.rs::check_store"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-store-cut-elsewhere".edit]]
+file = "runtime/table-checks/src/staged_facts/record_open_stores.rs"
+fn = "check_store"
+replace = 'Some(n) if kind_eq(a.1, b.1) && check_table_sent(&a.0, &b.0, a.1, n, c) => {},'
+with = 'Some(n) if kind_eq(a.1, b.1) => {},'

@@ -1,0 +1,8 @@
+# Control: two questions of other sizes count as one, so a contract gets the answer to another's. check_ask_alike must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-kept-for-another-size"]
+site = "plan/devices/src/declared/kept.rs::check_ask_alike"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-kept-for-another-size".edit]]
+file = "plan/devices/src/declared/kept.rs"
+fn = "check_ask_alike"
+replace = 'a.variant == b.variant && same(a.args.as_slice(), b.args.as_slice()) &&'
+with = 'a.variant == b.variant &&'

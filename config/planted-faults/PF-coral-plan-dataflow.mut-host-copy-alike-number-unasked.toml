@@ -1,0 +1,8 @@
+# Control: a plan out names its page by a number that it does not have.
+[planted_features.expect."PF-coral-plan-dataflow.mut-host-copy-alike-number-unasked"]
+site = "plan/dataflow/src/host_copies.rs::check_same_copied_value"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-host-copy-alike-number-unasked".edit]]
+file = "plan/dataflow/src/host_copies.rs"
+fn = "check_same_copied_value"
+replace = 'if p >= params as u64 {'
+with = 'if false {'

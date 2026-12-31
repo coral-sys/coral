@@ -1,0 +1,8 @@
+# Control: a box may end behind its buffer.
+[planted_features.expect."PF-coral-plan-devices.mut-box-past-end"]
+site = "plan/devices/src/boxes.rs::check_box_inside"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-past-end".edit]]
+file = "plan/devices/src/boxes.rs"
+fn = "check_box_inside"
+replace = 'if !check_range_in_buffer(f, n, off, &none, 1, most, steps) {'
+with = 'if false {'

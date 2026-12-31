@@ -1,0 +1,8 @@
+# Control: a plan whose calls only propose may write over the index words that a plan finds at its start, such as the page table (expected refusal: proposals.rs::note_fact).
+[planted_features.expect."PF-coral-plan-dataflow.mut-proposals-over-words"]
+site = "plan/dataflow/src/proposals.rs::note_fact"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-proposals-over-words".edit]]
+file = "plan/dataflow/src/proposals.rs"
+fn = "note_fact"
+replace = 'cells && words'
+with = 'cells'

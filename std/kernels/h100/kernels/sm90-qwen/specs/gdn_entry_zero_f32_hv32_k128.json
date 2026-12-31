@@ -1,0 +1,45 @@
+{
+ "entry": "gdn_entry_zero_f32_hv32_k128",
+ "compiler": "nvcc",
+ "reason": "sm_90 build at one-GPU (TP1) shapes of the gfx90a entry gdn_entry_zero_f32_hv16_k128 (same source; shard constants CORAL_STATE 262144 -> 524288, CORAL_HV 16 -> 32): own: the GDN decode-row peel's entry zero (vLLM starts a sequence without context from a zero state; in the peel such a one-row prompt is read by the packed decode from its own state entry, so this kernel zeros that entry first; no vLLM kernel to adopt); the first launch of the gdn_prefill_peel declaration; F32 entries of 32 x 128 x 128",
+ "file": "../../../mi210/kernels/gfx90a/src/gdn_entry_zero.hip",
+ "source_sha256": "2f9c40b73e88c8e8cb2028e87d900cf551d760b97d95df82409c2ed132f0d503",
+ "kernel": "coral_gdn_entry_zero",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [
+  "include"
+ ],
+ "headers": [],
+ "defines": {
+  "CORAL_STATE": 524288,
+  "CORAL_HV": 32
+ },
+ "params": [
+  [
+   "state",
+   "ptr",
+   16
+  ],
+  [
+   "entries",
+   "ptr",
+   8
+  ],
+  [
+   "masked",
+   "ptr",
+   8
+  ],
+  [
+   "cu",
+   "ptr",
+   4
+  ],
+  [
+   "n",
+   "i64",
+   1
+  ]
+ ]
+}

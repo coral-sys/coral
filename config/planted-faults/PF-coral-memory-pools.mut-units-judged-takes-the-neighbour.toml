@@ -1,0 +1,13 @@
+# Control: The verdict takes the state after one step too many.
+# Verus refuses judged.
+[planted_features.expect."PF-coral-memory-pools.mut-units-judged-takes-the-neighbour"]
+site = "std/memory/pools/src/units/proposed_steps.rs::RecurrentStatePool::judged"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-judged-takes-the-neighbour".edit]]
+file = "std/memory/pools/src/units/proposed_steps.rs"
+fn = "RecurrentStatePool::judged"
+replace = '''
+        self.release_rejected_units(s, m);
+        let ghost most'''
+with = '''
+        if m < self.waiting(s) { self.release_rejected_units(s, m + 1); } else { self.release_rejected_units(s, m); }
+        let ghost most'''

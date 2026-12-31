@@ -1,0 +1,8 @@
+# Control: the request slot may run while its pages are on their way; restore (launch_restore's second part) must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-copy-back-runs-at-once"]
+site = "runtime/table-checks/src/request_cells/host_transfers/restore.rs::RequestSlotPages::restore"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-copy-back-runs-at-once".edit]]
+file = "runtime/table-checks/src/request_cells/host_transfers/restore.rs"
+fn = "restore"
+replace = 'RequestProgress { bare: false, ..r }'
+with = 'RequestProgress { bare: false, moved: false, ..r }'

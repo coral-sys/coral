@@ -1,0 +1,354 @@
+# attention.family: the H100 (sm_90) attention entries of Gemma 3 27B on one GPU (32 query heads over 16 KV heads,
+# head 128, pages of 16), built from the same vLLM Triton sources as the gfx90a entries (unified attention 2D, its
+# split-KV 3D decode and segment reduction, and ROCM_ATTN's prefill kernel), as own kernels: what each parameter of
+# each code object means. The entries follow ../../../mi210/kernels/gfx90a/attention.family's two-rank Gemma entries
+# (16 query heads over 8 KV heads) with this deployment's head counts (the grid's KV-head dimension 16, the caches'
+# position strides 16 * 128, the prefill grid's 32 query heads) and each sm_90 build's block (4 warps of 32: 128
+# threads). Its conventions (dims, derived page strides, relations, null pointers, dead scalars) are that file's,
+# except v_cache_delta, which the 2D entries (built from the older vllm_tree source) do not take, and range32: the CUDA
+# compiler has no such mark, so these objects set no 2 GiB limit on a buffer. The split-KV decode,
+# its reduce and the prefill kernel are the boot path only: vLLM on H100 runs Gemma 3's attention on FlashAttention 3
+# (the parity path, sm90-fa3 hd128). Read with each entry's build manifest (manifests/<entry>.manifest) and code
+# object (<entry>.cubin).
+
+entry vua_decode_bf16_qh32_g2_d128_p16_s16
+dims rows reqs qblocks pages pstride reach width
+grid qblocks+reqs 16 NUM_SEGMENTS_PER_SEQ
+block 128
+param output_ptr null
+param query_ptr buf read bf16 contiguous rows*num_query_heads*HEAD_SIZE
+param key_cache_ptr buf read bf16 paged_kv reach
+param value_cache_ptr buf read bf16 paged_kv reach
+param block_tables_ptr buf read i32 contiguous reqs*width
+param seq_lens_ptr buf read i32 contiguous reqs
+param scale given32
+param out_scale given32
+param softcap i32 0
+param block_table_stride i64 width
+param query_stride_0 i64 num_query_heads*HEAD_SIZE
+param query_stride_1 i64 HEAD_SIZE
+param output_stride_0 i64 num_query_heads*HEAD_SIZE
+param output_stride_1 i64 HEAD_SIZE
+param qq_bias_stride_0 i64 16
+param rswa_prefix_lens_ptr null
+param stride_k_cache_0 i64 pstride
+param stride_k_cache_1 i64 16*HEAD_SIZE
+param stride_k_cache_2 i64 HEAD_SIZE
+param stride_v_cache_0 i64 pstride
+param stride_v_cache_1 i64 16*HEAD_SIZE
+param stride_v_cache_2 i64 HEAD_SIZE
+param query_start_len_ptr buf read i32 contiguous reqs+1
+param num_seqs i32 reqs
+param segm_output_ptr buf write f32 contiguous rows*num_query_heads*NUM_SEGMENTS_PER_SEQ*HEAD_SIZE
+param segm_max_ptr buf write f32 contiguous rows*num_query_heads*NUM_SEGMENTS_PER_SEQ
+param segm_expsum_ptr buf write f32 contiguous rows*num_query_heads*NUM_SEGMENTS_PER_SEQ
+param v_cache_delta i64 0
+param global_scratch null
+param profile_scratch null
+rel Eq reach+pstride pages*pstride+BLOCK_SIZE*16*HEAD_SIZE
+rel AtLeast pstride BLOCK_SIZE*16*HEAD_SIZE
+rel AtMost BLOCK_Q*qblocks rows
+rel Less rows BLOCK_Q*qblocks+BLOCK_Q
+rel AtLeast reqs 1
+rel AtMost reqs rows
+rel AtLeast width 1
+rel AtLeast pages 1
+rel AtMost width 65536
+rel Eq rows reqs
+rel AtMost rows 1024
+rel AtMost reqs 1024
+rel Divides 16 width
+rel Divides 16 pstride
+derive pstride page_stride key_cache_ptr
+derive pstride page_stride value_cache_ptr
+end
+
+entry vua_decode_bf16_qh32_g2_d128_p16_s16_w1024
+dims rows reqs qblocks pages pstride reach width
+grid qblocks+reqs 16 NUM_SEGMENTS_PER_SEQ
+block 128
+param output_ptr null
+param query_ptr buf read bf16 contiguous rows*num_query_heads*HEAD_SIZE
+param key_cache_ptr buf read bf16 paged_kv reach
+param value_cache_ptr buf read bf16 paged_kv reach
+param block_tables_ptr buf read i32 contiguous reqs*width
+param seq_lens_ptr buf read i32 contiguous reqs
+param scale given32
+param out_scale given32
+param softcap i32 0
+param block_table_stride i64 width
+param query_stride_0 i64 num_query_heads*HEAD_SIZE
+param query_stride_1 i64 HEAD_SIZE
+param output_stride_0 i64 num_query_heads*HEAD_SIZE
+param output_stride_1 i64 HEAD_SIZE
+param qq_bias_stride_0 i64 16
+param rswa_prefix_lens_ptr null
+param stride_k_cache_0 i64 pstride
+param stride_k_cache_1 i64 16*HEAD_SIZE
+param stride_k_cache_2 i64 HEAD_SIZE
+param stride_v_cache_0 i64 pstride
+param stride_v_cache_1 i64 16*HEAD_SIZE
+param stride_v_cache_2 i64 HEAD_SIZE
+param query_start_len_ptr buf read i32 contiguous reqs+1
+param num_seqs i32 reqs
+param segm_output_ptr buf write f32 contiguous rows*num_query_heads*NUM_SEGMENTS_PER_SEQ*HEAD_SIZE
+param segm_max_ptr buf write f32 contiguous rows*num_query_heads*NUM_SEGMENTS_PER_SEQ
+param segm_expsum_ptr buf write f32 contiguous rows*num_query_heads*NUM_SEGMENTS_PER_SEQ
+param v_cache_delta i64 0
+param global_scratch null
+param profile_scratch null
+rel Eq reach+pstride pages*pstride+BLOCK_SIZE*16*HEAD_SIZE
+rel AtLeast pstride BLOCK_SIZE*16*HEAD_SIZE
+rel AtMost BLOCK_Q*qblocks rows
+rel Less rows BLOCK_Q*qblocks+BLOCK_Q
+rel AtLeast reqs 1
+rel AtMost reqs rows
+rel AtLeast width 1
+rel AtLeast pages 1
+rel AtMost width 65536
+rel Eq rows reqs
+rel AtMost rows 1024
+rel AtMost reqs 1024
+rel Divides 16 width
+rel Divides 16 pstride
+derive pstride page_stride key_cache_ptr
+derive pstride page_stride value_cache_ptr
+end
+
+entry vua_reduce_bf16_qh32_g2_d128_s16
+dims rows reqs
+grid rows num_query_heads 1
+block 128
+param output_ptr buf write bf16 contiguous rows*num_query_heads*HEAD_SIZE
+param segm_output_ptr buf read f32 contiguous rows*num_query_heads*NUM_SEGMENTS_PER_SEQ*HEAD_SIZE
+param segm_max_ptr buf read f32 contiguous rows*num_query_heads*NUM_SEGMENTS_PER_SEQ
+param segm_expsum_ptr buf read f32 contiguous rows*num_query_heads*NUM_SEGMENTS_PER_SEQ
+param seq_lens_ptr buf read i32 contiguous reqs
+param num_seqs i32 reqs
+param out_scale_inv given32
+param output_stride_0 i64 num_query_heads*HEAD_SIZE
+param output_stride_1 i64 HEAD_SIZE
+param block_table_stride i64 0
+param query_start_len_ptr buf read i32 contiguous reqs+1
+param global_scratch null
+param profile_scratch null
+rel AtLeast reqs 1
+rel AtMost reqs rows
+rel AtMost rows 1024
+rel AtMost reqs 1024
+end
+
+entry vua_reduce_bf16_qh32_g2_d128_s16_w1024
+dims rows reqs
+grid rows num_query_heads 1
+block 128
+param output_ptr buf write bf16 contiguous rows*num_query_heads*HEAD_SIZE
+param segm_output_ptr buf read f32 contiguous rows*num_query_heads*NUM_SEGMENTS_PER_SEQ*HEAD_SIZE
+param segm_max_ptr buf read f32 contiguous rows*num_query_heads*NUM_SEGMENTS_PER_SEQ
+param segm_expsum_ptr buf read f32 contiguous rows*num_query_heads*NUM_SEGMENTS_PER_SEQ
+param seq_lens_ptr buf read i32 contiguous reqs
+param num_seqs i32 reqs
+param out_scale_inv given32
+param output_stride_0 i64 num_query_heads*HEAD_SIZE
+param output_stride_1 i64 HEAD_SIZE
+param block_table_stride i64 0
+param query_start_len_ptr buf read i32 contiguous reqs+1
+param global_scratch null
+param profile_scratch null
+rel AtLeast reqs 1
+rel AtMost reqs rows
+rel AtMost rows 1024
+rel AtMost reqs 1024
+end
+
+entry pfx_fwd_bf16_qh32_kvh16_d128_p16
+dims rows reqs mblocks pages pstride reach width
+grid reqs 32 mblocks
+block 128
+param Q buf read bf16 contiguous rows*32*BLOCK_DMODEL
+param K buf read bf16 contiguous rows*32*BLOCK_DMODEL
+param V buf read bf16 contiguous rows*32*BLOCK_DMODEL
+param K_cache buf read bf16 paged_kv reach
+param V_cache buf read bf16 paged_kv reach
+param B_Loc buf read i32 contiguous reqs*width
+param sm_scale given32
+param k_scale buf read f32 contiguous 1
+param v_scale buf read f32 contiguous 1
+param out_scale_inv given32
+param B_Start_Loc buf read i32 contiguous reqs+1
+param B_Seqlen buf read i32 contiguous reqs
+param Out buf write bf16 contiguous rows*32*BLOCK_DMODEL
+param stride_b_loc_b i32 width
+param stride_qbs i32 32*BLOCK_DMODEL
+param stride_qh i32 BLOCK_DMODEL
+param stride_kbs i32 32*BLOCK_DMODEL
+param stride_kh i32 BLOCK_DMODEL
+param stride_vbs i32 32*BLOCK_DMODEL
+param stride_vh i32 BLOCK_DMODEL
+param stride_obs i32 32*BLOCK_DMODEL
+param stride_oh i32 BLOCK_DMODEL
+param stride_k_cache_bs i32 pstride
+param stride_k_cache_h i32 BLOCK_DMODEL
+param stride_k_cache_d i32 x
+param stride_v_cache_bs i32 pstride
+param stride_v_cache_h i32 BLOCK_DMODEL
+param stride_v_cache_bl i32 16*BLOCK_DMODEL
+param global_scratch null
+param profile_scratch null
+rel Eq reach+pstride pages*pstride+PHYSICAL_BLOCK_SIZE*16*BLOCK_DMODEL
+rel AtLeast pstride PHYSICAL_BLOCK_SIZE*16*BLOCK_DMODEL
+rel Eq stride_k_cache_bl 16*BLOCK_DMODEL
+rel AtLeast reqs 1
+rel AtMost reqs rows
+rel AtLeast mblocks 1
+rel AtMost BLOCK_M*mblocks rows+BLOCK_M-1
+rel AtLeast width 1
+rel AtLeast pages 1
+rel AtMost width 65536
+rel AtMost rows 16384
+rel AtMost reqs 1024
+rel Divides 16 pstride
+rel AtMost pstride 2147483647
+derive pstride page_stride K_cache
+derive pstride page_stride V_cache
+end
+
+entry pfx_fwd_bf16_qh32_kvh16_d128_p16_w1024
+dims rows reqs mblocks pages pstride reach width
+grid reqs 32 mblocks
+block 128
+param Q buf read bf16 contiguous rows*32*BLOCK_DMODEL
+param K buf read bf16 contiguous rows*32*BLOCK_DMODEL
+param V buf read bf16 contiguous rows*32*BLOCK_DMODEL
+param K_cache buf read bf16 paged_kv reach
+param V_cache buf read bf16 paged_kv reach
+param B_Loc buf read i32 contiguous reqs*width
+param sm_scale given32
+param k_scale buf read f32 contiguous 1
+param v_scale buf read f32 contiguous 1
+param out_scale_inv given32
+param B_Start_Loc buf read i32 contiguous reqs+1
+param B_Seqlen buf read i32 contiguous reqs
+param Out buf write bf16 contiguous rows*32*BLOCK_DMODEL
+param stride_b_loc_b i32 width
+param stride_qbs i32 32*BLOCK_DMODEL
+param stride_qh i32 BLOCK_DMODEL
+param stride_kbs i32 32*BLOCK_DMODEL
+param stride_kh i32 BLOCK_DMODEL
+param stride_vbs i32 32*BLOCK_DMODEL
+param stride_vh i32 BLOCK_DMODEL
+param stride_obs i32 32*BLOCK_DMODEL
+param stride_oh i32 BLOCK_DMODEL
+param stride_k_cache_bs i32 pstride
+param stride_k_cache_h i32 BLOCK_DMODEL
+param stride_k_cache_d i32 x
+param stride_v_cache_bs i32 pstride
+param stride_v_cache_h i32 BLOCK_DMODEL
+param stride_v_cache_bl i32 16*BLOCK_DMODEL
+param global_scratch null
+param profile_scratch null
+rel Eq reach+pstride pages*pstride+PHYSICAL_BLOCK_SIZE*16*BLOCK_DMODEL
+rel AtLeast pstride PHYSICAL_BLOCK_SIZE*16*BLOCK_DMODEL
+rel Eq stride_k_cache_bl 16*BLOCK_DMODEL
+rel AtLeast reqs 1
+rel AtMost reqs rows
+rel AtLeast mblocks 1
+rel AtMost BLOCK_M*mblocks rows+BLOCK_M-1
+rel AtLeast width 1
+rel AtLeast pages 1
+rel AtMost width 65536
+rel AtMost rows 16384
+rel AtMost reqs 1024
+rel Divides 16 pstride
+rel AtMost pstride 2147483647
+derive pstride page_stride K_cache
+derive pstride page_stride V_cache
+end
+
+entry uattn_bf16_qh32_kvh16_d128_p16
+dims rows reqs qblocks pages pstride reach width
+grid qblocks+reqs 16 1
+block 128
+param output_ptr buf write bf16 contiguous rows*num_query_heads*HEAD_SIZE
+param query_ptr buf read bf16 contiguous rows*num_query_heads*HEAD_SIZE
+param key_cache_ptr buf read bf16 paged_kv reach
+param value_cache_ptr buf read bf16 paged_kv reach
+param block_tables_ptr buf read i32 contiguous reqs*width
+param seq_lens_ptr buf read i32 contiguous reqs
+param scale given32
+param block_table_stride i64 width
+param query_stride_0 i64 num_query_heads*HEAD_SIZE
+param query_stride_1 i64 HEAD_SIZE
+param output_stride_0 i64 num_query_heads*HEAD_SIZE
+param output_stride_1 i64 HEAD_SIZE
+param qq_bias_stride_0 i64 16
+param rswa_prefix_lens_ptr null
+param stride_k_cache_0 i64 pstride
+param stride_k_cache_1 i64 16*HEAD_SIZE
+param stride_k_cache_2 i64 HEAD_SIZE
+param stride_v_cache_0 i64 pstride
+param stride_v_cache_1 i64 16*HEAD_SIZE
+param stride_v_cache_2 i64 HEAD_SIZE
+param query_start_len_ptr buf read i32 contiguous reqs+1
+param num_seqs i32 reqs
+param global_scratch null
+param profile_scratch null
+rel Eq reach+pstride pages*pstride+BLOCK_SIZE*16*HEAD_SIZE
+rel AtLeast pstride BLOCK_SIZE*16*HEAD_SIZE
+rel AtMost BLOCK_Q*qblocks rows
+rel Less rows BLOCK_Q*qblocks+BLOCK_Q
+rel AtLeast reqs 1
+rel AtMost reqs rows
+rel AtLeast width 1
+rel AtLeast pages 1
+rel AtMost width 65536
+rel AtMost rows 16384
+rel AtMost reqs 1024
+rel Divides 16 pstride
+derive pstride page_stride key_cache_ptr
+derive pstride page_stride value_cache_ptr
+end
+
+entry uattn_bf16_qh32_kvh16_d128_p16_w1024
+dims rows reqs qblocks pages pstride reach width
+grid qblocks+reqs 16 1
+block 128
+param output_ptr buf write bf16 contiguous rows*num_query_heads*HEAD_SIZE
+param query_ptr buf read bf16 contiguous rows*num_query_heads*HEAD_SIZE
+param key_cache_ptr buf read bf16 paged_kv reach
+param value_cache_ptr buf read bf16 paged_kv reach
+param block_tables_ptr buf read i32 contiguous reqs*width
+param seq_lens_ptr buf read i32 contiguous reqs
+param scale given32
+param block_table_stride i64 width
+param query_stride_0 i64 num_query_heads*HEAD_SIZE
+param query_stride_1 i64 HEAD_SIZE
+param output_stride_0 i64 num_query_heads*HEAD_SIZE
+param output_stride_1 i64 HEAD_SIZE
+param qq_bias_stride_0 i64 16
+param rswa_prefix_lens_ptr null
+param stride_k_cache_0 i64 pstride
+param stride_k_cache_1 i64 16*HEAD_SIZE
+param stride_k_cache_2 i64 HEAD_SIZE
+param stride_v_cache_0 i64 pstride
+param stride_v_cache_1 i64 16*HEAD_SIZE
+param stride_v_cache_2 i64 HEAD_SIZE
+param query_start_len_ptr buf read i32 contiguous reqs+1
+param num_seqs i32 reqs
+param global_scratch null
+param profile_scratch null
+rel Eq reach+pstride pages*pstride+BLOCK_SIZE*16*HEAD_SIZE
+rel AtLeast pstride BLOCK_SIZE*16*HEAD_SIZE
+rel AtMost BLOCK_Q*qblocks rows
+rel Less rows BLOCK_Q*qblocks+BLOCK_Q
+rel AtLeast reqs 1
+rel AtMost reqs rows
+rel AtLeast width 1
+rel AtLeast pages 1
+rel AtMost width 65536
+rel AtMost rows 16384
+rel AtMost reqs 1024
+rel Divides 16 pstride
+derive pstride page_stride key_cache_ptr
+derive pstride page_stride value_cache_ptr
+end

@@ -1,0 +1,9 @@
+# Control: an output of a later run is noted under that run's own number (expected refusal:
+# ExecutionState::push_output_notes).
+[planted_features.expect."PF-coral-runtime-session.mut-notes-by-run"]
+site = "runtime/session/src/execution_state/submit/notes.rs::ExecutionState::push_output_notes"
+[[planted_features.expect."PF-coral-runtime-session.mut-notes-by-run".edit]]
+file = "runtime/session/src/execution_state/submit/notes.rs"
+fn = "push_output_notes"
+replace = 'let who = self.handle.client_of(&ReqId(s.req.0));'
+with = 'let who = ReqId(s.req.0);'

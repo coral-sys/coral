@@ -1,0 +1,8 @@
+# Control: a port that reads a second GPU's copy is held against the first copy's upload, before its own may have gone up.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-back-first-upload"]
+site = "runtime/table-checks/src/staged_facts/record_open_backs.rs::check_port"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-back-first-upload".edit]]
+file = "runtime/table-checks/src/staged_facts/record_open_backs.rs"
+fn = "check_port"
+replace = 'if ys[y].upload.0 as usize >= u {'
+with = 'if ys[0].upload.0 as usize >= u {'

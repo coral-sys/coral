@@ -1,0 +1,16 @@
+# std/kernels/h100-declarations (coral-kernel-h100-declarations): the one trusted function by which the verified startup asks what a kernel of the H100 is declared to do. It joins the card's plain
+# table (std/kernels/h100) with the trait that plan/ir has for it, through the conversion that serves every card (plan/kernel-declarations). No other checked crate uses the H100's catalog.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+# Controls: tools/lint_tests/test_card_support.py (OneCard, OneTrustedFunction).
+[[layer]]
+name = "std/kernels/h100-declarations"
+dir = "std/kernels/h100-declarations"
+report_unused = false
+may_depend_on = [
+  "plan/ir",
+  "plan/kernel-declarations",
+  "std/backends/gpu-init",
+  "std/kernels/h100",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

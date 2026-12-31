@@ -1,0 +1,88 @@
+{
+ "entry": "dgswab_n2048_k2048_b128x16_s8_c1",
+ "compiler": "nvcc",
+ "reason": "TensorRT-LLM's DeepGEMM fork fp8_gemm_kernel_swapAB (flashinfer-ai/flashinfer v0.7.3 (775207deb34055667df89ed618fb4b06fc84de74), csrc/nv_internal/tensorrt_llm/deep_gemm (vLLM v0.34.0's requirements/cuda.txt pins flashinfer-python==0.7.3)), the block-FP8 GEMM vLLM v0.34.0 runs on H100 for M < 32 (FlashInferFp8DeepGEMMDynamicBlockScaledKernel, FlashInfer fp8_blockscale_gemm_sm90, gemm_dispatch's swapAB branch) at N = 2048, K = 2048 (Qwen3.6 TP2 (per rank) gated delta net out_proj and attention o_proj): the weight is the GEMM's A (block_m over N) and the activations its B (block_n over M). D[M, N] bf16 = sum over 128-wide K blocks of (act E4M3 . weight E4M3) times the activation scale [kb][m] and the weight scale [n / 128][kb]. The config get_best_gemm_config(N, M, K, 1, 132, false, true) picks for M in 1..31: block 128 x 16 x 128, 8 stages, TMA multicast 1. Persistent grid of 132 blocks of 384 threads. M is run-time (problem_input.shape_n); the weight, activations, activation scales and D go through four by-value TMA descriptors runGemmSwapAB encodes per launch; the weight scales are a plain pointer.",
+ "file": "src/inst/fp8_gemm_kernel_swapAB_n2048_k2048.cu",
+ "source_sha256": "680c13b9ecee7b8de40d66ccc6c309e85fa982b5fb9bd2ae7af5b5ab83fa5b80",
+ "kernel": "_ZN9deep_gemm22fp8_gemm_kernel_swapABILj2048ELj2048ELj128ELj16ELj128ELj1ELj8ELj128ELj128ELj1ENS_21NormalSchedulerSwapABILj2048ELj128ELj16ELj1ELj1ELj16ELj16EEENS_26NormalSchedulerInputSwapABEEEvP13__nv_bfloat16PfT10_14CUtensorMap_stS8_S8_S8_",
+ "target": "cuda:90a:32",
+ "block": 384,
+ "index64": {},
+ "multiple": {
+  "grouped_layout": [
+   4,
+   "src/flashinfer/nv_internal/tensorrt_llm/deep_gemm/scheduler.cuh:64"
+  ]
+ },
+ "shared": 152768,
+ "includes": [],
+ "trees": [
+  "src/flashinfer/nv_internal/tensorrt_llm"
+ ],
+ "flags": [
+  "-std=c++17",
+  "--ptxas-options=-allow-expensive-optimizations=true",
+  "--ptxas-options=--register-usage-level=10",
+  "--diag-suppress=161,174,177,940",
+  "-D__FORCE_INCLUDE_CUDA_FP16_HPP_FROM_FP16_H__=1",
+  "-D__FORCE_INCLUDE_CUDA_BF16_HPP_FROM_BF16_H__=1",
+  "--expt-relaxed-constexpr",
+  "--expt-extended-lambda",
+  "--compiler-options=-fPIC,-O3,-Wno-deprecated-declarations,-Wno-abi"
+ ],
+ "params": [
+  [
+   "gmem_d",
+   "ptr",
+   16
+  ],
+  [
+   "scales_a",
+   "ptr",
+   16
+  ],
+  [
+   "problem_input",
+   "b16",
+   1
+  ],
+  [
+   "tensor_map_a",
+   "b128",
+   1
+  ],
+  [
+   "tensor_map_b",
+   "b128",
+   1
+  ],
+  [
+   "tensor_map_scales_b",
+   "b128",
+   1
+  ],
+  [
+   "tensor_map_d",
+   "b128",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows",
+  "grid 132 1 1",
+  "launch_bounds 384",
+  "param gmem_d buf write bf16 row_major mul(rows,2048)",
+  "param scales_a buf read f32 row_major 256",
+  "param problem_input blob 16",
+  "param tensor_map_a tmap read fp8e4m3 row_major 4194304",
+  "param tensor_map_b tmap read fp8e4m3 row_major mul(rows,2048)",
+  "param tensor_map_scales_b tmap read f32 row_major mul(mul(ceil(rows,4),4),16)",
+  "param tensor_map_d tmap write bf16 row_major mul(rows,2048)",
+  "tmap tensor_map_a u8 dims 2048 2048 strides packed box 128 128 swizzle 128b l2 256b",
+  "tmap tensor_map_b u8 dims 2048 rows strides packed box 128 16 swizzle 128b l2 256b",
+  "tmap tensor_map_scales_b f32 dims mul(ceil(rows,4),4) 16 strides packed box 16 1 swizzle none l2 256b",
+  "tmap tensor_map_d bf16 dims 2048 rows strides packed box 128 min(16,rows) swizzle none l2 256b",
+  "carry rows in problem_input 0",
+  "end"
+ ]
+}

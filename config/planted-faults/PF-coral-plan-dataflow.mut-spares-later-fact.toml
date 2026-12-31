@@ -1,0 +1,8 @@
+# Control: a write is judged by a fact that holds only behind the unit that makes it.
+[planted_features.expect."PF-coral-plan-dataflow.mut-spares-later-fact"]
+site = "plan/dataflow/src/values_given.rs::facts_at_start"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-spares-later-fact".edit]]
+file = "plan/dataflow/src/values_given.rs"
+fn = "facts_at_start"
+replace = '(cf.live_from[k] as i128) < (u as i128)'
+with = '(cf.live_from[k] as i128) <= (u as i128)'

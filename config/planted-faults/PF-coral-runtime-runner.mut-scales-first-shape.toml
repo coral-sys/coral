@@ -1,0 +1,8 @@
+# Control: every tensor of codes is compared with the shape of the first tensor of scales.
+[planted_features.expect."PF-coral-runtime-runner.mut-scales-first-shape"]
+site = "runtime/runner/src/loader/model_weights.rs::unfit"
+[[planted_features.expect."PF-coral-runtime-runner.mut-scales-first-shape".edit]]
+file = "runtime/runner/src/loader/model_weights.rs"
+fn = "unfit"
+replace = 's.tensors[p].shape.as_slice()'
+with = 's.tensors[0].shape.as_slice()'

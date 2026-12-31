@@ -1,0 +1,11 @@
+# Control: A state that no page leads to stays for ever when its request slot ends.
+# Verus refuses drop_unclaimed.
+[planted_features.expect."PF-coral-memory-pools.mut-units-end-claims-what-nobody-claimed"]
+site = "std/memory/pools/src/units/entries.rs::RecurrentStatePool::drop_unclaimed"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-end-claims-what-nobody-claimed".edit]]
+file = "std/memory/pools/src/units/entries.rs"
+fn = "RecurrentStatePool::drop_unclaimed"
+replace = '''
+                self.drop_kept(i);'''
+with = '''
+                let k = self.kept[i]; self.kept.set(i, KeptUnit { left_by_slot: None, ..k });'''

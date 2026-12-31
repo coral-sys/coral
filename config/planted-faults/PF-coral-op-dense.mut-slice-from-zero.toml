@@ -1,0 +1,29 @@
+# `slice` starting at column 0.
+[planted_features.expect."PF-coral-op-dense.mut-slice-from-zero"]
+site = "std/ops/dense/src/copy.rs::control_slice_from_zero"
+[[planted_features.expect."PF-coral-op-dense.mut-slice-from-zero".edit]]
+file = "std/ops/dense/src/copy.rs"
+replace = '''
+use vstd::prelude::*;
+'''
+with = '''
+#[cfg(verus_keep_ghost)]
+use crate::examples::example_slice;
+use vstd::prelude::*;
+'''
+[[planted_features.expect."PF-coral-op-dense.mut-slice-from-zero".edit]]
+file = "std/ops/dense/src/copy.rs"
+replace = '''
+pub struct RepeatSlice;
+'''
+with = '''
+/// Planted control `mut-slice-from-zero`: columns counted from 0.
+proof fn control_slice_from_zero() {
+    let x = seq![1real, 2real];
+    let changed = columns_of(x, 0, 1);
+    assert(changed =~= seq![1real]);
+    example_slice();
+    assert(Slice::exact(seq![1, 2, 1, 1], seq![seq![x]]) == Some(changed));
+}
+pub struct RepeatSlice;
+'''

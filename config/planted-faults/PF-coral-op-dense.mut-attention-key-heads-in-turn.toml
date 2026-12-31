@@ -1,0 +1,16 @@
+# `attention` where the heads take the key heads in turn.
+[planted_features.expect."PF-coral-op-dense.mut-attention-key-heads-in-turn"]
+site = "std/ops/dense/src/attention/examples.rs::control_attention_key_heads_in_turn"
+[[planted_features.expect."PF-coral-op-dense.mut-attention-key-heads-in-turn".edit]]
+file = "std/ops/dense/src/attention/examples.rs"
+after = "lemma_seen_one"
+with = '''
+/// The heads take the key heads in turn.
+proof fn control_attention_key_heads_in_turn() {
+    example_attention_shared_key_heads();
+    assert(Attend::exact(
+        seq![1, 4, 2, 1, 0, 0, 0, 0],
+        seq![seq![seq![0real, 0real, 0real, 0real]], seq![seq![5real, 7real]], seq![seq![2real, 6real]]],
+    ) == Some(seq![2real, 6real, 2real, 6real]));
+}
+'''

@@ -1,0 +1,16 @@
+# Control: an engine need not show whose tokens a client's output holds; lemma_run_serves must not verify.
+[planted_features.expect."PF-coral-theorems.mut-release-output-unsaid"]
+site = "core/theorems/src/end_to_end/release_claim.rs::lemma_run_serves"
+[[planted_features.expect."PF-coral-theorems.mut-release-output-unsaid".edit]]
+file = "core/spec/src/claim.rs"
+fn = "shown"
+replace = '''
+q: ReqId| #[trigger]
+        t.client_outputs.contains_key(q) ==> client_output_valid_in_trace(
+            t,
+            w,
+            q,
+        )
+    // The inputs of requests are complete.
+    &&& forall|'''
+with = ''

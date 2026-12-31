@@ -1,0 +1,43 @@
+coral-code-object 1
+entry gdn_wy_bf16_hv16_k128_bt64
+symbol recompute_w_u_fwd_kernel
+target hip:gfx90a:64
+code-sha256 b63bd6dc8973a41e6a0300258c3ebfae84fde5383a78993b1d5bc1286a74700b
+block 256
+shared 8192
+param k ptr 16 range32
+param v ptr 16 range32
+param beta ptr 16 range32
+param w ptr 16 range32
+param u ptr 16 range32
+param A ptr 16 range32
+param g ptr 16 range32
+param cu_seqlens ptr 16 range32
+param chunk_indices ptr 16 range32
+param T i32 1
+param global_scratch null 1
+param profile_scratch null 1
+const BK 64
+const BT 64
+const BV 64
+const H 16
+const Hg 8
+const IS_VARLEN true
+const K 128
+const V 128
+provenance source vllm.third_party.flash_linear_attention.ops.wy_fast e2becd3f207282e75f63a3fb3c69e2c865dfa66c35aa5c23997392bdaa97fc61
+provenance compiler triton 3.8.0 warps 4 stages 2 line-info off
+provenance triton-cache-key bf8c29a93f749c67d550f2e8a7b888a5a33a9ce8ae7098d1b849efa5d5cb2cac
+provenance triton-record-sha256 e9412a5d51c7fe3d451ef22633638ef4201f0e69df20144dbb01865f1c84eb69
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 4
+abi 80 8
+abi 88 8

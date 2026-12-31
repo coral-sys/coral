@@ -1,0 +1,8 @@
+# Control: a memset of a library call may lie before its workspace. is_library_node must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-capture-memset-anywhere"]
+site = "std/backends/gpu/src/capture/order.rs::is_library_node"
+[[planted_features.expect."PF-coral-backend-gpu.mut-capture-memset-anywhere".edit]]
+file = "std/backends/gpu/src/capture/order.rs"
+fn = "is_library_node"
+replace = '*rows == 1 && *at >= s.at && *at - s.at <= s.bytes && *bytes <= s.bytes - (*at - s.at)'
+with = '*rows == 1 && *bytes <= s.bytes'

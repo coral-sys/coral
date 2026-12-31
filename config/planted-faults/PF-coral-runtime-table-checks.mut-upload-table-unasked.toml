@@ -1,0 +1,9 @@
+# Control: a cache fact over any buffer is put down as the page table's, though no event of the plan asks for
+# it: its table is not compared with the one that the plan's cache writes name (ids_of must not verify).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-upload-table-unasked"]
+site = "runtime/table-checks/src/staged_facts/record_uploads.rs::ids_of"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-upload-table-unasked".edit]]
+file = "runtime/table-checks/src/staged_facts/record_uploads.rs"
+fn = "ids_of"
+replace = 'let asked = asks_fact(d, q, &ids);'
+with = 'let asked = true;'

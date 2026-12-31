@@ -1,0 +1,7 @@
+# Control: every part of the scales has those of the first matrices, as many as it should have.
+[planted_features.expect."PF-coral-op-quant.mut-scale-parts-first-matrices"]
+site = "std/ops/quant/src/humming/written/parts.rs::ScaleParts::fill"
+[[planted_features.expect."PF-coral-op-quant.mut-scale-parts-first-matrices".edit]]
+file = "std/ops/quant/src/humming/written/parts.rs"
+replace = 'let done = scales_run(&self.src, n, groups, from + first, run, self.shift, &mut made);'
+with = 'let done = scales_run(&self.src, n, groups, from, run, self.shift, &mut made);'

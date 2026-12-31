@@ -1,0 +1,8 @@
+# Control: every batched request of a run gets the step before the run, so the run's first words are forgotten (expected refusal: lemma_back_name).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-frame-names-back-of-run"]
+site = "runtime/table-checks/src/frame_names.rs::lemma_back_name"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-frame-names-back-of-run".edit]]
+file = "runtime/table-checks/src/frame_names.rs"
+fn = "previous_steps"
+replace = 'if i > 0'
+with = 'if false'

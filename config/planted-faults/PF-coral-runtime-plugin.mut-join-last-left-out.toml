@@ -1,0 +1,8 @@
+# Control: the last tensor of a weight is left out of the joined bytes.
+[planted_features.expect."PF-coral-runtime-plugin.mut-join-last-left-out"]
+site = "runtime/plugin/src/plugin/checkpoint/file.rs::StoredWeight::with_made"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-join-last-left-out".edit]]
+file = "runtime/plugin/src/plugin/checkpoint/file.rs"
+fn = "with_made"
+replace = 'while i < at.len()'
+with = 'while i < at.len() - 1'

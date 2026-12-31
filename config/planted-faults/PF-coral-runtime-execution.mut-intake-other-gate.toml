@@ -1,0 +1,8 @@
+# Control: the slot of an answer does not say whose gate its stream gives the tokens of.
+# A client could be handed the stream of another gate. Refused where the answer is taken.
+[planted_features.expect."PF-coral-runtime-execution.mut-intake-other-gate"]
+site = "runtime/execution/src/session/control/intake.rs::AnswerReader::take"
+[[planted_features.expect."PF-coral-runtime-execution.mut-intake-other-gate".edit]]
+file = "runtime/execution/src/session/control/intake.rs"
+replace = 's.answer matches Some(Ok(x)) ==> answer_ok(self.serves, self.session, self.gate, self.q, x)'
+with = 's.answer matches Some(Ok(x)) ==> answer_ok(self.serves, self.session, (TokenReader::gate(&x), TokenReader::asks(&x)), self.q, x)'

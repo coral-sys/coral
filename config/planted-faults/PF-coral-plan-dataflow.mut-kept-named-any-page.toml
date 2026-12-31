@@ -1,0 +1,9 @@
+# Control: an entry fact of a paged value finds its cached positions by page though nothing puts the position in
+# the page; page_place_x must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-kept-named-any-page"]
+site = "plan/dataflow/src/kept_named.rs::page_place_x"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-kept-named-any-page".edit]]
+file = "plan/dataflow/src/kept_named.rs"
+fn = "page_place_x"
+replace = 'let placed = among(&up, &v.guards) && among(&down, &v.guards);'
+with = 'let placed = true;'

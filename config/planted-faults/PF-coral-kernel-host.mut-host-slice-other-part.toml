@@ -1,0 +1,21 @@
+# Control: a slice run handed in as another part's is refused.
+[planted_features.expect."PF-coral-kernel-host.mut-host-slice-other-part"]
+site = "std/kernels/host/src/meets.rs::control_other_part"
+[[planted_features.expect."PF-coral-kernel-host.mut-host-slice-other-part".edit]]
+file = "std/kernels/host/src/meets.rs"
+after = "lemma_host_slice_one_item"
+with = '''
+/// `mut-host-slice-other-part`: a run that cut `u.slice` is handed in as the run of `next`, another GPU's part of the
+/// same array and as long, whose op row it would then meet. The bytes it left are not that part's, so the call must be
+/// refused at `host_slice_run`.
+proof fn control_other_part(sem: Sem, u: HostSliceSpec, next: HostSlice, ev: UnitEvent)
+    requires
+        u.slice.wf() && next.wf(),
+        next.rows == u.slice.rows && next.columns == u.slice.columns && next.width == u.slice.width && next.kept() == u.slice.kept(),
+        u.op is Some,
+        op_is_slice(sem, HostSliceSpec { slice: next, ..u }),
+        host_slice_run(sem, u, ev),
+{
+    lemma_host_slice_meets(sem, HostSliceSpec { slice: next, ..u }, ev);
+}
+'''

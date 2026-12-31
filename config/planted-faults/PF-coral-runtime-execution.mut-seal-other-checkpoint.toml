@@ -1,0 +1,42 @@
+# Control: every fact is true, of another checkpoint of the same deployment, with that one's own right pins, under this session's own right. The maker
+# takes it; verified startup's promise about its seal (seal_for) must refuse it.
+[planted_features.expect."PF-coral-runtime-execution.mut-seal-other-checkpoint"]
+site = "runtime/execution/src/session/startup_rows.rs::control_other_checkpoint"
+[[planted_features.expect."PF-coral-runtime-execution.mut-seal-other-checkpoint".edit]]
+file = "runtime/execution/src/session/startup_rows.rs"
+after = "seal_of"
+with = '''
+/// `mut-seal-other-checkpoint`: a seal of the weights `w` of the files `other`, for a session that starts with `o`.
+fn control_other_checkpoint<'a, L: SessionLibrary, R: StepRule<L::Ops>, F: CheckpointFormat, B: Backend, K: HostKernel<B>>(
+    o: &VerifiedStartup<'a, L, R, F, B, K>,
+    other: &[CheckpointFile<F>],
+    devices: &mut OpenedParts<B>,
+    Ghost(w): Ghost<IMap<coral_spec::model::graph::GraphNodeId, coral_spec::model::eval::Tensor>>,
+    Ghost(pins): Ghost<Seq<[u8; 32]>>,
+) -> (s: Tracked<OpenSeal>)
+    requires
+        old(devices).right(o.served().d()) && old(devices).seal@ is Some,
+        coral_runtime_plugin::plugin::checkpoint::served::serves_checkpoint::<F, L::Codecs>(
+            o.served().d(),
+            w,
+            coral_runtime_plugin::plugin::checkpoint::served::Checkpoint { model: o.served().model(), files: other@, pins },
+        ),
+    ensures
+        seal_for::<L, R, F, B, K>(s@, *o, final(devices).devs@),
+{
+    o.serves_files();
+    let v = o.deployment();
+    let tracked seal;
+    proof {
+        reveal(OpenedParts::right);
+        reveal(devices_opened);
+        reveal(each_new);
+        reveal(opened_new);
+        reveal(seal_for);
+        let x = StartupFound { rule: (o.spec_rule_index(), o.step_rule()), weights: w, pins };
+        let tracked right = devices.seal.borrow_mut().tracked_take();
+        seal = OpenSeal::of::<L, R, F>(right, v, other, x);
+    }
+    Tracked(seal)
+}
+'''

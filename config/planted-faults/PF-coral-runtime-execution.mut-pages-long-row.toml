@@ -1,0 +1,8 @@
+# Where old pages leave, a request may have one position more than the facts about its pages speak of.
+[planted_features.expect."PF-coral-runtime-execution.mut-pages-long-row"]
+site = "runtime/execution/src/session/paged_store.rs::lemma_row_words"
+[[planted_features.expect."PF-coral-runtime-execution.mut-pages-long-row".edit]]
+file = "runtime/execution/src/session/paged_store.rs"
+fn = "box_fits"
+replace = 'x.most <= positions_covered(f.n) * f.most'
+with = 'x.most <= positions_covered(f.n) * f.most + 1'

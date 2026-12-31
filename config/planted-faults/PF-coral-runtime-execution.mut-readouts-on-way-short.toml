@@ -1,0 +1,8 @@
+# Control: the oldest record on its way is not counted, so a session with one record looks quiet. Verus refuses `on_way`.
+[planted_features.expect."PF-coral-runtime-execution.mut-readouts-on-way-short"]
+site = "runtime/execution/src/session/readouts/live.rs::Readouts::on_way"
+[[planted_features.expect."PF-coral-runtime-execution.mut-readouts-on-way-short".edit]]
+file = "runtime/execution/src/session/readouts/live.rs"
+fn = "on_way"
+replace = 'self.flights.len()'
+with = 'if self.flights.len() > 0 { self.flights.len() - 1 } else { 0 }'

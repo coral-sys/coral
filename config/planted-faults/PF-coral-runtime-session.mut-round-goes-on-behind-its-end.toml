@@ -1,0 +1,8 @@
+# Control: a request that the rule called done keeps its request slot, and another round may go; `ActiveRequestTable::hears` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-round-goes-on-behind-its-end"]
+site = "runtime/session/src/execution_state/checked_execution/active_requests/heard.rs::ActiveRequestTable::hears"
+[[planted_features.expect."PF-coral-runtime-session.mut-round-goes-on-behind-its-end".edit]]
+file = "runtime/session/src/execution_state/checked_execution/active_requests/heard.rs"
+fn = "ActiveRequestTable::hears"
+replace = 'Some(End::Fault) => RuleVerdict::Fault,'
+with = 'Some(End::Fault) => RuleVerdict::Fault, Some(End::Done) => RuleVerdict::Goes,'

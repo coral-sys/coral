@@ -1,0 +1,8 @@
+# Control: a write may start at a kept value's place in the page with rows of another width.
+[planted_features.expect."PF-coral-plan-units.mut-page-rows-any-width"]
+site = "plan/units/src/paged_value_layout.rs::check_write_place"
+[[planted_features.expect."PF-coral-plan-units.mut-page-rows-any-width".edit]]
+file = "plan/units/src/paged_value_layout.rs"
+fn = "check_write_place"
+replace = 'let one = same && u.w == v.w && u.base == v.base && u.rb == v.rb && u.ne == v.ne && u.pr == v.pr;'
+with = 'let one = same && u.base == v.base;'

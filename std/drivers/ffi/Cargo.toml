@@ -1,0 +1,69 @@
+[package]
+name = "coral-driver-ffi"
+version.workspace = true
+edition.workspace = true
+publish = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+keywords.workspace = true
+categories.workspace = true
+description = "Trusted FFI core shared by the CUDA and HIP runtime bindings: dlopen/dlsym loading, the stream/kernel/event/graph runtime both vendors expose with the same C signatures, device buffers and kernel argument lists."
+
+[lib]
+name = "coral_driver_ffi"
+path = "src/lib.rs"
+
+# Run without the test harness, so `main` is the process's only thread (the harness runs each test on its own thread).
+[[test]]
+name = "data_var_one_thread"
+harness = false
+
+# A trusted leaf crate: it depends only on the standard library, Verus's own and Coral's SHA-256.
+[dependencies]
+vstd.workspace = true
+coral-tcb = { path = "../../../support/sha256", version = "0.1.0" }
+
+[features]
+# On only while a planted control runs; the library root's guard refuses it outside Verus. A new
+# control adds no line here: its name is the value of the compiler cfg `coral_mut`.
+mutant = []
+
+# src/checks/ is verified; Verus skips the plain Rust beside it.
+[package.metadata.verus]
+verify = true
+
+[dev-dependencies]
+# The counting allocator of the launch allocation test (src/tests/launch_alloc.rs), linked only into the unit tests.
+allocation-counter = "=0.8.1"
+# Records evidence that the refusal controls ran (src/tests/pinned_lib.rs).
+coral-control-evidence = { path = "../../../tests/control-evidence" }
+
+# This crate uses `unsafe` for its dlopen/dlsym bindings and vendor function pointers, so it cannot
+# inherit `[workspace.lints]` (whose `unsafe_code = "forbid"` cannot be relaxed per crate). These
+# tables follow `[workspace.lints]` in coral/Cargo.toml without `unsafe_code` and `missing_docs`,
+# and add the two cast lints that every driver denies: trusted byte-level code must not silently
+# truncate a value or drop its sign.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_keep_ghost)", "cfg(verus_keep_ghost_body)", "cfg(coral_mutant_check)", "cfg(coral_fake_driver)"] }
+unused_imports = "deny"
+dead_code = "deny"
+
+[lints.clippy]
+let_underscore_must_use = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+ptr_arg = "deny"
+cast_possible_truncation = "deny"
+cast_sign_loss = "deny"
+missing_safety_doc = "deny"
+# `stream.map_or(self.stream, |h| h)` in src/runtime.rs trips this style lint. That file is kept as
+# it was when a GPU comparison ran with it (release/replays).
+map_or_identity = "allow"
+
+[package.metadata.docs.rs]
+all-features = false

@@ -1,0 +1,11 @@
+# Control: a token is made without the gate.
+# The compiler refuses it: the fields of a released token are private to the gate.
+[planted_features.expect."PF-coral-runtime-output-streams.mut-token-released-without-gate"]
+site = "runtime/output-streams/src/release.rs::Gate::open"
+by = "compiler"
+obligation = { says = ["disallowed: constructor for an opaque datatype"] }
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-token-released-without-gate".edit]]
+file = "runtime/output-streams/src/release.rs"
+fn = "open"
+replace = 'Gate::release_token(self, ReqId(c.request.0), x, Ghost(t), Tracked(*c.seen.borrow()))'
+with = 'ReleasedToken { q: ReqId(c.request.0), item: x, entry: Tracked::assume_new() }'

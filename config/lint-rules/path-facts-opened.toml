@@ -1,0 +1,15 @@
+# The opaque facts of a session's path (every opaque spec function of runtime/execution/src/session/path.rs and of the folder path/) are
+# opened only there and in the witness crates. Most are `pub open(super)`: no other crate can open one, a witness neither, and it reads
+# them through the path's lemmas (path/for_reader.rs). A witness opens the few that are `pub open`. Everyone else reads them all through
+# the lemmas, so an opaque fact's text can change without breaking a proof elsewhere. The protected names are read from those files, and a
+# name is resolved: a rename, a glob or a full path is the same function, another function of the same name is not. In a crate that can
+# name the path, a `reveal` that no function answers to is refused too: write its full path. A crate goes by the name of its library there,
+# as in Rust, not of its package.
+# uw-syfi/verus-lint `restrict_reveal`. Controls: tools/lint_tests/test_path_facts_opened.py.
+[ast.rules.path-facts-opened]
+kind = "restrict_reveal"
+level = "deny"
+tests = true
+defined_in = ["runtime/execution/src/session/path.rs", "runtime/execution/src/session/path/**"]
+revealed_in = ["tests/witness/**"]
+help = "call a lemma of session/path/ that gives what you need, or ask the path's owner to add it to one"

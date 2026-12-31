@@ -1,0 +1,14 @@
+# Control: two host buffers on one tile pass (host_buffer_one_writer); check_buffer_pairs_apart must not
+# verify.
+[planted_features.expect."PF-coral-plan-devices.mut-host-shared-tiles"]
+site = "plan/devices/src/host_static/uses/one_writer.rs::check_buffer_pairs_apart"
+[[planted_features.expect."PF-coral-plan-devices.mut-host-shared-tiles".edit]]
+file = "plan/devices/src/host_static/uses/one_writer.rs"
+fn = "check_buffer_pairs_apart"
+replace = '''
+if x.alloc == y.alloc && (x.first as u128) + (x.count as u128) > y.first as u128 && (y.first as u128) + (y.count as u128) > x.first as u128
+                    && !check_buffer_off_host(d, f, b2 as u64) {
+                    return Err((b1, b2));
+                }
+'''
+with = ''

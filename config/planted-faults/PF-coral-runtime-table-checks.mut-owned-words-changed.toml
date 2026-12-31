@@ -1,0 +1,8 @@
+# Control: a store takes the request slots' words and tells the kernels others: no batched request writes a unit. The store's promise that it hands on what the request slots said hears it, on which the units' promise rests (`words_match_request_slots`).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-owned-words-changed"]
+site = "runtime/table-checks/src/store_driver/state_store.rs::StateStore::actions_for_request_slots"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-owned-words-changed".edit]]
+file = "runtime/table-checks/src/store_driver/state_store.rs"
+fn = "StateStore::actions_for_request_slots"
+replace = 'RequestSlotActions { words, at: Ghost(a)'
+with = 'RequestSlotActions { words: RequestStateWords { reads: words.reads, writes: Vec::new(), cuts: words.cuts }, at: Ghost(a)'

@@ -1,0 +1,9 @@
+# Control: The units set apart for a record's steps are counted among those that may be had.
+# Verus refuses available_units_now.
+[planted_features.expect."PF-coral-memory-pools.mut-units-places-count-what-is-set-apart"]
+site = "std/memory/pools/src/units/looks.rs::RecurrentStatePool::available_units_now"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-places-count-what-is-set-apart".edit]]
+file = "std/memory/pools/src/units/looks.rs"
+fn = "RecurrentStatePool::available_units_now"
+replace = 'self.free.len().saturating_sub(self.apart).saturating_sub(if for_request {'
+with = 'self.free.len().saturating_sub(if for_request {'

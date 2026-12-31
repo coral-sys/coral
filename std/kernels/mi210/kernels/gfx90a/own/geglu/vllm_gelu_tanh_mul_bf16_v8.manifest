@@ -1,0 +1,25 @@
+coral-code-object 1
+entry vllm_gelu_tanh_mul_bf16_v8
+symbol _ZN4vllm18act_and_mul_kernelIN3c108BFloat16E15__hip_bfloat162TnPFT_RKS4_fEXadL_ZNS_16gelu_tanh_kernelIS2_EES4_S6_fEETnPFT0_RKSA_fEXadL_ZNS_23packed_gelu_tanh_kernelIS3_EES4_S6_fEELb1ELb1ELb0ELb0EEEvPS4_PS5_ifff
+target hip:gfx90a:64
+code-sha256 7a633863a7de21ced6e73f7860262ed6221274cdde048ae57b41c76b580873c5
+block 1024x1x1
+shared 0
+family dims rows
+family grid rows 1 1
+family launch_bounds 1024
+family param out buf write bf16 contiguous mul(rows,10752)
+family param input buf read bf16 contiguous mul(rows,21504)
+family param d i32 10752
+family param limit given32
+family param alpha given32
+family param beta given32
+family rel AtLeast rows 1
+family rel AtMost rows 65536
+family end
+abi 0 8
+abi 8 8
+abi 16 4
+abi 20 4
+abi 24 4
+abi 28 4

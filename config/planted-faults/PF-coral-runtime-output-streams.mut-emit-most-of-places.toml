@@ -1,0 +1,9 @@
+# Control: a request's batched request keeps the places that it may hold, the candidates of a last record among them, as the most steps of its chain.
+# A step past the rule's limit would go on from an output that nobody has yet. Verus refuses the batched request that admission makes.
+[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-most-of-places"]
+site = "runtime/output-streams/src/emit.rs::Emitter::admit"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-most-of-places".edit]]
+file = "runtime/output-streams/src/emit.rs"
+fn = "admit"
+replace = 'let most = asked - (rule.width_exec() - 1) as u64;'
+with = 'let most = asked;'

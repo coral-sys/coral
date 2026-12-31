@@ -1,0 +1,8 @@
+# Control: verified startup takes the slot table that lies first in the record's block for the one that the cache fact names, another store's.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-slots-of-the-first"]
+site = "runtime/table-checks/src/staged_facts/record_open.rs::cells_from"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-slots-of-the-first".edit]]
+file = "runtime/table-checks/src/staged_facts/record_open.rs"
+fn = "cells_from"
+replace = 'slots: TableAt { buf: c.inbox.0, at: ids.slots.at },'
+with = 'slots: TableAt { buf: c.inbox.0, at: 0 },'

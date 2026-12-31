@@ -1,0 +1,16 @@
+# Control: no run is one of the session, so what its invariant says of each of them says nothing
+# (expected refusal: lemma_projection).
+# Planted control: a run with one record more than the path submitted, which is no run of the path, so a session has none. Verus
+# refuses `lemma_projection`.
+[planted_features.expect."PF-coral-runtime-session.mut-is-run-of-none"]
+site = "runtime/session/src/execution_state/released.rs::lemma_projection"
+[[planted_features.expect."PF-coral-runtime-session.mut-is-run-of-none".edit]]
+file = "runtime/session/src/execution_state.rs"
+fn = "is_run"
+replace = '''
+        &&& is_run_of_path(self.path.view(), w.d, r) && host_values_named(self.session(), r)
+'''
+with = '''
+        let r = Run { invocations: Seq::new(self.path.view().lists.2.len() + 1, |k: int| r.invocations[k]), ..r };
+        &&& is_run_of_path(self.path.view(), w.d, r) && host_values_named(self.session(), r)
+'''

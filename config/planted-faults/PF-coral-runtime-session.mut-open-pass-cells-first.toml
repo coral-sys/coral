@@ -1,0 +1,8 @@
+# Control: only the first pass of a plan that proposes is asked how many cells a page it counts, so a later pass finds its batched requests by another page size; pass_cells_fit must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-open-pass-cells-first"]
+site = "runtime/session/src/execution_state/open.rs::pass_cells_fit"
+[[planted_features.expect."PF-coral-runtime-session.mut-open-pass-cells-first".edit]]
+file = "runtime/session/src/execution_state/open.rs"
+fn = "pass_cells_fit"
+replace = '!s[first].pass_rows || cells[e].at.cells != s[first].size {'
+with = '!s[first].pass_rows || e == 0 && cells[e].at.cells != s[first].size {'

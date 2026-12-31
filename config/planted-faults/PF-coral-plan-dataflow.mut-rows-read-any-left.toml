@@ -1,0 +1,14 @@
+# Control: the read may name every page as listed where the write says that some have left; rg3_x
+# must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-rows-read-any-left"]
+site = "plan/dataflow/src/same_step_kv_read_check.rs::read_guard_row_lower_data"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-rows-read-any-left".edit]]
+file = "plan/dataflow/src/same_step_kv_read_check.rs"
+fn = "read_guard_row_lower_data"
+replace = '''
+affine_optional_word_data(
+        three_coordinates_data(0, (1, 1), (-kv.rows_per_page, 4), (-1, 5)),
+        &kv.released_page_counts,
+        -kv.rows_per_page,
+        3,'''
+with = 'affine_no_word_data(three_coordinates_data(0, (1, 1), (-kv.rows_per_page, 4), (-1, 5))'

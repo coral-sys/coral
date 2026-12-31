@@ -1,0 +1,8 @@
+# Control: the port is said to have a member at a request's first step too, which has no step before it, so its kernel would start from a state that nobody left (expected refusal: lemma_request_flag).
+[planted_features.expect."PF-coral-runtime-execution.mut-backs-first-step-reads"]
+site = "runtime/execution/src/session/names/previous_steps.rs::lemma_request_flag"
+[[planted_features.expect."PF-coral-runtime-execution.mut-backs-first-step-reads".edit]]
+file = "runtime/execution/src/session/names/previous_steps.rs"
+fn = "flag_there"
+replace = ') is Some'
+with = ') is Some || true'

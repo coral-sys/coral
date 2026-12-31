@@ -1,0 +1,10 @@
+# Control: a plan that counts other cells a page than its store is taken at open; check_plan_cells must not
+# verify.
+# Planted control: a plan that counts other cells a page is taken. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-open-cell-count"]
+site = "runtime/session/src/execution_state/open.rs::check_plan_cells"
+[[planted_features.expect."PF-coral-runtime-session.mut-open-cell-count".edit]]
+file = "runtime/session/src/execution_state/open.rs"
+fn = "check_plan_cells"
+replace = 'let fits = cells[e].at.cells == s[e].size;'
+with = 'let fits = true;'

@@ -1,0 +1,25 @@
+[package]
+name = "external-checked"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+vstd = { workspace = true }
+coral-spec = { path = "CORAL_ROOT/core/spec" }
+coral-theorems = { path = "CORAL_ROOT/core/theorems" }
+coral-plan-verifier = { path = "CORAL_ROOT/plan/verifier" }
+
+[dev-dependencies]
+coral-graph-ir = { path = "CORAL_ROOT/graph/ir" }
+coral-plan-ir = { path = "CORAL_ROOT/plan/ir" }
+
+[features]
+# On only while a planted control runs.
+mutant = []
+
+[package.metadata.verus]
+verify = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_keep_ghost)", "cfg(verus_keep_ghost_body)"] }

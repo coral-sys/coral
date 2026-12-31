@@ -1,0 +1,8 @@
+# Control: a place that is used again keeps no new generation, so an old name reads the new step (expected refusal: lineage/lines.rs::Lines::put).
+[planted_features.expect."PF-coral-runtime-session-tables.mut-line-old-generation"]
+site = "runtime/session-tables/src/lineage/lines.rs::Lines::put"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-line-old-generation".edit]]
+file = "runtime/session-tables/src/lineage/lines.rs"
+fn = "put"
+replace = 'line.generation = generation;'
+with = ''

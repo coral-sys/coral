@@ -1,0 +1,157 @@
+# picture.family: the MI210 (gfx90a) kernels of Gemma 3's vision tower (SigLIP: a picture of 896 x 896 pixels as 4,096 patches of 14 x 14, rows of 1,152,
+# 16 heads of 72, 4,304 inside the MLP). The attention is vLLM's own for vision encoders (src/vllm_tree_v035, triton_prefill_attention.py); the norm behind the
+# tower is vLLM's own op as TorchInductor makes it; the others are what TorchInductor makes of PyTorch's operations (src/torch_ops, src/inductor/k_<sha8>.py and its
+# recipe). None has an error word. Read by tools/kbuild/family.py --triton with the onboarding build's manifests (kernels/gfx90a/manifests/<entry>.manifest) and
+# each entry's code object (<entry>.hsaco); it writes own/picture/<entry>.manifest.
+#
+# - vit_fwd_bf16_d72_m128_n32: every patch of a picture reads every patch of it. Q, K and V each [4096][16][72]; Sinks points at Q and is never read; a head's
+#   stride of 72 is no multiple of 16, and the build asks a multiple of 8.
+# - ind_d950b47b: 8-bit pixels by channel, row and column to rows of one patch each, (2 p - 255) / 255. One picture: its sizes stand in the text.
+# - ind_b344cc49: a bias of 1,152 added to each row of a product. ind_2e2abe9d: a bias of 4,304, and the GELU in its tanh form.
+# - ind_6d55453e: s = r + (a + b), stored in out_ptr0, and the layer norm of it in out_ptr3. in_ptr0 is r, in_ptr1 the product a, in_ptr2 its bias b, in_ptr3 the
+#   norm's weight, in_ptr4 its bias. The kernel reads out_ptr0 back for the norm.
+# - ind_5e0a4a05: the mean of each 4 x 4 square of patches, 256 rows. One picture. ind_f6acc0c1: the RMS norm of rows of 1,152 by 1 + w, eps 1e-6.
+#
+# Dims: rows = patches over all pictures of a launch, of one picture in the attention's entry, whose pics are the pictures. rows <= 65536 over all: the pointers marked range32 span under 2^31 bytes. Triton's scratch pointers are null.
+# Dynamic LDS: each build's manifest says its bytes (shared).
+
+entry vit_fwd_bf16_d72_m128_n32
+dims pics rows mblocks
+grid pics 16 mblocks
+block 256
+param Q buf read bf16 contiguous pics*rows*16*Lk
+param K buf read bf16 contiguous pics*rows*16*Lk
+param V buf read bf16 contiguous pics*rows*16*Lk
+param Sinks buf read bf16 contiguous pics*rows*16*Lk
+param sm_scale given32
+param B_Start_Loc buf read i32 contiguous pics
+param B_Seqlen buf read i32 contiguous pics
+param Out buf write bf16 contiguous pics*rows*16*Lk
+param stride_qbs i32 16*Lk
+param stride_qh i32 Lk
+param stride_kbs i32 16*Lk
+param stride_kh i32 Lk
+param stride_vbs i32 16*Lk
+param stride_vh i32 Lk
+param stride_obs i32 16*Lk
+param stride_oh i32 Lk
+param global_scratch null
+param profile_scratch null
+rel AtLeast pics 1
+rel AtLeast mblocks 1
+rel AtLeast BLOCK_M*mblocks rows
+rel AtMost BLOCK_M*mblocks rows+BLOCK_M-1
+rel AtMost pics 16
+rel AtMost rows 4096
+end
+
+entry ind_d950b47b
+dims cells
+grid ceil(cells/XBLOCK) 1 1
+block 512
+param in_ptr0 buf read u8 contiguous cells
+param out_ptr0 buf write bf16 contiguous cells
+param xnumel i32 cells
+param global_scratch null
+param profile_scratch null
+rel AtMost cells 2408448
+rel Eq cells 2408448
+rel Divides 16 cells
+built CHANNELS 3
+built GRID 64
+built PATCH 14
+end
+
+entry ind_b344cc49
+dims rows
+grid ceil(rows*1152/XBLOCK) 1 1
+block 256
+param in_ptr0 buf read bf16 contiguous rows*1152
+param in_ptr1 buf read bf16 contiguous 1152
+param out_ptr0 buf write bf16 contiguous rows*1152
+param xnumel i32 rows*1152
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+rel Divides 16 rows*1152
+built WIDTH 1152
+built ROWS_MOST
+end
+
+entry ind_2e2abe9d
+dims rows
+grid ceil(rows*4304/XBLOCK) 1 1
+block 256
+param in_ptr0 buf read bf16 contiguous rows*4304
+param in_ptr1 buf read bf16 contiguous 4304
+param out_ptr0 buf write bf16 contiguous rows*4304
+param xnumel i32 rows*4304
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+rel Divides 16 rows*4304
+built WIDTH 4304
+built ROWS_MOST
+end
+
+entry ind_6d55453e
+dims rows
+grid ceil(rows/XBLOCK) 1 1
+block 256
+param in_ptr0 buf read bf16 contiguous rows*1152
+param in_ptr1 buf read bf16 contiguous rows*1152
+param in_ptr2 buf read bf16 contiguous 1152
+param in_ptr3 buf read bf16 contiguous 1152
+param in_ptr4 buf read bf16 contiguous 1152
+param out_ptr0 buf readwrite bf16 contiguous rows*1152
+param out_ptr3 buf write bf16 contiguous rows*1152
+param xnumel i32 rows
+param r0_numel i32 1152
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+built WIDTH 1152
+built EPS_NUM 1
+built EPS_DEN 1000000
+built ROWS_MOST
+end
+
+entry ind_5e0a4a05
+dims cells
+grid ceil(cells/XBLOCK) 1 1
+block 256
+param in_ptr0 buf read bf16 contiguous cells*16
+param out_ptr1 buf write bf16 contiguous cells
+param xnumel i32 cells
+param r0_numel i32 16
+param global_scratch null
+param profile_scratch null
+rel AtMost cells 294912
+rel Eq cells 294912
+rel Divides 16 cells
+built SIDE 16
+built BLOCK 4
+built WIDTH 1152
+end
+
+entry ind_f6acc0c1
+dims rows
+grid ceil(rows/XBLOCK) 1 1
+block 512
+param in_ptr0 buf read bf16 contiguous rows*1152
+param in_ptr1 buf read bf16 contiguous 1152
+param out_ptr1 buf write bf16 contiguous rows*1152
+param xnumel i32 rows
+param r0_numel i32 1152
+param global_scratch null
+param profile_scratch null
+rel AtLeast rows 1
+rel AtMost rows 65536
+built WIDTH 1152
+built EPS_NUM 1
+built EPS_DEN 1000000
+built ROWS_MOST
+end

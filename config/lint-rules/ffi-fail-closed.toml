@@ -1,0 +1,6 @@
+# FFI decoders fail closed: an unknown raw code is an error, never a known variant.
+# deny: the one node-kind decoder (`TryFrom<c_int> for NodeKind` in common-ffi) returns an error for unknown codes.
+[ast.rules.ffi-fail-closed]
+kind = "no_wildcard_match_arm"
+include = ["std/drivers/ffi/**", "std/drivers/cuda/**", "std/drivers/hip/**"]
+modes = ["exec"]

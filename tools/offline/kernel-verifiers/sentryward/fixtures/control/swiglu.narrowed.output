@@ -1,0 +1,580 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_requested",
+    "footprint": "failed",
+    "synchronization": "passed"
+  },
+  "diagnostics": [
+    {
+      "code": "footprint_violation",
+      "details": {
+        "internal_stage": "footprint_check",
+        "undecided_count": 0,
+        "violation_count": 4
+      },
+      "message": "An access leaves its declared footprint (extent or direction); witnesses are under evidence.footprint.violations.",
+      "stage": "synchronization"
+    },
+    {
+      "code": "reference_expression_not_supplied",
+      "details": {
+        "internal_stage": "equivalence_check"
+      },
+      "message": "Equivalence checking was skipped: no reference expression was supplied.",
+      "stage": "equivalence"
+    }
+  ],
+  "evidence": {
+    "footprint": {
+      "checked_accesses": 768,
+      "objects": [
+        {
+          "declared_direction": "read",
+          "declared_extent_bytes": 4096,
+          "inferred_direction": "read",
+          "inferred_interval_complete": true,
+          "inferred_max_byte_exclusive": 4096,
+          "inferred_min_byte": 0,
+          "object": "gu",
+          "reads": 2048,
+          "reads_outside_declared": 0,
+          "symbolic_accesses": 0,
+          "undecided_accesses": 0,
+          "unused_declared_bytes_outside_hull": 0,
+          "violations": 0,
+          "writes": 0
+        },
+        {
+          "declared_direction": "write",
+          "declared_extent_bytes": 2046,
+          "inferred_direction": "write",
+          "inferred_interval_complete": true,
+          "inferred_max_byte_exclusive": 2048,
+          "inferred_min_byte": 0,
+          "object": "out",
+          "reads": 0,
+          "reads_outside_declared": 0,
+          "symbolic_accesses": 0,
+          "undecided_accesses": 0,
+          "violations": 4,
+          "writes": 1024
+        }
+      ],
+      "outside_reads": [],
+      "read_rule": "containment",
+      "reads": "contained",
+      "reads_outside_declared": 0,
+      "scope": "all CTAs of the stated launch (class representatives moved by each member's delta in class mode); trusted: declared extents, directions and tensor_properties",
+      "status": "violated",
+      "undecided": [],
+      "undecided_count": 0,
+      "violation_count": 4,
+      "violation_samples_truncated": false,
+      "violations": [
+        {
+          "actor": 255,
+          "block": [
+            0,
+            0,
+            0
+          ],
+          "bytes": 2,
+          "cta": 0,
+          "extent_bytes": 2046,
+          "kind": "out_of_bounds",
+          "location": {
+            "file": "qwen36.ptx",
+            "line": 16846
+          },
+          "mode": "write",
+          "object": "out",
+          "offset_kind": "constant",
+          "side": "past_extent",
+          "thread": 255,
+          "thread_idx": [
+            255,
+            0,
+            0
+          ],
+          "witness": "offset=510"
+        }
+      ],
+      "writes": "violated"
+    },
+    "race_count": 0,
+    "race_samples_truncated": false,
+    "races": []
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 0,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 0,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 0,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_timeout_ms": 100
+    },
+    "counts": {
+      "edges": 1280,
+      "events": 1536,
+      "instructions": 768,
+      "memory_accesses": 768,
+      "threads": 256
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "reference_expression_not_supplied",
+          "message": "Equivalence checking was skipped: no reference expression was supplied.",
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "frontend": {
+      "address_value_bridge": {
+        "diagnostics": [],
+        "first_unavailable_reason": "",
+        "queries": 0,
+        "resolved": 0,
+        "source": "value_lowering",
+        "unavailable": 0,
+        "value_view_complete": true
+      },
+      "cluster_completion_joins": 0,
+      "cta_count": 4,
+      "dependency_compression": {},
+      "diagnostic_sample_count": 0,
+      "executed_records": 61440,
+      "frontend_assumptions": {
+        "assertion_failure_forms": [
+          "trap",
+          "__assertfail"
+        ],
+        "assertion_uses": 0,
+        "atomic_uses": 0,
+        "bounded_loop_uses": 0,
+        "clc_failure": true,
+        "clc_uses": 0,
+        "data_branch_decisions": [],
+        "election_policy": {
+          "fallback": "lowest_member",
+          "preferred_lane": 0,
+          "strategy": "preferred_member"
+        },
+        "election_uses": 0,
+        "fixed_election": true,
+        "isolated_launch": true,
+        "noalias_unbounded": false,
+        "opaque_compute_regions": [],
+        "pointer_contract": {
+          "aliasing": "distinct_objects_noalias",
+          "extent_bytes": "unbounded"
+        },
+        "representative_branch_uses": 0,
+        "trap_only_equality_assertions_hold": true
+      },
+      "implementation": "cpp",
+      "input_objects": [
+        {
+          "bytes": 8,
+          "object": "gu",
+          "offset": 0,
+          "parameter": "q_swiglu_bf16_param_4",
+          "source": "declaration"
+        },
+        {
+          "bytes": 8,
+          "object": "out",
+          "offset": 0,
+          "parameter": "q_swiglu_bf16_param_5",
+          "source": "declaration"
+        }
+      ],
+      "lowered_instruction_count": 768,
+      "reached_opcodes": {
+        "add.f32": 1024,
+        "add.s64": 5120,
+        "and.b64": 1024,
+        "bra": 1024,
+        "cvt.f32.bf16": 2048,
+        "cvt.rn.bf16.f32": 1024,
+        "cvt.sat.f32.f32": 1024,
+        "cvt.u32.u64": 2048,
+        "cvt.u64.u32": 2048,
+        "cvta.to.global.u64": 2048,
+        "div.rn.f32": 1024,
+        "div.u32": 1024,
+        "ex2.approx.ftz.f32": 1024,
+        "fma.rm.f32": 1024,
+        "fma.rn.f32": 4096,
+        "ld.global.nc.u16": 2048,
+        "ld.param.u64": 4096,
+        "mov.b32": 2048,
+        "mov.f32": 6144,
+        "mov.u32": 3072,
+        "mul.f32": 1024,
+        "mul.lo.s64": 2048,
+        "mul.wide.u32": 1024,
+        "neg.f32": 2048,
+        "or.b64": 1024,
+        "ret": 1024,
+        "setp.eq.s64": 1024,
+        "setp.ge.s64": 1024,
+        "shl.b32": 1024,
+        "shl.b64": 4096,
+        "st.global.u16": 1024,
+        "sub.s64": 1024
+      },
+      "shared_constant_propagation": {
+        "read_from_dependencies": 0,
+        "representation": "sparse_known_bytes",
+        "validation": "pending_backend"
+      },
+      "source_binding_storage": {
+        "binding_templates": 1,
+        "generated_address_rows": 3,
+        "generated_body_rows": 3,
+        "generated_memory_instances": 768,
+        "logical_instructions": 768,
+        "stored_bindings": 0
+      },
+      "source_edge_storage": {
+        "binding_templates": 256,
+        "logical_edges": 512,
+        "stored_bindings": 256
+      },
+      "thread_count": 1024,
+      "unsupported_occurrence_counts": {},
+      "user_branch_decisions": []
+    },
+    "hb_queries": {
+      "memory": {
+        "algorithm": "not-built",
+        "batches": 0,
+        "cache_hits": 0,
+        "dfs_queries": 0,
+        "edge_visits": 0,
+        "filtered_queries": 0,
+        "queries": 0,
+        "shared_peak_index_bytes": 0
+      }
+    },
+    "implementation": "cpp",
+    "memory_analysis": {
+      "address_candidates": 256,
+      "address_model": {
+        "cache_hits": 0,
+        "congruence_disjoint": 0,
+        "ground_disjoint": 0,
+        "ground_overlap": 0,
+        "injective_disjoint": 0,
+        "layer0_disjoint": 0,
+        "refined_pairs": 0,
+        "solver_queries": 0,
+        "solver_sat": 0,
+        "solver_unknown": 0,
+        "solver_unsat": 0
+      },
+      "candidate_generation_fallback": false,
+      "exhaustive": false,
+      "family_analysis": {
+        "access_families": 3,
+        "affine_member_rows": 0,
+        "candidate_relations": 1,
+        "hb_frontier_pieces": 0,
+        "hb_member_enumerations": 0,
+        "logical_accesses": 768
+      },
+      "hb_algorithm": "member-relations",
+      "hb_batches": 0,
+      "hb_cache_hits": 0,
+      "hb_dfs_queries": 0,
+      "hb_edge_visits": 0,
+      "hb_filtered_queries": 0,
+      "hb_peak_index_bytes": 0,
+      "hb_queries": 256,
+      "hb_query_seconds": 8.058e-06,
+      "overlap_queries": 0,
+      "strategy": "conflict-family",
+      "unordered_candidates_examined": 0
+    },
+    "memory_analysis_complete": true,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 32.66015625,
+    "required_order_domains": 0,
+    "required_orders": 0,
+    "search_complete": true,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": true,
+      "floating_values_in_range": true,
+      "order_independent_atomics": false,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 1,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 24,
+      "memory_binding_templates": 24,
+      "memory_bindings": 768,
+      "memory_linking_templates_used": true,
+      "synchronization_groups": 3,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 0,
+      "thread_prefix_groups": 143,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
+    },
+    "source_violations": [],
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 4,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 62464,
+      "path_entries": 240,
+      "record_bindings": 180,
+      "record_nodes": 240,
+      "splits": 0,
+      "template_steps": 244,
+      "thread_memberships": 1024,
+      "value_nodes": 158
+    },
+    "thread_record_compression": {
+      "completed_ctas": 4,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 61440,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "unresolved_count": 0,
+    "value_analysis": {
+      "diagnostics": [],
+      "duplicate_write_value_checks": 0,
+      "equivalence_check": "skipped",
+      "initial_memory_regions": 512,
+      "initial_read_families": 2,
+      "memory_action_storage": {
+        "logical_actions": 768,
+        "stored_runs": 24
+      },
+      "output_region_families": 0,
+      "output_regions": 256,
+      "passes": [
+        {
+          "name": "packing",
+          "rewritten_instances": 0,
+          "rewritten_nodes": 0,
+          "semantics": "exact_fixed_width"
+        },
+        {
+          "abstraction": "matched approximation and clamp replaced by ideal Exp2",
+          "name": "software_exp2",
+          "rewritten_instances": 0,
+          "rewritten_nodes": 0,
+          "semantics": "ideal_exp2"
+        },
+        {
+          "converted_instances": 7168,
+          "name": "type_edges",
+          "removed_nodes": 28
+        },
+        {
+          "name": "memory_elimination"
+        },
+        {
+          "elements": 0,
+          "identities": 0,
+          "layouts": 0,
+          "mapping_blocks": 0,
+          "name": "view_normalization",
+          "original_pieces": 0,
+          "reused_initial_reads": 512,
+          "reused_views": 0,
+          "segmented": 0,
+          "slices": 0,
+          "stored_mapping_blocks": 0,
+          "typed_output_pieces": 0,
+          "typed_output_regions": 0
+        }
+      ],
+      "processed_memory_actions": 768,
+      "processed_memory_families": 0,
+      "read_substitutions": 512,
+      "scalar_fold": {
+        "construction_collections": 0,
+        "diagnostics": [],
+        "output_count": 1024,
+        "output_families_merged": 2,
+        "output_family_count": 2,
+        "output_root_count": 2,
+        "peak_construction_nodes": 39,
+        "shared_view_projection_hits": 0,
+        "source_outputs": 256,
+        "spatial_families_projected": 1,
+        "spatial_outputs_projected": 256,
+        "spatial_template_operations": 0,
+        "statistics": {
+          "constants": 14,
+          "edges": 68,
+          "folds": 0,
+          "indices": 1,
+          "initial_cells": 4,
+          "logical_iterations": 0,
+          "logical_iterations_overflow": false,
+          "max_fold_nesting": 0,
+          "nodes": 50,
+          "nodes_before_final_collection": 96,
+          "nodes_reclaimed": 46,
+          "operations": 31,
+          "parameters": 0,
+          "range_descriptions": 0,
+          "storage_nodes": 50,
+          "unique_fold_bodies": 0
+        }
+      },
+      "serialization": {
+        "action_patterns": 24,
+        "binding_patterns": 24,
+        "domain_refinements": 1090,
+        "elapsed_seconds": 0.002382042,
+        "event_families": 86,
+        "expanded_event_records": 0,
+        "largest_batch_members": 256,
+        "logical_actions": 768,
+        "logical_events": 22016,
+        "peak_rss_mib_at_completion": 49.83203125,
+        "reachability_queries": 0,
+        "relations": 642,
+        "rss_mib_at_completion": 49.83203125,
+        "scheduled_batches": 86,
+        "singleton_batches": 0,
+        "value_families": 77
+      },
+      "shared_read_families": 0,
+      "shared_read_instances": 0,
+      "stored_read_substitutions": 512
+    },
+    "value_ir_instance_count": 13824,
+    "value_ir_node_count": 54,
+    "value_view_complete": true,
+    "verification_elapsed_seconds": 0.062440429,
+    "verification_result": "race_free"
+  },
+  "peak_rss_mib": 50.4375,
+  "pipeline_elapsed_seconds": 0.076030278,
+  "result": "footprint_violation",
+  "rss_limit_mib": 8192,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warning_count": 0,
+  "warning_samples_truncated": false,
+  "warnings": [],
+  "wellsync_timeout_seconds": 300.0,
+  "whole_pipeline_timeout_seconds": 300.0,
+  "elapsed_seconds": 0.11730258911848068
+}

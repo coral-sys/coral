@@ -1,0 +1,4 @@
+# Test files are exempt from the rules (`test_files` in verus-lint.toml) only if they compile for tests alone.
+[ast.rules.test-gate]
+kind = "crate_hygiene"
+test_modules_gated = true

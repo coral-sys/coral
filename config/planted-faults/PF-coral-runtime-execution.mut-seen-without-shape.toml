@@ -1,0 +1,20 @@
+# Control of session/path/run_same.rs: what was seen of one run is said of a run whose records may have other units (expected
+# refusal: run_same.rs::control_seen_without_shape).
+[planted_features.expect."PF-coral-runtime-execution.mut-seen-without-shape"]
+site = "runtime/execution/src/session/path/run_same.rs::control_seen_without_shape"
+[[planted_features.expect."PF-coral-runtime-execution.mut-seen-without-shape".edit]]
+file = "runtime/execution/src/session/path/run_same.rs"
+after = "control_one_unit_more"
+with = '''
+/// Planted control: without `same_shape`, what was seen of one run is not what was seen of the
+/// other. Verus must refuse it.
+proof fn control_seen_without_shape(d: Deployment, r0: Run, r1: Run, k: nat)
+    requires
+        runs_agree_on_path(r0, r1),
+        seen_upto(d, r0, k),
+    ensures
+        seen_upto(d, r1, k),
+{
+    lemma_same_seen(d, r0, r1, k);
+}
+'''

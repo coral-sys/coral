@@ -1,0 +1,13 @@
+# Experts: the worst expert in place of the second best.
+[planted_features.expect."PF-coral-op-dense.mut-expert-choice-worst"]
+site = "std/ops/dense/src/experts/examples.rs::control_expert_choice_worst"
+[[planted_features.expect."PF-coral-op-dense.mut-expert-choice-worst".edit]]
+file = "std/ops/dense/src/experts/examples.rs"
+after = "example_group_choice"
+with = '''
+/// Planted control `mut-expert-choice-worst`: the worst expert in place of the second best.
+proof fn control_expert_choice_worst() {
+    example_expert_choice();
+    assert(acceptable::<ExpertChoice>(three(), biased(seq![2real, 1real, 0real]), held(seq![0int, 2int])));
+}
+'''

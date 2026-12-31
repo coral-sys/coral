@@ -1,0 +1,9 @@
+# Control: The number of a mark that left is a place still: the beginning of all texts, so a page would go in there behind tokens that it does not follow.
+# Verus refuses PageTree::place.
+[planted_features.expect."PF-coral-policy-prefix-cache.mut-marks-place-unasked"]
+site = "std/policies/prefix-cache/src/marks.rs::PageTree::place"
+[[planted_features.expect."PF-coral-policy-prefix-cache.mut-marks-place-unasked".edit]]
+file = "std/policies/prefix-cache/src/marks.rs"
+fn = "PageTree::place"
+replace = 'None => None,'
+with = 'None => Some(None),'

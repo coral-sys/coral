@@ -1,0 +1,56 @@
+{
+ "entry": "v4_live_choices_i32",
+ "compiler": "nvcc",
+ "reason": "This project's kernel, no vendor's: takes the choices of the rows that no request has out of a step of DeepSeek-V4-Flash's experts, -1 for each, and any number that names no expert. vLLM does the first in the router, by a mask that its host makes at each step; this reads the rows at which the requests start.",
+ "file": "src/coral/v4_live_choices.cu",
+ "source_sha256": "a6df6fd9e5fc5495f85d8efe3da64f954d2ce67df6149234eb9ede7b243cdb6f",
+ "kernel": "coral_v4_live_choices",
+ "target": "cuda:90:32",
+ "block": 32,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "ids",
+   "ptr",
+   4
+  ],
+  [
+   "starts",
+   "ptr",
+   4
+  ],
+  [
+   "chosen",
+   "ptr",
+   4
+  ],
+  [
+   "requests",
+   "i32",
+   1
+  ],
+  [
+   "top_k",
+   "i32",
+   1
+  ],
+  [
+   "experts",
+   "i32",
+   1
+  ]
+ ],
+ "family": [
+  "dims rows requests top_k",
+  "grid rows 1 1",
+  "launch_bounds 32",
+  "param ids buf read i32 row_major top_k",
+  "param starts buf read i32 contiguous requests",
+  "param chosen buf write i32 row_major top_k",
+  "param requests i32 requests",
+  "param top_k i32 top_k",
+  "param experts i32"
+ ]
+}

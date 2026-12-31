@@ -1,0 +1,8 @@
+# Control: a term may pass the upper bound.
+[planted_features.expect."PF-coral-plan-analysis.mut-range-high-end-free"]
+site = "plan/analysis/src/ranges.rs::check_always_in_range"
+[[planted_features.expect."PF-coral-plan-analysis.mut-range-high-end-free".edit]]
+file = "plan/analysis/src/ranges.rs"
+fn = "check_always_in_range"
+replace = 'if s.0 < lo || s.1 > hi {'
+with = 'if s.0 < lo {'

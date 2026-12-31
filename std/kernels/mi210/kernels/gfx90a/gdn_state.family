@@ -1,0 +1,74 @@
+# gdn_state.family: what each pointer of the four MI210 builds of coral_gdn_state_copy is to (src/gdn_state_copy.hip, this project's own
+# kernel): a gather reads rows of a store and writes them side by side into a buffer, a scatter goes the other way. `entries` is the row of
+# the store of each sequence, an i64 by the source (line 24, read in line 27). Row 0 belongs to nobody: the gather gives zeros for it (line
+# 36), the scatter skips it. The source calls `pool` and `buf` `float *` (line 24) and moves 16 bytes at a time (lines 29 to 40), so it
+# reads no value: two of the builds move f32 states and two the convolution's bf16 inputs, two in each of the CORAL_STATE words. Each
+# build therefore has an entry of its own, by its spec.
+
+# specs/gdn_state_gather_f32_hv16_k128.json, line 4: F32 entries of 16 x 128 x 128.
+entry gdn_state_gather_f32_hv16_k128
+dims seqs slots
+grid ceil(CORAL_STATE/1024) seqs 1
+block 256
+param pool buf read f32 row_major slots*CORAL_STATE
+param buf buf write f32 row_major seqs*CORAL_STATE
+param entries buf read i64 contiguous seqs
+param seqs i64 seqs
+end
+
+# specs/gdn_state_scatter_f32_hv16_k128.json, line 4: F32 entries of 16 x 128 x 128.
+entry gdn_state_scatter_f32_hv16_k128
+dims seqs slots
+grid ceil(CORAL_STATE/1024) seqs 1
+block 256
+param pool buf write f32 row_major slots*CORAL_STATE
+param buf buf read f32 row_major seqs*CORAL_STATE
+param entries buf read i64 contiguous seqs
+param seqs i64 seqs
+end
+
+# specs/conv_taps_gather_bf16_cd4096_w4.json, line 4: one slot of the convolution's inputs, [4096][3] bf16.
+entry conv_taps_gather_bf16_cd4096_w4
+dims seqs slots
+grid ceil(CORAL_STATE/1024) seqs 1
+block 256
+param pool buf read bf16 row_major slots*CORAL_STATE*2
+param buf buf write bf16 row_major seqs*CORAL_STATE*2
+param entries buf read i64 contiguous seqs
+param seqs i64 seqs
+end
+
+# specs/conv_taps_scatter_bf16_cd4096_w4.json, line 4: one slot of the convolution's inputs, [4096][3] bf16.
+entry conv_taps_scatter_bf16_cd4096_w4
+dims seqs slots
+grid ceil(CORAL_STATE/1024) seqs 1
+block 256
+param pool buf write bf16 row_major slots*CORAL_STATE*2
+param buf buf read bf16 row_major seqs*CORAL_STATE*2
+param entries buf read i64 contiguous seqs
+param seqs i64 seqs
+end
+
+# specs/gdn_state_gather_f32_hv16_k128_i32.json, line 4: F32 entries of 16 x 128 x 128; `entries` is an i32 by src/gdn_state_copy_i32.hip, which differs from the source
+# above in that type alone.
+entry gdn_state_gather_f32_hv16_k128_i32
+dims seqs slots
+grid ceil(CORAL_STATE/1024) seqs 1
+block 256
+param pool buf read f32 row_major slots*CORAL_STATE
+param buf buf write f32 row_major seqs*CORAL_STATE
+param entries buf read i32 contiguous seqs
+param seqs i64 seqs
+end
+
+# specs/gdn_state_scatter_f32_hv16_k128_i32.json, line 4: F32 entries of 16 x 128 x 128; `entries` is an i32 by src/gdn_state_copy_i32.hip, which differs from the source
+# above in that type alone.
+entry gdn_state_scatter_f32_hv16_k128_i32
+dims seqs slots
+grid ceil(CORAL_STATE/1024) seqs 1
+block 256
+param pool buf write f32 row_major slots*CORAL_STATE
+param buf buf read f32 row_major seqs*CORAL_STATE
+param entries buf read i32 contiguous seqs
+param seqs i64 seqs
+end

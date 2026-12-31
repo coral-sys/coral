@@ -1,0 +1,8 @@
+# Control: the box ends one size early.
+[planted_features.expect."PF-coral-plan-devices.mut-box-last-size-dropped"]
+site = "plan/devices/src/boxes.rs::find_reach_bound"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-last-size-dropped".edit]]
+file = "plan/devices/src/boxes.rs"
+fn = "find_reach_bound"
+replace = 'while i < x.dims.len()'
+with = 'while i + 1 < x.dims.len()'

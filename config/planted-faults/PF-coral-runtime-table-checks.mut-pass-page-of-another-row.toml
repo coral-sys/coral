@@ -1,0 +1,8 @@
+# Control: a pass is checked with the pages of the block table's first row for every batched request (expected refusal: record_check/plain_pages.rs::pages_of).
+[planted_features.expect."PF-coral-runtime-table-checks.mut-pass-page-of-another-row"]
+site = "runtime/table-checks/src/staged_facts/record_check/plain_pages.rs::pages_of"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-pass-page-of-another-row".edit]]
+file = "runtime/table-checks/src/staged_facts/record_check/plain_pages.rs"
+fn = "pages_of"
+replace = 'slice_subrange(words, at, at + n as usize)'
+with = 'slice_subrange(words, 0, n as usize)'

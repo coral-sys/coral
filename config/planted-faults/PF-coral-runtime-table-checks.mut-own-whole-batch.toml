@@ -1,0 +1,8 @@
+# A store hears of the whole batch, also where the plan does not have it: it would leave a state that no kernel writes.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-own-whole-batch"]
+site = "runtime/table-checks/src/served_shown.rs::lemma_first_record"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-own-whole-batch".edit]]
+file = "runtime/table-checks/src/served_list.rs"
+fn = "first_store_run"
+replace = 'part_of(s.asked[j].requests, s.asked[j].keeps, s.at)'
+with = 's.asked[j].requests'

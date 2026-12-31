@@ -1,0 +1,8 @@
+# Control: verify_deployment accepts a verified plan without holding its contracts against the library's own declarations.
+[planted_features.expect."PF-coral-plan-verifier.mut-deploy-skips-declared"]
+site = "plan/verifier/src/verify.rs::with_declared"
+[[planted_features.expect."PF-coral-plan-verifier.mut-deploy-skips-declared".edit]]
+file = "plan/verifier/src/verify.rs"
+fn = "with_declared"
+replace = 'DeclarationCheck::<L>::of(of.1, origins).deployment_verdict(hands, &mut steps)?;'
+with = ''

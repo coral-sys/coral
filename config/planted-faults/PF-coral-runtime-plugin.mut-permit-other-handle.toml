@@ -1,0 +1,14 @@
+# Control: the right to ask one handle for a slot is used on another handle, since the permit names
+# the arena's first handle; StartupArena::slot must not verify.
+[planted_features.expect."PF-coral-runtime-plugin.mut-permit-other-handle"]
+site = "runtime/plugin/src/plugin/arena.rs::StartupArena::slot"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-permit-other-handle".edit]]
+file = "runtime/plugin/src/plugin/arena.rs"
+fn = "asked_handle"
+replace = '''
+    on.view()
+'''
+with = '''
+    let on = devs[0];
+    on.view()
+'''

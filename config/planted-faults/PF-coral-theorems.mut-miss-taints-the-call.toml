@@ -1,0 +1,8 @@
+# Control: one wrong item spoils every item of its call (lemma_other_item_untainted).
+[planted_features.expect."PF-coral-theorems.mut-miss-taints-the-call"]
+site = "core/theorems/src/execution/kernel_contract/miss.rs::lemma_other_item_untainted"
+[[planted_features.expect."PF-coral-theorems.mut-miss-taints-the-call".edit]]
+file = "core/spec/src/execution/kernel_contract.rs"
+fn = "item_tainted"
+replace = 'let missed = item_missed(sem, k, ev, i);'
+with = 'let missed = exists|x: int| 0 <= x < item_count(entry(ev), ev.args, k) && #[trigger] item_missed(sem, k, ev, x);'

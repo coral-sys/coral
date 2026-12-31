@@ -1,0 +1,8 @@
+# Control: an argument stands with another size. Verus refuses push.
+[planted_features.expect."PF-coral-driver-ffi.mut-args-wrong-width"]
+site = "std/drivers/ffi/src/checks/args.rs::Slots::push"
+[[planted_features.expect."PF-coral-driver-ffi.mut-args-wrong-width".edit]]
+file = "std/drivers/ffi/src/checks/args.rs"
+fn = "Slots::push"
+replace = 'self.sizes[at] = size;'
+with = 'self.sizes[at] = 8;'

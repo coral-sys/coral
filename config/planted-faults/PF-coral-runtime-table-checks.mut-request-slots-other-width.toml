@@ -1,0 +1,9 @@
+# Control: a plan that writes another number of units a batched request takes the words all the same.
+# Verus refuses `actions_for_request_slots`.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slots-other-width"]
+site = "runtime/table-checks/src/store_driver/stores_with_histories.rs::StoresWithHistories::actions_for_request_slots"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-request-slots-other-width".edit]]
+file = "runtime/table-checks/src/store_driver/stores_with_histories.rs"
+fn = "StoresWithHistories::actions_for_request_slots"
+replace = 'if k != keeps {'
+with = 'if false {'

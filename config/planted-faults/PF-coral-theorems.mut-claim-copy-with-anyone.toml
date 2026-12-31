@@ -1,0 +1,9 @@
+# Control: the claim no longer says that a copy is one launch with a host; a reader could not tell a copy between two GPUs, which no declaration gives, from it.
+# Verus refuses control_copy_with_no_host.
+[planted_features.expect."PF-coral-theorems.mut-claim-copy-with-anyone"]
+site = "core/theorems/src/end_to_end/controls/ran.rs::control_copy_with_no_host"
+[[planted_features.expect."PF-coral-theorems.mut-claim-copy-with-anyone".edit]]
+file = "core/spec/src/execution/session.rs"
+fn = "copy_alone"
+replace = '&&& ls.len() == 1 && peer_is_host(d, ls[0])'
+with = ''

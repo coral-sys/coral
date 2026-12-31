@@ -1,0 +1,8 @@
+# Control: the first reviewed table is taken, whatever text was asked for. Verus refuses measured.
+[planted_features.expect."PF-coral-backend-gpu.mut-bands-any-text"]
+site = "std/backends/gpu/src/backend/comms/bands.rs::measured"
+[[planted_features.expect."PF-coral-backend-gpu.mut-bands-any-text".edit]]
+file = "std/backends/gpu/src/backend/comms/bands.rs"
+fn = "measured"
+replace = '''if *table.bands == *bands {'''
+with = '''if true {'''

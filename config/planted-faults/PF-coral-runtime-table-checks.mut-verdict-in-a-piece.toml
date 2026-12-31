@@ -1,0 +1,8 @@
+# Control: a piece of a prompt left one state, after its last step; its request slot would go on in the middle of it from that state. The verdict must not verify.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-verdict-in-a-piece"]
+site = "runtime/table-checks/src/request_cells/proposed_steps.rs::RequestSlotPages::position_after_counted_steps"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-verdict-in-a-piece".edit]]
+file = "runtime/table-checks/src/request_cells/proposed_steps.rs"
+fn = "RequestSlotPages::position_after_counted_steps"
+replace = '        if self.stores.keeps_states() && r.waits == 1 && m != r.steps - r.good {'
+with = '        if self.stores.keeps_states() && r.waits == 1 && m > r.steps - r.good {'

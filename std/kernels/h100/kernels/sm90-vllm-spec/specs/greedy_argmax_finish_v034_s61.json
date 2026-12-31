@@ -1,0 +1,20 @@
+{
+ "entry": "greedy_argmax_finish_v034_s61",
+ "compiler": "triton",
+ "reason": "vLLM v0.34.0 (62d4bc3c), verbatim (src/vllm034_tree), _argmax_finish (greedy_argmax), grid (rows,): each row's 61 partials reduced to the first index of the largest value, as int64. SPLITS 61, BLOCK next_power_of_2(61) = 64; vLLM passes num_warps 1.",
+ "path": "src/vllm034_tree",
+ "module": "vllm.v1.worker.gpu.sample.greedy_argmax",
+ "source_sha256": "567454a2477878a0bc36b072104ababec67fb75220f13e0e5d1b34a1e9e4d6e8",
+ "kernel": "_argmax_finish",
+ "target": "cuda:90:32",
+ "num_warps": 1,
+ "num_stages": 3,
+ "triton": "3.8.0",
+ "params": {
+  "PV": "*fp32:16",
+  "PI": "*i32:16",
+  "OUT": "*i64:16",
+  "SPLITS": 61,
+  "BLOCK": 64
+ }
+}

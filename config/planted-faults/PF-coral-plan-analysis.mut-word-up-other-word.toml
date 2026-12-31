@@ -1,0 +1,13 @@
+# Control: a view's guard on one word bounds another word (find_word_bound_in_guard); find_word_bound_in_guard must
+# not verify.
+[planted_features.expect."PF-coral-plan-analysis.mut-word-up-other-word"]
+site = "plan/analysis/src/page_bound.rs::find_word_bound_in_guard"
+[[planted_features.expect."PF-coral-plan-analysis.mut-word-up-other-word".edit]]
+file = "plan/analysis/src/page_bound.rs"
+fn = "find_word_bound_in_guard"
+replace = '''
+if !word_eq(&a.words[0].1, w) {
+        return None;
+    }
+'''
+with = ''

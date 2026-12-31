@@ -1,0 +1,8 @@
+# Control: a launch failed part way, and what may have been handed over is put on no record.
+[planted_features.expect."PF-coral-backend-gpu.mut-simt-in-flight-unrecorded"]
+site = "std/backends/gpu/src/backend.rs::SimtCore::op_call"
+[[planted_features.expect."PF-coral-backend-gpu.mut-simt-in-flight-unrecorded".edit]]
+file = "std/backends/gpu/src/backend.rs"
+fn = "op_call"
+replace = 'record_in_flight(&mut self.in_flight, Ghost(q[0]));'
+with = ''

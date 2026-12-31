@@ -1,0 +1,15 @@
+# Control: the run may hold a batched request for a step that no record has run (expected refusal:
+# session/steps_took.rs::lemma_took).
+# Planted control: the run may hold a row for a step that no record has run. Verus refuses `lemma_took`.
+[planted_features.expect."PF-coral-runtime-execution.mut-steps-row-early"]
+site = "runtime/execution/src/session/steps_took.rs::lemma_took"
+[[planted_features.expect."PF-coral-runtime-execution.mut-steps-row-early".edit]]
+file = "runtime/execution/src/session/steps_took.rs"
+fn = "inputs_below"
+replace = '''
+        r.ingress.contains_key(id) || r.engine_fed.contains(id) ==> id.step.0 < r.step_graph.steps.len();
+'''
+with = '''
+        r.ingress.contains_key(id) || r.engine_fed.contains(id) ==> id.step.0 < r.step_graph.steps.len();
+    let below = true;
+'''

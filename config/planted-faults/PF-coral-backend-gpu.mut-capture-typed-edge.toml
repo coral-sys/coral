@@ -1,0 +1,17 @@
+# Control: a typed edge may stand between two calls, so the second may start before the first has ended. typed_may_stand must not verify.
+# Planted control: a typed edge may stand anywhere, so the second kernel may start before the first has ended. Verus refuses
+# `typed_may_stand`.
+[planted_features.expect."PF-coral-backend-gpu.mut-capture-typed-edge"]
+site = "std/backends/gpu/src/capture/order.rs::typed_may_stand"
+[[planted_features.expect."PF-coral-backend-gpu.mut-capture-typed-edge".edit]]
+file = "std/backends/gpu/src/capture/order.rs"
+fn = "typed_may_stand"
+replace = '''
+    !e.typed || node_call(Ghost(calls), ns, e.from) == node_call(Ghost(calls), ns, e.to)
+'''
+with = '''
+    if e.typed {
+        return true;
+    }
+    !e.typed || node_call(Ghost(calls), ns, e.from) == node_call(Ghost(calls), ns, e.to)
+'''

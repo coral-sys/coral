@@ -1,0 +1,2 @@
+mi210: 39 plans for 2 GPUs, 42112 pages of 16 rows
+mi210: up to 5 draft tokens a request from its own text, as many as are worth the longer step by this server's own times

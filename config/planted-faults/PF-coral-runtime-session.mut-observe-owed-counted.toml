@@ -1,0 +1,15 @@
+# Control of the session's wait: a record that owes outputs is counted as one of the block table's
+# updates, and its outputs are lost; ExecutionState::collect_table_update must not verify.
+# Planted control: a record that owes outputs is counted like an update, and they are lost. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-observe-owed-counted"]
+site = "runtime/session/src/execution_state/observe.rs::ExecutionState::collect_table_update"
+[[planted_features.expect."PF-coral-runtime-session.mut-observe-owed-counted".edit]]
+file = "runtime/session/src/execution_state/observe.rs"
+fn = "collect_table_update"
+replace = '''
+        if owes || !self.reads.collect::<B>(None, Ghost(arbitrary()), Ghost(arbitrary())) {
+'''
+with = '''
+        let owes = false;
+        if owes || !self.reads.collect::<B>(None, Ghost(arbitrary()), Ghost(arbitrary())) {
+'''

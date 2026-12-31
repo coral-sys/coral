@@ -1,0 +1,8 @@
+# A record is told to the first store alone: the others have no entry for it.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-stores-skip-rest"]
+site = "runtime/table-checks/src/store_driver.rs::StoreDrivers::submit"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-stores-skip-rest".edit]]
+file = "runtime/table-checks/src/store_driver.rs"
+fn = "StoreCons::submit"
+replace = 'self.rest.submit(&actions.rest, record, Ghost(h.drop_first()));'
+with = ''

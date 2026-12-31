@@ -1,0 +1,33 @@
+coral-code-object 1
+entry vllm034_moe_mul_sum_bf16_k6_h4096
+symbol moe_fused_mul_sum_kernel
+target cuda:sm_90:32
+code-sha256 421884121d698ac7b6cbe3ae11558a4e8c52bf33fa772eb01ab7cb9297d96245
+block 512
+shared 0
+param inputs_ptr ptr 16
+param topk_weights_ptr ptr 16
+param outputs_ptr ptr 16
+param top_ids_ptr ptr 16
+param expert_map_ptr ptr 16
+param stride_m i32 16
+param global_scratch null 1
+param profile_scratch null 1
+const BLOCK_K 4096
+const has_expert_map true
+const has_num_valid false
+const has_topk_ids true
+const hidden_size 4096
+const num_valid_tokens_ptr null
+const top_k 6
+provenance source vllm.model_executor.layers.fused_moe.moe_fused_mul_sum 8a1533d09fecc43dc317419187ea02b5029bc5d177b8ce6b364c85bd2c495a32
+provenance compiler triton 3.8.0 warps 16 stages 3 line-info off ftz on fp-fusion on
+provenance triton-wheel-sha256 e91ffa46d095b252248297292dd22bcbacd53a125a0c2eefbbbf74925a320bc3
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 4
+abi 48 8
+abi 56 8

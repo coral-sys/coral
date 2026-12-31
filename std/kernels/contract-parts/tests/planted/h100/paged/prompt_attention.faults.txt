@@ -1,0 +1,45 @@
+# The entries' pages are counted and not named: the unpacking in each layer would take what stands there.
+fault prompt_entries
+- pages: &mut io.taken_2,
++ pages: NULL,
+says a launch leaves a fact, and writes no buffer of it
+
+# An entry's bytes told with those of its page behind it: the unpacking would take the powers of two for codes.
+fault prompt_entries
+-     built(unpack_2 {
+-         ROWS_A_BLOCK: LINES,
+-         CODES: E.STAYS,
+-         ROW: E.ROW,
+-         SCALES: E.SCALES,
+-     });
++     built(unpack_2 {
++         ROWS_A_BLOCK: LINES,
++         CODES: E.STAYS,
++         ROW: E.PAGE_BYTES,
++         SCALES: E.SCALES,
++     });
+says the build was compiled with another number than the contract says
+
+# Where each request's entries begin among the unpacked rows is not said, and each layer unpacks and lists by it.
+fault prompt_chosen
+-             from: &mut from_2,
+-             requests: REQS,
+-             columns: CHOSEN,
+-             piece: div_ceil(ROWS, PIECES),
++             from: NULL,
++             requests: REQS,
++             columns: CHOSEN,
++             piece: div_ceil(ROWS, PIECES),
+says a launch leaves a fact, and writes no buffer of it
+
+# Half the rows a block than the unpacking of the chosen entries is built for: its grid would be twice as long as its rows.
+fault prompt_chosen
+- PIECES: 4, THIRD: 2, FOURTH: 3, HEADS: 16, TOGETHER: 4, APART: 8, SPAN: 268_435_456, BEFORE: 3, FILLED: 64, LEN: 512, WINDOW: 128, SMS: 132, SCALE: kept_scale(&V4_ROWS).to_bits(), SCALE_LOG2: kept_scale_log2(&V4_ROWS).to_bits(), TAKEN: 128, LINES: 16, GATHERED: 32,
++ PIECES: 4, THIRD: 2, FOURTH: 3, HEADS: 16, TOGETHER: 4, APART: 8, SPAN: 268_435_456, BEFORE: 3, FILLED: 64, LEN: 512, WINDOW: 128, SMS: 132, SCALE: kept_scale(&V4_ROWS).to_bits(), SCALE_LOG2: kept_scale_log2(&V4_ROWS).to_bits(), TAKEN: 128, LINES: 16, GATHERED: 16,
+says the build was compiled with another number than the contract says
+
+# The second piece unpacks its entries where the first one's stand, and does not wait until they were read.
+fault prompt_chosen
+-     .after(attended);
++     ;
+says a launch reads a buffer that an earlier one writes, and does not wait for it

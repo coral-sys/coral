@@ -1,0 +1,8 @@
+# Control: the places of a pass are counted from the start of the text, though old pages of the request have left the table, so its kernels read pages that the table lists for later rows; held must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-held-nothing-taken-off"]
+site = "runtime/session/src/execution_state/propose/held.rs::ExecutionState::held"
+[[planted_features.expect."PF-coral-runtime-session.mut-held-nothing-taken-off".edit]]
+file = "runtime/session/src/execution_state/propose/held.rs"
+fn = "ExecutionState::held"
+replace = 'let from = self.held_start(c, batch_index);'
+with = 'let from = 0;'

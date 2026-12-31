@@ -1,0 +1,61 @@
+{
+ "entry": "vllm034_silu_mul_fp8_bf16_g128",
+ "compiler": "nvcc",
+ "reason": "vLLM v0.34.0's silu(gate) * up with the rounding to FP8 behind it in one launch (silu_and_mul_per_block_quant_vec_kernel<c10::BFloat16, c10::Float8_e4m3fn, IS_SCALE_TRANSPOSED false, 128>, csrc/quantization/fused_kernels/fused_silu_mul_block_quant.cu), which its fused MoE runs between the two products of the experts (experts/triton_moe.py, silu_and_mul_per_block_quant) when the scales are no powers of two (VLLM_USE_DEEP_GEMM_E8M0=0). For each group g of 128 of a row of gate | up: r = gate * sigmoid(gate) * up in f32, s = max(max |r| / 448, 1 / (448 * 512)), q = e4m3(clamp(r / s, -448, 448)); the product is not rounded to bf16 in between. s is stored row by row. Its launcher takes this kernel from 3,072 groups on, and another one below (use_vec). Block 256: 16 lanes a group, 16 groups a block; grid ceil(rows * groups * 16 / 256). scale_ub is null. Input at 16 bytes, output at 8. The flags are those of ../sm90-vllm034-moe's activation, of the same extension.",
+ "file": "src/vllm/csrc/quantization/fused_kernels/fused_silu_mul_block_quant.cu",
+ "source_sha256": "43725817b4c4b261721d2601a8745ace7c8388a9ecdc8fdc44af01c358bf6c90",
+ "kernel": "_ZN4vllm39silu_and_mul_per_block_quant_vec_kernelIN3c108BFloat16ENS1_13Float8_e4m3fnELb0ELi128EEEvPT0_PfPKT_PKfiil",
+ "target": "cuda:90:32",
+ "block": 256,
+ "shared": 0,
+ "trees": [
+  "src/torch/include",
+  "src/vllm/csrc"
+ ],
+ "flags": [
+  "-std=c++20",
+  "-DNDEBUG",
+  "--expt-relaxed-constexpr",
+  "-DENABLE_FP8",
+  "-DTORCH_TARGET_VERSION=0x020B000000000000ULL",
+  "-DUSE_CUDA",
+  "-DTORCH_EXTENSION_NAME=_C_stable_libtorch"
+ ],
+ "params": [
+  [
+   "out",
+   "ptr",
+   16
+  ],
+  [
+   "scales",
+   "ptr",
+   16
+  ],
+  [
+   "input",
+   "ptr",
+   16
+  ],
+  [
+   "scale_ub",
+   "ptr",
+   16
+  ],
+  [
+   "hidden_size",
+   "i32",
+   1
+  ],
+  [
+   "num_groups",
+   "i32",
+   1
+  ],
+  [
+   "num_tokens",
+   "i64",
+   1
+  ]
+ ]
+}

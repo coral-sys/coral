@@ -1,0 +1,8 @@
+# Control: two steps of a record that keeps a unit after each write one unit.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-give-step-unit-twice"]
+site = "runtime/table-checks/src/staged_facts/written/rows_give.rs::units_kept"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-give-step-unit-twice".edit]]
+file = "runtime/table-checks/src/staged_facts/written/rows_give.rs"
+fn = "units_kept"
+replace = '!m.take(w)'
+with = '!(m.take(w) || true)'

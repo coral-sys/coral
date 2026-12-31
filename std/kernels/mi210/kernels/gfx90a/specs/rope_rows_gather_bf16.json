@@ -1,0 +1,54 @@
+{
+ "entry": "rope_rows_gather_bf16",
+ "compiler": "hipcc",
+ "reason": "own: the step's RoPE cosine and sine rows copied by position from a startup table (attention.table rows, exact), one 128-thread workgroup per row; a position outside the table reads nothing (zero rows and sticky error bit 32); no vLLM kernel to adopt (vLLM computes the rows in its compiled graph)",
+ "file": "src/rope_gather.hip",
+ "source_sha256": "1230573582423e193768c885fa8120dc9988b929c3b09ae9240a8abcd9408131",
+ "kernel": "coral_rope_rows_gather",
+ "target": "hip:gfx90a:64",
+ "block": 128,
+ "defines": {},
+ "hipcc": "7.1.25424-4179531dcd",
+ "params": [
+  [
+   "positions",
+   "ptr",
+   8
+  ],
+  [
+   "table",
+   "ptr",
+   2
+  ],
+  [
+   "err",
+   "ptr",
+   4
+  ],
+  [
+   "cos_out",
+   "ptr",
+   2
+  ],
+  [
+   "sin_out",
+   "ptr",
+   2
+  ],
+  [
+   "rows",
+   "i64",
+   1
+  ],
+  [
+   "half",
+   "i64",
+   1
+  ],
+  [
+   "table_rows",
+   "i64",
+   1
+  ]
+ ]
+}

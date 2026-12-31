@@ -1,0 +1,8 @@
+# Control: a later output need not have the prompt behind it. That a rule which leaves the prompt behind is refused must not verify.
+[planted_features.expect."PF-coral-theorems.mut-answer-prompt-behind"]
+site = "core/theorems/src/serving/response/controls.rs::control_unkept_prompt_edge"
+[[planted_features.expect."PF-coral-theorems.mut-answer-prompt-behind".edit]]
+file = "core/spec/src/model/explanation.rs"
+fn = "one_history"
+replace = 'l.across == l.within && (l.input_edge == l.across || l.kept.contains(l.input_edge))'
+with = 'true'

@@ -1,0 +1,18 @@
+# The step sizes that a server has plans for are its application's (engines/<model>/<card>), chosen by timings of one model. A card's kernel crates say at which steps a kernel is right, as a rule
+# (`EntrySteps` of the H100, `KernelList` of the MI210), and take the application's list as an argument (`catalog_for`, `KernelChoice`). A list of sizes in such a crate would be served by the next
+# model without a word, so none may stand there: no constant and no static with a `BatchBucketWire` in its type, public or not.
+# Not seen: a list of plain numbers, and one inside a function.
+# Controls: tools/lint_tests/test_applications.py (StepSizes).
+[ast.rules.step-sizes-at-home]
+kind = "forbid_type_pattern"
+level = "deny"
+public_only = false
+include = ["std/kernels/*/src/**"]
+exclude = [
+    "std/kernels/*/src/**/*_tests.rs",  # a test names the sizes that it asks at
+    # One size, of one picture a record: what the kernels of a picture are, and nobody's choice.
+    "std/kernels/mi210/src/catalog/picture.rs",
+]
+positions = ["const", "static"]
+patterns = ["BatchBucketWire"]
+help = "say at which steps the kernel is right, as a rule, and take the sizes from the application (engines/<model>/<card>)"

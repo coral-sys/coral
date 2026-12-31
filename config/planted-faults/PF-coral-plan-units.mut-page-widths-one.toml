@@ -1,0 +1,8 @@
+# Control: where the second of two values side by side ends is counted with the first one's width (PagedValueLayoutData::check_rows_beside).
+[planted_features.expect."PF-coral-plan-units.mut-page-widths-one"]
+site = "plan/units/src/paged_value_layout.rs::PagedValueLayoutData::check_rows_beside"
+[[planted_features.expect."PF-coral-plan-units.mut-page-widths-one".edit]]
+file = "plan/units/src/paged_value_layout.rs"
+fn = "PagedValueLayoutData::check_rows_beside"
+replace = 'multiply_bounded(u.ne as i128, u.w)'
+with = 'multiply_bounded(u.ne as i128, self.w)'

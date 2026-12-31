@@ -1,0 +1,8 @@
+# Control: a record goes out whose GPUs count other rows than are theirs.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-own-count-unchecked"]
+site = "runtime/table-checks/src/staged_facts/record_params.rs::check_own"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-own-count-unchecked".edit]]
+file = "runtime/table-checks/src/staged_facts/record_params.rs"
+fn = "check_own"
+replace = 'check(v, n.per_gpu_counts.0 + q, compute_shard_tokens(tokens, q, n.each))?;'
+with = ''

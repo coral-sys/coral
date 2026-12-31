@@ -1,0 +1,10 @@
+# Control: the session's own trace says that the host did nothing, whatever its hosts hold.
+# Of such a world no run meets the assumptions, so every line of the claim about the GPUs is empty and a server could make its tokens up.
+# Refused where the session shows that its trace's world is what its handles and hosts hold.
+[planted_features.expect."PF-coral-runtime-session.mut-trace-invented-world"]
+site = "runtime/session/src/execution_state/session_gate.rs::ExecutionState::lemma_trace_world"
+[[planted_features.expect."PF-coral-runtime-session.mut-trace-invented-world".edit]]
+file = "runtime/session/src/execution_state/released.rs"
+fn = "trace_from"
+replace = 'ran: h.sides.ran(),'
+with = 'ran: IMap::empty(),'

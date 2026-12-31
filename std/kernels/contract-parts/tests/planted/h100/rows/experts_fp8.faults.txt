@@ -1,0 +1,13 @@
+# The router's eight choices a row for the build that was compiled for nine.
+fault folded_experts_fp8
+- top_k: PICKS,
+-         MUL_ROUTED_WEIGHT: 0,
++ top_k: TOP_K,
++         MUL_ROUTED_WEIGHT: 0,
+says the build was compiled with another number than the contract says
+
+# The shared expert counted among the routed ones: the kernel would write 257 as the ninth choice, one matrix past the last.
+fault folded_experts_fp8
+- CORAL_EXPERTS: EXPERTS,
++ CORAL_EXPERTS: MATRICES,
+says the build was compiled with another number than the contract says

@@ -1,0 +1,14 @@
+coral witness record v1
+witness: copy-after-reads-post-hip
+vendor: hip
+commit: c8ba3d60401b0a65d0f302d37ce6ff87b7a7355b
+harness: coral/tests/hardware/ffi-contract/src/copy_after.rs git 42b13617a8b581f75bf971d90ec1e6854ec0cbb9
+harness: coral/tests/hardware/ffi-contract/shim/fill_kernel.hip git 2ff2ac97f716269b7447987acb9d16e51880941b
+code: ffi-contract sha256:0386bbf1a8b8f49a5a78f69bea510ee31879ae5f6c60d5fb334a9a76007b7f90
+code: fill.co sha256:ae988d620a35189ae1497d38d6353f8743bdb7f9b9fdb019f5d5aeb49a65aeb6
+command: ffi-contract copy-after --vendor hip --devices 0 --cases 200
+result: 200 of 200 rounds read exactly the bytes their kernel wrote
+control: other-stream CAUGHT
+result: control: 20 of 20 unordered rounds read stale bytes
+verdict: PASS: 200 rounds, every copy read exactly the bytes its kernel wrote; control caught
+exit: 0

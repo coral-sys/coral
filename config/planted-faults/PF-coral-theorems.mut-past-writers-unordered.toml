@@ -1,0 +1,9 @@
+# Control: the step of unordered_ops_apart_before over the past run without the order of a buffer's writers; lemma_apart_next must not
+# verify.
+[planted_features.expect."PF-coral-theorems.mut-past-writers-unordered"]
+site = "core/theorems/src/execution/run/past_run.rs::lemma_apart_next"
+[[planted_features.expect."PF-coral-theorems.mut-past-writers-unordered".edit]]
+file = "core/theorems/src/execution/run/past_run.rs"
+fn = "lemma_apart_next"
+replace = 'buffer_writers_ordered(d),'
+with = ''

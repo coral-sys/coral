@@ -1,0 +1,9 @@
+# Control: a kernel that takes a parameter by value gets its arguments as they were given. launch_words must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-pack-given-with-a-struct"]
+site = "std/backends/gpu/src/pack.rs::launch_words"
+by = "proof"
+[[planted_features.expect."PF-coral-backend-gpu.mut-pack-given-with-a-struct".edit]]
+file = "std/backends/gpu/src/pack.rs"
+fn = "launch_words"
+replace = 'if by_value.len() == 0 {'
+with = 'if true {'

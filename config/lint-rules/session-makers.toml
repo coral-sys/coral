@@ -1,0 +1,16 @@
+# Who makes the session that a server runs (`LoadedSession` of server/startup): each file that opens a verified root and starts its session. `LoadedSession::new` takes any `BatchExecutor`, and only
+# checked crates have one (ghost-trait-impls); of these a file here can link a root alone (config/layers/), and a root has none of its own (serving-surface.toml), so what it hands over is the
+# session of runtime/root-session, whose calls say that whatever went out is claimed. A new file is a line here: a reviewer looks at what it opens.
+# The servers of the tests have sessions of their own. Controls: tools/lint_tests/test_session_makers.py.
+[ast.rules.session-makers]
+kind = "restricted_constructors"
+exclude = ["tests/**"]
+constructors = [
+  { name = "LoadedSession::new", type = "LoadedSession", function = "new", home = ["server/startup/src/lib.rs"], allow = [
+    "engines/deepseek4/h100/src/session.rs",
+    "engines/gemma3/mi210/src/pictures_session.rs",
+    "engines/qwen36/h100-fp8/src/session.rs",
+    "server/devices/h100/src/session.rs",
+    "server/devices/mi210/src/session.rs",
+  ] },
+]

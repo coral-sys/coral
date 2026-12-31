@@ -1,0 +1,15 @@
+# A staging slot may lie on a host that is not its GPU's home host, where the runner fills it.
+# Planted control `mut-open-stage-any-row`: a staging slot may lie on a host
+# that is not its GPU's home.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-stage-any-row"]
+site = "runtime/execution/src/session/path/open/memory.rs::check_stage_rows"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-stage-any-row".edit]]
+file = "runtime/execution/src/session/path/open/memory.rs"
+fn = "check_stage_rows"
+replace = '''
+            if away {
+'''
+with = '''
+            let away = false;
+            if away {
+'''

@@ -1,0 +1,11 @@
+# Control of the buffer parts (buffer_part.rs of the engine): the load plan may be one of one-request records
+# where a plan keeps something in a request's buffer part
+# (expected refusal: buffer_part.rs::check_buffer_parts).
+# Planted control: the load plan may be one of one-request records. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-execution.mut-open-request-slot-load"]
+site = "runtime/execution/src/session/opened_plans/buffer_part.rs::check_buffer_parts"
+[[planted_features.expect."PF-coral-runtime-execution.mut-open-request-slot-load".edit]]
+file = "runtime/execution/src/session/opened_plans/buffer_part.rs"
+fn = "check_buffer_parts"
+replace = 'let load_apart = matches!(runs_last_step(&d.plans[load]), Some(false));'
+with = 'let load_apart = true;'

@@ -1,0 +1,9 @@
+# Control: A withdrawal stops one page early, so the page that a faulty request read can be found again.
+# Verus refuses `Nodes::take_subtree`.
+[planted_features.expect."PF-coral-policy-prefix-cache.mut-nodes-withdraw-short"]
+site = "std/policies/prefix-cache/src/nodes.rs::Nodes::take_subtree"
+[[planted_features.expect."PF-coral-policy-prefix-cache.mut-nodes-withdraw-short".edit]]
+file = "std/policies/prefix-cache/src/nodes.rs"
+fn = "Nodes::take_subtree"
+replace = 'if at == n {'
+with = 'if up == Some(n) {'

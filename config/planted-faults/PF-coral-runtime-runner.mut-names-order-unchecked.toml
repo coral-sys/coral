@@ -1,0 +1,8 @@
+# Control: the index takes a file whose names do not rise.
+[planted_features.expect."PF-coral-runtime-runner.mut-names-order-unchecked"]
+site = "runtime/runner/src/loader/names.rs::NameIndex::build"
+[[planted_features.expect."PF-coral-runtime-runner.mut-names-order-unchecked".edit]]
+file = "runtime/runner/src/loader/names.rs"
+fn = "NameIndex::build"
+replace = 'if !rises(&files[f]) {'
+with = 'if false {'

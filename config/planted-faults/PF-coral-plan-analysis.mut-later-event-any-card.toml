@@ -1,0 +1,8 @@
+# Control: a later event's facts are listed though an event before it may touch the same card (check_cards_apart).
+[planted_features.expect."PF-coral-plan-analysis.mut-later-event-any-card"]
+site = "plan/analysis/src/start_facts.rs::check_cards_apart"
+[[planted_features.expect."PF-coral-plan-analysis.mut-later-event-any-card".edit]]
+file = "plan/analysis/src/start_facts.rs"
+fn = "check_cards_apart"
+replace = '!check_leaves_device(b, a.launches[l].device)'
+with = 'false'

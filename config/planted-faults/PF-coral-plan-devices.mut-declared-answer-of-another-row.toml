@@ -1,0 +1,12 @@
+# Control: what the target declares for another row is taken for this one's, so an answer is claimed that no call gave. asked must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-answer-of-another-row"]
+site = "plan/devices/src/declared.rs::asked"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-answer-of-another-row".edit]]
+file = "plan/devices/src/declared.rs"
+fn = "asked"
+replace = '''
+    let x = K::declared(name, o.variant, args);
+'''
+with = '''
+    let x = K::declared(name, 0, args);
+'''

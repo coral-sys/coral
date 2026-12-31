@@ -1,0 +1,14 @@
+# No new nested ghost sequence (`Seq<Seq<_>>`) in a signature, field, alias or const of core/theorems/, the core's proofs. no-nested-ghost-seq.toml says why,
+# and what its keys spare: a trait's own signature, and `Seq<Seq<Tensor>>`, the core's type for an op's inputs. An instance of its own, so that what
+# the base has here is the ceiling. It is a presence ratchet keyed by file (tools/cap_delta.py, PRESENCE_RATCHET and
+# PRESENCE_BY_FILE): a pull request that adds one to a file fails. At zero this becomes deny and leaves the ratchet.
+# Controls: tools/lint_tests/test_theorems_ratchets.py.
+[ast.rules.no-nested-ghost-seq-theorems]
+kind = "forbid_type_pattern"
+level = "warn"
+include = ["core/theorems/**"]
+public_only = false
+trait_signatures = true
+patterns = ["Seq<Seq<_>>"]
+accept = ["Seq<Seq<Tensor>>"]
+help = "use a closed ghost struct with `get(..)`"

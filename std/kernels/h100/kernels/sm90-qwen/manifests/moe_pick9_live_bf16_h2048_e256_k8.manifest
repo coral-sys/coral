@@ -1,0 +1,30 @@
+coral-code-object 1
+entry moe_pick9_live_bf16_h2048_e256_k8
+symbol coral_moe_pick9_live
+target cuda:sm_90:32
+code-sha256 86e0575f71871e60b4f3c06af6209c093db686e34fea78f7bb1fc790808e60f6
+block 256
+shared 0
+param x ptr 2
+param gate ptr 2
+param ids ptr 4
+param weights ptr 4
+param live ptr 4
+param picks ptr 4
+param weights9 ptr 4
+param rows i64 1
+const CORAL_EXPERTS 256
+const CORAL_HIDDEN 2048
+const CORAL_SHARED_KEPT 0
+const CORAL_TOP_K 8
+provenance source src/coral/moe_pick9_live.cu 59666095dc3b5caef75d794aa6f9a50e339ce5085bcb09d63aa48c2e6e8c8b1d
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3 -DCORAL_HIDDEN=2048 -DCORAL_EXPERTS=256 -DCORAL_TOP_K=8 -DCORAL_SHARED_KEPT=0
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _59666095_17_moe_pick9_live_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8

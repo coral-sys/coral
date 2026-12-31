@@ -1,0 +1,8 @@
+# Control: a record may take more host cache slots than it has copies.
+[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-slot-count-unread"]
+site = "runtime/execution/src/session/path/host_cache_slot_changes.rs::check_copy_counts"
+[[planted_features.expect."PF-coral-runtime-execution.mut-host-cache-slot-count-unread".edit]]
+file = "runtime/execution/src/session/path/host_cache_slot_changes.rs"
+fn = "check_copy_counts"
+replace = 'if count_host_cache_copies(works, d, at) != took[d].kept.len() {'
+with = 'if false && count_host_cache_copies(works, d, at) != took[d].kept.len() {'

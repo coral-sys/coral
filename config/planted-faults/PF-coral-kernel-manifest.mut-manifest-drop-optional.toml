@@ -1,0 +1,8 @@
+# Control: a `grid` line is accepted and not recorded; optional_set_exec must not verify.
+[planted_features.expect."PF-coral-kernel-manifest.mut-manifest-drop-optional"]
+site = "std/kernels/manifest/src/lib.rs::optional_set_exec"
+[[planted_features.expect."PF-coral-kernel-manifest.mut-manifest-drop-optional".edit]]
+file = "std/kernels/manifest/src/lib.rs"
+fn = "optional_set_exec"
+replace = 'LineKey::Grid => o.grid = Some(v),'
+with = ''

@@ -1,0 +1,8 @@
+# Control: the tokens of the record behind are read for the batched requests of this one; `read_oldest_outputs` must not verify.
+[planted_features.expect."PF-coral-runtime-session.mut-on-next-record"]
+site = "runtime/session/src/execution_state/checked_execution/completed.rs::CheckedExecution::read_oldest_outputs"
+[[planted_features.expect."PF-coral-runtime-session.mut-on-next-record".edit]]
+file = "runtime/session/src/execution_state/checked_execution/completed.rs"
+fn = "CheckedExecution::read_oldest_outputs"
+replace = 'owner.batched_request_out(record, w,'
+with = 'owner.batched_request_out(record.wrapping_add(1), w,'

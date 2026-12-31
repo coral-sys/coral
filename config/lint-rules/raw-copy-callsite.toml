@@ -1,0 +1,12 @@
+# The stream's raw-address copies (`DriverRuntime::copy_raw`, `DriverRuntime::copy_batch`, assumptions std/drivers/ffi and device-store) copy only inside live
+# allocations of its runtime. Assumption device-store's lines name every authorized call site, so no other code can
+# queue a device copy past the backend's record of it. Like trusted-entry-callsite, test files and the hardware
+# harnesses are not judged.
+[ast.rules.raw-copy-callsite]
+kind = "restricted_constructors"
+exclude = ["tests/hardware/**"]
+ledger = { file = "trust/assumptions", key_column = "Function", sites_column = "Authorized call sites" }
+constructors = [
+  { name = "DriverRuntime::copy_raw", function = "copy_raw", home = ["std/drivers/ffi/**"] },
+  { name = "DriverRuntime::copy_batch", function = "copy_batch", home = ["std/drivers/ffi/**"] },
+]

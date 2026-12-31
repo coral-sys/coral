@@ -1,0 +1,8 @@
+# Planted negative control `mut-reads-paged-as-outside`: a value that a plan finds in a page counts as kept outside the pages, so no store says how far back it is read.
+[planted_features.expect."PF-coral-runtime-session.mut-reads-paged-as-outside"]
+site = "runtime/session/src/execution_state/read_stores.rs::outside_pages"
+[[planted_features.expect."PF-coral-runtime-session.mut-reads-paged-as-outside".edit]]
+file = "runtime/session/src/execution_state/read_stores.rs"
+fn = "outside_pages"
+replace = 'if paged_x(&entry[x]) {'
+with = 'if false {'

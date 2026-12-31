@@ -1,0 +1,42 @@
+coral-code-object 1
+entry draft_accept
+symbol draft_accept
+target cuda:sm_90:32
+code-sha256 1192b6d9ba16344962970332aafc131863afc467a017c931a0d18175570408a7
+block 32
+shared 0
+param tag_id i64 1
+param tag_decl i64 1
+param tag_launch i64 1
+param tag_parts i64 1
+param picks ptr 8
+param ids ptr 4
+param positions ptr 8
+param query_start_loc ptr 4
+param pick_starts ptr 4
+param num_rejected ptr 4
+param last_sampled ptr 8
+param last_positions ptr 8
+param idx_mapping ptr 8
+param last_rows ptr 4
+param runs i64 1
+param vocab i64 1
+provenance source src/own/draft_accept.cu c0f01d99c9f43cdc8811a6f6419f95478d8f330760373fdfc58d68871245834b
+provenance compiler nvcc 13.1.80 -x cu -cubin -arch=sm_90 -O3
+provenance image nvidia/cuda@sha256:7f32ae6e575abb29f2dacf6c75fe94a262bb48dcc5196ac833ced59d9fde8107 module-id _c0f01d99_15_draft_accept_cu
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 8
+abi 88 8
+abi 96 8
+abi 104 8
+abi 112 8
+abi 120 8

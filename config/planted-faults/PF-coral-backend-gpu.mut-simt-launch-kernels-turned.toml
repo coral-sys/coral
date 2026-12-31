@@ -1,0 +1,21 @@
+# Control: the first kernel of an op is launched last. launch_op must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-simt-launch-kernels-turned"]
+site = "std/backends/gpu/src/backend/vendor.rs::launch_op"
+[[planted_features.expect."PF-coral-backend-gpu.mut-simt-launch-kernels-turned".edit]]
+file = "std/backends/gpu/src/backend/vendor.rs"
+fn = "launch_op"
+replace = 'match raw_launch_op(dev, &c, Ghost(calls@), op, coll) {'
+with = '''
+let op = match op {
+        TakenOp::Kernels(ks) => {
+            let mut ks = ks;
+            if ks.len() > 1 {
+                let first = ks.remove(0);
+                ks.push(first);
+            }
+            TakenOp::Kernels(ks)
+        },
+        other => other,
+    };
+    match raw_launch_op(dev, &c, Ghost(calls@), op, coll) {
+'''

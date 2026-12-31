@@ -1,0 +1,40 @@
+# Control: admission returns a stream with the same request, queue and input, but in the list of another
+# emitter. Verus refuses admit's postcondition (the stream names this emitter).
+[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-other-emitter"]
+site = "runtime/output-streams/src/emit.rs::Emitter::admit"
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-other-emitter".edit]]
+file = "runtime/output-streams/src/emit.rs"
+replace = '''
+use vstd::resource::map::{GhostMapAuth, GhostPointsTo};
+'''
+with = '''
+use vstd::resource::map::{GhostMapAuth, GhostPointsTo};
+use vstd::resource::map::GhostPersistentPointsTo;
+'''
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-other-emitter".edit]]
+file = "runtime/output-streams/src/emit.rs"
+replace = '''
+#[cfg_attr(not(verus_keep_ghost), allow(dead_code, reason = "ghost fields, erased by plain cargo"))]
+'''
+with = '''
+/// The entry `e` of request `q` in the list of a new emitter, for the planted control `mut-emit-other-emitter`.
+fn other_emitter(Ghost(q): Ghost<ReqId>, Ghost(e): Ghost<AdmittedEntry>) -> (p: Tracked<GhostPersistentPointsTo<ReqId, AdmittedEntry>>)
+    ensures
+        p@@ == (q, e),
+{
+    let tracked (mut list, _none) = GhostMapAuth::<ReqId, AdmittedEntry>::new(Map::empty());
+    Tracked(list.insert(q, e).persist())
+}
+#[cfg_attr(not(verus_keep_ghost), allow(dead_code, reason = "ghost fields, erased by plain cargo"))]
+'''
+[[planted_features.expect."PF-coral-runtime-output-streams.mut-emit-other-emitter".edit]]
+file = "runtime/output-streams/src/emit.rs"
+fn = "admit"
+replace = '''
+let tracked mine = StreamNote::new(
+            self.session.borrow_mut().insert(q, entry).persist(),
+            asked.get(),
+        )'''
+with = '''
+let theirs = other_emitter(Ghost(q), Ghost(entry));
+        let tracked mine = StreamNote::new(theirs.get(), asked.get())'''

@@ -1,0 +1,9 @@
+# Control: a request that goes on behind an output that is no token counts as one with a fault. Then its batched request gets no verdict, and its pages
+# wait for one for ever: no later record of it goes. Verus refuses deliver_batched_requests.
+[planted_features.expect."PF-coral-runtime-session.mut-wrong-draft-spoils"]
+site = "runtime/session/src/execution_state/checked_execution/completed.rs::CheckedExecution::deliver_batched_requests"
+[[planted_features.expect."PF-coral-runtime-session.mut-wrong-draft-spoils".edit]]
+file = "runtime/session/src/execution_state/checked_execution/completed.rs"
+fn = "deliver_batched_requests"
+replace = 'None | Some(End::Done) => true,'
+with = 'None | Some(End::Done) => js[i].taken,'

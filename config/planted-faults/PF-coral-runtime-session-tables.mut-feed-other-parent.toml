@@ -1,0 +1,9 @@
+# Control: a step whose token is on the GPU may name any step of its request on the feed edge (expected
+# refusal: `lineage/steps.rs::Lineage::lemma_new_row_parents`).
+[planted_features.expect."PF-coral-runtime-session-tables.mut-feed-other-parent"]
+site = "runtime/session-tables/src/lineage/steps.rs::Lineage::lemma_new_row_parents"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-feed-other-parent".edit]]
+file = "runtime/session-tables/src/lineage/feed.rs"
+fn = "other_parent_ok"
+replace = 'let same = self.fact_of(t).step == self.fact_of(l.parent(self.input_parent_index(l))).step;'
+with = 'let same = true;'

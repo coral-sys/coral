@@ -1,0 +1,8 @@
+# Control: a launch may have a block that its code is not registered with.
+[planted_features.expect."PF-coral-plan-devices.mut-block-unasked"]
+site = "plan/devices/src/marked_pointers.rs::check_launch_slots"
+[[planted_features.expect."PF-coral-plan-devices.mut-block-unasked".edit]]
+file = "plan/devices/src/marked_pointers.rs"
+fn = "check_launch_slots"
+replace = 'if check_block_is(&codes[i].block, x.block.as_slice()) {'
+with = 'if true {'

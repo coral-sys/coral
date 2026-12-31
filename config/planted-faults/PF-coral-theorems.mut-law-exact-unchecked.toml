@@ -1,0 +1,10 @@
+# Control: a law application is accepted without its exactness check (law_exact_ok), so a rewrite may change the exact
+# value. The law case of the clean-exact induction (lemma_step_law), which lemma_rewrites_keep_reference rests on, must
+# not verify.
+[planted_features.expect."PF-coral-theorems.mut-law-exact-unchecked"]
+site = "core/theorems/src/optimization/eval/derive_proof/exact3.rs::lemma_step_law"
+[[planted_features.expect."PF-coral-theorems.mut-law-exact-unchecked".edit]]
+file = "core/spec/src/optimization/preservation.rs"
+fn = "law_entry_ok"
+replace = 'let exact = law_exact_ok(p, n, node, r);'
+with = 'let exact = true;'

@@ -1,0 +1,86 @@
+{
+ "entry": "v4_block_copy_fp8",
+ "compiler": "nvcc",
+ "reason": "This project's kernel, no vendor's: copies the kept rows that the drafter's block reads, as they are, into a run a request, by the page table, the lengths and each request's first row. FlashMLA has no argument for the first row, and the plan check asks that the launch that reads the store is given all that says which rows it reads. vLLM's FlashMLA reads the store itself, by a list that its host's two arrays make.",
+ "file": "src/coral/v4_block_copy.cu",
+ "source_sha256": "a6e77e5c6be22edcdac0eb970395bd022361dbda199a11ca9c93c318ca386201",
+ "kernel": "coral_v4_block_copy",
+ "target": "cuda:90:32",
+ "block": 128,
+ "includes": [],
+ "headers": [],
+ "defines": {},
+ "params": [
+  [
+   "pool",
+   "ptr",
+   8
+  ],
+  [
+   "table",
+   "ptr",
+   4
+  ],
+  [
+   "starts",
+   "ptr",
+   4
+  ],
+  [
+   "lens",
+   "ptr",
+   4
+  ],
+  [
+   "first_row",
+   "ptr",
+   4
+  ],
+  [
+   "out",
+   "ptr",
+   8
+  ],
+  [
+   "table_row",
+   "i32",
+   1
+  ],
+  [
+   "page",
+   "i32",
+   1
+  ],
+  [
+   "before",
+   "i32",
+   1
+  ],
+  [
+   "columns",
+   "i32",
+   1
+  ],
+  [
+   "page_bytes",
+   "i64",
+   1
+  ]
+ ],
+ "family": [
+  "dims requests table_row columns page_bytes",
+  "grid requests div_ceil(columns,32) 1",
+  "launch_bounds 128",
+  "param pool buf read u8 row_major page_bytes",
+  "param table buf read i32 row_major table_row",
+  "param starts buf read i32 contiguous requests",
+  "param lens buf read i32 contiguous requests",
+  "param first_row buf read i32 contiguous requests",
+  "param out buf write bf16 row_major mul(columns,292)",
+  "param table_row i32 table_row",
+  "param page i32",
+  "param before i32",
+  "param columns i32 columns",
+  "param page_bytes i64 page_bytes"
+ ]
+}

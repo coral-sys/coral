@@ -1,0 +1,61 @@
+{
+ "note": "The struct layout probe (tools/kbuild/cuda_rebuild.py): built with this spec's nvcc flags, defines and include trees in the pinned image, run, and written as each entry's by-value Params field table, structs/<entry>.fields.",
+ "spec": "fa3_fwd_hd192_vd128_bf16_causal",
+ "source": "probe/layout_probe.cu",
+ "elements": "probe/elements_probe.cu",
+ "param": "params",
+ "unread_note": "Descriptor fields the entry's kernel never reads (no TMA operation and no subroutine call in its own function's SASS, no parameter load inside the descriptor's bytes; cuda_rebuild.py checks both and refuses otherwise). Their tables give them kind tmap_unread: the clean reader reads a null word, so no descriptor is minted. The split kernels load K and V through the paged non-TMA path and Q (and the MLA entries' Qv) without TMA; the one-split g8 kernel reads tma_load_Q through TMA and is not listed.",
+ "unread": {
+  "fa3_fwd_hd256_bf16_paged_split_causal": [
+   "mainloop.tma_load_Q.tma_desc",
+   "mainloop.tma_load_K.tma_desc",
+   "mainloop.tma_load_V.tma_desc",
+   "mainloop.tma_load_K_new.tma_desc",
+   "mainloop.tma_load_V_new.tma_desc"
+  ],
+  "fa3_fwd_hd256_bf16_paged_split_full": [
+   "mainloop.tma_load_Q.tma_desc",
+   "mainloop.tma_load_K.tma_desc",
+   "mainloop.tma_load_V.tma_desc",
+   "mainloop.tma_load_K_new.tma_desc",
+   "mainloop.tma_load_V_new.tma_desc"
+  ],
+  "fa3_fwd_hd64_vd512_bf16_paged_split_causal": [
+   "mainloop.tma_load_Q.tma_desc",
+   "mainloop.tma_load_K.tma_desc",
+   "mainloop.tma_load_V.tma_desc",
+   "mainloop.tma_load_K_new.tma_desc",
+   "mainloop.tma_load_V_new.tma_desc",
+   "mainloop.tma_load_Qv.tma_desc"
+  ],
+  "fa3_fwd_hd64_vd512_bf16_paged_split_full": [
+   "mainloop.tma_load_Q.tma_desc",
+   "mainloop.tma_load_K.tma_desc",
+   "mainloop.tma_load_V.tma_desc",
+   "mainloop.tma_load_K_new.tma_desc",
+   "mainloop.tma_load_V_new.tma_desc",
+   "mainloop.tma_load_Qv.tma_desc"
+  ],
+  "fa3_fwd_hd128_bf16_paged_split_causal_m64": [
+   "mainloop.tma_load_Q.tma_desc",
+   "mainloop.tma_load_K.tma_desc",
+   "mainloop.tma_load_V.tma_desc",
+   "mainloop.tma_load_K_new.tma_desc",
+   "mainloop.tma_load_V_new.tma_desc"
+  ],
+  "fa3_fwd_hd128_bf16_paged_split_causal": [
+   "mainloop.tma_load_Q.tma_desc",
+   "mainloop.tma_load_K.tma_desc",
+   "mainloop.tma_load_V.tma_desc",
+   "mainloop.tma_load_K_new.tma_desc",
+   "mainloop.tma_load_V_new.tma_desc"
+  ],
+  "fa3_fwd_hd128_bf16_paged_causal_m64": [
+   "mainloop.tma_load_Q.tma_desc",
+   "mainloop.tma_load_K.tma_desc",
+   "mainloop.tma_load_V.tma_desc",
+   "mainloop.tma_load_K_new.tma_desc",
+   "mainloop.tma_load_V_new.tma_desc"
+  ]
+ }
+}

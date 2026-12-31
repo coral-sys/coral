@@ -1,0 +1,432 @@
+# Which value an output gets, and what a value is. `io` is read and written: a port of it is what stood there before the launches.
+text stored_over with one_build
+pub const TWO_OUT: Binary = of_(&[ptr_("x"), ptr_("io"), ptr_("y"), ptr_("z")]);
+#[part]
+pub fn p<F: Format, const W: usize, const ON: bool, n: Live<N>>(x: In![F; n, W], io: InOut![F; n, W], y: Out![F; n, W], z: Out![F; n, W]) {
+    items![n];
+    let [seen, old] = ports![x, io];
+    let turned: [_; W] = op("o/f", [], [seen]);
+    io = turned;
+    y = op("o/g", [], [old, turned]);
+    z = seen;
+}
+#[kernel_contract({ binary: TWO_OUT, W: 8, ON: true, on: ONE },)]
+pub fn c<const W: usize, const ON: bool, rows: Live<N>>(io: p::Buffers<f32, W, ON, rows>) {
+    launch([1], binary { x: &io.x, io: both(io.io), y: &mut io.y, z: &mut io.z });
+    p(io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault value/052c52 of stored_over
+-     let turned: [_; W] = op("o/f", [], [seen]);
+-     io = turned;
+-     y = op("o/g", [], [old, turned]);
++     y = op("o/g", [], [old, turned]);
++     let turned: [_; W] = op("o/f", [], [seen]);
++     io = turned;
+says rustc cannot find value `turned`
+fault value/0961c3 of stored_over
+- let [seen, old] = ports![x, io];
++ let [seen] = ports![x];
+- y = op("o/g", [], [old, turned]);
++ let [old] = ports![io];
++     y = old;
+says a port shows a buffer behind the value that is put into it
+fault value/12196b of stored_over
+- let [seen, old] = ports![x, io];
++ let [seen] = ports![x];
+- y = op("o/g", [], [old, turned]);
++ let [old] = ports![io];
++     y = op("o/g", [], [old]);
+says a port shows a buffer behind the value that is put into it
+text in_two_pieces of stored_over
+- io: InOut![F; n, W]
++ io: InOut![F; n, 2 * W]
+- let [seen, old] = ports![x, io];
++ let a = view![io[size(F) * (2 * W * t + e)][t < n, _ < 1, e < W] members 1];
++     let b = view![io[size(F) * (2 * W * t + W + e)][t < n, _ < 1, e < W] members 1];
++     let [seen] = ports![x];
++     let old = port![a];
++     let right = port![b];
+-     io = turned;
++     output![a] = turned;
+- [old, turned]
++ [old, right]
+fault value/6753ae of in_two_pieces
+-     let right = port![b];
+-
++
+- y = op("o/g", [], [old, right]);
++ let right = port![b];
++     y = op("o/g", [], [old, right]);
+says a port shows a buffer behind the value that is put into it
+fault value/749102 of stored_over
+- let [seen, old] = ports![x, io];
++ let [seen] = ports![x];
+- y = op("o/g", [], [old, turned]);
++ let [old] = ports![io];
++     y = store("o/g", [], old);
+says a port shows a buffer behind the value that is put into it
+fault value/8e5d35 of stored_over
+- let [seen, old] = ports![x, io];
++ let [seen] = ports![x];
+- y = op("o/g", [], [old, turned]);
++ let [old] = ports![io];
++     y = op("o/g", [], [old, seen]);
+says a port shows a buffer behind the value that is put into it
+fault value/b46f49 of stored_over
+-     io = turned;
++     output![rows(io, n)] = turned;
++     io = seen;
+says gets a value twice
+fault value/b7edc8 of stored_over
+- let [seen, old] = ports![x, io];
++ let [seen] = ports![x];
+-     io = turned;
+-     y = op("o/g", [], [old, turned]);
++     if ON {
++         io = turned;
++     }
++     let [old] = ports![io];
++     y = op("o/g", [], [old, turned]);
++     if ON {
++     } else {
++         io = seen;
++     }
+says a port shows a buffer behind the value that is put into it
+fault value/c21d2a of stored_over
+- z = seen;
++ let [again] = ports![io];
++     z = op("o/g", [], [again]);
+says a port shows a buffer behind the value that is put into it
+text gathers of stored_over
+- y = op("o/g", [], [old, turned]);
++ covers![gather("o/gather", [W])];
++     y = gather(old);
+fault value/d4535a of gathers
+- let [seen, old] = ports![x, io];
++ let [seen] = ports![x];
+-     covers!
++     let [old] = ports![io];
++     covers!
+says a port shows a buffer behind the value that is put into it
+fault value/de8369 of stored_over
+-     io = turned;
+-     y = op("o/g", [], [old, turned]);
++     y = op("o/g", [], [old]);
++     io = turned;
++     let [again] = ports![io];
+- z = seen;
++ z = op("o/h", [], [seen, again]);
+says a port shows a buffer behind the value that is put into it
+fault value/e419e4 of stored_over
+- ON: true
++ ON: false
+- let [seen, old] = ports![x, io];
++ let [seen] = ports![x];
+-     io = turned;
+-     y = op("o/g", [], [old, turned]);
++     if ON {
++         let [old] = ports![io];
++         y = op("o/g", [], [old]);
++         io = turned;
++     } else {
++         io = turned;
++         let [old] = ports![io];
++         y = op("o/g", [], [old]);
++     }
+says a port shows a buffer behind the value that is put into it
+text goes_on_from_the_item_before with one_build
+pub const TWO_OUT: Binary = of_(&[ptr_("x"), ptr_("y"), ptr_("z")]);
+#[part]
+pub fn p<F: Format, const W: usize, const ON: bool, n: Live<N>>(x: In![F; n, W], y: Out![F; n, W], z: Out![F; n, W]) {
+    items![n];
+    let [old] = ports![x];
+    let prev = carry(old, item() - 1);
+    let turned: [_; W] = op("o/f", [], [prev]);
+    y = turned;
+    z = old;
+}
+#[kernel_contract({ binary: TWO_OUT, W: 8, ON: true, on: ONE },)]
+pub fn c<const W: usize, const ON: bool, rows: Live<N>>(io: p::Buffers<f32, W, ON, rows>) {
+    launch([1], binary { x: &io.x, y: &mut io.y, z: &mut io.z });
+    p(io);
+    in_ranges![];
+}
+end
+asks c 0 4
+cannot value/1c686b a text of today does not name the operation that an item goes on from: it is the next one that the text says, so no other name can stand there
+cannot value/96b56e a text of today does not name the operation that an item goes on from: it is the next one that the text says, so no other name can stand there
+cannot value/aa952e a text of today does not name the operation that an item goes on from: it is the next one that the text says, so no other name can stand there
+cannot value/bdce23 a text of today does not name the operation that an item goes on from: it is the next one that the text says, in the branch that is built
+fault value/929a53 of goes_on_from_the_item_before
+- z = old;
++ z = prev;
+says an operation takes that
+fault value/b1e37c of goes_on_from_the_item_before
+- z = old;
++ z = store("o/f", [], prev);
+says an operation takes that
+fault value/a77064 of goes_on_from_the_item_before
+- op("o/f", [], [prev])
++ op("o/f", [], [old])
+says rustc unused variable
+text many_values with one_build
+pub const MANY: Binary = of_(&[ptr_("x"), ptr_("w"), ptr_("ids"), ptr_("y"), ptr_("pair"), ptr_("io"), ptr_("pool"), ptr_("rows"), ptr_("word"), ptr_("row")]);
+#[part]
+pub fn p<F: Format, const W: usize, const G: usize, const LEAST: usize, const ON: bool, n: Live<N>, s: Live<R>, pages: Live<PAGES, 1>>(
+    l: Launch,
+    x: In![F; n, W],
+    w: In![F; { W + G * W }],
+    ids: In![i64; n],
+    y: Out![F; n, W],
+    pair: Out![F; n, { W + G + 1 }],
+    io: InOut![F; n, W],
+    pool: Pool![F; pages],
+    rows: Out![F; G, W],
+    word: Out![i32; n],
+    row: In![F; n, G],
+) {
+    reads![at l: pool[size(F) * e][_ < 1, _ < 1, e < W]];
+    items![n];
+    let up = view![pair[size(F) * ((W + G + 1) * t + e)][t < n, _ < 1, e < W]];
+    let down = view![pair[size(F) * ((W + G + 1) * t + W + e)][t < n, _ < 1, e < G + 1]];
+    let [v, all, few, words] = ports![x, flat(w, n), row, ids];
+    y = op("o/f", [], [v]);
+    output![up] = v;
+    output![down] = op("o/f", [G], [few, all]);
+    io = v;
+    output![rows[size(F) * (W * t + e)][t < n, _ < 1, e < W]] = v;
+    word = op("o/word", [], [words]);
+}
+#[kernel_contract({ binary: MANY, W: 8, G: 4, LEAST: 1, ON: true, on: ONE },)]
+pub fn c<const W: usize, const G: usize, const LEAST: usize, const ON: bool, items: Live<N>, requests: Live<R>, pages: Live<PAGES, 1>>(
+    io: p::Buffers<f32, W, G, LEAST, ON, items, requests, pages>,
+) {
+    let l = launch([1], binary {
+        x: &io.x, w: &io.w, ids: &io.ids, y: &mut io.y, pair: &mut io.pair, io: both(io.io), pool: io.pool, rows: &mut io.rows, word: &mut io.word, row: &io.row,
+    });
+    p(l, io);
+    in_ranges![];
+}
+end
+asks c 0 4 2 8
+fault value/0bde3b of many_values
+- y = op("o/f", [], [v]);
++ y = op("o/f", [], [pool]);
+says rustc mismatched types
+fault value/0d406b of many_values
+- y = op("o/f", [], [v]);
++ y = op("o/f", [0 - LEAST], [v]);
+says a word of an operation is a constant of 0 or more
+text gives_nothing with one_build
+pub const IN: Binary = of_(&[ptr_("x"), ptr_("w")]);
+#[part]
+pub fn p<const W: usize, n: Live<N>>(l: Launch, x: In![i32; n], w: Out![i32; n]) {
+    requires![at l: 0 <= x[0]];
+    items![n];
+    let [v] = ports![x];
+    w = v;
+}
+#[kernel_contract({ binary: IN, W: 8, on: ONE },)]
+pub fn c<const W: usize, rows: Live<N>>(io: p::Buffers<W, rows>) {
+    let l = launch([1], binary { x: &io.x, w: &mut io.w });
+    p(l, io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault value/100334 of gives_nothing
+- w: Out!
++ w: Unread!
+-     let [v] = ports![x];
+-     w = v;
++
+says the contract gives nothing a value
+fault value/1f5965 of many_values
+- output![rows[size(F) * (W * t + e)][t < n, _ < 1, e < W]] = v;
++ output![rows[size(F) * (W * t)][t < n]] = v;
+says the box of an output
+fault value/20f4ae of many_values
+- items![n];
++ items![n * W];
+says the items are one live count, or a size without one
+text one_more_port of many_values
+-     y = op
++     let more = port![rows(x, n)];
++     y = op
+- [v]);
+-     output![up
++ [v, more]);
++     output![up
+fault value/3c5f23 of one_more_port
+- ON: true
++ ON: false
+- y = op("o/f", [], [v, more]);
++ if ON {
++         y = more;
++     } else {
++         y = v;
++     }
+says an input that nothing takes
+fault value/444079 of many_values
+-     output![up] = v;
++
+says rustc unused variable
+cannot value/458120 there is no clause that orders the outputs: they stand as the text says them, and one that is said by nobody is value/444079
+cannot value/b40a1e there is no clause that orders the outputs: they stand as the text says them, and one that is said by nobody is value/444079
+text scaled_codes with one_build
+pub const IN: Binary = of_(&[ptr_("codes"), ptr_("scales"), ptr_("y")]);
+#[part]
+pub fn p<F: Format, const W: usize, n: Live<N>>(codes: In![F; n, W], scales: Out![f32; n, 1], y: Out![f32; n, W]) {
+    items![n];
+    let v = port![rows(codes, n)];
+    let turned: [_; W] = op("o/f", [W], [v]);
+    let one: [_; 1] = op("o/g", [1], [v]);
+    y = turned;
+    scales = one;
+}
+#[kernel_contract({ binary: IN, W: 8, on: ONE },)]
+pub fn c<const W: usize, rows: Live<N>>(io: p::Buffers<fp8_e4m3, W, rows>) {
+    launch([1], binary { codes: &io.codes, scales: &mut io.scales, y: &mut io.y });
+    p(io);
+    in_ranges![];
+}
+end
+asks c 0 4
+fault value/45b95b of scaled_codes
+-     let one: [_; 1] = op("o/g", [1], [v]);
+-
++
+-     scales = one;
++
+- port![rows(codes, n)]
++ port![by_row(codes, scales, n, W)]
+says an output buffer without a value
+text codes_made of scaled_codes
+- codes: In![F; n, W]
++ codes: InOut![F; n, W]
+- codes: &io.codes
++ codes: both(io.codes)
+-     y = turned;
++     y = turned;
++     output![rows(codes, n)] = turned;
+fault value/9edc99 of codes_made
+- output![rows(codes, n)] = turned;
++ output![by_row(codes, scales, n, W)] = turned;
+says gets a value twice
+fault value/48e20d of one_more_port
+- let more = port!
++ let _more = port!
+- [v, more]
++ [v]
+says an input that nothing takes
+fault value/586e80 of many_values
+- y = op("o/f", [], [v]);
++ y = store("o/f", [], [v, few]);
+says form 
+fault value/6208b5 of many_values
+- let [v, all, few, words] = ports![x, flat(w, n), row, ids];
++ let [v, all, few, words, _a] = ports![x, flat(w, n), row, ids, x];
+says an input that nothing takes
+fault value/836cde of many_values
+- y = op("o/f", [], [v]);
++ y = op("o/F", [], [v]);
+says in small letters
+fault value/a1986c of many_values
+- y = op("o/f", [], [v]);
++ y = op("o/f/g", [], [v]);
+says in small letters
+fault value/fbae3a of many_values
+- y = op("o/f", [], [v]);
++ y = op("of", [], [v]);
+says in small letters
+fault value/84ab1d of many_values
+- y = op("o/f", [], [v]);
++ if ON {
++         y = v;
++     }
++     y = v;
+says gets a value twice
+fault value/8a179d of many_values
+-     word = op
++     x = v;
++     word = op
+says no launch writes the cells of an output
+fault value/8aedcf of many_values
+- ON: true
++ ON: false
+- y = op("o/f", [], [v]);
++ if ON {
++         y = v;
++     }
+says an output buffer without a value
+fault value/90c0ad of many_values
+-     items![n];
++
+says nothing says how many items
+fault value/959b25 of many_values
+- output![rows[size(F) * (W * t + e)][t < n, _ < 1, e < W]] = v;
++ output![rows[size(F) * (W * t + e)][t < n, _ < 1, e < W]] = v;
++     output![rows[size(F) * (W * t + e)][t < n, _ < 1, e < W]] = v;
+says gets a value twice
+fault value/a06eeb of many_values
+- output![rows[size(F) * (W * t + e)][t < n, _ < 1, e < W]] = v;
++ output![rows[size(F) * (W * t + e)][t < s, _ < 1, e < W]] = v;
+says another number of items
+fault value/a97a53 of many_values
+-     items![n];
++     items![n];
++     let [left] = pieces![pair: W, G + 1];
+says rustc mismatched types
+text named_values of many_values
+-     output![up] = v;
+-     output![down] = op("o/f", [G], [few, all]);
++     let low: [_; G + 1] = op("o/f", [G], [few, all]);
++     output![up] = v;
++     output![down] = low;
+fault value/ae34a8 of named_values
+- y = op("o/f", [], [v]);
++ y = op("o/f", [], [rows_]);
+says rustc cannot find value
+fault value/baf512 of named_values
+- y = op("o/f", [], [v]);
++ y = op("o/f", [], [low]);
+says rustc cannot find value
+cannot value/b797fc a buffer has one number for its cells and no bracket for a GPU: `x.on(q)` says the GPU
+fault value/cdc9d8 of many_values
+- y = op("o/f", [], [v]);
++ y = op("o/f", [], [w]);
+says rustc mismatched types
+fault value/d0a9cb of many_values
+- y = op("o/f", [], [v]);
++ y = op("o/f", [], [v]);
++     y = op("o/h", [], [v]);
+says gets a value twice
+fault value/e09216 of many_values
+- let [v, all, few, words] = ports![x, flat(w, n), row, ids];
++ let [all, few, words] = ports![flat(w, n), row, ids];
+- y = op("o/f", [], [v]);
++ y = op("o/f", [], [x]);
+says rustc mismatched types
+fault value/e5c152 of many_values
+-     output![rows[size(F) * (W * t + e)][t < n, _ < 1, e < W]] = v;
++
+says an output buffer without a value
+# A tensor map reads a pool's pages as another format, for a page has cells of several; any other buffer it reads as it is.
+text mapped_over_a_pool of many_values
+- ptr_("pool")
++ BinaryParam { kind: BinaryParamKind::TensorMap(coral_plan_schema::binary::BinaryTensorMap { elem: coral_plan_schema::binary::BinaryTensorElem::Bf16, sizes: &[8, 0] }), ..ptr_("pool") }
+- pool: io.pool
++ pool: tmap(io.pool as bf16, [W, 0])
+fault beside/a_map_reads_a_plain_buffer_as_another_format of mapped_over_a_pool
+- tmap(io.pool as bf16, [W, 0])
++ tmap(&io.x as bf16, [W, 0])
+says a tensor map reads this buffer as it is, without `as`
+fault beside/a_map_makes_tf32_of_what_is_no_f32 of mapped_over_a_pool
+- Buffers<f32, W, G, LEAST, ON, items, requests, pages>
++ Buffers<bf16, W, G, LEAST, ON, items, requests, pages>
+- tmap(io.pool as bf16, [W, 0])
++ tmap(io.pool as tf32, [W, 0])
+says tf32 is what a tensor map makes of f32

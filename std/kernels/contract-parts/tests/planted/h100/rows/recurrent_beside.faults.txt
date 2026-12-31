@@ -1,0 +1,6 @@
+# The list says nothing above 0 of the requests past the live ones: the launch looks at their words too, and one may name a row that a request holds.
+fault conv_words_and_runs
+- forall |r < REQS - requests| 0 <= last_units[r + requests] && last_units[r + requests] <= 0,
++ forall |r < REQS - requests| 0 <= last_units[r + requests],
+none at 0 of REQS
+says no fact says what each word of a list past the live requests is

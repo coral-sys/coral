@@ -1,0 +1,13 @@
+# A part of the index's choice: an entry is left out where there is room.
+[planted_features.expect."PF-coral-op-dense.mut-block-choice-part-leaves-out"]
+site = "std/ops/dense/src/choice_in_parts/examples.rs::control_block_choice_part_leaves_out"
+[[planted_features.expect."PF-coral-op-dense.mut-block-choice-part-leaves-out".edit]]
+file = "std/ops/dense/src/choice_in_parts/examples.rs"
+after = "example_short_part"
+with = '''
+/// Planted control `mut-block-choice-part-leaves-out`: a part with room leaves its one entry out.
+proof fn control_block_choice_part_leaves_out() {
+    example_short_part();
+    assert(chooses_among(seq![5real, 1real, 7real], in_part(1, 2, 1), 2, 0real, seq![-1real, -1real, 0real, 0real]));
+}
+'''

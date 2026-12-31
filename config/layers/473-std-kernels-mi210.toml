@@ -1,0 +1,20 @@
+# std/kernels/mi210 (coral-kernel-mi210): the MI210's kernel catalog, plain data. The other kernel libraries are checked
+# code (471-std-kernels.toml).
+# Plain Rust above the serving boundary: it may use Layer 1 (runtime/requests), the contract attributes and the parts, and no other
+# checked or trusted crate, on every kind of dependency. The layer is the crate's place, so `verify = true` in its manifest
+# takes no crate out.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+# Controls: tools/lint_tests/test_boundary_layers.py.
+[[layer]]
+name = "std/kernels/mi210"
+dir = "std/kernels/mi210"
+report_unused = false
+may_depend_on = [
+  "plan/contract-builders",
+  "plan/schema",
+  "runtime/requests",
+  "std/kernels/contract-forms",
+  "std/kernels/contract-parts",
+]
+external_allow = []
+external_build = true

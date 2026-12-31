@@ -1,0 +1,8 @@
+# Control: a refused word is passed over. Verus refuses pushed.
+[planted_features.expect."PF-coral-backend-gpu.mut-args-refusal-ignored"]
+site = "std/backends/gpu/src/pack/bind.rs::pushed"
+[[planted_features.expect."PF-coral-backend-gpu.mut-args-refusal-ignored".edit]]
+file = "std/backends/gpu/src/pack/bind.rs"
+fn = "pushed"
+replace = 'if !went {'
+with = 'if !went && i == 64 {'

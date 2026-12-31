@@ -1,0 +1,15 @@
+# No ghost value from nothing outside test code. `Ghost::assume_new()` makes a `Ghost<T>` whose value no code produced, so every fact a caller later proves about it holds of an arbitrary value.
+# `Tracked::assume_new()` makes a token of any type, one whose type invariant is false too, and from that Verus proves `false`. Verified code takes the value from the function that computed it (its `ensures` names it), and a
+# token from a mint of a trusted crate, under its trust assumption; a test or a test fixture may conjure one. Test code (`#[cfg(test)]` items and the crates' tests/ folders) is not judged. Asked of the crates from outside too
+# (tests/external/README.md), which have no trust assumption. Controls: tools/lint_tests/test_soundness.py.
+[ast.rules.no-assume-new]
+kind = "tcb_boundary"
+level = "deny"
+forbid = ["Ghost::assume_new", "Tracked::assume_new"]  # also matches `Tracked::<T>::assume_new` and `<Tracked<T>>::assume_new`
+absent = ["assume_new"]  # vstd's word, which only test code writes
+exclude = [
+  "std/drivers/cuda/**",  # the CUDA driver (assumption std/drivers/cuda)
+  "std/drivers/hip/**",  # the HIP driver (assumption std/drivers/hip)
+  "support/real-axioms/**",  # trusted code, inventoried in trust/assumptions (assumption support/real-axioms)
+]
+reason = "in non-test code (a value from nothing makes every fact about it vacuous); pass the real one from the function that produced it, take a token from the mint that a trust assumption has, or move this code under #[cfg(test)]"

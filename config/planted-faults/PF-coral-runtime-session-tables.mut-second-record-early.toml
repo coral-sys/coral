@@ -1,0 +1,9 @@
+# Control: a second record of drafts goes while the first is not judged (expected refusal:
+# refused.rs::check_next_record).
+[planted_features.expect."PF-coral-runtime-session-tables.mut-second-record-early"]
+site = "runtime/session-tables/src/refused.rs::check_next_record"
+[[planted_features.expect."PF-coral-runtime-session-tables.mut-second-record-early".edit]]
+file = "runtime/session-tables/src/refused.rs"
+fn = "check_next_record"
+replace = 'let most = 0;'
+with = 'let most = 1;'

@@ -1,0 +1,8 @@
+# Control: a GPU may have one token more than the step (rows_fact_data).
+[planted_features.expect."PF-coral-plan-analysis.mut-card-rows-one-more"]
+site = "plan/analysis/src/moved_tokens/data.rs::rows_fact_data"
+[[planted_features.expect."PF-coral-plan-analysis.mut-card-rows-one-more".edit]]
+file = "plan/analysis/src/moved_tokens/data.rs"
+fn = "rows_fact_data"
+replace = 'linear_data(-x.c,'
+with = 'linear_data(1 - x.c,'

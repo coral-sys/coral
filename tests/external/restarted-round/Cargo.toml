@@ -1,0 +1,24 @@
+[package]
+name = "external-restarted-round"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+coral-simulated-backend = { path = "CORAL_ROOT/tests/simulated-backend" }
+coral-runtime-execution = { path = "CORAL_ROOT/runtime/execution" }
+coral-format-tensor = { path = "CORAL_ROOT/std/formats/tensor" }
+coral-runtime-session = { path = "CORAL_ROOT/runtime/session" }
+coral-kernel-host = { path = "CORAL_ROOT/std/kernels/host" }
+coral-block-diffusion-plugins = { path = "CORAL_ROOT/tests/block-diffusion-plugins" }
+coral-model-diffusion = { path = "CORAL_ROOT/std/models/diffusion" }
+coral-planner-block-diffusion = { path = "CORAL_ROOT/std/planners/block-diffusion" }
+coral-plan-ir = { path = "CORAL_ROOT/plan/ir" }
+coral-policy-prefix-cache = { path = "CORAL_ROOT/std/policies/prefix-cache" }
+coral-runtime-serving = { path = "CORAL_ROOT/runtime/serving" }
+coral-runtime-plugin = { path = "CORAL_ROOT/runtime/plugin" }
+coral-spec = { path = "CORAL_ROOT/core/spec" }
+# Coral's own test material.
+coral-cpu-kernels = { path = "CORAL_ROOT/tests/cpu-kernels" }
+coral-test-plans = { path = "CORAL_ROOT/tests/plans" }
+vstd = { workspace = true }

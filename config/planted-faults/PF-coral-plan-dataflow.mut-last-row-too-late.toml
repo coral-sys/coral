@@ -1,0 +1,8 @@
+# Control: a guard that lets one cached position behind the length through counts as a bound (expected refusal: first_positions.rs::find_bound).
+[planted_features.expect."PF-coral-plan-dataflow.mut-last-row-too-late"]
+site = "plan/dataflow/src/first_positions/bound.rs::find_bound"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-last-row-too-late".edit]]
+file = "plan/dataflow/src/first_positions/bound.rs"
+fn = "find_bound"
+replace = '((-places, -1i64), -1i64)'
+with = '((-places, -1i64), 0i64)'

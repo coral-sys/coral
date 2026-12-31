@@ -1,0 +1,82 @@
+{
+ "entry": "wvsplitk_bf16_mf_y2_u1_n3",
+ "compiler": "hipcc",
+ "reason": "vLLM's small-batch matmul wvSplitK_hf_sml_ (csrc/rocm/skinny_gemms.cu, a2bcb5657, device code copied verbatim) at YTILE 2, UNRL 1, N 3 rows, with the source's own switch __HIP__MI3XX__ on: it multiplies by the matrix instruction v_mfma_f32_4x4x4bf16_1k, which the MI210 has too. vLLM sets the switch for the MI300 alone, so on an MI210 vLLM does not run this build. BF16, inputs held in LDS, so any K with K * 3 <= 32768 and any even output width",
+ "file": "src/wvsplitk_sml.hip",
+ "source_sha256": "bb50da9eb7a7548f26d9e611206dd87c6d471db544c02a5c2a46417702cd0110",
+ "kernel": "_Z16wvSplitK_hf_sml_I14__hip_bfloat16Li64ELi2ELi16ELi8ELi1ELi3EEviiiiiiPKT_S3_S3_PS1_ii",
+ "target": "hip:gfx90a:64",
+ "block": [
+  64,
+  16
+ ],
+ "defines": {
+  "WV_N": 3,
+  "WV_UNRL": 1,
+  "WV_YTILE": 2,
+  "__HIP__MI3XX__": 1
+ },
+ "hipcc": "7.1.25424-4179531dcd",
+ "params": [
+  [
+   "K",
+   "i32",
+   1
+  ],
+  [
+   "Kbp",
+   "i32",
+   1
+  ],
+  [
+   "Kap",
+   "i32",
+   1
+  ],
+  [
+   "M",
+   "i32",
+   1
+  ],
+  [
+   "Bx",
+   "i32",
+   1
+  ],
+  [
+   "By",
+   "i32",
+   1
+  ],
+  [
+   "B",
+   "ptr",
+   16
+  ],
+  [
+   "A",
+   "ptr",
+   16
+  ],
+  [
+   "BIAS",
+   "ptr",
+   1
+  ],
+  [
+   "C",
+   "ptr",
+   2
+  ],
+  [
+   "_WvPrGrp",
+   "i32",
+   1
+  ],
+  [
+   "CuCount",
+   "i32",
+   1
+  ]
+ ]
+}

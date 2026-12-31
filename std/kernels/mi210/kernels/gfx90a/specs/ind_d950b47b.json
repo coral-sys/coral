@@ -1,0 +1,19 @@
+{
+ "entry": "ind_d950b47b",
+ "compiler": "triton",
+ "triton": "3.8.0",
+ "reason": "the first operation of Gemma 3's vision tower: 8-bit pixels by channel, row and column to rows of one patch each, scaled to -1 .. 1: what TorchInductor makes of PyTorch's own operations (src/torch_ops/picture_patches.py); the recipe: src/inductor/k_d950b47b.recipe.json, run by tools/kbuild/inductor_op.py in vLLM's pinned ROCm image on one MI210. Block, warps and stages are the ones that Inductor launched there.",
+ "path": "src/inductor",
+ "module": "k_d950b47b",
+ "source_sha256": "d950b47b48afcc46003ee5a79aa1e1480331264272051abd650005a0f7ede634",
+ "kernel": "triton_poi_fused__to_copy__unsafe_view_clone_div_mul_permute_sub_view_0",
+ "target": "hip:gfx90a:64",
+ "num_warps": 8,
+ "num_stages": 2,
+ "params": {
+  "in_ptr0": "*u8:16S",
+  "out_ptr0": "*bf16:16S",
+  "xnumel": "i32:16",
+  "XBLOCK": 2048
+ }
+}

@@ -1,0 +1,12 @@
+# Control: the word of the read's name becomes a coordinate though no carried fact shows that it has a value.
+[planted_features.expect."PF-coral-plan-dataflow.mut-lift-word-unread"]
+site = "plan/dataflow/src/values_word_coord.rs::check_word_coord"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-lift-word-unread".edit]]
+file = "plan/dataflow/src/values_word_coord.rs"
+fn = "check_word_coord"
+replace = '''
+if !check_guards_live(&x.view, q.facts, &q.piece.live, q.frame) {
+'''
+with = '''
+if !check_guards_live(&x.view, q.facts, &q.piece.live, q.frame) && q.piece.live.len() == 0 {
+'''

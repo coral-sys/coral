@@ -1,0 +1,2 @@
+# Each line judges one file's change by itself. That several judged changes are harmless together nobody signs; the next comparison on a card shows it.
+judged coral/std/drivers/hip/src/lib.rs 51304e903872033c84bc938c2929165a7e9b543afbfc2c99a9427630c976000b as 2638b03d8a1bcc5b30a78fb5192e15a66d7f6a7c065abb5d09c6c9b74d973eb8 by proof-lead: Only expands pub use coral_driver_ffi::{..} in coral/std/drivers/hip/src/lib.rs with nine types already in public signatures; no function, unsafe block, or runtime behavior changes, so all five MI210 comparisons hold unchanged (#27522).

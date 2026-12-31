@@ -1,0 +1,10 @@
+# Control: A request slot ends and what it left unclaimed is not looked at.
+# Verus refuses end.
+[planted_features.expect."PF-coral-memory-pools.mut-units-end-forgets-the-unclaimed"]
+site = "std/memory/pools/src/units.rs::RecurrentStatePool::end"
+[[planted_features.expect."PF-coral-memory-pools.mut-units-end-forgets-the-unclaimed".edit]]
+file = "std/memory/pools/src/units.rs"
+fn = "RecurrentStatePool::end"
+replace = '''
+        self.drop_unclaimed(s);'''
+with = ''

@@ -1,0 +1,8 @@
+# Control: no store is said to let old pages leave, so a list that begins after its first page is taken for one from the first page on.
+[planted_features.expect."PF-coral-runtime-execution.mut-owned-window-forgotten"]
+site = "runtime/execution/src/session/control/owned_sizes.rs::sizes_of"
+[[planted_features.expect."PF-coral-runtime-execution.mut-owned-window-forgotten".edit]]
+file = "runtime/execution/src/session/control/owned_sizes.rs"
+fn = "sizes_of"
+replace = 'pages_may_leave: s.window.is_some()'
+with = 'pages_may_leave: false'

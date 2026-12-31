@@ -1,0 +1,8 @@
+# Control: the scales of a tensor of codes are read from the tensor before it.
+[planted_features.expect."PF-coral-runtime-runner.mut-scales-neighbour"]
+site = "runtime/runner/src/loader/model_weights.rs::check_pair"
+[[planted_features.expect."PF-coral-runtime-runner.mut-scales-neighbour".edit]]
+file = "runtime/runner/src/loader/model_weights.rs"
+fn = "check_pair"
+replace = 's.tensors[p].name.as_str()'
+with = 's.tensors[if p == 0 { p } else { p - 1 }].name.as_str()'

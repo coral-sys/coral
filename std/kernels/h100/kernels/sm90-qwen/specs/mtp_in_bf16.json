@@ -1,0 +1,101 @@
+{
+ "entry": "mtp_in_bf16",
+ "compiler": "nvcc",
+ "reason": "own: the input of Qwen3.6's MTP drafter in one launch: a word's embedding and a hidden row, each normalized by 1 plus its weight, side by side. It is the kernel q_mtp_in of the qwen36 image, from the same source with the same flags; it stands here so that a contract can name it. vLLM computes the same with an embedding, two norms and torch.cat (qwen3_5_mtp.py, Qwen3_5MultiTokenPredictor.forward).",
+ "file": "../../images/qwen36.cu",
+ "source_sha256": "76e91e6d4ef2eecce3bfe370bf8317084d82917e7c08e4d2290f8530709fcdc9",
+ "kernel": "q_mtp_in",
+ "target": "cuda:90:32",
+ "block": 256,
+ "includes": [],
+ "headers": [
+  "coral_greedy.cuh"
+ ],
+ "params": [
+  [
+   "tag_id",
+   "i64",
+   1
+  ],
+  [
+   "tag_decl",
+   "i64",
+   1
+  ],
+  [
+   "tag_launch",
+   "i64",
+   1
+  ],
+  [
+   "tag_parts",
+   "i64",
+   1
+  ],
+  [
+   "ids",
+   "ptr",
+   4
+  ],
+  [
+   "pos_p",
+   "ptr",
+   4
+  ],
+  [
+   "table",
+   "ptr",
+   2
+  ],
+  [
+   "hsrc",
+   "ptr",
+   2
+  ],
+  [
+   "sel",
+   "ptr",
+   4
+  ],
+  [
+   "we",
+   "ptr",
+   2
+  ],
+  [
+   "wh",
+   "ptr",
+   2
+  ],
+  [
+   "cat",
+   "ptr",
+   2
+  ],
+  [
+   "hidden",
+   "i64",
+   1
+  ],
+  [
+   "ring",
+   "i64",
+   1
+  ],
+  [
+   "T",
+   "i64",
+   1
+  ],
+  [
+   "Tsrc",
+   "i64",
+   1
+  ],
+  [
+   "eps",
+   "f32",
+   1
+  ]
+ ]
+}

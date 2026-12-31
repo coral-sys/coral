@@ -1,0 +1,8 @@
+# A cache of one store finds its pages in the block table of the first one.
+[planted_features.expect."PF-coral-runtime-session.mut-pages-other-table-read"]
+site = "runtime/session/src/execution_state/proved/serving_paged.rs::lemma_entry_tables"
+[[planted_features.expect."PF-coral-runtime-session.mut-pages-other-table-read".edit]]
+file = "runtime/session/src/execution_state/proved/serving_paged.rs"
+fn = "found_here"
+replace = 'is_table(g.ts[g.e], '
+with = 'is_table(g.ts[0], '

@@ -1,0 +1,8 @@
+# Every store of a plan is compared with the first store's table: a cache of the second store would find its pages in the first one's.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-stores-first-table"]
+site = "runtime/table-checks/src/staged_facts/table_of.rs::check_stores_on"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-stores-first-table".edit]]
+file = "runtime/table-checks/src/staged_facts/table_of.rs"
+fn = "check_stores_on"
+replace = 'let t = &ts[e];'
+with = 'let t = &ts[0];'

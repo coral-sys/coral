@@ -1,0 +1,8 @@
+# Control: a choice that no output stores is taken.
+[planted_features.expect."PF-coral-plan-units.mut-plan-bind-choice-hidden"]
+site = "plan/units/src/bind_graph.rs::check_choices_shown"
+[[planted_features.expect."PF-coral-plan-units.mut-plan-bind-choice-hidden".edit]]
+file = "plan/units/src/bind_graph.rs"
+fn = "check_choices_shown"
+replace = 'if !is_output(k, bi, read, steps) {'
+with = 'if false {'

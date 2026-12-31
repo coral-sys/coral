@@ -1,0 +1,23 @@
+# No room behind each expert's entries: `order` lays out each expert's last tile whole, and looks at the room behind the last tile alone.
+fault routed_experts_live
+- BLOCK: 64, DEEP: 64, PER_ENTRY: 1, REST: MATRICES * (BLOCK - 1),
++ BLOCK: 64, DEEP: 64, PER_ENTRY: 1, REST: 0,
+says a condition of constants is false
+
+# Tiles of 48 places: `order` divides by the size of a tile with a shift, and the products are built for 64.
+fault routed_experts_live
+- WHOLE: 256, BLOCK: 64,
++ WHOLE: 256, BLOCK: 32,
+says the build was compiled with another number than the contract says
+
+# The number of experts that `order` is built for: with the halves of the wide one among them it would choose them.
+fault routed_experts_live
+-         CORAL_EXPERTS: EXPERTS,
++         CORAL_EXPERTS: MATRICES,
+says the build was compiled with another number than the contract says
+
+# The most rows that `order` has room for in its shared memory.
+fault routed_experts_live
+-         CORAL_MOST_ROWS: MOST,
++         CORAL_MOST_ROWS: WHOLE,
+says the build was compiled with another number than the contract says

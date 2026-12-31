@@ -1,0 +1,28 @@
+{
+ "entry": "ind_4e17ba2a",
+ "compiler": "triton",
+ "reason": "vLLM v0.34.0's generated kernel triton_red_fused__to_copy_add_fused_add_rms_norm_rms_norm_2 (Gemma 3 27B on one H100, Inductor, the compiled graph of the w4-vllm-ref ref8 run on the H100 host, 2026-12-14: vllm 0.34.0, torch 2.14.0+cu130, triton 3.8.0, checkpoint google/gemma-3-27b-it with config.json sha256 cabd884f5e0d4f01a5bd7fe14bd4bacd0bd83f3725a02acbdc4e72dc001835fa; cache key 4bbe1bad54f1), verbatim: the last layer after the MLP: as the previous, with the final norm. Compiled for cuda:90:32; the capture records no autotune result for it (Inductor chose among six candidate configs at run time and kept no .best_config), so its launch config is the first candidate Inductor lists for this reduction (XBLOCK 1, R0_BLOCK 1024, 8 warps), to be confirmed against vLLM's object.",
+ "triton": "3.8.0",
+ "path": "src/inductor",
+ "module": "k_4e17ba2a",
+ "source_sha256": "4e17ba2acd83c50b94b1341f7b78da31c6088be24280a3d261e11d603edaf11a",
+ "kernel": "triton_red_fused__to_copy_add_fused_add_rms_norm_rms_norm_2",
+ "target": "cuda:90:32",
+ "num_warps": 8,
+ "num_stages": 1,
+ "params": {
+  "in_ptr0": "*bf16:16",
+  "in_ptr1": "*bf16:16",
+  "in_ptr2": "*bf16:16",
+  "in_ptr3": "*fp32:16",
+  "in_ptr4": "*bf16:16",
+  "in_ptr5": "*bf16:16",
+  "in_ptr6": "*bf16:16",
+  "out_ptr1": "*fp32:16",
+  "out_ptr3": "*bf16:16",
+  "xnumel": "i32",
+  "r0_numel": "i32:16",
+  "XBLOCK": 1,
+  "R0_BLOCK": 1024
+ }
+}

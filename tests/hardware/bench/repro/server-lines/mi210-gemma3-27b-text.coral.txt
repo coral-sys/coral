@@ -1,0 +1,3 @@
+mi210-gemma3: 44 plans for 2 GPUs, 41646 pages of 16 rows
+mi210-gemma3: up to 5 draft tokens a request from its own text, as many as are worth the longer step by this server's own times
+prefix cache for sliding-window stores: on, 1024 pages beside those of the running requests

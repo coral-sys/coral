@@ -1,0 +1,56 @@
+# Provenance of the vendored files under this directory. Never edited; sha256 is of our bytes. vllm/LICENSE is a link to the same release's file in ../../sm90-vllm034-moe/src, whose
+# UPSTREAM.toml pins it. inst/ is this project's: each file names one instance of a vLLM template, so that an object holds one kernel.
+
+[[file]]
+path = "vllm/csrc/cooperative_topk.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "csrc/cooperative_topk.cuh"
+license = "Apache-2.0"
+sha256 = "2942c801c527688e7e59ef764670b9e78b2dd67e3c0c303a7a02f9021f0dcc49"
+
+[[file]]
+path = "vllm/csrc/cooperative_topk_overflow.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "csrc/cooperative_topk_overflow.cuh"
+license = "Apache-2.0"
+sha256 = "af9dafab443b1be94951d88248ab98cedf27651bdfdfaec244e7d92e47f0e696"
+
+[[file]]
+path = "vllm/csrc/persistent_topk.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "csrc/persistent_topk.cuh"
+license = "Apache-2.0"
+sha256 = "8c36aee258f5c536ffaa79dd2f6442f6d01aba6569fb22f58bdb609aba18ba84"
+
+[[file]]
+path = "vllm/csrc/persistent_topk_overflow.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "csrc/persistent_topk_overflow.cuh"
+license = "Apache-2.0"
+sha256 = "e950f79862b23b9f1dad11a6230b84c5226326bf1e861528cb655cb2d12ee32b"
+
+[[file]]
+path = "vllm/csrc/topk_histogram_4096.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "csrc/topk_histogram_4096.cuh"
+license = "Apache-2.0"
+sha256 = "099541883ed6c09eab2b61309a4f63bb7add26c0bfd254f2f5a94fe06698867a"
+
+[[file]]
+path = "vllm/csrc/topk_histogram_4096_overflow.cuh"
+kind = "verbatim"
+repo = "https://github.com/vllm-project/vllm"
+release = "v0.34.0, commit 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca (the tag's file)"
+upstream_path = "csrc/topk_histogram_4096_overflow.cuh"
+license = "Apache-2.0"
+sha256 = "bda5d1a51e65a1a39efc5fdbfdf71d20d3add7c083f5e9086f59867a59967eaf"

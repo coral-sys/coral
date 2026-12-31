@@ -1,0 +1,39 @@
+# Control: what a submission leaves is told without the bytes it staged: the shared lemma speaks of entries
+# that stage nothing, so no upload is one.
+[planted_features.expect."PF-coral-runtime-runner.mut-sides-staged-lost"]
+site = "runtime/runner/src/runner/sides.rs::Sides::upload"
+[[planted_features.expect."PF-coral-runtime-runner.mut-sides-staged-lost".edit]]
+file = "runtime/runner/src/runner/sides/launched.rs"
+fn = "lemma_submitted"
+replace = '''
+staged: call.2,
+                        waits: waits_of(old_self.sid(), held.0, held.1),
+                        known: known_of(held.0, held.1),
+                    },
+'''
+with = '''
+staged: None,
+                        waits: waits_of(old_self.sid(), held.0, held.1),
+                        known: known_of(held.0, held.1),
+                    },
+'''
+[[planted_features.expect."PF-coral-runtime-runner.mut-sides-staged-lost".edit]]
+file = "runtime/runner/src/runner/sides/launched.rs"
+fn = "lemma_submitted"
+replace = '''
+staged: call.2,
+                waits: waits_of(old_self.sid(), held.0, held.1),
+                known: known_of(held.0, held.1),
+            };
+'''
+with = '''
+staged: None,
+                waits: waits_of(old_self.sid(), held.0, held.1),
+                known: known_of(held.0, held.1),
+            };
+'''
+[[planted_features.expect."PF-coral-runtime-runner.mut-sides-staged-lost".edit]]
+file = "runtime/runner/src/runner/sides/launched.rs"
+fn = "lemma_submitted"
+replace = 'e->Op_staged == call.2'
+with = 'e->Op_staged is None'

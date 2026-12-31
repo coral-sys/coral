@@ -1,0 +1,25 @@
+# std/devices/mi210 (coral-device-mi210): the MI210's verified device initialization: its backend, its reviewed constants and pins. What the card's kernels declare it takes from std/kernels/mi210-declarations.
+# A server links the crates of one vendor alone, so this layer lists no other card's. That no way through another crate leads there is strata.toml's rule for this folder; std/backends holds each
+# vendor's backend, so which one this crate reaches is that rule's too.
+# The list is a rule, not an inventory of edges in use (report_unused = false).
+# Controls: tools/lint_tests/test_card_support.py (OneCard, OneTrustedFunction).
+[[layer]]
+name = "std/devices/mi210"
+dir = "std/devices/mi210"
+report_unused = false
+may_depend_on = [
+  "core/spec",
+  "plan/ir",
+  "plan/schema",
+  "runtime/plugin",
+  "runtime/requests",
+  "std/backends",
+  "std/backends/gpu",
+  "std/backends/gpu-init",
+  "std/kernels",
+  "std/kernels/mi210-declarations",
+  "std/tuning/mi210",
+  "support/sha256",
+]
+external_allow = ["vstd", "verus_builtin", "verus_builtin_macros"]
+external_build = true

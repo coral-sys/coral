@@ -1,0 +1,21 @@
+# Control: two gates of one startup, and one client is given the first item by each.
+# The second token is of another gate and stands at place 0 again, so it is not the next token of a stream that read the first.
+[planted_features.expect."PF-coral-runtime-plugin.mut-gate-twice"]
+site = "runtime/plugin/src/plugin/serving/gate.rs::control_twice"
+[[planted_features.expect."PF-coral-runtime-plugin.mut-gate-twice".edit]]
+file = "runtime/plugin/src/plugin/serving/gate.rs"
+after = "lemma_end_is_last"
+with = '''
+fn control_twice(g: &mut Gate, second: &mut Gate, q: ReqId, p: ReqId, item: StreamItem, again: StreamItem, Ghost(t): Ghost<SessionTrace>, Tracked(seen): Tracked<&DeviceRecordsSeen>) -> (w: (ReleasedToken, ReleasedToken))
+    requires
+        t.opened == Gate::opened(old(g)) && t.world == DeviceRecordsSeen::says(seen) && t.world.sid == Gate::session(old(g)) && t.asked == Gate::asked(old(g)),
+        Gate::opened(old(second)) == t.opened && Gate::session(old(second)) == t.world.sid && Gate::asked(old(second)) == t.asked,
+        Gate::given(old(g), q) == Seq::<ItemV>::empty() && Gate::given(old(second), q) == Seq::<ItemV>::empty(),
+        p == q && t.asked.contains_key(q) && release_claim(t) && claimed_by_any(t) && client_may_have_read(t, q, Seq::<ItemV>::empty().push(response_item(item))) && response_item(again) == response_item(item),
+    ensures
+        ReleasedToken::place(&w.0) == 0,
+        ReleasedToken::gate(&w.1) == ReleasedToken::gate(&w.0) && ReleasedToken::place(&w.1) == ReleasedToken::place(&w.0) + 1,
+{
+    (g.release_token(q, item, Ghost(t), Tracked(seen)), second.release_token(p, again, Ghost(t), Tracked(seen)))
+}
+'''

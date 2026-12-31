@@ -1,0 +1,25 @@
+# The plan verifier refuses with a rule and a cause. A test that asserts only `check(x).is_err()` passes when the check
+# refuses for another reason, so it does not show that the planted defect is found; a cause no test names may never be
+# returned. This rule (uw-syfi/verus-lint `asserted_causes`) refuses, in plan/verifier and its parts:
+# 1. a cause in exec code outside tests that no test of the crate names: a `&'static str` const (named), a function
+#    returning one (called), a string literal in an exec body (repeated);
+# 2. in test code: `.is_err()`; a negated `.is_ok()`, direct or through a test helper that returns it as a `bool`; a
+#    pattern `Refusal::Failed { .. }` without `rule` or `cause`; `Refusal::Unsupported(_)`.
+# Assert the value: `assert_eq!(check(&d), Err(Refusal::Failed { rule, cause: NO_CONTRACT, site, values }))`. A helper
+# that takes the cause as an argument is fine.
+# `together`: the crates of `include` are judged as one, so a cause may be named by a test of any of them (the parts of the plan
+# verifier are tested through its entry points too).
+# Not seen, so a reviewer looks: one cause used at several sites of which a test reaches only one.
+# No baseline: a hit is fixed by a test. A cause nothing can reach (a loop bound that stands in for a termination proof)
+# carries `// verus-lint: allow(refusal-causes-asserted): <why it is never reached>`; an unused one is a finding. Controls: tools/lint_tests/test_refusal_causes.py.
+[ast.rules.refusal-causes-asserted]
+kind = "asserted_causes"
+level = "deny"
+include = ["graph/**", "plan/verifier/**", "plan/ir/**", "plan/analysis/**", "plan/units/**", "plan/dataflow/**", "plan/devices/**"]
+tests = true
+overridable = true
+report_unused_allow = true
+refusals = ["Refusal", "LibraryRefusal"]
+fields = ["rule", "cause"]
+not_causes = []
+together = true

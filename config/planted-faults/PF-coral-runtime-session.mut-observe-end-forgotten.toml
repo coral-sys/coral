@@ -1,0 +1,15 @@
+# Control of the session's wait: how a request ended is forgotten while an output is owed to it;
+# ExecutionState::forget_ends must not verify.
+# Planted control: how a request ended is forgotten while an output is owed to it. Verus refuses this function.
+[planted_features.expect."PF-coral-runtime-session.mut-observe-end-forgotten"]
+site = "runtime/session/src/execution_state/observe.rs::ExecutionState::forget_ends"
+[[planted_features.expect."PF-coral-runtime-session.mut-observe-end-forgotten".edit]]
+file = "runtime/session/src/execution_state/observe.rs"
+fn = "forget_ends"
+replace = '''
+            if over {
+'''
+with = '''
+            let over = true;
+            if over {
+'''

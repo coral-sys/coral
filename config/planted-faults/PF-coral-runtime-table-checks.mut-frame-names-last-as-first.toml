@@ -1,0 +1,9 @@
+# Control: the key of a record's one step names the record's first step, as a record of batch tokens reads it,
+# so an input record has it too. Verus refuses `lemma_last_step_names`.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-frame-names-last-as-first"]
+site = "runtime/table-checks/src/frame_names/last_step.rs::lemma_last_step_names"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-frame-names-last-as-first".edit]]
+file = "runtime/table-checks/src/frame_names/last_step.rs"
+fn = "last_step_key"
+replace = 'let last = r.last;'
+with = 'let last = Some(r.steps()[0]);'

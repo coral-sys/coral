@@ -1,0 +1,42 @@
+coral-code-object 1
+entry vua_reduce_bf16_qh16_g2_d128_s16_w1024
+symbol reduce_segments
+target hip:gfx90a:64
+code-sha256 19bef3f1551c5a758d150db624894856eccf8cd1a5ee6304659eea3fc0f2c1fd
+block 256x1x1
+shared 2048
+family dims rows reqs bts
+family grid rows 16 1
+family launch_bounds 256
+family param output_ptr buf write bf16 contiguous mul(mul(rows,16),128)
+family param segm_output_ptr buf read f32 contiguous mul(mul(mul(rows,16),16),128)
+family param segm_max_ptr buf read f32 contiguous mul(mul(rows,16),16)
+family param segm_expsum_ptr buf read f32 contiguous mul(mul(rows,16),16)
+family param seq_lens_ptr buf read i32 contiguous reqs
+family param num_seqs i32 reqs
+family param out_scale_inv given32
+family param output_stride_0 i64 mul(16,128)
+family param output_stride_1 i64 128
+family param block_table_stride i64 bts
+family param query_start_len_ptr buf read i32 contiguous add(reqs,1)
+family param global_scratch null
+family param profile_scratch null
+family rel AtLeast reqs 1
+family rel AtMost reqs rows
+family rel AtMost rows 1024
+family rel AtMost reqs 1024
+family rel Divides 16 bts
+family end
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 4
+abi 44 4
+abi 48 8
+abi 56 8
+abi 64 8
+abi 72 8
+abi 80 8
+abi 88 8

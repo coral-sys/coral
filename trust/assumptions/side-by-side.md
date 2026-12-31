@@ -1,0 +1,3 @@
+| Name | File | Items | Premise | Tested by |
+| --- | --- | --- | --- | --- |
+| `side-by-side` | `std/backends/gpu/src/backend/host_parts.rs` | `fill_by_threads` (`external_body`) | After it returns, each part of the buffer (`size` bytes, the last one what is left) has the bytes that its own `FillPart::fill` promised, and the buffer is as long as before. `fill` itself is verified. What is believed is Rust's: `chunks_mut` cuts the buffer in parts that do not overlap, `std::thread::scope` ends only when every thread has, and one that panicked makes the caller panic. | `backend::host_parts::tests`: each part is filled once and by its own run, several parts by several threads, and a part that fails stops the caller. |

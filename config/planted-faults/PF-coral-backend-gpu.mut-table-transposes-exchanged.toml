@@ -1,0 +1,9 @@
+# Control: the driver is handed the transpose of B as that of A, and the digest says otherwise. product_of must not verify.
+[planted_features.expect."PF-coral-backend-gpu.mut-table-transposes-exchanged"]
+site = "std/backends/gpu/src/table.rs::product_of"
+by = "proof"
+[[planted_features.expect."PF-coral-backend-gpu.mut-table-transposes-exchanged".edit]]
+file = "std/backends/gpu/src/table.rs"
+fn = "product_of"
+replace = 'let trans = [p.op.trans_a, p.op.trans_b];'
+with = 'let trans = [p.op.trans_b, p.op.trans_a];'

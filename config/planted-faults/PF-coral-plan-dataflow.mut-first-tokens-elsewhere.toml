@@ -1,0 +1,8 @@
+# Control: a lookup in front of a cached position that the first pass keeps takes its token from another place (expected refusal: token_tables.rs::check_held_until).
+[planted_features.expect."PF-coral-plan-dataflow.mut-first-tokens-elsewhere"]
+site = "plan/dataflow/src/token_tables/held.rs::check_held_until"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-first-tokens-elsewhere".edit]]
+file = "plan/dataflow/src/token_tables/held.rs"
+fn = "check_held_until"
+replace = 'if !check_takes_held(d, q, input, (u, j), rows, hs, wide) {'
+with = 'if false {'

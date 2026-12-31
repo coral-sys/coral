@@ -1,0 +1,12 @@
+[package]
+name = "mamba2-kernels"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+mamba2-ops = { path = "../ops" }
+rwkv7-kernels = { path = "../../rwkv7/kernels" }
+coral-cpu-kernels = { path = "CORAL_ROOT/tests/cpu-kernels" }
+coral-simulated-driver = { path = "CORAL_ROOT/tests/simulated-driver" }
+coral-plan-schema = { path = "CORAL_ROOT/plan/schema" }

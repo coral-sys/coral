@@ -1,0 +1,58 @@
+coral-code-object 1
+entry vit_fwd_bf16_d72_m128_n32
+symbol _fwd_kernel
+target hip:gfx90a:64
+code-sha256 38242c46b0ed762732fc9b2751e3f3edc53a97eae6c1b28d7264e3e2ebee4201
+block 256
+shared 16384
+param Q ptr 16 range32
+param K ptr 16 range32
+param V ptr 16 range32
+param Sinks ptr 16 range32
+param sm_scale f32 1
+param B_Start_Loc ptr 16 range32
+param B_Seqlen ptr 16 range32
+param Out ptr 16 range32
+param stride_qbs i32 16
+param stride_qh i32 1
+param stride_kbs i32 16
+param stride_kh i32 1
+param stride_vbs i32 16
+param stride_vh i32 1
+param stride_obs i32 16
+param stride_oh i32 1
+param global_scratch null 1
+param profile_scratch null 1
+const BLOCK_DMODEL 64
+const BLOCK_DMODEL_TAIL 16
+const BLOCK_M 128
+const BLOCK_N 32
+const HEAD_STRIDE_ALIGNED_8 true
+const IS_CAUSAL false
+const Lk 72
+const SINKS_BIAS_KEY0 false
+const SLIDING_WINDOW_K 0
+const SLIDING_WINDOW_Q 0
+const USE_SINKS false
+const kv_group_num 1
+provenance source vllm.v1.attention.ops.triton_prefill_attention 0ab956d00b93071ad75ed104fff710ce569ec600f4ab6af19649b479c53b7a33
+provenance compiler triton 3.8.0 warps 4 stages 1 line-info off
+provenance triton-files-sha256 cf673875be70b48ca0815c00878a9351c6c802d01a85932c150681577c8cffda
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 4
+abi 40 8
+abi 48 8
+abi 56 8
+abi 64 4
+abi 68 4
+abi 72 4
+abi 76 4
+abi 80 4
+abi 84 4
+abi 88 4
+abi 92 4
+abi 96 8
+abi 104 8

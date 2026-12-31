@@ -1,0 +1,14 @@
+# Control: a view without a point covers a box.
+[planted_features.expect."PF-coral-plan-devices.mut-box-writes-empty"]
+site = "plan/devices/src/boxes/written.rs::check_has_points"
+[[planted_features.expect."PF-coral-plan-devices.mut-box-writes-empty".edit]]
+file = "plan/devices/src/boxes/written.rs"
+fn = "check_has_points"
+replace = '''
+if !check_coordinate_taken(to, c as u64) && !check_always_in_range(
+            f,
+            &v.bounds[c],
+            1,
+            i64::MAX,
+        ) {'''
+with = 'if false {'

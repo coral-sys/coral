@@ -1,0 +1,17 @@
+# The high half of a byte claimed as its first FP4 code: refused.
+# It claims the opposite of one line that `example_two_lanes` proves, and nothing else, so it can fail for
+# one reason only.
+[planted_features.expect."PF-coral-format-tensor.mut-quant-lanes-swapped"]
+site = "std/formats/tensor/src/quant.rs::control_lanes_swapped"
+[[planted_features.expect."PF-coral-format-tensor.mut-quant-lanes-swapped".edit]]
+file = "std/formats/tensor/src/quant.rs"
+after = "example_nan_scale_of_zero"
+with = '''
+/// `mut-quant-lanes-swapped`: the first element of the byte 0x71 read from its high half.
+proof fn control_lanes_swapped()
+    ensures
+        MxFp4::decode(Seq::empty(), 0, seq![seq![0x71u8], seq![128u8]]) == Scalar::Finite(12real),
+{
+    example_two_lanes();
+}
+'''

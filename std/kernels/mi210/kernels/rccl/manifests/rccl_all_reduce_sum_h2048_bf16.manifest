@@ -1,0 +1,7 @@
+coral-code-object 1
+entry rccl_all_reduce_sum_h2048_bf16
+target hip:gfx90a:64
+code-sha256 807affd27507b36ef46be64d523c9e27af9f8582bfb2b52f025403d8c5c17fe4
+vendor-lib librccl.so.1
+family coll all-reduce-sum 2 bf16
+provenance pin the RCCL binary of std/open/mi210/src/pins.rs (ROCm 7.2.0 RCCL 2.27.7 on the core-10.2 runtime; the digest RcclFfi::require_pinned checks, loaded against the pinned ROCm closure kernels/rocm/closure-files)

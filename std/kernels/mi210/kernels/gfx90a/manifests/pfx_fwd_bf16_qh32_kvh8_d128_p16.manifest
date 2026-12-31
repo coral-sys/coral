@@ -1,0 +1,102 @@
+coral-code-object 1
+entry pfx_fwd_bf16_qh32_kvh8_d128_p16
+symbol _fwd_kernel
+target hip:gfx90a:64
+code-sha256 ba775481c368df2572578604d462753e012925ad65fcfc00abb0ffac89db080d
+block 256
+shared 32768
+param Q ptr 16 range32
+param K ptr 16 range32
+param V ptr 16 range32
+param K_cache ptr 16
+param V_cache ptr 16
+param B_Loc ptr 16 range32
+param sm_scale f32 1
+param k_scale ptr 16 range32
+param v_scale ptr 16 range32
+param out_scale_inv f32 1
+param B_Start_Loc ptr 16 range32
+param B_Seqlen ptr 16 range32
+param Out ptr 16 range32
+param stride_b_loc_b i32 1
+param stride_qbs i32 16
+param stride_qh i32 16
+param stride_kbs i32 16
+param stride_kh i32 16
+param stride_vbs i32 16
+param stride_vh i32 16
+param stride_obs i32 16
+param stride_oh i32 16
+param stride_k_cache_bs i32 16
+param stride_k_cache_h i32 16
+param stride_k_cache_d i32 1
+param stride_v_cache_bs i32 16
+param stride_v_cache_h i32 16
+param stride_v_cache_bl i32 16
+param global_scratch null 1
+param profile_scratch null 1
+const BLOCK_DMODEL 128
+const BLOCK_DMODEL_PADDED 128
+const BLOCK_M 128
+const BLOCK_N 64
+const BLOCK_SIZE 32
+const CAUSAL true
+const CTX_SKIP_ALIGN 32
+const FP8_MAX 448.0
+const FP8_MIN -448.0
+const INTERLEAVED_V_PACK_FACTOR 0
+const IN_PRECISION null
+const KV_FROM_CACHE true
+const MAX_CTX_LEN 0
+const MAX_Q_LEN 0
+const PHYSICAL_BLOCK_SIZE 16
+const SKIP_DECODE false
+const SLIDING_WINDOW 0
+const USE_FP8 false
+const USE_SINKS false
+const num_queries_per_kv 4
+const num_unroll_cache 4
+const num_unroll_request 1
+const sink_ptr null
+const stride_b_loc_s 1
+const stride_k_cache_bl 1024
+const stride_k_cache_x 1
+const stride_kd 1
+const stride_od 1
+const stride_qd 1
+const stride_v_cache_d 1
+const stride_vd 1
+const x 8
+provenance source vllm.v1.attention.ops.prefix_prefill c45b7be58f6246717aec8ed7d3257d5558dc405328e96dd02bfa9a5589111a9f
+provenance compiler triton 3.8.0 warps 4 stages 1 line-info off
+provenance triton-files-sha256 cf673875be70b48ca0815c00878a9351c6c802d01a85932c150681577c8cffda
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 8
+abi 48 4
+abi 56 8
+abi 64 8
+abi 72 4
+abi 80 8
+abi 88 8
+abi 96 8
+abi 104 4
+abi 108 4
+abi 112 4
+abi 116 4
+abi 120 4
+abi 124 4
+abi 128 4
+abi 132 4
+abi 136 4
+abi 140 4
+abi 144 4
+abi 148 4
+abi 152 4
+abi 156 4
+abi 160 4
+abi 168 8
+abi 176 8

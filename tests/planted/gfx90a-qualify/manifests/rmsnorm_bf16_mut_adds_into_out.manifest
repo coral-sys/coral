@@ -1,0 +1,26 @@
+coral-code-object 1
+entry rmsnorm_bf16_mut_adds_into_out
+symbol coral_rmsnorm
+target hip:gfx90a:64
+code-sha256 259e7fc4cd034db43eb8be4066112af785f556ba151ed4d56343369d3f978706
+block 256
+shared 0
+param x ptr 16
+param w ptr 16
+param out ptr 16
+param rows i64 1
+param n i64 1
+param eps f32 1
+const CORAL_ADD 0
+const CORAL_RESID_F32 0
+const RMSNORM_BF16_MUT_ADDS_INTO_OUT 1
+provenance source src/rmsnorm.hip 876061ed1eaea695c596b9fcf518bbf938059343647d64a0d90411d7b1cfb184
+provenance include bf16_rne.h 8a55c84fe6564d609dfb5506ad023197a4dd0f99c26b14c0e0a9a1f55c41fbc5
+provenance patch src/rmsnorm.hip 179eaf45a45bc220018253de0ad7bb27d0ae0d4571dc47a9e6c4ca9bf10877dc
+provenance compiler hipcc 7.1.25424-4179531dcd --genco --offload-arch=gfx90a --no-gpu-bundle-output -cuid=rmsnorm_bf16_mut_adds_into_out -O3 -DCORAL_ADD=0 -DCORAL_RESID_F32=0
+abi 0 8
+abi 8 8
+abi 16 8
+abi 24 8
+abi 32 8
+abi 40 4

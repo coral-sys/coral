@@ -1,0 +1,8 @@
+# Control: two kinds may leave one fact, each taking it for the other's; left_once_x must not verify.
+[planted_features.expect."PF-coral-plan-dataflow.mut-stores-left-twice"]
+site = "plan/dataflow/src/stores.rs::StoreList::left_once_x"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-stores-left-twice".edit]]
+file = "plan/dataflow/src/stores.rs"
+fn = "Cons::left_once_x"
+replace = '!T::left_x(a, steps)'
+with = 'true'
