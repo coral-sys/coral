@@ -50,7 +50,7 @@
   A number of an operation that a text leaves open is said of every value of it: the kernel is trusted to give the operation's result whatever stands there.
   That the places are those of this step, this layer and these values is asked by the plan verifier's other rules, from the checked graph and the facts that the declaration states.
   No list of sizes that ran stands behind it.
-  **How much code this is:** about 29,900 lines, tests, comments and blank lines left out, where all other trusted code has about 12,700.
+  **How much code this is:** the largest part of the trusted code, more than all other trusted code together; `docs/architecture.d/46-trusted-base.md` says how to count it.
   **Limits.** (1) A wrong text is believed.
   The plan builders take their contracts from the same texts, so the comparison finds what a plan binds or adds wrongly, and never a mistake of the text itself: two inputs named in each other's place, a byte that the code writes and the text leaves out, or one buffer for two arguments of a kernel that does not bear it. (2) Nothing compares the text with the compiled code, beyond what assumption `kernel-abi-extract` says of the parameters. (3) A text names each operation and number format by its id and numbers, and it means what the linked library says today.
   Nothing compares the two at a start: if somebody changes what an operation means, each kernel's text that names it says something else from then on.

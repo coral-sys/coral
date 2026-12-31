@@ -11,7 +11,7 @@ The targets that `./coral` supports correspond to the deployment scripts in `tes
 | `mi210` | `mi210-llama31-8b` | Llama 3.1 8B Instruct | 2x MI210 | 100 GB (33 GB used by the time it was ready) |
 | `mi210-gemma3` | `mi210-gemma3-27b-text` | Gemma 3 27B Instruct (text) | 2x MI210 | 320 GB (246 GB used by the time it was ready) |
 | `mi210-gemma3-pictures` | `mi210-gemma3-27b-images` | Gemma 3 27B Instruct (text + images) | 2x MI210 | 80 GB (72 GB used by the time it was ready) |
-| `h100-qwen36-fp8-mtp` | `h100-qwen36-fp8` | Qwen3.6 35B A3B FP8 | 1x H100 | 198.2 GB |
+| `h100-qwen36-fp8-mtp` | `h100-qwen36-fp8` | Qwen3.6 35B A3B FP8 | 1x H100 | 198.12 GB |
 | `h100-deepseek-v2` | `h100-deepseek-v2-lite` | DeepSeek-V2-Lite-Chat | 1x H100 | 62.8 GB |
 | `h100-deepseek4-drafts` | `h100-deepseek-v4` | DeepSeek-V4-Flash | 4x H100 | 171.1 GB |
 
@@ -23,7 +23,7 @@ For `h100-qwen36-fp8-mtp` on a machine with less host memory, pass `--host-cache
 ./coral serve h100-qwen36-fp8-mtp /path/to/model --host-cache-pages 16000 --host-cache-states 200
 ```
 
-The server then asks for 73.2 GB of free host memory instead of 198.2 GB. A smaller store keeps fewer earlier prompts for reuse.
+The server then asks for 73.2 GB of free host memory instead of 198.12 GB. A smaller store keeps fewer earlier prompts for reuse.
 
 `coral serve` also has targets without a script in `tests/hardware/bench/repro/`, such as `h100` (Llama 3.1 8B on an H100). `./coral` refuses those by name because they have no build script and no tested start line.
 
@@ -58,7 +58,7 @@ The server then asks for 73.2 GB of free host memory instead of 198.2 GB. A smal
 
 ## Managed Clusters
 
-On a dedicated machine with neither `CORAL_GPU_LEASE` nor `SLURM_JOB_ID` set (and `CORAL_REQUIRE_GPU_LEASE` unset or `0`), `./coral serve` and `coral serve` open the GPU directly with no extra flag. Coral does not prove or enforce that nobody else uses the GPU.
+On a dedicated machine with neither `CORAL_GPU_LEASE` nor `SLURM_JOB_ID` set (and `CORAL_REQUIRE_GPU_LEASE` unset or `0`), `./coral serve` and `coral serve` open the GPU directly with no extra flag. Starting a second Coral server on GPUs already held by a Coral server in the same network namespace is refused at startup with exit code `2` (leaving the first server running); this check does not see a Coral server in a container with its own network or any other program ([what is not claimed](guarantee/05g-what-is-not-claimed.md)), and Coral does not prove or enforce that nobody else uses the GPU.
 
 - **Inside a Slurm job:** When `SLURM_JOB_ID` is set, `CORAL_GPU_LEASE` must equal `SLURM_JOB_ID`. `./coral` sets `CORAL_GPU_LEASE` from `SLURM_JOB_ID` when unset and never overwrites an existing value. When running `coral serve` by hand inside a Slurm job, run `export CORAL_GPU_LEASE=$SLURM_JOB_ID` first.
 - **Strict mode (`CORAL_REQUIRE_GPU_LEASE=1`):** A managed cluster can set `CORAL_REQUIRE_GPU_LEASE=1` so starts outside a Slurm job (such as on a login node with GPUs) are refused. Unset or `0` is off; any other value (including empty) is refused. This guards against mistakes and is not a security boundary, since whoever starts the process can unset it.
@@ -115,6 +115,7 @@ The servers refuse to start with `LD_LIBRARY_PATH`, `LD_PRELOAD`, or `LD_AUDIT` 
 
 ## Troubleshooting
 
+- **Refused with `GpuNotClaimed { .. Held }`:** Another Coral server already holds the GPU (exit code `2`, leaving the first server running). Stop that server first.
 - **Refused because of the GPU lease:** `./coral` exits with status `2` before building if `CORAL_GPU_LEASE` is set without `SLURM_JOB_ID`, does not match `SLURM_JOB_ID`, either variable is malformed, `CORAL_REQUIRE_GPU_LEASE` has a value other than `0` or `1`, or `CORAL_REQUIRE_GPU_LEASE=1` is set outside a Slurm job. Unset stray lease variables on a dedicated machine, or run inside a Slurm job with `CORAL_GPU_LEASE=$SLURM_JOB_ID` (and without `--these-gpus-are-mine`).
 - **Refused because no `.safetensors` file or `config.json` was found:** `./coral` does not download weights (`config.json` comes with them). Run the `hf download` command printed in the error message (or look up `model.repository` and `model.revision` in `tests/hardware/bench/repro/deployments/<deployment>.json`).
 - **Refused because the model folder is not writable:** On the first start, `coral pin` writes `coral.pins` and the model's table into the model folder. Make the folder writable, or use a writable directory with hard links to the weight files.
@@ -128,6 +129,6 @@ The servers refuse to start with `LD_LIBRARY_PATH`, `LD_PRELOAD`, or `LD_AUDIT` 
 
 ## What Has Been Run
 
-- **MI210:** On 30 December 2026, `./coral` started all three MI210 targets (`mi210`, `mi210-gemma3`, `mi210-gemma3-pictures`) on two MI210s each (two starts each inside Slurm, plus one start outside Slurm with `--these-gpus-are-mine` for `mi210`, ready after 47 s) and they answered. The nine ROCm packages named in [tests/hardware/bench/repro/README.md](../tests/hardware/bench/repro/README.md#what-a-real-run-needs) were also fetched and unpacked into an empty folder (224 of 224 files matching the expected checksums; `ROCM` set to that folder's `opt`, `HIPBLASLT` to `$ROCM/rocm/core-10.2/lib`, `RCCL` to `$ROCM/rocm-7.2.0/lib/librccl.so.1`), and `./coral serve mi210` started on two MI210s from that folder (ready after 49 s, answered, Ctrl-C exit code `0`). On two MI210s, `./coral serve mi210 MODEL ADDRESS` was also started with every Slurm and lease variable removed, and without a flag (none of `CORAL_GPU_LEASE`, `SLURM_JOB_ID`, or `CORAL_REQUIRE_GPU_LEASE` set: ready, answered, Ctrl-C exit code `0`), as well as inside a Slurm job with only `SLURM_JOB_ID` set; strict mode without a job and a stray lease were refused within a second. Building and serving `mi210` directly on the GPU machine from a fresh clone (in an Ubuntu 24.04 image on two MI210s, one command) answered after 366 s on the first start and 48 s on the second.
+- **MI210:** On 30 December 2026, `./coral` started all three MI210 targets (`mi210`, `mi210-gemma3`, `mi210-gemma3-pictures`) on two MI210s each inside Slurm and they answered. For `mi210`, the public code (`b7709733`) has also run on two MI210s with every Slurm and lease variable removed, both without a flag and with the legacy `--these-gpus-are-mine` flag, and refused a stray lease inside a Slurm job before the build. The same change, before it was published, also ran inside a Slurm job with only `SLURM_JOB_ID` set and refused a start outside a job under strict mode. In addition, `mi210` has been started from ROCm packages unpacked by [tests/hardware/bench/repro/README.md](../tests/hardware/bench/repro/README.md#what-a-real-run-needs), and built and served directly on the GPU machine from a fresh clone in an Ubuntu 24.04 image.
 - **H100:** No H100 has run a server that `./coral` started. In addition, the three H100 servers were last started on a GPU at commit `985e0e1b`, on 30 December 2026; how a server loads its weights has changed since, and no H100 has run that yet.
 - **Not tested with `./coral`:** Starting the Gemma 3 targets from that freshly unpacked ROCm folder or building them on the GPU machine itself.
