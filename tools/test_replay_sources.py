@@ -297,7 +297,7 @@ class ReplaySources(unittest.TestCase):
     def test_the_command_writes_the_lines_that_the_check_asks_for(self):
         root = self.repository()
         folder = root / "coral" / AT / "judged"
-        judge = lambda why: r.write_judged(root, "mi210", "core-m1", why)  # noqa: E731
+        judge = lambda why: r.write_judged(root / "coral", "mi210", "core-m1", why)  # noqa: E731
         self.write(root, {GRAPH: "fn end() { hip_end_other() }\n", DEVICE: "fn go() { launch_other() }\n"})
         self.assertEqual(len(self.found(root)), 2)
         self.assertEqual(judge("#1: the names alone"), ["coral/" + DEVICE, "coral/" + GRAPH])
@@ -313,7 +313,7 @@ class ReplaySources(unittest.TestCase):
         self.write(root, {GRAPH: self.files[GRAPH], DEVICE: self.files[DEVICE]})
         (root / "coral" / to).parent.mkdir(parents=True)
         (root / "coral" / DEVICE).rename(root / "coral" / to)
-        self.assertEqual(r.write_judged(root, "mi210"), ["coral/" + to])
+        self.assertEqual(r.write_judged(root / "coral", "mi210"), ["coral/" + to])
         self.assertEqual((self.found(root), [p.name for p in folder.iterdir()]), ([], [r.file_of(DEVICE)]))
         self.write(root, {to: "fn go() { launch_other() }\n"})
         self.assertEqual(judge("#3: the name alone"), ["coral/" + to])
@@ -321,7 +321,7 @@ class ReplaySources(unittest.TestCase):
         self.assertEqual([x.split(" ")[0] for x in (folder / r.file_of(DEVICE)).read_text().splitlines()], ["#", "moved", "judged"])
         for bad in (("a b", "#1"), ("a", "no number")):
             with self.assertRaises(SystemExit):
-                r.write_judged(root, "mi210", *bad)
+                r.write_judged(root / "coral", "mi210", *bad)
 
     def owed(self, *paths: str, why: str = "#5") -> dict[str, str]:
         """The files of judged/ that say of each of `paths` that a card owes a comparison."""
@@ -371,11 +371,11 @@ class ReplaySources(unittest.TestCase):
 
     def test_the_command_writes_what_is_owed(self):
         root = self.repository()
-        folder, owe = root / "coral" / AT / "judged", lambda: r.write_owed(root, "mi210", "#7: two ways of the end", B)
-        owed = lambda: [(p, c) for (p, *_), c in r.judged_now(root, "mi210").owed.items()]  # noqa: E731
+        folder, owe = root / "coral" / AT / "judged", lambda: r.write_owed(root / "coral", "mi210", "#7: two ways of the end", B)
+        owed = lambda: [(p, c) for (p, *_), c in r.judged_now(root / "coral", "mi210").owed.items()]  # noqa: E731
         self.assertEqual((owe(), owed()), ([], []))
         self.write(root, {GRAPH: "fn end() { hip_end_other() }\n", DEVICE: "fn go() { launch_other() }\n"})
-        r.write_judged(root, "mi210", "core-m1", "#1: the names alone")
+        r.write_judged(root / "coral", "mi210", "core-m1", "#1: the names alone")
         self.assertEqual(owed(), [])  # judged is not owed
         self.write(root, {GRAPH: "fn end() { hip_end_third() }\n"})  # its reader's line is of another text now
         self.assertEqual(owe(), ["coral/" + GRAPH])
@@ -383,39 +383,57 @@ class ReplaySources(unittest.TestCase):
         self.assertEqual([x.split(" ")[0] for x in (folder / r.file_of(GRAPH)).read_text().splitlines()], ["#", "owed"])
         self.assertEqual(owed(), [("coral/" + GRAPH, B)])
         # No reader's line takes the place of what is owed by itself, and a further change needs none.
-        self.assertEqual(r.write_judged(root, "mi210", "core-m1", "#8: all of it"), [])
+        self.assertEqual(r.write_judged(root / "coral", "mi210", "core-m1", "#8: all of it"), [])
         self.write(root, {GRAPH: "fn end() { hip_end_fourth() }\n"})
         self.assertEqual((owe(), self.found(root)), ([], []))
         # More judged than may be: all of them are owed, and each is.
         more = {f"std/backends/gpu/src/device/m{i:02}.rs": f"fn m{i}() {{}}\n" for i in range(r.MOST_CHANGED)}
         self.write(root, more)
-        r.write_judged(root, "mi210", "core-m1", "#9: new")
+        r.write_judged(root / "coral", "mi210", "core-m1", "#9: new")
         self.assertEqual(len(self.found(root)), 1)
         self.assertEqual(len(owe()), r.MOST_CHANGED + 1)
         self.assertEqual(self.found(root), [])
         with self.assertRaises(SystemExit):
-            r.write_owed(root, "mi210", "no number", B)
+            r.write_owed(root / "coral", "mi210", "no number", B)
 
     def test_the_coverage_counts_each_changed_file_once_and_never_says_more_than_was_compared(self):
         root, new = self.repository(), {GRAPH: "fn end() { hip_end_other() }\n", DEVICE: "fn go() { launch_other() }\n"}
         none = "h100: no comparison is on record. This version was not compared on this GPU"
         same = f"mi210: 0 of the files that decide what a captured graph does changed since the comparison (by the program of {A[:12]}): 0 judged by reading, 0 that nobody compared or read"
-        got = r.coverage(root)
+        got = r.coverage(root / "coral")
         self.assertEqual(got[0], none)
         self.assertTrue(got[1].startswith(same + ". The code that captures and launches is the compared one"), got[1])
         self.assertIn("no other part of this version was tried on this GPU", got[1])
         self.write(root, {**new, **self.file({**self.files, **new}, DEVICE)})
         whole = ". This version as a whole was not compared on this GPU"
         said = same.replace("mi210: 0", "mi210: 2").replace("): 0 judged by reading, 0", "): 1 judged by reading, 1")
-        self.assertEqual(r.coverage(root)[1], said + "; of 1 no line says since when" + whole, "a changed file without a line counts as unread")
+        self.assertEqual(r.coverage(root / "coral")[1], said + "; of 1 no line says since when" + whole, "a changed file without a line counts as unread")
         self.write(root, self.owed(GRAPH))
-        self.assertEqual(r.coverage(root)[1], f"{said}, the oldest since one of {B[:12]} (this clone lacks one of them, so their order is not known){whole}")
+        self.assertEqual(r.coverage(root / "coral")[1], f"{said}, the oldest since one of {B[:12]} (this clone lacks one of them, so their order is not known){whole}")
         self.commit(root)
         head = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
         self.write(root, {f: x.replace(B, head) for f, x in self.owed(GRAPH).items()})
-        self.assertRegex(r.coverage(root)[1], re.escape(said) + rf", the oldest since {head[:7]}\w* 20\S+T\S+{re.escape(whole)}$")
+        self.assertRegex(r.coverage(root / "coral")[1], re.escape(said) + rf", the oldest since {head[:7]}\w* 20\S+T\S+{re.escape(whole)}$")
         self.write(root, {ROCM: "libamdhip64.so 0b\n"})
-        self.assertTrue(r.coverage(root)[1].endswith(". The vendor's runtime files are others than then" + whole))
+        self.assertTrue(r.coverage(root / "coral")[1].endswith(". The vendor's runtime files are others than then" + whole))
+
+    def test_a_workspace_that_is_the_top_of_its_repository_is_read_alike(self):
+        """The public repository, in a folder of any name: the same count, the same lines written, as where the workspace is the folder coral/ of a larger one."""
+        changed, got = {GRAPH: "fn end() { hip_end_other() }\n", DEVICE: "fn go() { launch_other() }\n"}, []
+        for alone in (False, True):
+            root = self.repository()
+            ws = root / "coral"
+            if alone:
+                ws = ws.rename(root / "any-name")
+                self.assertEqual((self.git(ws, "init", "-q", "-b", "main"), self.git(ws, "add", "-A"), self.git(ws, "commit", "-qm", "x")), (0, 0, 0))
+            for f, text in changed.items():
+                (ws / f).write_text(text)
+            first = r.coverage(ws)
+            wrote = r.write_judged(ws, "mi210", "core-m1", "#1: the names alone")
+            got.append((first, wrote, r.coverage(ws), {q.name: q.read_text() for q in (ws / AT / "judged").iterdir()}, r.since_compared(ws, "mi210")))
+        self.assertEqual(got[0], got[1])
+        self.assertIn("2 of the files", got[1][0][1])
+        self.assertEqual(len(got[1][1]), 2)
 
     def test_control_a_record_that_cannot_be_read_gives_no_count(self):
         gone, words, name = None, self.files, AT + "judged/" + r.file_of(GRAPH)
@@ -439,7 +457,7 @@ class ReplaySources(unittest.TestCase):
                     (root / "coral" / f).parent.mkdir(exist_ok=True)
                     (root / "coral" / f).unlink() if text is None else (root / "coral" / f).write_bytes(text if isinstance(text, bytes) else text.encode())
                 with self.assertRaises(r.Unreadable) as e:
-                    r.coverage(root)
+                    r.coverage(root / "coral")
                 self.assertIn(why, str(e.exception))
         with tempfile.TemporaryDirectory() as d, self.assertRaises(r.Unreadable):  # no checkout
             r.coverage(Path(d))
@@ -449,12 +467,12 @@ class ReplaySources(unittest.TestCase):
         root = self.repository()
         long = "".join(f"fn f{i}() {{ call{i}() }}\n" for i in range(30))
         self.write(root, {GRAPH: long})
-        r.write_judged(root, "mi210", "core-m1", "#1: a longer file")
+        r.write_judged(root / "coral", "mi210", "core-m1", "#1: a longer file")
         self.commit(root)
         for branch, path, text in (("top", GRAPH, long.replace("call1()", "other()")), ("end", GRAPH, long.replace("call28()", "other()")), ("device", DEVICE, "fn go() { launch_other() }\n")):
             self.git(root, "switch", "-qc", branch, "main")
             self.write(root, {path: text})
-            r.write_judged(root, "mi210", "core-m1", f"#2: {branch}")
+            r.write_judged(root / "coral", "mi210", "core-m1", f"#2: {branch}")
             self.commit(root)
             self.assertEqual(self.found(root), [], branch)
         self.git(root, "switch", "-q", "top")
@@ -466,14 +484,14 @@ class ReplaySources(unittest.TestCase):
         root = self.repository()
         path = lambda f: root / "coral" / f  # noqa: E731
         self.write(root, {GRAPH: "fn end() { hip_end_other() }\n"})
-        r.write_judged(root, "mi210", "core-m1", "#1: the name alone")
+        r.write_judged(root / "coral", "mi210", "core-m1", "#1: the name alone")
         line = path(AT + "judged/" + r.file_of(GRAPH))
         said, at = line.read_text().splitlines()[-1], GRAPH
         # twice, one place after the other; the second time beside a file that asks for its own line
         for to in ("std/drivers/hip/src/graph/end.rs", "std/drivers/hip/src/moved/graph.rs"):
             path(to).parent.mkdir(parents=True, exist_ok=True)
             path(at).rename(path(to))
-            self.assertEqual(r.write_judged(root, "mi210"), ["coral/" + to])
+            self.assertEqual(r.write_judged(root / "coral", "mi210"), ["coral/" + to])
             self.assertEqual(self.found(root), [])
             now = line.read_text().splitlines()
             self.assertEqual(now[1:], [f"moved coral/{GRAPH} coral/{to} {said.split(' ')[4]}", said.replace(GRAPH, to)])
@@ -482,7 +500,7 @@ class ReplaySources(unittest.TestCase):
         path(GRAPH).parent.mkdir(parents=True, exist_ok=True)
         path(at).rename(path("std/drivers/hip/src/moved/end.rs"))
         self.write(root, {"std/drivers/hip/src/moved/end.rs": "fn end() { hip_end_third() }\n"})
-        self.assertEqual(r.write_judged(root, "mi210"), [])
+        self.assertEqual(r.write_judged(root / "coral", "mi210"), [])
         self.assertNotEqual(self.found(root), [])
 
     def test_a_file_that_was_compared_in_two_versions_keeps_both_judgements_when_it_moves(self):
@@ -491,7 +509,7 @@ class ReplaySources(unittest.TestCase):
         sources, _ = self.now(second)
         self.write(root, {AT + "two.txt": "gpus 2\n" + plan(1, "b" * 40), AT + f"compared/{sources}.txt": self.lines(second), GRAPH: "fn end() { hip_end_other() }\n",
                           AT + "programs.txt": self.files[AT + "programs.txt"] + f"program {'b' * 40} sources {sources} runtime {self.runtime}\n"})
-        r.write_judged(root, "mi210", "core-m1", "#1: the name alone")
+        r.write_judged(root / "coral", "mi210", "core-m1", "#1: the name alone")
         self.assertEqual(self.found(root), [])
         name = root / "coral" / (AT + "judged/" + r.file_of(GRAPH))
         said = [x for x in name.read_text().splitlines() if x.startswith("judged ")]
@@ -499,7 +517,7 @@ class ReplaySources(unittest.TestCase):
         (root / "coral" / to).parent.mkdir(parents=True, exist_ok=True)
         (root / "coral" / GRAPH).rename(root / "coral" / to)
         self.assertTrue(self.found(root))
-        self.assertEqual(r.write_judged(root, "mi210"), ["coral/" + to])
+        self.assertEqual(r.write_judged(root / "coral", "mi210"), ["coral/" + to])
         self.assertEqual(self.found(root), [])
         self.assertEqual([x for x in name.read_text().splitlines() if x.startswith("judged ")], [x.replace(GRAPH, to) for x in said])  # word for word
         self.assertEqual(name.read_text().count("moved "), 2)
@@ -509,17 +527,17 @@ class ReplaySources(unittest.TestCase):
         old, new = "std/drivers/hip/src/closure.rs", "std/drivers/hip/src/moved/closure.rs"
         folder = root / "coral" / AT / "judged"
         self.write(root, {old: "fn closed() {}\n"})
-        r.write_judged(root, "mi210", "core-m1", "#1: a check before the calls")
+        r.write_judged(root / "coral", "mi210", "core-m1", "#1: a check before the calls")
         said = (folder / r.file_of(old)).read_text()
         self.assertIn(" as none by core-m1: ", said)
         (root / "coral" / new).parent.mkdir(parents=True)
         (root / "coral" / old).rename(root / "coral" / new)
-        self.assertEqual(r.write_judged(root, "mi210"), ["coral/" + new])
+        self.assertEqual(r.write_judged(root / "coral", "mi210"), ["coral/" + new])
         self.assertEqual((self.found(root), [p.name for p in folder.iterdir()]), ([], [r.file_of(new)]))
         self.assertEqual((folder / r.file_of(new)).read_text(), said.replace(old, new))
         # A copy is another file, which nobody read at its place.
         self.write(root, {old: "fn closed() {}\n"})
-        self.assertEqual(r.write_judged(root, "mi210"), [])
+        self.assertEqual(r.write_judged(root / "coral", "mi210"), [])
         self.assertEqual([f"with coral/{old} none, " in g for g in self.found(root)], [True])
 
     def unmerged(self, root: Path) -> list[str]:
@@ -538,16 +556,16 @@ class ReplaySources(unittest.TestCase):
                 root = self.repository()
                 if judged_before:
                     self.write(root, {GRAPH: long.replace("call15()", "other()")})
-                    r.write_judged(root, "mi210", "core-m1", "#1: one call")
+                    r.write_judged(root / "coral", "mi210", "core-m1", "#1: one call")
                     self.commit(root)
                 self.git(root, "switch", "-qc", "change", "main")
                 self.write(root, {GRAPH: (root / "coral" / GRAPH).read_text().replace("call1()", "other()")})
-                r.write_judged(root, "mi210", "core-m1", "#2: another call")
+                r.write_judged(root / "coral", "mi210", "core-m1", "#2: another call")
                 self.commit(root)
                 self.git(root, "switch", "-qc", "move", "main")
                 (root / "coral" / to).parent.mkdir(parents=True)
                 (root / "coral" / GRAPH).rename(root / "coral" / to)
-                r.write_judged(root, "mi210")
+                r.write_judged(root / "coral", "mi210")
                 self.commit(root)
                 self.assertEqual(self.found(root), [])
                 self.assertNotEqual(self.git(root, "merge", "-q", "change"), 0)
@@ -644,11 +662,11 @@ class ReplaySources(unittest.TestCase):
         return out
 
     def test_the_real_tree_has_every_comparison_of_each_card_by_name_and_none_is_empty(self):
-        self.assertEqual(self.named_comparisons(r.on_disk(HERE.parents[1])), [])
+        self.assertEqual(self.named_comparisons(r.on_disk(HERE.parent)), [])
 
     def test_control_a_card_or_a_list_that_goes_or_is_empty_is_named(self):
         """The check itself holds only what is there: with one card's folder gone it finds nothing."""
-        given = r.on_disk(HERE.parents[1])
+        given = r.on_disk(HERE.parent)
         empty = self.d / "empty.txt"
         empty.write_text("# words\ngpus 2\n")
         lone = lambda at: {f: p for f, p in given.items() if not f.startswith("release/replays/" + at)}  # noqa: E731
@@ -661,7 +679,7 @@ class ReplaySources(unittest.TestCase):
 
     def test_the_real_tree_judges_each_card_by_plans_and_files(self):
         """Each card has plans that a card compared, and files that they rest on, its vendor's and the shared ones: a list or a pattern that a move emptied would find nothing, and pass."""
-        given = r.on_disk(HERE.parents[1])
+        given = r.on_disk(HERE.parent)
 
         def judged(files: dict[str, Path]) -> dict[str, tuple[int, int, bool]]:
             vendors, out = r.vendors_of(files)[0], {}

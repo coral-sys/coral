@@ -329,11 +329,11 @@ class Unreadable(Exception):
     """The record of the comparisons is not there, or does not say what was compared."""
 
 
-def coverage(root: Path) -> list[str]:
-    """What the comparisons on each card cover of the tree at `root`, a line a card, for whoever packages or releases it. It judges nothing and holds nothing up.
+def coverage(ws: Path) -> list[str]:
+    """What the comparisons on each card cover of the workspace `ws`, a line a card, for whoever packages or releases it. It judges nothing and holds nothing up.
     Raises Unreadable where the record cannot be read: no count is made up then."""
     try:
-        given = on_disk(root)
+        given = on_disk(ws)
         vendors, faults = vendors_of(given)
         listed = {m[1].split("/")[2] for rel in given if (m := LISTS.match(rel))}
         faults += [f"release/replays/{c}: no vendor.toml that can be read is beside its lists" for c in sorted(listed - vendors.keys())]
@@ -346,10 +346,10 @@ def coverage(root: Path) -> list[str]:
         faults += of_nobody(c, vendors[c], given) + j.unreadable + ([] if j.by else [f"release/replays/{c}: no list says which plans were compared"])
     if faults:
         raise Unreadable("\n".join(faults))
-    return [covered(root, c, held[c]) if c in held else f"{c}: no comparison is on record. This version was not compared on this GPU" for c in sorted(vendors)]
+    return [covered(ws, c, held[c]) if c in held else f"{c}: no comparison is on record. This version was not compared on this GPU" for c in sorted(vendors)]
 
 
-def covered(root: Path, card: str, j: Judged) -> str:
+def covered(ws: Path, card: str, j: Judged) -> str:
     """The line of `card`. A file counts once, also where two programs compared two versions of it."""
     changed = {p for p, *_ in j.needs}
     unread = {p for p, *_ in j.needs - j.held}
@@ -357,7 +357,7 @@ def covered(root: Path, card: str, j: Judged) -> str:
     said = (f"{card}: {len(changed)} of the files that decide what a captured graph does changed since the comparison (by the program of {', '.join(c[:12] for c in j.by)}): "
             f"{len(changed - unread)} judged by reading, {len(unread)} that nobody compared or read")
     if since:
-        said += f", the oldest since {oldest(root, since)}"
+        said += f", the oldest since {oldest(ws, since)}"
     if n := len(unread - {p for p, *_ in j.owed}):
         said += f"; of {n} no line says since when"
     if j.stale:
@@ -366,38 +366,38 @@ def covered(root: Path, card: str, j: Judged) -> str:
                    ". The code that captures and launches is the compared one: the plans on the lists were compared, and no other part of this version was tried on this GPU by it")
 
 
-def oldest(root: Path, commits: set[str]) -> str:
+def oldest(ws: Path, commits: set[str]) -> str:
     """The oldest of `commits` with its day; all of them, where git has not each of them (a shallow clone)."""
     try:
-        return needs_sign.trust_sign.git_bytes(root, "log", "--no-walk", "--date-order", "--format=%h %cI", *sorted(commits)).decode().split("\n")[-2]
+        return needs_sign.trust_sign.git_bytes(ws, "log", "--no-walk", "--date-order", "--format=%h %cI", *sorted(commits)).decode().split("\n")[-2]
     except RuntimeError:
         return "one of " + ", ".join(sorted(c[:12] for c in commits)) + " (this clone lacks one of them, so their order is not known)"
 
 
-def on_disk(root: Path) -> dict[str, Path]:
-    """The files that the rule reads, as they lie in the checkout at `root`, new ones too."""
-    names = needs_sign.trust_sign.git_bytes(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "coral").decode().split("\0")
-    rels = {p.removeprefix("coral/") for p in names if (root / p).is_file()}
-    return {r: root / "coral" / r for r in rels if is_read(r)}
+def on_disk(ws: Path) -> dict[str, Path]:
+    """The files that the rule reads, by their path in the workspace `ws`, as they lie there, new ones too. git is asked in that folder and answers by it, so the workspace may be a folder of a
+    repository or the top of one, as in the public repository."""
+    names = needs_sign.trust_sign.git_bytes(ws, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ".").decode().split("\0")
+    return {r: ws / r for r in names if r and (ws / r).is_file() and is_read(r)}
 
 
-def judged_now(root: Path, target: str) -> Judged:
-    given = on_disk(root)
+def judged_now(ws: Path, target: str) -> Judged:
+    given = on_disk(ws)
     return Judged(target, given, vendors_of(given)[0])
 
 
-def since_compared(root: Path, target: str) -> str:
-    """How far the tree at `root` is from its comparisons on a card, in a line."""
-    j = judged_now(root, target)
+def since_compared(ws: Path, target: str) -> str:
+    """How far the workspace `ws` is from its comparisons on a card, in a line."""
+    j = judged_now(ws, target)
     return f"since the comparison: {len(j.needs)} files changed, {len(j.held)} of them judged by reading, {len(j.owed)} owed, {len(j.moves)} moved; at most {MOST_CHANGED} may be judged before a card compares again"
 
 
-def write_judged(root: Path, target: str, by: str = "", why: str = "") -> list[str]:
-    """Writes the `moved` lines of the tree at `root`, and with `why` a `judged` line for each file that needs one: the paths that got a line."""
+def write_judged(ws: Path, target: str, by: str = "", why: str = "") -> list[str]:
+    """Writes the `moved` lines of the workspace `ws`, and with `why` a `judged` line for each file that needs one: the paths that got a line."""
     if why and not JUDGED.fullmatch(f"judged p none as none by {by}: {why}"):
         raise SystemExit("replay_sources: --by takes a name without spaces, --why one line of words with the pull request's number, as #123")
-    folder = root / f"coral/release/replays/{target}/judged"
-    before = judged_now(root, target)
+    folder = ws / f"release/replays/{target}/judged"
+    before = judged_now(ws, target)
     moves = before.moves | before.could
     old_lines = {f.name: f.read_text().splitlines() for f in folder.glob("*.txt")} if folder.is_dir() else {}
     left = {(p, now, then) for p, now, then in before.needs if not any((p == new and now == x) or (p == old and then == x) for old, new, x in before.could)}
@@ -442,12 +442,12 @@ def write_judged(root: Path, target: str, by: str = "", why: str = "") -> list[s
     return sorted({p for p, *_ in todo} | {new for _, new, _ in before.could} | carried)
 
 
-def write_owed(root: Path, target: str, why: str, since: str) -> list[str]:
-    """Writes an `owed` line for each file of the tree at `root` that needs a line and has none, and in the place of each judged one where more are judged than may be: their paths.
+def write_owed(ws: Path, target: str, why: str, since: str) -> list[str]:
+    """Writes an `owed` line for each file of the workspace `ws` that needs a line and has none, and in the place of each judged one where more are judged than may be: their paths.
     SINCE: main's last commit under the change. What a line said of a file as it was goes."""
     if not OWED.fullmatch(f"owed p as none since {since}: {why}"):
         raise SystemExit("replay_sources: --why takes one line of words with the pull request's number, as #123")
-    j, folder = judged_now(root, target), root / f"coral/release/replays/{target}/judged"
+    j, folder = judged_now(ws, target), ws / f"release/replays/{target}/judged"
     came_from = {new: old for old, new, _ in j.moves}
     left = j.needs - j.held - j.owed.keys()
     todo = left | (j.held if len(left) == 0 and len(j.held) > MOST_CHANGED else set())
@@ -472,30 +472,30 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--by", metavar="WHO", default="")
     ap.add_argument("--why", default="")
     a = ap.parse_args(argv)
-    root = Path(__file__).resolve().parents[2]
+    ws = Path(__file__).resolve().parents[1]
     if a.debts:
         try:
-            print("\n".join(coverage(root)))
+            print("\n".join(coverage(ws)))
         except Unreadable as e:
             print(f"replay_sources: what the cards compared cannot be read:\n{e}", file=sys.stderr)
             return 1
         return 0
-    vendors, _ = vendors_of(on_disk(root))  # of this tree, for a commit too: an older one says it nowhere
+    vendors, _ = vendors_of(on_disk(ws))  # of this tree, for a commit too: an older one says it nowhere
     if a.target not in vendors:
         ap.error(f"no vendor.toml says what the target {a.target} is: {', '.join(vendors)}")
     if a.judge or a.moves:
         if a.judge and not (a.by and a.why):
             ap.error("--judge needs --by and --why")
-        print("\n".join(write_judged(root, a.target, a.by, a.why if a.judge else "")) or "no file needs a line")
+        print("\n".join(write_judged(ws, a.target, a.by, a.why if a.judge else "")) or "no file needs a line")
         return 0
-    git = lambda *args: needs_sign.trust_sign.git_bytes(root, *args).decode()  # noqa: E731
+    git = lambda *args: needs_sign.trust_sign.git_bytes(ws, *args).decode()  # noqa: E731
     if a.owe:
-        print("\n".join(write_owed(root, a.target, a.why, git("merge-base", "HEAD", "origin/main").strip())) or "no file needs a line")
+        print("\n".join(write_owed(ws, a.target, a.why, git("merge-base", "HEAD", "origin/main").strip())) or "no file needs a line")
         return 0
-    names = git("ls-tree", "-r", "-z", "--name-only", "--full-tree", a.at) if a.at else git("ls-files", "-z")
-    paths = [p for p in names.split("\0") if needs_sign.REPLAY_PATHS.search(p)]
-    sources, runtime, lines = digests(a.target, ((p, needs_sign.text_at(root, a.at, p) if a.at else (root / p).read_bytes().decode()) for p in paths), vendors)
-    print("\n".join([*lines, f"sources {sources} runtime {runtime}", *([] if a.at else [since_compared(root, a.target)])]))
+    names = git("ls-tree", "-r", "-z", "--name-only", a.at) if a.at else git("ls-files", "-z")
+    paths = [p for p in names.split("\0") if needs_sign.REPLAY_PATHS.search("coral/" + p)]
+    sources, runtime, lines = digests(a.target, (("coral/" + p, git("show", f"{a.at}:./{p}") if a.at else (ws / p).read_bytes().decode()) for p in paths), vendors)
+    print("\n".join([*lines, f"sources {sources} runtime {runtime}", *([] if a.at else [since_compared(ws, a.target)])]))
     return 0
 
 

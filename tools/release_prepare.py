@@ -350,7 +350,7 @@ def tools(ws: Path) -> dict[str, str]:
 
 def gpus(ws: Path) -> list[str]:
     try:
-        return replay_sources.coverage(ws.parent)
+        return replay_sources.coverage(ws)
     except replay_sources.Unreadable as e:
         return [f"what the GPUs compared cannot be read here: {str(e)[:300]}"]
 

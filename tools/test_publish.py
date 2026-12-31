@@ -393,9 +393,7 @@ class Publish(Tree):
 
     def test_who_packages_is_told_what_the_gpus_compared(self):
         import replay_sources  # noqa: PLC0415
-        ws = self.root if hygiene.alone(WS) else WS  # the record is read of git with coral/ in it: the test's own tree has that everywhere
-        with mock.patch.object(hygiene, "alone", lambda ws: True), mock.patch.object(replay_sources, "coverage", side_effect=AssertionError):
-            self.assertEqual(publish.gpu_coverage(ws), (0, ["publish: GPU comparison, no check: not read in a tree of coral/ alone; release/replays holds its lists"]))
+        ws = WS
         rc, lines = publish.gpu_coverage(ws)  # as it is
         self.assertEqual((rc, len(lines)), (0, len(list((ws / "release/replays").glob("*/vendor.toml")))))
         for line in lines:

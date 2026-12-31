@@ -1014,14 +1014,12 @@ def stage(ws: Path, names: list[str], out: Path) -> int:
 
 def gpu_coverage(ws: Path) -> tuple[int, list[str]]:
     """What the comparisons on each GPU cover of the workspace `ws` (replay_sources.py), for whoever uploads its archives: 0 and the lines, or 1 where the record cannot be read.
-    A missing or old comparison is told and refuses nothing. A workspace that is not Coral's has no such record, and a tree of coral/ alone is not asked: the record is read of llm-eq's git."""
+    A missing or old comparison is told and refuses nothing. A workspace that is not Coral's has no such record."""
     if not (ws / "tools/replay_sources.py").is_file():
         return 0, []
-    if hygiene.alone(ws):
-        return 0, ["publish: GPU comparison, no check: not read in a tree of coral/ alone; release/replays holds its lists"]
     import replay_sources  # noqa: PLC0415  (here: a copy of this file that packages nothing has no other file of it)
     try:
-        return 0, [f"publish: GPU comparison, no check: {x}" for x in replay_sources.coverage(ws.parent)]
+        return 0, [f"publish: GPU comparison, no check: {x}" for x in replay_sources.coverage(ws)]
     except replay_sources.Unreadable as e:
         return 1, [f"publish: what the GPUs compared cannot be read:\n{e}"]
 

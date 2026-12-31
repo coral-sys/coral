@@ -141,7 +141,7 @@ class Said:
     """The verdicts of a part, each printed as it comes, and behind them what the GPUs compared, which is no verdict."""
 
     def __init__(self, t: Tree):
-        self.gpus = replay_sources.coverage(t.ws.parent) if t.gpus is None else t.gpus
+        self.gpus = replay_sources.coverage(t.ws) if t.gpus is None else t.gpus
         self.bad: list[str] = []
         self.count = 0
 
