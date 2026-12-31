@@ -8,67 +8,95 @@
 <p align="center">
   <a href="https://crates.io/crates/coral-spec"><img alt="coral-spec on crates.io" src="https://img.shields.io/crates/v/coral-spec.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
+  <a href="https://syfi.cs.washington.edu/blog/2026-12-30-coral/"><img alt="Blog Post" src="https://img.shields.io/badge/blog-SyFI%20Lab-087755.svg"></a>
 </p>
 
-**The first end-to-end verified framework for LLM serving.**
+<p align="center">
+  <strong>The first end-to-end verified framework for LLM serving.</strong>
+</p>
 
-Coral is written in Rust and formally verified with [Verus](https://github.com/verus-lang/verus). It proves functional correctness and cross-request isolation for the executable host serving stack on unmodified production GPU libraries (CUDA/NCCL, cuBLASLt, FlashAttention-3, ROCm/HIP, RCCL), with GPU output throughput ranging from 0.98x to 1.64x that of [tuned vLLM](docs/performance.md) across six deployments on AMD MI210 and NVIDIA H100 GPUs.
+<p align="center">
+  <a href="https://syfi.cs.washington.edu/blog/2026-12-30-coral/">Blog Post</a> ·
+  <a href="#getting-started">Getting Started</a> ·
+  <a href="docs/guarantee/README.md#what-is-claimed">Formal Guarantee</a> ·
+  <a href="docs/architecture.md">Architecture</a> ·
+  <a href="trust/README.md">TCB</a>
+</p>
 
-[Blog Post](https://syfi.cs.washington.edu/blog/2026-12-30-coral/) · [Formal Specification](docs/guarantee/README.md#what-is-claimed) · [Architecture](docs/architecture.md) · [Trusted Computing Base](trust/README.md)
+As LLM serving engines continuously evolve for new models, accelerators, and cross-layer optimizations, **checking correctness becomes the primary bottleneck**: GPU testing is expensive and can still miss silent accuracy degradation, corrupted outputs, and cross-request data leaks.
 
-## Coral’s Design Approach
+**Coral is an open, extensible framework for building end-to-end verified LLM serving engines**, written in Rust and verified with [Verus](https://github.com/verus-lang/verus). Rather than a fixed serving engine, Coral provides a small, model- and hardware-agnostic verification core with plugin interfaces for models, operators, rewrites, kernels, backends, and schedulers that you can use and extend directly. We used Coral to build high-performance verified engines on unmodified production GPU libraries, reaching 0.98x to 1.64x the GPU output throughput of tuned vLLM across NVIDIA H100 and AMD MI210 GPUs.
 
-Coral’s top-level client specification defines serving correctness purely in terms of client-visible token streams and the model’s reference computation graph, without mentioning batching, KV paging, prefix sharing, speculative decoding, or GPU graphs:
+## Why Coral
 
-- **Reference faithfulness:** Every emitted token is valid under the request’s prompt, prior outputs, decoding rule, and the pinned reference model.
-- **Cross-request isolation:** The host stack gives each request only the prompt, KV cache and recurrent state valid for that request.
-- **Protocol integrity:** Every admitted request obeys a clean streaming lifecycle (`Recv · Tok* · [End]`) with no dropped, duplicated, or reordered tokens.
+- **End-to-end verified correctness.** Given correct kernel results, every emitted token is valid under the prompt, prior outputs, decoding rule, and the pinned reference model. The host stack gives each request only the prompt, KV cache, and recurrent state valid for that request.
+- **Open framework with proportional verification.** Extend Coral with your own models, kernels, backends, or schedulers without modifying the core. Verification effort scales with the scope of change: serving a new model (from existing ops), tuning a scheduler, or lowering a new execution plan needs no new proofs and is checked at startup, while adding a new operator, rewrite rule, or GPU backend requires only one isolated local proof.
+- **Production speed, zero ceiling.** Engines built with Coral run unmodified CUDA, cuBLASLt, FlashAttention-3, ROCm, and RCCL libraries, reaching 0.98x to 1.64x the GPU output throughput of [tuned vLLM](docs/performance.md) across dense, MoE, hybrid-attention, and multimodal models.
 
-**Trust boundary:** Correct kernel results and the isolation of requests within a batch are assumed, not proved; a numerical fault can escape detection, and rounding can vary with batching. External kernel verifiers can plug into this boundary. See [docs/guarantee/README.md](docs/guarantee/README.md#what-is-claimed) and [trust/README.md](trust/README.md) for the exact assumptions.
+<p align="center">
+  <img alt="What Coral verifies across the host LLM serving layer above the kernel contract boundary" src="docs/assets/coral-architecture.svg" width="700">
+</p>
 
-Coral bridges a model’s reference graph and a running GPU server in four stages (`Reference model -> Optimized graph -> Execution plan -> Serving runtime`) guided by three principles:
+**Trust boundary:** Coral verifies the host serving stack above a narrow kernel contract boundary. Individual GPU kernel numerics and intra-batch row isolation inside a kernel binary are assumed rather than proved; a numerical fault can escape detection, and rounding can vary with batching. This allows unmodified production libraries today and pluggable external kernel verifiers over time. See [docs/guarantee/README.md](docs/guarantee/README.md#what-is-claimed) and [trust/README.md](trust/README.md) for the exact specification and assumptions.
 
-1. **Decouple structure from numerics:** Each GPU kernel sits behind a narrow byte-frame and row-isolation contract, keeping host proofs independent of kernel internals.
-2. **No ceiling on performance or expressiveness:** Any compiler pass, heuristic, or coding agent can propose a lowered execution plan, and Coral’s single startup validator checks it against the reference graph.
-3. **Verification cost proportional to scope of change:** Serving a new model, scheduler, or kernel layout needs no new proof; adding an operator, rewrite rule, or backend requires only one isolated local proof without touching the verified core.
+## How Coral Works
 
-See [docs/README.md](docs/README.md) for the full reading guide.
+<p align="center">
+  <img alt="Coral four-stage verification pipeline from reference graph to optimized graph, execution plan, and serving runtime" src="docs/assets/coral-pipeline.svg" width="700">
+</p>
+
+Coral separates verifying a serving engine into two layers:
+
+- **Graph and plan refinement:** Starting from a model's single-request reference graph, Coral verifies that parallelism, operator fusion, and lowering to GPU kernels and buffers all refine the reference computation.
+- **Verified runtime control plane:** Everything that happens dynamically as requests arrive (continuous batching, KV paging, prefix caching, offloading, speculative decoding) runs on a verified runtime proved to keep each request's memory and outputs isolated across every dynamic interleaving.
+
+Composed together, under the kernel contracts, these two layers guarantee that each client's token stream is explained by an independent run of the reference model, up to kernel floating-point rounding, while keeping verification effort proportional to the scope of a change:
+
+| Task | Proof work | Verification time |
+| --- | --- | --- |
+| **Serve a model (existing ops), scheduler, or plan** | None (checked at startup) | Zero to seconds |
+| **Add a GPU kernel, fusion, or quantization format** | None (Rust kernel contract) | Milliseconds |
+| **Add a model op, rewrite rule, or GPU backend** | One local plugin proof | Seconds to 1 min |
+| **Build a custom serving runtime** | Prove against client spec | Depends on runtime |
+
+See [docs/architecture.md](docs/architecture.md) and [docs/README.md](docs/README.md) for the full architecture and reading guide.
 
 ## Getting Started
 
-From a Linux git checkout, build and start an OpenAI-compatible server for DeepSeek-V2-Lite-Chat on one H100 (see [docs/getting-started.md](docs/getting-started.md) for requirements, other targets, and options):
-
-```bash
-./coral serve h100-deepseek-v2 /path/to/model
-```
-
-Build a model, kernel, device, or session of your own with [`coral-sdk`](sdk/README.md), and take reference models, operators, rewrite laws, and GPU drivers from [`coral-std`](std/README.md):
+**Build and extend with the SDK** using [`coral-sdk`](sdk/README.md) and the built-in models, operators, rewrite rules, and GPU drivers in [`coral-std`](std/README.md):
 
 ```bash
 cargo add coral-sdk
 cargo add coral-std --features model-llama31
 ```
 
-To check the Verus proofs yourself on a CPU-only machine, see [docs/verification.md](docs/verification.md).
+**Run a built-in engine** (Linux checkout; see [docs/getting-started.md](docs/getting-started.md) for prerequisites and supported targets):
 
-## Verified Targets & Performance
+```bash
+./coral serve h100-deepseek-v2 /path/to/model
+```
 
-Across six verified targets spanning five model families and two GPU architectures, Coral reaches **1.03x to 1.31x** GPU output throughput on H100 (0.98x to 1.19x on DeepSeek-V2-Lite) and **1.07x to 1.64x** on MI210 compared to tuned vLLM 0.34.0, with per-user speed up to **2.16x**.
+**Verify the proofs yourself** on a CPU-only machine (no GPU required): see [docs/verification.md](docs/verification.md) or the preconfigured [development container](docs/development.md#development-container).
 
-| Target | Hardware | Key features | Workload | Throughput vs. vLLM |
-| --- | --- | --- | --- | --- |
-| **Llama 3.1 8B** | 2x MI210 | BF16 dense, 128K ctx, TP2, prompt-lookup draft | Coding agents | 1.55x - 1.64x |
-| **Gemma 3 27B (Text)** | 2x MI210 | BF16, full + 1K sliding-window KV, prefix reuse | Coding agents | 1.15x - 1.35x |
-| **Gemma 3 27B (Images)** | 2x MI210 | BF16, SigLIP vision encoder, image-patch steps | SQuAD + images | 1.07x - 1.32x |
-| **Qwen 3.6 35B-A3B** | 1x H100 | FP8, 30 DeltaNet + 10 attn, 256-expert MoE, 3-tok MTP | Coding agents | 1.20x - 1.31x |
-| **DeepSeek-V2-Lite** | 1x H100 | BF16, 160K ctx, MLA KV cache, MoE, FA-3 | Coding agents | 0.98x - 1.19x |
-| **DeepSeek-V4-Flash** | 4x H100 | FP8/FP4, 512K ctx, TP/EP4, top-512 sparse KV | Coding agents | 1.03x - 1.09x |
+## Performance
+
+We used Coral to build verified serving engines across diverse model architectures (dense, MoE, hybrid linear/full-attention, sparse-KV, and multimodal) on NVIDIA H100 and AMD MI210 GPUs and evaluated them against tuned vLLM 0.34.0:
 
 ![Coral vs. vLLM Pareto frontier across H100 and MI210 targets](docs/assets/pareto.svg)
 
-*Per-user output speed (log scale, higher is better) vs. GPU output throughput (higher is better) across 1 to 32 concurrent users. See the [blog post](https://syfi.cs.washington.edu/blog/2026-12-30-coral/) for interactive plots and latency details.*
+*Per-user output speed (log scale, higher is better) vs. GPU output throughput (higher is better) across 1 to 32 concurrent users. See [docs/performance.md](docs/performance.md) and the [blog post](https://syfi.cs.washington.edu/blog/2026-12-30-coral/) for full targets, methodology, and interactive plots.*
 
-The three H100 servers of this table were last started on a GPU at commit `985e0e1b`, on 30 December 2026; how a server loads its weights has changed since, and no H100 has run that yet.
+## Citation
+
+```bibtex
+@misc{li2026coral,
+  title        = {Coral: The First End-to-End Verified Framework for LLM Serving},
+  author       = {Shihang Li and Keisuke Kamahori and Katie Hu and Thomas Anderson and Baris Kasikci and Simon Peter and Stephanie Wang},
+  year         = {2026},
+  month        = dec,
+  howpublished = {\url{https://syfi.cs.washington.edu/blog/2026-12-30-coral/}}
+}
+```
 
 ## License
 

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 164" width="700" height="164" role="img" aria-label="Coral verification pipeline showing two layers: Graph and Plan Refinement (Reference graph to Optimized graph to Execution plan) and Verified Runtime Control Plane (Serving runtime).">
+  <defs>
+    <style>
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#486268"/>
+    </marker>
+  </defs>
+
+  <!-- Crisp card backdrop for GitHub light & dark modes -->
+  <rect x="0.5" y="0.5" width="699" height="163" rx="14" fill="#faf9f5" stroke="#d8e2df" stroke-width="1"/>
+
+  <!-- Left group container: Graph & Plan Refinement (Data Plane) -->
+  <rect x="14" y="14" width="490" height="136" rx="12" fill="#f3f5f8" stroke="#c5cfd8" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="28" y="34" class="mono" font-size="9.8" font-weight="700" fill="#486268" letter-spacing="0.06em">GRAPH &amp; PLAN REFINEMENT (DATA PLANE)</text>
+
+  <!-- Right group container: Verified Runtime Control Plane -->
+  <rect x="546" y="14" width="140" height="136" rx="12" fill="#edf8f3" stroke="#087755" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <text x="616" y="34" text-anchor="middle" class="mono" font-size="9.8" font-weight="700" fill="#087755" letter-spacing="0.05em">CONTROL PLANE</text>
+
+  <!-- Stage 1: Reference graph (Blue) -->
+  <rect x="24" y="48" width="126" height="86" rx="10" fill="#eef5fc" stroke="#3469ae" stroke-width="1.5"/>
+  <text x="87" y="72" text-anchor="middle" class="sans" font-size="12.2" font-weight="700" fill="#1e4d8c">Reference graph</text>
+  <text x="87" y="92" text-anchor="middle" class="sans" font-size="10.6" fill="#355156">Single-request model</text>
+  <text x="87" y="112" text-anchor="middle" class="mono" font-size="9.2" fill="#3469ae">&amp; pinned weights</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="154" y1="91" x2="190" y2="91" stroke="#486268" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="172" y="81" text-anchor="middle" class="mono" font-size="8.4" font-weight="700" fill="#486268">Algebra</text>
+
+  <!-- Stage 2: Optimized graph (Muted violet) -->
+  <rect x="195" y="48" width="126" height="86" rx="10" fill="#f4effa" stroke="#6b4c9a" stroke-width="1.5"/>
+  <text x="258" y="72" text-anchor="middle" class="sans" font-size="12.2" font-weight="700" fill="#533780">Optimized graph</text>
+  <text x="258" y="92" text-anchor="middle" class="sans" font-size="10.6" fill="#355156">Parallelism &amp; fusion</text>
+  <text x="258" y="112" text-anchor="middle" class="mono" font-size="9.2" fill="#6b4c9a">rewrite checks</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="325" y1="91" x2="361" y2="91" stroke="#486268" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="343" y="81" text-anchor="middle" class="mono" font-size="8.2" font-weight="700" fill="#486268">Lowering</text>
+
+  <!-- Stage 3: Execution plan (Gold) -->
+  <rect x="366" y="48" width="126" height="86" rx="10" fill="#fff6e2" stroke="#ac6711" stroke-width="1.5"/>
+  <text x="429" y="72" text-anchor="middle" class="sans" font-size="12.2" font-weight="700" fill="#8c5008">Execution plan</text>
+  <text x="429" y="92" text-anchor="middle" class="sans" font-size="10.6" fill="#355156">Kernels &amp; buffers</text>
+  <text x="429" y="112" text-anchor="middle" class="mono" font-size="9.2" fill="#ac6711">plan validation</text>
+
+  <!-- Bridge Arrow 3 -> 4 (cleanly between the two dashed containers) -->
+  <line x1="509" y1="91" x2="540" y2="91" stroke="#087755" stroke-width="1.7" marker-end="url(#arr)"/>
+
+  <!-- Stage 4: Serving runtime (Green) -->
+  <rect x="558" y="48" width="116" height="86" rx="10" fill="#ffffff" stroke="#087755" stroke-width="1.6"/>
+  <text x="616" y="72" text-anchor="middle" class="sans" font-size="12.2" font-weight="700" fill="#087755">Serving runtime</text>
+  <text x="616" y="92" text-anchor="middle" class="sans" font-size="10.6" fill="#355156">Batches &amp; caches</text>
+  <text x="616" y="112" text-anchor="middle" class="mono" font-size="9.2" fill="#087755">proved in Verus</text>
+</svg>
