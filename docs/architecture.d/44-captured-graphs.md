@@ -17,7 +17,7 @@ Plugins                  std/<kind>/*    one model, planner, op family, rule, ke
                                          writer of tables or frontend. What every server shares is server/: the boot
                                          order, pins, banner and serving loop, the boot of any GPU (server/startup) and
                                          the support of each card (server/devices/<device>). std/devices is a device's verified
-                                         startup, std/backends/gpu-init what all GPUs share of it, and std/tuning/<device> the
+                                         startup, std/backends/gpu-init what all GPUs share of it, and std/devices/<device>/src/collectives.rs the
                                          measured tables of its collectives. The checked serving roots, which pick the plugins and the pins, are engines/shared
 Serving blocks           runtime/*       one execution design; no instance of any plugin kind, no policy
 Core                     core/*          the tiny verification core (core/spec, the claim's words; core/theorems,

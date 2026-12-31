@@ -21,14 +21,14 @@ coral-backend-cuda = { path = "../../std/backends/cuda", version = "0.1.0" }
 coral-backend-hip = { path = "../../std/backends/hip", version = "0.1.0" }
 coral-backend-gpu = { path = "../../std/backends/gpu", version = "0.1.0" }
 coral-driver-ffi = { path = "../../std/drivers/ffi", version = "0.1.0" }
-coral-tuning-h100 = { path = "../../std/tuning/h100", version = "0.1.0" }
-coral-tuning-mi210 = { path = "../../std/tuning/mi210", version = "0.1.0" }
 coral-kernel-manifest = { path = "../../std/kernels/manifest", version = "0.1.0" }
 coral-tcb = { path = "../../support/sha256", version = "0.1.0" }
 serde_json.workspace = true
 
 [dev-dependencies]
-# The tests hold the generated files against the crates that have them, and the words of a call against startup's.
+# The tests hold the generated files against the crates that have them, the words of a call against startup's, and the band tables against the devices'.
+coral-device-h100 = { path = "../../std/devices/h100", version = "0.1.0" }
+coral-device-mi210 = { path = "../../std/devices/mi210", version = "0.1.0" }
 coral-driver-hip = { path = "../../std/drivers/hip", version = "0.1.0" }
 coral-kernel-h100 = { path = "../../std/kernels/h100", version = "0.1.0" }
 coral-kernel-mi210 = { path = "../../std/kernels/mi210", version = "0.1.0" }

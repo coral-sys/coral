@@ -1,7 +1,6 @@
 //! **What NCCL runs under in a group of H100s, as it was measured**: the sizes of a group, and for
 //! each the reviewed band tables with what belongs to them. A group opens under no other. Constants
-//! alone: the crate opens nothing and reads nothing.
-#![forbid(unsafe_code)]
+//! alone: the module opens nothing and reads nothing.
 use coral_backend_cuda::nccl::{BandTable, TunerFile};
 use vstd::prelude::*;
 
@@ -21,7 +20,7 @@ pub const TUNED_WORLDS: [u32; 2] = [2, 4];
 ///
 /// A target's pins name the table that its group opens under.
 #[allow(clippy::redundant_static_lifetimes, reason = "Verus needs the named lifetime on a const")]
-pub const BANDS: &'static str = include_str!("../bands.txt");
+pub const BANDS: &'static str = include_str!("collectives/bands.txt");
 
 /// **The band table of four H100s of one node.** NCCL's sums run by the tree at every size,
 /// although it is 1.9 us slower than the ring for one row. The tree adds the four parts in the same
@@ -30,7 +29,7 @@ pub const BANDS: &'static str = include_str!("../bands.txt");
 /// on the requests batched with it. A gather adds nothing, so it has the fastest algorithm and
 /// protocol, measured as for [`BANDS`]. The table has no broadcast: the plug-in refuses one.
 #[allow(clippy::redundant_static_lifetimes, reason = "Verus needs the named lifetime on a const")]
-pub const BANDS_FOUR: &'static str = include_str!("../bands_four.txt");
+pub const BANDS_FOUR: &'static str = include_str!("collectives/bands_four.txt");
 
 /// The halves of a sum of four by rows that the plug-in makes by its own kernel
 /// (`nccl/tuner/sum_four`), in bytes: of 4 to 4,096 rows of 4,096 numbers of 16 bits. It takes no
@@ -39,10 +38,10 @@ pub const HALVES_OF_FOUR: [u64; 2] = [32_768, 33_554_432];
 
 /// **The reviewed band tables**, each with the tuner plug-in that a group opens with it, and with
 /// what that plug-in makes itself. A group opens under no other: the backend refuses a text that is
-/// not on this list. Each text is a file of this folder, which has no line end, since every byte
-/// counts. A server's start takes them by the card's pins (`std/devices`), and the table of launch
-/// digests (`tools/contract-scaffold`) from here: that program writes files that the pins' crate
-/// needs.
+/// not on this list. Each text is a file of the folder `collectives`, which has no line end, since
+/// every byte counts. A server's start takes them by the card's pins (`pins`). The program that
+/// writes the launch digests (`tools/contract-scaffold`) reads the same files, and its tests hold
+/// what it says beside them against this list: it writes files that this crate needs.
 pub exec const TABLES: [BandTable<TunerFile>; 2]
     ensures
         TABLES@.len() == 2,

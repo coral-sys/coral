@@ -164,7 +164,6 @@ deny_reach = [
   "coral-kernel-mi210-declarations",
   "coral-mi210-*",
   "coral-device-mi210",
-  "coral-tuning-mi210",
   "coral-server-device-mi210",
 ]
 
@@ -177,20 +176,6 @@ deny_reach = [
   "coral-kernel-mi210-declarations",
   "coral-mi210-*",
   "coral-device-mi210",
-  "coral-tuning-mi210",
-  "coral-server-device-mi210",
-]
-
-[[crate]]
-name = "*"
-dir = "std/tuning/h100"
-deny_reach = [
-  "coral-backend-hip*",
-  "coral-kernel-mi210",
-  "coral-kernel-mi210-declarations",
-  "coral-mi210-*",
-  "coral-device-mi210",
-  "coral-tuning-mi210",
   "coral-server-device-mi210",
 ]
 
@@ -203,7 +188,6 @@ deny_reach = [
   "coral-kernel-mi210-declarations",
   "coral-mi210-*",
   "coral-device-mi210",
-  "coral-tuning-mi210",
   "coral-server-device-mi210",
 ]
 
@@ -216,7 +200,6 @@ deny_reach = [
   "coral-kernel-mi210-declarations",
   "coral-mi210-*",
   "coral-device-mi210",
-  "coral-tuning-mi210",
   "coral-server-device-mi210",
 ]
 
@@ -228,7 +211,6 @@ deny_reach = [
   "coral-h100-*",
   "coral-kernel-h100*",
   "coral-device-h100",
-  "coral-tuning-h100",
   "coral-server-device-h100",
 ]
 
@@ -240,19 +222,6 @@ deny_reach = [
   "coral-h100-*",
   "coral-kernel-h100*",
   "coral-device-h100",
-  "coral-tuning-h100",
-  "coral-server-device-h100",
-]
-
-[[crate]]
-name = "*"
-dir = "std/tuning/mi210"
-deny_reach = [
-  "coral-backend-cuda*",
-  "coral-h100-*",
-  "coral-kernel-h100*",
-  "coral-device-h100",
-  "coral-tuning-h100",
   "coral-server-device-h100",
 ]
 
@@ -264,7 +233,6 @@ deny_reach = [
   "coral-h100-*",
   "coral-kernel-h100*",
   "coral-device-h100",
-  "coral-tuning-h100",
   "coral-server-device-h100",
 ]
 
@@ -276,7 +244,6 @@ deny_reach = [
   "coral-h100-*",
   "coral-kernel-h100*",
   "coral-device-h100",
-  "coral-tuning-h100",
   "coral-server-device-h100",
 ]
 
@@ -289,7 +256,6 @@ deny_reach_dir = [
   "std/kernels/mi210",
   "std/kernels/mi210-declarations",
   "std/devices/mi210",
-  "std/tuning/mi210",
 ]
 
 [[crate]]
@@ -300,7 +266,6 @@ deny_reach_dir = [
   "std/kernels/mi210",
   "std/kernels/mi210-declarations",
   "std/devices/mi210",
-  "std/tuning/mi210",
 ]
 
 [[crate]]
@@ -321,7 +286,6 @@ deny_reach_dir = [
   "engines/deepseek4/h100-kernels",
   "engines/qwen36/h100-kernels",
   "std/devices/h100",
-  "std/tuning/h100",
   "engines/deepseek4/h100-pins",
   "engines/qwen36/h100-fp8-pins",
 ]
@@ -344,7 +308,6 @@ deny_reach_dir = [
   "engines/deepseek4/h100-kernels",
   "engines/qwen36/h100-kernels",
   "std/devices/h100",
-  "std/tuning/h100",
   "engines/deepseek4/h100-pins",
   "engines/qwen36/h100-fp8-pins",
 ]

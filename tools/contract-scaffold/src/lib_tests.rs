@@ -343,7 +343,7 @@ fn a_collectives_op_code_is_the_backends() {
         .count();
     assert!(manifests > 0);
     assert_eq!(t.coll.len(), manifests);
-    let under = coral_backend_hip::rccl::settings(2, &coral_tuning_mi210::TABLES[0]).unwrap();
+    let under = coral_backend_hip::rccl::settings(2, &crate::band_tables::MI210[0]).unwrap();
     for e in &t.coll {
         let (call, dtype, _) = launch_table::call_of(&e.entry).unwrap();
         let code = coll_code(call, dtype, &under).unwrap();

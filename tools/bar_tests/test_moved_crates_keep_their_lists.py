@@ -27,8 +27,8 @@ READ = (
     ("std/devices/h100/src/lib.rs", "coral/std/devices", "coral/std/nowhere", ("ci/named_commits.py:PLACES", "tools/claim_roots.toml:sign")),
     ("std/backends/gpu-init/src/lib.rs", "coral/std/backends/gpu-init", "coral/std/nowhere", ("ci/named_commits.py:PLACES", "tools/claim_roots.toml:sign", "config/consumers/44-kernel-files.toml:premerge[coral-contract-scaffold=sync::tests::the_generated_files_are_current]")),
     ("std/devices/h100/src/lib.rs", "|devices|", "|nowhere|", ("tools/needs_sign.py:LOCK_PATHS",)),
-    ("std/tuning/h100/src/lib.rs", "coral/std/tuning", "coral/std/nowhere", ("ci/named_commits.py:PLACES", "tools/claim_roots.toml:sign")),
-    ("std/tuning/h100/src/lib.rs", "|tuning|", "|nowhere|", ("tools/needs_sign.py:LOCK_PATHS",)),
+    ("std/devices/h100/src/collectives.rs", "coral/std/devices", "coral/std/nowhere", ("ci/named_commits.py:PLACES", "tools/claim_roots.toml:sign")),
+    ("std/devices/h100/src/collectives.rs", "|devices|", "|nowhere|", ("tools/needs_sign.py:LOCK_PATHS",)),
     ("std/backends/gpu-init/src/lib.rs", "|backends/gpu-init", "|nowhere", ("tools/needs_sign.py:LOCK_PATHS",)),
     ("std/backends/gpu/src/device/comm.rs", "|std/backends/gpu/src/(device", "|std/nowhere/src/(device", ("tools/needs_sign.py:REPLAY_PATHS",)),
     ("std/drivers/ffi/src/runtime.rs", "|std/drivers/ffi/src/(coll|coll_env", "|std/nowhere/src/(coll|coll_env", ("tools/needs_sign.py:REPLAY_PATHS",)),
@@ -49,23 +49,20 @@ READ = (
     # the next move adds its rows above this line
 )
 # Every folder of std/ that holds crates, and the folder it goes with: each list that names that one names this one too. None: its code is of a kind of its own, and a list names it for what it is.
-# A new folder answers here first. One that was split off another (tuning, off devices; drafters, off models) goes with it.
+# A new folder answers here first. One that was split off another (drafters, off models) goes with it.
 GOES_WITH = {
     "backends": None, "decode": None, "devices": None, "drivers": None, "executors": None, "formats": None, "kernels": None, "models": None, "ops": None, "planners": None, "policies": None, "rewrites": None,
     "memory": None,
-    "drafters": "models", "tuning": "devices",
+    "drafters": "models",
 }
 # (folder, how the names of the lists begin that leave it out, their file and a colon at least): why
 LEAVES_OUT = {
-    ("tuning", "config/consumers/51-pinned-files.toml:claim[coral-test-plans/h100_pins="): "these tests hold pins.rs and the lists beside it, which only a crate of devices has",
-    ("tuning", "config/consumers/42-plan-tests.toml:premerge[coral-test-plans/*=uses]"): "the tests of the plans that name the row's own crate; none names a table's, and the contract scaffold's tests read those (44-kernel-files.toml)",
     ("drafters", "config/consumers/48-hand-contracts.toml:"): "these tests cut Llama's plans by hand, and Llama's drafter stands in Llama's own crate",
     ("drafters", "config/consumers/55-limit-8.toml:"): "each of these tests asks one served target, and a drafter's row names the target that it drafts for",
     ("drafters", "config/consumers/56-listed-builds.toml:"): "each row is of a model whose server has a list of files of its own; no drafter's model here is one",
     ("drafters", "config/consumers/60-steps-a-record.toml:"): "how many draft tokens a step takes is said by the server's own crate, or by the model that reads the two together; a drafter's crate names no number",
     ("drafters", "ci/main_tests_daily.py:V4_PLANS"): "what moves DeepSeek-V4's plans, and its drafter stands in its own model's crate",
     ("drafters", "ci/old_quotes.py:TEST"): "it knows a test file by its name, and a drafter's crate has none: the crate of its model tests it",
-    ("tuning", "tools/affected.py:CARD_LISTS"): "a row that leaves these lists names a kernel, a declaration or a build; a band table names none, and its tests are asked by config/consumers",
 }
 
 
@@ -105,8 +102,8 @@ class MovedCratesKeepTheirLists(unittest.TestCase):
         why = "a reason of some words"
         for begin, said in (("", why), ("  ", why), (":", why), ("config/consumers", why), ("a.toml:row", ""), ("a.toml:row", " \n" * 20), ("a.toml:row", "it is so")):  # planted
             with self.subTest(begin, said=said):
-                self.assertEqual(say_nothing({("tuning", begin): said}), [("tuning", begin)])
-        self.assertEqual(say_nothing({("tuning", "a.toml:row"): why}), [])
+                self.assertEqual(say_nothing({("drafters", begin): said}), [("drafters", begin)])
+        self.assertEqual(say_nothing({("drafters", "a.toml:row"): why}), [])
 
     def test_every_folder_of_std_is_on_each_list_of_the_folder_it_goes_with(self):
         files, texts = folders(), guards()
@@ -121,8 +118,8 @@ class MovedCratesKeepTheirLists(unittest.TestCase):
                 spared |= {(folder, begin) for begin in begins if any(name.startswith(begin) for name in out)}
                 self.assertEqual({name for name in out if not name.startswith(tuple(begins))}, set(), f"these lists name std/{other} and not std/{folder}")
         self.assertEqual(spared, set(LEAVES_OUT), "a reason that no list needs")
-        planted = {path: text.replace("coral/std/tuning", "coral/std/nowhere") for path, text in texts.items() if path == "ci/named_commits.py"}
-        self.assertIn("ci/named_commits.py:PLACES", leaves_out(move_rights.lists(planted), "tuning", "devices", files))  # planted: one list forgot it
+        planted = {path: text.replace("std/drafters/**", "std/nowhere/**") for path, text in texts.items() if path.endswith("/models-data-only.toml")}
+        self.assertIn("models-data-only", leaves_out(move_rights.lists(planted), "drafters", "models", files))  # planted: one list forgot it
 
     def test_each_list_names_the_new_place_by_its_own_text(self):
         texts = guards()
