@@ -84,7 +84,7 @@ jobs:
           python3 tools/public_ci/test_ci_workflows.py
           python3 tools/public_ci/test_ci_stages.py
           python3 tools/public_ci/test_ci_docs.py
-          git diff --quiet HEAD^1 HEAD -- tools/public_ci/ci_strict.py tools/public_ci/test_ci_strict.py config/lint-rules verus-lint.toml || python3 tools/public_ci/test_ci_strict.py
+          git diff --quiet HEAD^1 HEAD -- tools/public_ci/ci_strict.py tools/public_ci/ci_base.py tools/public_ci/test_ci_strict.py config/lint-rules verus-lint.toml || python3 tools/public_ci/test_ci_strict.py
           tools/public_ci/ci_actionlint.sh
 
   # The compiler's and clippy's word on the edited crates alone, on what main has built and kept.

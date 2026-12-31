@@ -2,7 +2,8 @@
 """Strict warnings: no change adds a finding of these 18 lint rules, and none loosens them. What main has today stays allowed and only shrinks.
 
   ci_strict.py request                  a pull request: GitHub's merge of it (HEAD) against the main that it was merged into (HEAD^1)
-  ci_strict.py main --plan FILE         a push to main, from the commit on that ci_stages.py's plan names
+  ci_strict.py main --plan FILE         a push to main, from the commit on that ci_stages.py's plan names; where it names none, from the commit that the push stands on (ci_base.py).
+                                        By hand: from the last green commit of main before this one, and without one the whole tree, as `whole`
   ci_strict.py whole                    the nightly: no finding at all of the rules that are errors
   [--workspace DIR]                     the checkout to judge, for a copy of this file that stands elsewhere: the workflow runs the one of HEAD^1
 
@@ -31,6 +32,10 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import ci_base  # noqa: E402
+
+MAIN = "main.yml"
 RULES = ("closed-by-default", "closed-by-default-owed", "exec-proof-readability", "fn-ending-unexplained", "no-nested-ghost-seq", "no-nested-ghost-seq-theorems", "no-new-open-spec",
          "no-new-open-spec-runtime", "no-new-open-spec-theorems", "raw-id-param-ratchet", "size", "spinoff-prover-cap", "spinoff-prover-core", "tuple-as-data", "tuple-in-signature",
          "type-ending-unexplained", "wall-clock-asserts", "workspace-docs")
@@ -83,16 +88,32 @@ def base_of_request(ws: Path, event: dict | None) -> str:
     return base
 
 
-def base_of_push(ws: Path, plan: dict) -> str:
-    """The commit from which on the plan of main asks; where the plan asks everything, the first parent."""
-    m = re.match(r"([0-9a-f]{12})\.\.([0-9a-f]{12}): ", plan["range"])
+def base_on_main(ws: Path, plan: dict, name: str, event: dict) -> tuple[str | None, str]:
+    """The commit from which on main is judged, and how it is known. None: a run by hand, and no green commit is known, so the whole tree is asked. A push whose beginning is not known is not judged."""
+    m = re.match(r"([0-9a-f]{12})\.\.([0-9a-f]{12}): (.*)", plan["range"], re.S)
     head = git(ws, "rev-parse", "HEAD").strip()
     if plan["commit"] != head or m and not head.startswith(m[2]):
         raise NotJudged(f"the plan is of {plan['commit']}, and HEAD is {head}")
-    base = git(ws, "rev-parse", "--verify", (m[1] if m else "HEAD^1") + "^{commit}").strip()
+    if m:
+        base, how = git(ws, "rev-parse", "--verify", m[1] + "^{commit}").strip(), m[3]
+    elif name == "push":
+        base, how = ci_base.pushed_from(event, head)
+        if base is None:
+            raise NotJudged(f"{how}, so it is not known from which commit on this push is to be judged. A run by hand asks the whole tree")
+    elif name == "workflow_dispatch":
+        try:
+            known = [g for g in ci_base.green_runs(MAIN) if g != head and ci_base.ancestor(g, head)]
+        except (OSError, KeyError, ValueError, TypeError) as e:
+            return None, f"by hand, and the green runs of main cannot be read ({type(e).__name__})"
+        if not known:
+            return None, "by hand, and no green commit of main is known before this one"
+        base = min(known, key=lambda g: int(git(ws, "rev-list", "--count", f"{g}..{head}")))
+        how = "by hand, from the last green commit of main on"
+    else:
+        raise NotJudged(f"the plan names no commit, and the event is {name or 'none'}")
     if not stands_before(ws, base, head):
         raise NotJudged(f"{base} does not stand before HEAD")
-    return base
+    return base, how
 
 
 def tree_of(ws: Path, commit: str, into: Path) -> Path:
@@ -415,8 +436,12 @@ def main(argv: list[str]) -> int:
             red = whole(ws, lint, cache)
         else:
             event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text()) if os.environ.get("GITHUB_EVENT_NAME") == "pull_request" else None
-            base = base_of_request(ws, event) if a.what == "request" else base_of_push(ws, json.loads(a.plan.read_text()))
-            red = compare(ws, base, lint, cache)
+            if a.what == "request":
+                base = base_of_request(ws, event)
+            else:
+                base, how = base_on_main(ws, json.loads(a.plan.read_text()), os.environ.get("GITHUB_EVENT_NAME", ""), json.loads(Path(p).read_text()) if (p := os.environ.get("GITHUB_EVENT_PATH")) else {})
+                print(f"{how}: " + (f"from {base[:12]} on" if base else "the whole tree, by the rules that are errors"))
+            red = compare(ws, base, lint, cache) if base else whole(ws, lint, cache)
     except (NotJudged, OSError, KeyError, ValueError, TypeError, AttributeError) as e:
         print(f"NOT JUDGED, and so red: {type(e).__name__ + ': ' if not isinstance(e, NotJudged) else ''}{e}")
         return 2

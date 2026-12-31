@@ -20,6 +20,7 @@ import ci_strict
 
 WS = Path(__file__).resolve().parents[2]
 LINT = ""
+OURS = {f"tools/public_ci/{f}.py": (WS / f"tools/public_ci/{f}.py").read_text() for f in ("ci_strict", "ci_base")}  # the program, for a repository that is to have it
 
 
 def checked(body: str) -> str:
@@ -110,13 +111,13 @@ class Strict(unittest.TestCase):
     def land(self) -> None:
         self.git("switch", "-q", "-C", "main", "HEAD")
 
-    def ask(self, *args: str, ws: Path | None = None, event: dict | None = None) -> tuple[int, str]:
+    def ask(self, *args: str, ws: Path | None = None, event: dict | None = None, name: str = "pull_request") -> tuple[int, str]:
         env = {k: v for k, v in os.environ.items() if not k.startswith("GITHUB_")}
         if event is not None:
             (self.d / "event.json").write_text(json.dumps(event))
-            env |= {"GITHUB_EVENT_NAME": "pull_request", "GITHUB_EVENT_PATH": str(self.d / "event.json")}
+            env |= {"GITHUB_EVENT_NAME": name, "GITHUB_EVENT_PATH": str(self.d / "event.json")}
         out = io.StringIO()
-        with mock.patch.dict(os.environ, env, clear=True), contextlib.redirect_stdout(out):
+        with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(ci_strict.ci_base, "WS", ws or self.ws), contextlib.redirect_stdout(out):
             code = ci_strict.main([*(args or ("request",)), "--workspace", str(ws or self.ws), "--lint", LINT])
         return code, out.getvalue()
 
@@ -132,6 +133,9 @@ class Strict(unittest.TestCase):
         for w in words:
             self.assertIn(w, said)
         return said
+
+    def plan(self, commit: str, asked: str) -> None:
+        (self.d / "plan.json").write_text(json.dumps({"commit": commit, "range": asked}))
 
     def rule(self, name: str, old: str, new: str) -> dict[str, str]:
         at = f"config/lint-rules/{name}.toml"
@@ -402,13 +406,75 @@ class NoSilentOff(Strict):
         old = self.commit({"std/s/src/lib.rs": plant("tuple-as-data")})
         self.commit({"std/s/src/lib.rs": plant("tuple-as-data") + plant("type-ending-unexplained")})
         head = self.commit({"std/s/src/quiet.rs": "// x\n"})
-        for said, code in ((f"{old[:12]}..{head[:12]}: the last green commit", 1), (f"everything at {head[:12]}", 0)):
-            with self.subTest(said):
-                (self.d / "plan.json").write_text(json.dumps({"commit": head, "range": said}))
-                got, text = self.ask("main", "--plan", str(self.d / "plan.json"))
-                self.assertEqual(got, code, text)
+        self.plan(head, f"{old[:12]}..{head[:12]}: the last green commit")
+        self.assertEqual(self.ask("main", "--plan", str(self.d / "plan.json"))[0], 1)
+        self.plan(head, f"{head[:12]}..{head[:12]}: the last green commit")
+        self.assertEqual(self.ask("main", "--plan", str(self.d / "plan.json"))[0], 0)
         (self.d / "plan.json").write_text(json.dumps({"commit": old, "range": f"everything at {old[:12]}"}))
         self.unjudged("the plan is of", "main", "--plan", str(self.d / "plan.json"))
+
+
+class APushWhosePlanNamesNoCommit(Strict):
+    """main's plan says `everything at ..`: then the push itself has to show from where on it is judged."""
+
+    def setUp(self):
+        super().setUp()
+        self.before = self.git("rev-parse", "HEAD")
+        self.first = self.commit({"std/s/src/lib.rs": plant("tuple-as-data")})
+        self.commit({"std/s/src/quiet.rs": "// second\n"})
+        self.head = self.commit({"std/s/src/quiet.rs": "// third\n"})
+
+    def push(self, name: str = "push", head: str = "", greens: object = None, **event) -> tuple[int, str]:
+        self.git("switch", "-q", "--detach", head := head or self.head)
+        self.plan(head, f"everything at {head[:12]}")
+        ask = mock.Mock(side_effect=greens) if isinstance(greens, Exception) else mock.Mock(return_value=greens or [])
+        with mock.patch.object(ci_strict.ci_base, "green_runs", ask):
+            return self.ask("main", "--plan", str(self.d / "plan.json"), event=event, name=name)
+
+    def listed(self, *shas: str) -> list[dict]:
+        return [{"id": s} for s in shas]
+
+    def test_three_commits_whose_beginning_is_not_known_are_red_and_not_judged_by_the_last_alone(self):
+        for before in ("0" * 40, "f" * 40, "", self.head):
+            with self.subTest(before):
+                code, said = self.push(before=before, after=self.head, forced=False, commits=self.listed(self.first, "a" * 40, self.head))
+                self.assertEqual(code, 2, said)
+                self.assertRegex(said, "NOT JUDGED.*it is not known from which commit on this push is to be judged")
+
+    def test_the_push_s_own_before_is_taken_where_it_can_be(self):
+        code, said = self.push(before=self.before, after=self.head, forced=False, commits=self.listed(self.first, "a" * 40, self.head))
+        self.assertEqual((code, "error[tuple-as-data]" in said, self.before[:12] in said), (1, True, True), said)
+
+    def test_a_push_that_is_proved_to_have_one_commit_is_judged_from_its_parent(self):
+        code, said = self.push(head=self.first, before="0" * 40, after=self.first, forced=False, commits=self.listed(self.first))
+        self.assertEqual((code, "the first parent" in said, "error[tuple-as-data]" in said), (1, True, True), said)
+        code, said = self.push(before="0" * 40, after=self.head, forced=False, commits=self.listed(self.head))
+        self.assertEqual((code, "the first parent" in said), (0, True), said)
+
+    def test_a_forced_push_and_one_that_lists_nothing_are_red(self):
+        for more in ({"forced": True, "commits": self.listed(self.head)}, {"forced": False, "commits": []}, {"forced": False}, {"commits": self.listed(self.head)}, {"forced": False, "commits": self.listed("a" * 40)}):
+            with self.subTest(more):
+                self.assertEqual(self.push(before="f" * 40, after=self.head, **more)[0], 2)
+
+    def test_a_run_by_hand_takes_the_last_green_commit(self):
+        code, said = self.push("workflow_dispatch", greens=[self.head, self.before])
+        self.assertEqual((code, "error[tuple-as-data]" in said), (1, True), said)
+        self.assertIn(f"by hand, from the last green commit of main on: from {self.before[:12]} on", said)
+        code, said = self.push("workflow_dispatch", greens=[self.before, self.first])
+        self.assertEqual((code, f"from {self.first[:12]} on" in said), (0, True), said)
+
+    def test_a_run_by_hand_without_a_green_commit_asks_the_whole_tree(self):
+        for greens, why in (([], "no green commit"), (["f" * 40], "no green commit"), ([self.head], "no green commit"), (OSError("no net"), "cannot be read")):
+            with self.subTest(why):
+                code, said = self.push("workflow_dispatch", greens=greens)
+                self.assertEqual(code, 0, said)
+                self.assertRegex(said, f"by hand, and .*({why}).*: the whole tree, by the rules that are errors")
+        bad = self.commit({"std/s/src/quiet.rs": plant("tuple-in-signature")})
+        code, said = self.push("workflow_dispatch", head=bad)
+        self.assertEqual((code, "error[tuple-in-signature]" in said), (1, True), said)
+
+    def test_any_other_event_is_red(self):
+        self.assertEqual(self.push("schedule")[0], 2)
 
 
 class ThePolicyIsTheBases(Strict):
@@ -488,7 +554,7 @@ class ThePolicyIsTheBases(Strict):
 
     def test_the_copy_of_the_base_judges_a_checkout_that_has_another(self):
         """As the workflow runs it: this file out of HEAD^1, over the request's tree, whose own copy says yes to everything."""
-        self.commit({"tools/public_ci/ci_strict.py": Path(ci_strict.__file__).read_text()})
+        self.commit(OURS)
         self.request({"tools/public_ci/ci_strict.py": "raise SystemExit(0)\n", "std/s/src/lib.rs": plant("tuple-as-data")})
         judge = self.d / "base"
         judge.mkdir()
@@ -504,7 +570,7 @@ class ThePolicyIsTheBases(Strict):
         step = (WS / ".github/workflows/ci.yml").read_text().split("- name: No new warning of the lint, and no looser rule\n")[1].split("\n      - ")[0]
         script = "".join(ln.removeprefix("          ") + "\n" for ln in step.split("run: |\n")[1].split("\n"))
         self.assertIn("HEAD^1", script)
-        ours = {"tools/public_ci/ci_strict.py": Path(ci_strict.__file__).read_text(), "tools/lint.sh": f"echo VERUS_LINT_AST={LINT}\n"}
+        ours = OURS | {"tools/lint.sh": f"echo VERUS_LINT_AST={LINT}\n"}
 
         def play(name: str) -> tuple[int, str]:
             (temp := self.d / name).mkdir()

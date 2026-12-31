@@ -82,19 +82,10 @@ impl SchedulingPolicy for TwoGpus {
             .map(|r| u64::from(r.len.saturating_sub(r.at)))
             .sum();
         let longest = longest_step(waiting);
-        let plans: Vec<Option<PlanLimits>> = step
-            .plans
-            .iter()
-            .map(|p| p.filter(|p| p.max_steps <= longest))
-            .collect();
-        pack_batch(
-            step.requests,
-            step.request,
-            &plans,
-            step.dealing,
-            u32::MAX,
-            dealt,
-        )
+        let fits = |p: &Option<PlanLimits>| p.filter(|p| p.max_steps <= longest);
+        let plans: Vec<_> = step.plans.iter().map(fits).collect();
+        let (requests, request) = (step.requests, step.request);
+        pack_batch(requests, request, &plans, step.dealing, u32::MAX, dealt)
     }
 }
 
