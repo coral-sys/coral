@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -35,10 +36,11 @@ STRICT_KEPT = 30  # the same when the folder that main keeps (verify_built.py) h
 LATE = 60  # a job of proofs may be so much longer than its budget before it leaves crates out (`here`)
 CHECK_SHARE = 0.5  # a type check of a crate and its tests beside their build
 # The suites: seconds on GitHub's machine, the first stage that has them, and the job there. Main asks its own whatever the change is; the nightly's go on to it when code changes.
-SUITES = {"format": (160, "main", "style"), "lint": (90, "main", "style"), "clippy": (150, "main", "build"), "doc": (120, "main", "build"),
+SUITES = {"format": (30, "main", "style"), "format-all": (400, "nightly", ""), "lint": (90, "main", "style"), "clippy": (150, "main", "build"), "doc": (120, "main", "build"),
           "python": (480, "nightly", ""), "outside-users": (390, "nightly", ""), **{f"gpu {k}": (s, "nightly", "") for k, s in {"1": 950, "2": 950, "3": 710, "4": 770, "by-hand": 370}.items()}}
 
 
+FORM = re.compile(r"(^|/)(rustfmt\.toml|rust-toolchain(\.toml)?)$|^tools/(rust_form\.py|lint-tools\.env)$")  # as tools/fmt_check.sh: with another of these every file is asked, on main already
 NAMES_FOLDER = {"Cargo.toml", "outside.lock", "rust-toolchain.toml", ".cargo/config.toml", "tools/public_ci/verify_built.py"}  # with another of these, verify_built.py takes no folder that was kept
 
 
@@ -82,6 +84,8 @@ def affected(t: Trees, paths: list[str] | str) -> dict:
     items = {f"verus {c}" for c in verus} | {f"verus tests/external/{p}" for p in parts} | {f"tests {p}" for p in ci_plan.pieces(crates, t.test_cost)}
     items |= {f"suite {s}" for s in SUITES if (code or s == "lint")  # the lint reads the pages too
               and (not s.startswith("gpu ") or ci_plan.FAKE in crates) and (s != "outside-users" or every_test or tests["outside"])}
+    if not isinstance(paths, str) and not any(FORM.search(p) or p.endswith(".rs") and (WS / p).is_file() for p in paths):
+        items.discard("suite format")  # no Rust file is new or changed
     why = ([f"everything: {proofs['every']}"] if every_proof and every_test else [f"every proof: {proofs['every']}", *tests["why"]] if every_proof else [f"every test: {tests['every']}", *proofs["why"]] if every_test
            else list(dict.fromkeys([*proofs["why"], *tests["why"]])))
     return {"items": items, "why": why, "known": not isinstance(paths, str), "edited": set() if isinstance(paths, str) else t.edited(paths), "docs": not code, "built_but": t.built_but(paths)}

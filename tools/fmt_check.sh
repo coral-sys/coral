@@ -58,7 +58,7 @@ if [ -n "$base" ]; then
   if [ "$since" != "$base" ]; then   # by hand: the work tree as it is, not HEAD alone
     changed=$work everywhere=$(git -C "$ws" diff --no-relative --name-only "$base" -- "$top" && echo "$work")
   fi
-  if grep -qE '(^|/)(rustfmt\.toml|rust-toolchain(\.toml)?)$|^ci/verus-oracle/|^coral/tools/(rust_form\.py|lint-tools\.env)$' <<< "$everywhere"; then
+  if grep -qE '(^|/)(rustfmt\.toml|rust-toolchain(\.toml)?)$|^ci/verus-oracle/|^(coral/)?tools/(rust_form\.py|lint-tools\.env)$' <<< "$everywhere"; then
     echo "fmt_check: the diff changes a formatter's configuration or version: checking every file"
   else
     # awk, not grep: no match is an empty list, not a failed pipeline
