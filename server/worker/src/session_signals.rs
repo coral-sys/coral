@@ -32,6 +32,8 @@ pub(crate) struct SessionSignals {
     stop_requested: AtomicBool,
     /// The session stopped by itself, or its devices did not close.
     failed: AtomicBool,
+    /// The loop runs no more iterations: nothing is served from here on, and the session closes.
+    served: AtomicBool,
     /// The loop's thread is done with the session, its devices included. Read without a lock, so
     /// whoever waits for the end waits for no client.
     closed: AtomicBool,
@@ -45,7 +47,7 @@ const LOOKS_FOR_THE_END: Duration = Duration::from_millis(2);
 impl SessionSignals {
     /// For the loop that runs on thread `sleeper`.
     pub(crate) fn new(sleeper: Thread) -> Self {
-        let (wake_state, for_clients, notified, stop_requested, failed, closed, ended) =
+        let (wake_state, for_clients, notified, stop_requested, failed, served, closed, ended) =
             Default::default();
         SessionSignals {
             sleeper,
@@ -54,6 +56,7 @@ impl SessionSignals {
             notified,
             stop_requested,
             failed,
+            served,
             closed,
             ended,
         }
@@ -162,6 +165,19 @@ impl SessionSignals {
             wake_state.over = true;
         }
         self.for_clients.notify_all();
+    }
+
+    /// Notes that the loop runs no more iterations.
+    pub(crate) fn note_served(&self) {
+        self.served.store(true, Ordering::Release);
+    }
+
+    /// Sleeps until the loop runs no more iterations. The session may take long to close after
+    /// that.
+    pub(crate) fn wait_served(&self) {
+        while !self.served.load(Ordering::Acquire) && !self.closed.load(Ordering::Acquire) {
+            std::thread::sleep(LOOKS_FOR_THE_END);
+        }
     }
 
     /// Notes that the loop's thread is done.

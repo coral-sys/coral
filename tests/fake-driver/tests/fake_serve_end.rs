@@ -1,8 +1,9 @@
-//! **How `fake-serve` ends**: by a stop at the ready line and during startup, and with an output
-//! that nobody reads. What it answers is in `fake_serve.rs`, and there too how it ends when its GPU
-//! does not come to rest.
+//! **How `fake-serve` ends**: by a stop at the ready line, during startup and in the middle of an
+//! answer, and with an output that nobody reads. What it answers is in `fake_serve.rs`, and there
+//! too how it ends when its GPU does not come to rest.
 #![cfg(coral_fake_driver)]
-use fake_server::{command, Server};
+use fake_server::{command, inside, Running, Server};
+use std::sync::atomic::Ordering::Relaxed;
 use std::fs::OpenOptions;
 use std::io::{BufRead, BufReader, Error, ErrorKind, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -159,6 +160,99 @@ fn a_full_output_that_nobody_reads_does_not_hold_the_server() -> Result<(), Erro
         .success());
     assert_eq!(server.0.wait()?.code(), Some(0));
     std::fs::remove_file(&go)
+}
+
+/// More tokens than any test here waits for.
+const LONG: usize = 100_000;
+
+/// A client that asks the server at `at` for [`LONG`] tokens and has read the first.
+fn in_an_answer(at: &str) -> Result<TcpStream, Error> {
+    let mut to = TcpStream::connect(at)?;
+    let body = format!(
+        r#"{{"prompt":[1,2,3],"max_tokens":{LONG},"temperature":0,"ignore_eos":true,"stream":true}}"#
+    );
+    let head =
+        "POST /v1/completions HTTP/1.1\r\nHost: coral\r\nConnection: close\r\nContent-Length:";
+    write!(to, "{head} {}\r\n\r\n{body}", body.len())?;
+    let (mut got, mut part) = (String::new(), [0; 4096]);
+    while !got.contains("data: ") {
+        match to.read(&mut part)? {
+            0 => return Err(Error::other(got)),
+            n => got.push_str(&String::from_utf8_lossy(&part[..n])),
+        }
+    }
+    Ok(to)
+}
+
+/// Waits until `done`, for at most ten seconds. How long that was, or `None`.
+fn within_ten_seconds(
+    mut done: impl FnMut() -> Result<bool, Error>,
+) -> Result<Option<Duration>, Error> {
+    let since = Instant::now();
+    while since.elapsed() < Duration::from_secs(10) {
+        if done()? {
+            return Ok(Some(since.elapsed()));
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    Ok(None)
+}
+
+/// **A client that hangs up in the middle of an answer frees its place**: the server has no request
+/// any more within seconds, long before the answer would have been over.
+#[test]
+fn a_client_that_hangs_up_frees_its_place() -> Result<(), Error> {
+    let running = Running::start(&[])?;
+    let client = in_an_answer(&running.at)?;
+    assert_eq!(inside(&running.at)?, 1);
+    drop(client);
+    let took = within_ten_seconds(|| Ok(inside(&running.at)? == 0))?;
+    let records = running.records.load(Relaxed);
+    println!("its place was free after {took:?}, behind {records} steps");
+    assert!(took.is_some(), "it still runs, {records} steps on");
+    assert!(records < LONG as u64, "its answer was over");
+    assert_eq!(running.stop()?.1, Some(0));
+    Ok(())
+}
+
+/// **A stop ends the answers that run at the next step**: of a client that reads on, whose answer
+/// ends there and says so, and of one that hung up at the very moment. The server says its last
+/// lines and ends with 0 within seconds.
+#[test]
+fn a_stop_ends_the_answers_that_run() -> Result<(), Error> {
+    let mut running = Running::start(&[])?;
+    let mut reads = in_an_answer(&running.at)?;
+    let leaves = in_an_answer(&running.at)?;
+    let id = running.server.0.id().to_string();
+    let rest = std::thread::spawn(move || {
+        let mut rest = String::new();
+        reads.read_to_string(&mut rest).map(|_| rest)
+    });
+    drop(leaves);
+    assert!(Command::new("kill")
+        .args(["-TERM", &id])
+        .status()?
+        .success());
+    let mut code = None;
+    let took = within_ten_seconds(|| {
+        code = running.server.0.try_wait()?;
+        Ok(code.is_some())
+    })?;
+    let records = running.records.load(Relaxed);
+    println!("the server ended after {took:?}, behind {records} steps");
+    assert!(took.is_some(), "it still runs, {records} steps on");
+    assert!(records < LONG as u64, "the answers were over");
+    assert_eq!(code.and_then(|c| c.code()), Some(0));
+    let last: Vec<String> = running.lines.by_ref().collect::<Result<_, _>>()?;
+    for says in [
+        "coral-server: counts ",
+        "coral-server: received SIGTERM, closing",
+    ] {
+        assert!(last.iter().any(|l| l.starts_with(says)), "{last:?}");
+    }
+    let rest = rest.join().map_err(|_| Error::other("a panic"))??;
+    assert!(rest.contains(r#""finish_reason":"abort""#), "{rest}");
+    Ok(())
 }
 
 /// **A stop during startup ends the server at once, by the signal itself**: before it said a line,

@@ -258,8 +258,9 @@ impl DeviceFree {
         self.capturing.store(false, Ordering::Release);
     }
     /// Free the queue and free every later drop at once (called once the runtime's streams are
-    /// synced and its graphs destroyed).
+    /// synced and its graphs destroyed). `live` is empty from here on: its runtime makes no copy.
     pub(crate) fn flush(&self) {
+        self.live.forget_all();
         let mut s = lock(&self.state);
         s.closed = true;
         let (deferred, mapped) = (

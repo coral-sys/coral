@@ -2,7 +2,7 @@
 //! and the host still holds them: Linux takes memory back page by page, and a thread that gives
 //! back a large checkpoint is busy for half a minute. So one thread does it while the server
 //! serves.
-use crate::command::{kept, GiveBack, KeepInMemory, NotServed, OpenedServer, Say};
+use crate::command::{closing_line, kept, GiveBack, KeepInMemory, NotServed, OpenedServer, Say};
 use coral_frontend_traits::{Listen, Stopped};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
@@ -29,7 +29,8 @@ fn give_back(mut spent: GiveBack, over: &AtomicBool) -> bool {
 
 /// Serves `ready` at `at` until it is told to stop. Beside it a thread gives back what the start is
 /// done with. Then `keep` asks for the process to stay in memory: asked before, it would hold what
-/// is about to go. A line says what came of it.
+/// is about to go. A line says what came of it. Another says that serving ended, as soon as the
+/// server tells it.
 pub(crate) fn serve(
     mut ready: Box<dyn OpenedServer>,
     at: Listen,
@@ -47,7 +48,9 @@ pub(crate) fn serve(
                 tell(&kept(keep()));
             }
         });
-        let stopped = ready.serve(at, &mut |line| tell(line));
+        let stopped = ready.serve_telling(at, &mut |line| tell(line), &mut |why, say| {
+            say(&closing_line(why))
+        });
         over.store(true, Ordering::Relaxed);
         stopped
     })

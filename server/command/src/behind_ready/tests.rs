@@ -32,6 +32,50 @@ impl OpenedServer for Fake {
     }
 }
 
+/// What the command says once serving has ended.
+const CLOSING: &str = "coral-server: received SIGTERM, closing";
+
+/// A server that says its counts, tells that it stopped, and then closes, which fails.
+struct ClosesLate;
+
+impl OpenedServer for ClosesLate {
+    fn rules(&self) -> Vec<&str> {
+        vec![]
+    }
+    fn refuse(self: Box<Self>, why: String) -> NotServed {
+        NotServed::Refused(why)
+    }
+    fn serve(self: Box<Self>, at: Listen, say: &mut Say<'_>) -> Result<Stopped, NotServed> {
+        self.serve_telling(at, say, &mut |_, _| {})
+    }
+    fn serve_telling(
+        self: Box<Self>,
+        _: Listen,
+        say: &mut Say<'_>,
+        stopped: &mut dyn FnMut(&Stopped, &mut Say<'_>),
+    ) -> Result<Stopped, NotServed> {
+        say("counts");
+        stopped(&Stopped::Signal(StopSignal::Terminate), say);
+        say("closes");
+        Err(NotServed::NotAtRest("a GPU hangs".to_string()))
+    }
+}
+
+/// **The closing line is said when a server tells that it stopped, before it has closed**, and a
+/// fault of the close is still the result.
+#[test]
+fn the_closing_line_does_not_wait_for_the_close() {
+    let mut lines = vec![];
+    let stopped = serve(Box::new(ClosesLate), AT, None, &mut |line| {
+        lines.push(line.to_string());
+    });
+    assert_eq!(
+        stopped,
+        Err(NotServed::NotAtRest("a GPU hangs".to_string()))
+    );
+    assert_eq!(lines, ["counts", CLOSING, "closes"]);
+}
+
 const AT: Listen = Listen {
     host: [127, 0, 0, 1],
     port: 8000,
@@ -57,8 +101,9 @@ fn what_is_spent_goes_beside_the_server_and_before_the_lock() {
             Ok(())
         }),
         &mut |line| {
-            // The line about the lock is said behind it: the server of this test ends then.
-            if line != "listening" {
+            // The line about the lock is said behind it: the server of this test ends then, and
+            // the closing line is said.
+            if !["listening", CLOSING].contains(&line) {
                 assert!(gone.upgrade().is_none(), "the file is there still");
                 tell.send(()).expect("the server waits");
             }
@@ -68,7 +113,7 @@ fn what_is_spent_goes_beside_the_server_and_before_the_lock() {
     assert_eq!(stopped, Ok(Stopped::Signal(StopSignal::Terminate)));
     assert_eq!(
         (lines.len(), KEPT.load(Ordering::SeqCst)),
-        (2, 1),
+        (3, 1),
         "{lines:?}"
     );
 }

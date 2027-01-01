@@ -14,7 +14,8 @@ use std::sync::mpsc;
 use std::thread::JoinHandle;
 
 /// A served engine: a thread of its own owns the engine and polls it, and frontends send their
-/// requests here. Dropping it stops the engine and waits for that thread. `Q` is the queue that the
+/// requests here. Dropping it stops the engine and waits for that thread, but for one that
+/// [`ServedEngine::serve`] gave to a frontend: there `serve` waits. `Q` is the queue that the
 /// engine gives its clients.
 ///
 /// A panic on the engine's thread aborts the process: nobody could tell the waiting clients that
@@ -25,7 +26,7 @@ pub struct ServedEngine<Q> {
     /// What it shares with the engine's thread.
     handle: SessionHandle,
     info: ModelInfo,
-    thread: Option<JoinHandle<()>>,
+    pub(crate) thread: Option<JoinHandle<()>>,
     /// Whether a step has run past its time limit.
     late: Box<dyn Fn() -> bool + Send + Sync>,
     /// The version of the devices' driver, if the server was not tested on it.
