@@ -116,6 +116,7 @@ shell = [
   "tests/hardware/simt-capture",
   "tests/openai-goldens",
   "tests/planted-texts",
+  "tests/ports-read",
   "tests/plans",
   "tests/premise-checker",
   "tools/cli",

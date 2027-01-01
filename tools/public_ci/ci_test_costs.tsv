@@ -32,6 +32,7 @@ coral-test-plans/written_deepseek	0	7	38
 coral-test-plans/written_llama	0	7	62	1
 coral-test-plans/tiny	0	76	121
 coral-test-plans/written_qwen36_fp8	0	21	103
+coral-test-plans/ports_read	0	3	240
 coral-test-plans/card_tables	0	27	61
 coral-test-plans/compared_plan_lines	0	26	46
 coral-test-plans/copied_lists	0	27	69
@@ -128,6 +129,7 @@ coral-plan-verifier	5	13	0
 coral-planner-block-diffusion	1	0	0
 coral-planner-lm	76	36	0
 coral-policy-prefix-cache	1	5	28
+coral-ports-read	2	3	8
 coral-premise-checker	4	5	0
 coral-qwen36-defaults	0	0	0
 coral-qwen36-h100	0	1	3
