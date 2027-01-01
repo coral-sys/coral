@@ -4,9 +4,8 @@
 use crate::binaries::code::*;
 use crate::pools::{kept_scale, kept_scale_log2, V4_ENTRIES_128, V4_ENTRIES_4, V4_ROWS};
 use coral_kernel_contract_forms::{kernel_contract, part};
-use coral_kernel_contract_parts::kept::{
-    attend_kept, attend_kept_and_entries, listed_entries, listed_rows, PagedRows,
-};
+use coral_kernel_contract_parts::entries::listed_entries;
+use coral_kernel_contract_parts::kept::{attend_kept, attend_kept_and_entries, listed_rows, PagedRows};
 
 /// What FlashMLA's plan says of the work that it cut into `SMS` parts, `META` words each (the
 /// words: [`window_attention`]), over lists of `LISTED` tokens in blocks of `BLOCK`. `splits[t]` is
@@ -48,9 +47,9 @@ pub fn shares_of_work<
 /// together with the sink. It writes over the logarithms, `lse`, which nobody reads.
 ///
 /// The attention's kernel checks no number of a list and no count. **At a place that names no row,
-/// -1 or behind the count, it loads the last row of page 0** and sets it to zero
-/// (`splitkv_mla.cuh:538-539`, `:577-581`, `:594`), so the reads say that row. Whoever has page 0,
-/// its numbers reach no result.
+/// -1 or behind the count, it loads row `(2^32 - 1) % PAGE` of page 0** and sets it to zero
+/// (`splitkv_mla.cuh:538-539`, `:577-581`, `:594`): the last row, for pages of a power of two rows,
+/// so the reads say that row. Whoever has page 0, its numbers reach no result.
 ///
 /// `FILLED` heads are what the kernel is built for: those behind the GPU's own have queries of 0
 /// and results that nobody reads. Their sinks are read. `META` words say a part's share: its first

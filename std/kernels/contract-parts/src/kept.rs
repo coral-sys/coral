@@ -306,47 +306,16 @@ pub fn listed_rows<
     ];
 }
 
-/// What [`listed_rows`](fn@listed_rows) says, of a list of entries: one for a block of `BLOCK`
-/// positions, where a row reads all that are closed at its position: `closed[t]` of them, and the
-/// list has room for the most that a request can have. The entries' pool keeps every page.
-#[part]
-pub fn listed_entries<
-    const S: PagedRows,
-    const BLOCK: usize,
-    const COLUMNS: usize,
-    n: Live<ROWS>,
-    s: Live<REQS>,
-    pages: Live<ENTRY_PAGES, 1>,
->(
-    list: In![i32; ROWS, COLUMNS],
-    closed: In![i32; ROWS],
-    table: In![i32; REQS, S.TABLE_ROW],
-    lens: In![i32; REQS],
-    starts: In![i32; REQS + 1],
-) {
-    let own = |t, r| starts[r] <= t && t < starts[r + 1];
-    facts![
-        forall |t < n| 0 <= closed[t],
-        forall |t < n, r < s| own(t, r) ==> BLOCK * closed[t] <= lens[r] - starts[r + 1] + t + 1,
-        // In the order in which the plan verifier compares it: the length, the start, the count.
-        forall |t < n, r < s| own(t, r) ==> 1 < -lens[r] + starts[r + 1] - t + BLOCK * closed[t] + BLOCK,
-        forall |t < ROWS - n| closed[t + n] <= 0,
-        forall |x < ROWS * COLUMNS| -1 <= list[x] && list[x] < S.PAGE * pages,
-        forall |t < ROWS, k < COLUMNS| closed[t] <= k ==> list[t * COLUMNS + k] <= -1,
-        forall |t < n, r < s, p < S.TABLE_ROW, i < S.PAGE| own(t, r) && S.PAGE * p + i < closed[t]
-            ==> S.PAGE * table[r * S.TABLE_ROW + p] + i <= list[t * COLUMNS + S.PAGE * p + i]
-                && list[t * COLUMNS + S.PAGE * p + i] <= S.PAGE * table[r * S.TABLE_ROW + p] + i,
-    ];
-}
-
 /// `HEADS` queries over the last `WINDOW` kept rows of their request, their own among them, and
 /// over one sink a head. Behind the queries, the sinks and the results stand those of `EMPTY` heads
 /// that fill up to what the kernel takes: they are read and written and say nothing.
 ///
 /// **The call reads the kept rows that `list` names**, page times rows a page and place, which a
-/// launch in front makes; each whole, with the byte that fills its scales up. **The last row of
-/// page 0 is read for each place of a list that names no row**, and thrown away, whoever has that
-/// page.
+/// launch in front makes; each whole, with the byte that fills its scales up. **Row `(2^32 - 1) %
+/// PAGE` of page 0 is read for each place of a list that names no row**, and thrown away, whoever
+/// has that page (`splitkv_mla.cuh:538-539`). That is the last row where a page has a power of two
+/// rows, which the contract checks (2^30 is a multiple of the page), since its reads name the last
+/// row.
 #[part]
 pub fn attend_kept<
     F: Format,
@@ -382,6 +351,7 @@ pub fn attend_kept<
     requires![at lists: slid_rows::<{ S.PAGE }, { S.TABLE_ROW }, { S.MAX_LEN }, { S.MAX_SLOTS }, WINDOW, n, s, pages, held>(
         table, lens, starts, first, low, listed
     )];
+    checks![1_073_741_824 % S.PAGE == 0];
     reads![at attended:
         pool[S.PAGE_BYTES * p + S.ROW * i + size(F) * b]
             [t < ROWS, k < WINDOW, b < S.ROW / size(F), p < pages, i < S.PAGE]
@@ -449,9 +419,9 @@ pub fn attend_kept<
 /// [`attend_kept`], and over the entries of every block of `BLOCK` positions that is closed at the
 /// row's position, its own block's among them where it ends one: `closed[t]` of them, which a
 /// launch in front counts and lists in `list_2`, and says of both what
-/// [`listed_entries`](fn@listed_entries) has. They are kept in a pool of their own, `E`, which has
-/// a table of its own, `table_2`, and the step's lengths and starts, and whose page 0 is loaded in
-/// the same way.
+/// [`listed_entries`](fn@crate::entries::listed_entries) has. They are kept in a pool of their own,
+/// `E`, which has a table of its own, `table_2`, and the step's lengths and starts, and whose page
+/// 0 is loaded in the same way.
 #[part]
 pub fn attend_kept_and_entries<
     F: Format,
@@ -499,7 +469,12 @@ pub fn attend_kept_and_entries<
     requires![at lists: slid_rows::<{ S.PAGE }, { S.TABLE_ROW }, { S.MAX_LEN }, { S.MAX_SLOTS }, WINDOW, n, s, pages, held>(
         table, lens, starts, first, low, listed
     )];
-    checks![BLOCKS == E.PAGE * E.TABLE_ROW, S.MAX_LEN <= E.MAX_LEN];
+    checks![
+        BLOCKS == E.PAGE * E.TABLE_ROW,
+        S.MAX_LEN <= E.MAX_LEN,
+        1_073_741_824 % S.PAGE == 0,
+        1_073_741_824 % E.PAGE == 0,
+    ];
     requires![at entries: forall |x < held * E.TABLE_ROW| 0 <= table_2[x] && table_2[x] < entry_pages];
     reads![at attended:
         pool[S.PAGE_BYTES * p + S.ROW * i + size(F) * b]
@@ -655,7 +630,12 @@ pub fn attend_kept_and_chosen<
     requires![at lists: slid_rows::<{ S.PAGE }, { S.TABLE_ROW }, { S.MAX_LEN }, { S.MAX_SLOTS }, WINDOW, n, s, pages, held>(
         table, lens, starts, first, low, listed
     )];
-    checks![BLOCKS == E.PAGE * E.TABLE_ROW, S.MAX_LEN <= E.MAX_LEN];
+    checks![
+        BLOCKS == E.PAGE * E.TABLE_ROW,
+        S.MAX_LEN <= E.MAX_LEN,
+        1_073_741_824 % S.PAGE == 0,
+        1_073_741_824 % E.PAGE == 0,
+    ];
     requires![at entries: forall |x < held * E.TABLE_ROW| 0 <= table_2[x] && table_2[x] < entry_pages];
     reads![at attended:
         pool[S.PAGE_BYTES * p + S.ROW * i + size(F) * b]
