@@ -337,3 +337,36 @@ pub fn entry_of_rows<
         made_floats,
     );
 }
+
+/// What [`listed_rows`](fn@crate::kept::listed_rows) says, of a list of entries: one for a block of
+/// `BLOCK` positions, where a row reads all that are closed at its position: `closed[t]` of them,
+/// and the list has room for the most that a request can have. The entries' pool keeps every page.
+#[part]
+pub fn listed_entries<
+    const S: PagedRows,
+    const BLOCK: usize,
+    const COLUMNS: usize,
+    n: Live<ROWS>,
+    s: Live<REQS>,
+    pages: Live<ENTRY_PAGES, 1>,
+>(
+    list: In![i32; ROWS, COLUMNS],
+    closed: In![i32; ROWS],
+    table: In![i32; REQS, S.TABLE_ROW],
+    lens: In![i32; REQS],
+    starts: In![i32; REQS + 1],
+) {
+    let own = |t, r| starts[r] <= t && t < starts[r + 1];
+    facts![
+        forall |t < n| 0 <= closed[t],
+        forall |t < n, r < s| own(t, r) ==> BLOCK * closed[t] <= lens[r] - starts[r + 1] + t + 1,
+        // In the order in which the plan verifier compares it: the length, the start, the count.
+        forall |t < n, r < s| own(t, r) ==> 1 < -lens[r] + starts[r + 1] - t + BLOCK * closed[t] + BLOCK,
+        forall |t < ROWS - n| closed[t + n] <= 0,
+        forall |x < ROWS * COLUMNS| -1 <= list[x] && list[x] < S.PAGE * pages,
+        forall |t < ROWS, k < COLUMNS| closed[t] <= k ==> list[t * COLUMNS + k] <= -1,
+        forall |t < n, r < s, p < S.TABLE_ROW, i < S.PAGE| own(t, r) && S.PAGE * p + i < closed[t]
+            ==> S.PAGE * table[r * S.TABLE_ROW + p] + i <= list[t * COLUMNS + S.PAGE * p + i]
+                && list[t * COLUMNS + S.PAGE * p + i] <= S.PAGE * table[r * S.TABLE_ROW + p] + i,
+    ];
+}
