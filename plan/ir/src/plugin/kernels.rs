@@ -51,6 +51,11 @@ pub struct DeclaredKernel {
     /// The cells that a launch of it loads and that count for nothing. Each has to be one that an
     /// event of the contract reads.
     pub masked: Vec<ViewData>,
+    /// The facts that its launches ask for the value alone: with numbers of which they do not hold
+    /// a launch still touches what the contract says and nothing else, and what it computes is not
+    /// what the contract says. A plan that states a value of the contract has to ask them, and one
+    /// that states none has to leave them out.
+    pub for_value: Vec<AssertData>,
 }
 
 /// **The kernels that a target has.** Plain Rust behind it, trusted (assumption

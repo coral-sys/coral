@@ -28,6 +28,7 @@ use vstd::prelude::*;
 pub mod contract;
 pub mod enc;
 pub mod events;
+pub mod for_value;
 pub mod key;
 pub mod leaves;
 pub mod normal;

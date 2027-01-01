@@ -562,6 +562,12 @@ pub mod buffers {
                 let fact_ = k_::eq(k_::rem(x.at(0), 2), 0);
                 b_.once(at_.clone(), fact_);
             }
+            {
+                let () = only_a_contract_says_this_;
+                let at_ = b.clone();
+                let fact_ = k_::le(0, x.at(0));
+                b_.requires_for_value_at(at_.clone(), fact_);
+            }
         }
         let fact_ =
             k_::apart({

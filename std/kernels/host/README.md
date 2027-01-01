@@ -12,7 +12,7 @@ with their scales, the fifth fills a staging slot:
 - the byte kernel (`made::HostFp4Kernel`): the matrices of FP4 experts that a GPU gets, their codes laid in tiles (coral/fp4-tiles) and
   their scales in the order of the card's product, less by one number (coral/fp4-scales). Its unit is a slice's, a run of whole
   matrices, and its launch says behind the slice's words how they are made; so it has the slice's contract. It writes the operator's
-  value for every byte that the weight may have, as plain bytes (coral/u8). It reads the weight as plain bytes too, or in a file's own format (coral/u8-within), where a byte that is no scale has no value.
+  value for every byte that the weight may have, as plain bytes (coral/u8), and may write scales in their own format (coral/u8-within, 1 to 12) when the file's format holds only valid scales. It reads the weight as plain bytes too, or in a file's own format (coral/u8-within), where a byte that is no scale has no value.
 - the cut of codes and scales (`scaled_unit::HostScaledKernel`): a GPU's part of an FP8 weight, whose numbers share a scale by blocks. The part is
   a run of each line's numbers or a run of whole lines, and only whole blocks; its codes are one cut and the scales after them another. Its
   launch is a slice's and says after those words the numbers of a line of the whole, the lines and the numbers of a block, and the four bytes
@@ -54,7 +54,7 @@ one, so a card's declarations of its kernels do not name it: its contract is the
 
 ## Controls
 `mut-host-slice-other-part` (`src/meets.rs`): a run of one part handed in as the run of another. `mut-host-slice-run-from-its-section` (`src/slice.rs`): a run copied from its section's first element.
-`mut-host-made-first-matrices` (`src/made.rs`): the first matrices of all in place of the part's. `mut-host-made-any-format` (`src/made.rs`): a weight in a number format that nothing says of what it reads a byte as.
+`mut-host-made-first-matrices` (`src/made.rs`): the first matrices of all in place of the part's. `mut-host-made-any-format` (`src/made.rs`): a weight in a number format that the host check does not recognize. `mut-host-made-fewer-scales` (`src/made.rs`): stored scales in a number format that omits the largest valid scale.
 `mut-host-scaled-whole-line` (`src/meets/scaled/data.rs`): the part's scales looked up with the whole's line in place of its own. `mut-host-scales-block-before` (`src/scaled.rs`): the scales of the block before the run's first.
 `mut-host-slice-row-of-another-run` (`src/kernel.rs`): an op row whose runs start elsewhere taken for the unit's. `mut-host-slice-other-format` (`src/kernel.rs`): a cut that writes in another number format than it reads.
 `mut-host-slice-runs-exchanged` (`src/meets/launch.rs`): the launch of a slice with two runs exchanged, in sections as wide and as long, taken for the same.

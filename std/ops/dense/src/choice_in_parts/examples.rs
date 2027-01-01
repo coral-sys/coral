@@ -159,11 +159,11 @@ pub open spec fn two(a: real, x: real, b: real, y: real) -> Seq<Seq<Tensor>> {
     seq![seq![seq![a, x]], seq![seq![b, y]]]
 }
 
-/// Which entry `best_of_parts` allows as the one best of two such parts. It never allows an empty
-/// result.
+/// Which entry `best_of_parts` allows as the one best of two such parts, of numbers that a choice
+/// tells as they are. It never allows an empty result.
 proof fn lemma_one_of_two(a: real, x: real, b: real, y: real)
     requires
-        b >= 0real,
+        b >= 0real && told_entry(b) == b && told_entry(a) == a,
     ensures
         best_of_parts(two(a, x, b, y), 1, seq![b]) <==> a < 0real || y >= x || a == b,
         a >= 0real ==> (best_of_parts(two(a, x, b, y), 1, seq![a]) <==> x >= y || a == b),
@@ -208,13 +208,14 @@ proof fn lemma_one_of_two(a: real, x: real, b: real, y: real)
     assert(seq![a][0] == a && seq![b][0] == b && seq![-1real][0] == -1real);
 }
 
-/// Of two parts' entries with equal scores, `choice_among_parts` takes that of the first part.
+/// Of two parts' entries with equal scores, `choice_among_parts` takes that of the first part, and
+/// tells its number by `told_entry`.
 proof fn lemma_the_first_of_equals(a: real, b: real, x: real)
     requires
         a >= 0real,
         b >= 0real,
     ensures
-        choice_among_parts(two(a, x, b, x), 1) == seq![a],
+        choice_among_parts(two(a, x, b, x), 1) == seq![told_entry(a)],
 {
     let part_results = two(a, x, b, x);
     let (t, there) = (part_scores(part_results, 1), part_has_entry(part_results, 1));
@@ -223,7 +224,7 @@ proof fn lemma_the_first_of_equals(a: real, b: real, x: real)
     let cells = taken_cells(t, there, 1);
     lemma_one_taken(t, there, cells);
     assert(cells =~= seq![0int]);
-    assert(choice_among_parts(part_results, 1) =~= seq![a]);
+    assert(choice_among_parts(part_results, 1) =~= seq![told_entry(a)]);
 }
 
 /// Of two cells with the same score, only the first is taken.
@@ -258,11 +259,27 @@ pub proof fn example_of_the_one_choice()
         choice_among_parts(two(0real, 2real, 1real, 3real), 1) != seq![0real],
         choice_among_parts(two(-1real, 9real, 1real, 3real), 1) != seq![-1real],
 {
+    lemma_told_as_it_is(0);
+    lemma_told_as_it_is(7);
     lemma_the_first_of_equals(0real, 1real, 3real);
     lemma_the_first_of_equals(7real, 1real, 3real);
     example_of_two_parts();
     lemma_choice_among_parts(two(0real, 2real, 1real, 3real), 1);
     lemma_choice_among_parts(two(-1real, 9real, 1real, 3real), 1);
+}
+
+/// **A number that names no entry has an answer as well**: 2.5 is told as 2, and 3,000,000,000,
+/// which no signed word of 32 bits holds, as the largest number that one does.
+pub proof fn example_of_numbers_that_name_no_entry()
+    ensures
+        choice_among_parts(two(2.5real, 3real, 1real, 3real), 1) == seq![2real],
+        choice_among_parts(two(3000000000real, 3real, 1real, 3real), 1) == seq![2147483647real],
+{
+    reveal(told_entry);
+    reveal(whole_up_to);
+    assert(2.5real.floor() == 2 && 3000000000real.floor() == 3000000000);
+    lemma_the_first_of_equals(2.5real, 1real, 3real);
+    lemma_the_first_of_equals(3000000000real, 1real, 3real);
 }
 
 /// **What a best choice among the parts may be**: the entry with the better score; of two with the
@@ -277,6 +294,9 @@ pub proof fn example_of_two_parts()
         best_of_parts(two(-1real, 9real, 1real, 3real), 1, seq![1real]),
         !best_of_parts(two(-1real, 9real, 1real, 3real), 1, seq![-1real]),
 {
+    lemma_told_as_it_is(-1);
+    lemma_told_as_it_is(0);
+    lemma_told_as_it_is(1);
     lemma_one_of_two(0real, 2real, 1real, 3real);
     lemma_one_of_two(0real, 3real, 1real, 3real);
     lemma_one_of_two(-1real, 9real, 1real, 3real);

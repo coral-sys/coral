@@ -171,6 +171,11 @@ pub fn rows_of_first<F: Format, const WORLD: usize, const WIDTH: usize, n: Live<
 /// **It is one value on all GPUs, so what makes it has to give the same numbers in the same order
 /// from the same bytes**, of equal scores too: the operator has this one answer
 /// (`choice_among_parts`).
+///
+/// **It asks nothing of the numbers.** They stand in f32, of which no fact can speak. So the
+/// operator has an answer for every one, which the i32 of the result holds (`told_entry`): its
+/// whole part, and 2^31 - 1 for a larger one, as the card turns an f32 into an i32. The parts tell
+/// whole numbers below 2^24, which stay as they are.
 #[part]
 pub fn choice_of_parts<const WORLD: usize, const CHOSEN: usize, n: Live<ROWS>>(
     told: In![f32; n, CHOSEN + CHOSEN],

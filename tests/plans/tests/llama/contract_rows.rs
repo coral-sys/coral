@@ -72,6 +72,7 @@ fn computes(
             keyed: None,
             keys: vec![],
             formats: vec![],
+            for_value: vec![],
         },
         nodes.to_vec(),
     )

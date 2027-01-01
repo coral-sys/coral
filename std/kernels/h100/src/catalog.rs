@@ -266,6 +266,7 @@ macro_rules! entries_of {
                     keyed,
                     keys: variant.keys()?.into_iter().map(|(port, group, index)| EntryKey { port, group, index }).collect(),
                     formats: variant.formats()?,
+                    for_value: variant.for_value()?,
                     origin: Some(variant.origin()?),
                 })
             }

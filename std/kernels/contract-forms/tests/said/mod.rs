@@ -312,6 +312,12 @@ impl Builder {
         self.0
             .extend(f.0.into_iter().map(|f| format!("requires {}: {f}", l.0)));
     }
+    pub fn requires_for_value_at(&mut self, l: LaunchRef, f: Facts) {
+        self.0.extend(
+            f.0.into_iter()
+                .map(|f| format!("requires for the value {}: {f}", l.0)),
+        );
+    }
     pub fn requires(&mut self, f: impl IntoFacts) {
         self.0
             .extend(f.facts().0.into_iter().map(|f| format!("requires: {f}")));

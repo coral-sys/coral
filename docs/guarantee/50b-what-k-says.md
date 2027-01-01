@@ -59,7 +59,8 @@
   state: that the length which AMD's attention is told for a text ends with a page, without which it would read places that the text
   has not written. The small kernel before it sees to that, and AMD's entry looks at it once more and writes nothing where it is not so.
   DeepSeek-V4's experts, `sorted_fp4_experts`, state
-  a range for each number that their count and their sort leave, and each launch that is given one asks for it. The sort counts on from the
+  a range for each number that their count and their sort leave, and each launch that is given one asks for it; in a step of the model
+  they also ask that each incoming choice be from 0 to 255. The sort counts on from the
   place where an expert's entries begin. That there is room for all of them behind a place in range is the count's work, trusted
   with K and said by no clause. V4's attention does so too: `window_attention` for each processor's share of the work, `prompt_entries.once`
   and `prompt_chosen` for where a request's pages begin among those that are unpacked and for the places in the lists.

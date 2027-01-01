@@ -1,0 +1,12 @@
+# Control: a number larger than an `i32` holds is told as it is, so 3,000,000,000 as itself.
+[planted_features.expect."PF-coral-op-dense.mut-choice-of-parts-told-past-a-word"]
+site = "std/ops/dense/src/choice_in_parts.rs::lemma_whole_up_to"
+[[planted_features.expect."PF-coral-op-dense.mut-choice-of-parts-told-past-a-word".edit]]
+file = "std/ops/dense/src/choice_in_parts.rs"
+fn = "whole_up_to"
+replace = '''
+        top as real
+'''
+with = '''
+        x.floor() as real
+'''

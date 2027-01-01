@@ -7,10 +7,10 @@ use crate::formats::all_brought;
 use crate::key::PortKey;
 use crate::num::{Num, WhyNot};
 use crate::ranks::is_in_fact;
-use crate::wire::{affine_back, contract_back, view_back};
+use crate::wire::{affine_back, asserts_back, contract_back, view_back};
 use coral_plan_ir::ids::BufferIx;
 use coral_plan_schema::binary::{BinaryFormat, BinaryUse};
-use coral_plan_schema::contract_data::{AffineWire, ContractWire, ViewWire};
+use coral_plan_schema::contract_data::{AffineWire, AssertWire, ContractWire, ViewWire};
 use coral_plan_schema::contract_entry::EntryOrigin;
 use coral_plan_schema::declared::{DeclaredOpText, OpModeWire};
 use coral_plan_schema::ids::{BufferIxWire, ParamIxWire};
@@ -159,6 +159,12 @@ impl<Row: Copy> Variant<Row> {
             .cloned()
             .map(view_back)
             .collect())
+    }
+
+    /// The facts that its launches ask for the value alone.
+    pub fn for_value(&self) -> Result<Vec<AssertWire>, WhyNot> {
+        asserts_back(self.built()?.for_value.clone())
+            .ok_or("a fact that is asked for the value alone has no written form")
     }
 
     /// The inputs whose numbers place other rows.

@@ -1,5 +1,6 @@
 //! Writers and den facts of launches and their arguments, events, operands, ports, body nodes and
 //! outputs.
+use super::for_value::*;
 use super::*;
 use coral_plan_ir::data::*;
 use coral_plan_ir::ids::*;
@@ -249,9 +250,25 @@ pub(super) proof fn lemma_arg_den(a: ArgData, b: ArgData)
     }
 }
 
-pub(super) fn put_event(out: &mut Vec<Tok>, e: &EventData)
+/// The first four parts of an event: its launches, whom it waits for, its reads and its writes.
+spec fn event_head(e: EventData) -> Seq<KeyTree> {
+    seq![
+        trees_launch(e.launches@),
+        trees_u64(e.preds@),
+        trees_view(e.reads@),
+        trees_view(e.writes@),
+    ]
+}
+
+/// An event with `asks` in the place of what it asks.
+spec fn event_asking(e: EventData, asks: KeyTree) -> KeyTree {
+    KeyTree::Node(event_head(e).push(asks).push(trees_assert(e.int_post@)))
+}
+
+/// Writes the start of an event and its first four parts.
+fn put_event_head(out: &mut Vec<Tok>, e: &EventData)
     ensures
-        final(out)@ == old(out)@ + enc(tree_event(*e)),
+        final(out)@ == old(out)@ + seq![Tok::Open] + enc_from(event_head(*e), 0),
 {
     let ghost start = out@;
     put_open(out);
@@ -281,14 +298,27 @@ pub(super) fn put_event(out: &mut Vec<Tok>, e: &EventData)
     put_views(out, &e.writes);
     proof {
         lemma_push_step(start, acc3, trees_view(e.writes@), b3, out@);
+        assert(acc3.push(trees_view(e.writes@)) =~= event_head(*e));
     }
-    let ghost acc4 = acc3.push(trees_view(e.writes@));
-    let ghost b4 = out@;
-    put_asserts(out, &e.int_pre);
+}
+
+/// Writes the last part of an event, the facts behind it, and its end; `asks` stands before them.
+fn put_event_end(
+    out: &mut Vec<Tok>,
+    e: &EventData,
+    Ghost(start): Ghost<Seq<Tok>>,
+    Ghost(asks): Ghost<KeyTree>,
+)
+    requires
+        old(out)@ == start + seq![Tok::Open] + enc_from(event_head(*e), 0) + enc(asks),
+    ensures
+        final(out)@ == start + enc(event_asking(*e, asks)),
+{
+    let ghost acc4 = event_head(*e);
     proof {
-        lemma_push_step(start, acc4, trees_assert(e.int_pre@), b4, out@);
+        lemma_push_step(start, acc4, asks, start + seq![Tok::Open] + enc_from(acc4, 0), out@);
     }
-    let ghost acc5 = acc4.push(trees_assert(e.int_pre@));
+    let ghost acc5 = acc4.push(asks);
     let ghost b5 = out@;
     put_asserts(out, &e.int_post);
     proof {
@@ -298,7 +328,20 @@ pub(super) fn put_event(out: &mut Vec<Tok>, e: &EventData)
     put_close(out);
     proof {
         lemma_node_bytes(start, acc6, enc_from(acc6, 0));
-        assert(acc6 =~= seq![
+    }
+}
+
+pub(super) fn put_event(out: &mut Vec<Tok>, e: &EventData)
+    ensures
+        final(out)@ == old(out)@ + enc(tree_event(*e)),
+{
+    let ghost start = out@;
+    put_event_head(out, e);
+    put_asserts(out, &e.int_pre);
+    let ghost asks = trees_assert(e.int_pre@);
+    put_event_end(out, e, Ghost(start), Ghost(asks));
+    proof {
+        assert(event_head(*e).push(asks).push(trees_assert(e.int_post@)) =~= seq![
             trees_launch(e.launches@),
             trees_u64(e.preds@),
             trees_view(e.reads@),
@@ -306,8 +349,23 @@ pub(super) fn put_event(out: &mut Vec<Tok>, e: &EventData)
             trees_assert(e.int_pre@),
             trees_assert(e.int_post@),
         ]);
-        assert(out@ =~= start + enc(KeyTree::Node(acc6)));
     }
+}
+
+/// An event without those of its asks that are among `marked`; all else is as it was.
+pub closed spec fn tree_event_unmarked(e: EventData, marked: Seq<AssertData>) -> KeyTree {
+    event_asking(e, trees_assert(unmarked(e.int_pre@, marked)))
+}
+
+/// Writes an event without those of its asks that are among `marked`.
+pub(super) fn put_event_unmarked(out: &mut Vec<Tok>, e: &EventData, marked: &Vec<AssertData>)
+    ensures
+        final(out)@ == old(out)@ + enc(tree_event_unmarked(*e, marked@)),
+{
+    let ghost start = out@;
+    put_event_head(out, e);
+    put_unmarked(out, &e.int_pre, marked);
+    put_event_end(out, e, Ghost(start), Ghost(trees_assert(unmarked(e.int_pre@, marked@))));
 }
 
 pub(super) proof fn lemma_event_den(a: EventData, b: EventData)

@@ -4,6 +4,7 @@
 //! plan's buffer its own one begins. `placed` compares the two contracts token by token, so every
 //! field of both; nothing is renumbered in silence, and no digest is read.
 use super::contract::*;
+use super::for_value::*;
 use super::*;
 use coral_plan_ir::data::*;
 use coral_plan_ir::ids::*;
@@ -175,16 +176,22 @@ pub closed spec fn names_no_value(c: ContractData) -> bool {
 /// **Contract `c` of a plan is the declaration's contract `k`, put where `o` says**: the same
 /// tokens in the same order, each number the one that stands for the declaration's, each position
 /// moved by the one place of its buffer. So an argument, the view that it belongs to and the fact
-/// about it can not move apart. A contract without values has the same events, compared alike, and
-/// names none.
-pub closed spec fn placed(o: OriginData, k: ContractData, c: ContractData) -> bool {
+/// about it can not move apart. A contract without values has the same events, compared alike, but
+/// for the facts `for_value`: a launch asks those for the value alone, so such a contract may not
+/// ask them. It names no value.
+pub closed spec fn placed(
+    o: OriginData,
+    k: ContractData,
+    for_value: Seq<AssertData>,
+    c: ContractData,
+) -> bool {
     &&& places_plain(o)
     &&& if o.values {
         toks_placed(o, enc(grown(o, tree_contract(k))), enc(tree_contract(c)))
     } else {
         names_no_value(c) && toks_placed(
             o,
-            enc(grown(o, trees_event(k.events@))),
+            enc(grown(o, trees_event_unmarked(k.events@, for_value))),
             enc(trees_event(c.events@)),
         )
     }
@@ -1122,40 +1129,43 @@ fn check_names_no_value(c: &ContractData) -> (r: bool)
 pub struct DeclaredTokens {
     /// Of the whole contract, for a plan's contract that says what is computed.
     whole: Vec<Tok>,
-    /// Of its events alone, for one that names no value.
+    /// Of its events alone, without what they ask for the value, for one that names no value.
     events: Vec<Tok>,
 }
 
 impl DeclaredTokens {
-    /// They are those of contract `k`.
-    pub closed spec fn are_of(self, k: ContractData) -> bool {
-        self.whole@ == enc(tree_contract(k)) && self.events@ == enc(trees_event(k.events@))
+    /// They are those of contract `k`, which asks the facts `for_value` for the value alone.
+    pub closed spec fn are_of(self, k: ContractData, for_value: Seq<AssertData>) -> bool {
+        self.whole@ == enc(tree_contract(k)) && self.events@ == enc(
+            trees_event_unmarked(k.events@, for_value),
+        )
     }
 
     /// The tokens of `k`.
-    pub fn of(k: &ContractData) -> (r: Self)
+    pub fn of(k: &ContractData, for_value: &Vec<AssertData>) -> (r: Self)
         ensures
-            r.are_of(*k),
+            r.are_of(*k, for_value@),
     {
         let mut events: Vec<Tok> = Vec::new();
-        put_events(&mut events, &k.events);
-        assert(events@ =~= enc(trees_event(k.events@)));
+        put_events_unmarked(&mut events, &k.events, for_value);
+        assert(events@ =~= enc(trees_event_unmarked(k.events@, for_value@)));
         DeclaredTokens { whole: contract_tokens(k), events }
     }
 }
 
-/// Whether contract `c` is the declaration's contract `k`, whose tokens are `declared`, put where
-/// `o` says. Linear in their size.
+/// Whether contract `c` is the declaration's contract `k`, which asks the facts `f` for the value
+/// alone and whose tokens are `declared`, put where `o` says. Linear in their size.
 pub fn check_contract_placed(
     o: &OriginData,
     declared: &DeclaredTokens,
     c: &ContractData,
     Ghost(k): Ghost<ContractData>,
+    Ghost(f): Ghost<Seq<AssertData>>,
 ) -> (r: bool)
     requires
-        declared.are_of(k),
+        declared.are_of(k, f),
     ensures
-        r ==> placed(*o, k, *c),
+        r ==> placed(*o, k, f, *c),
 {
     if !check_places_plain(o) {
         return false;
@@ -1173,7 +1183,11 @@ pub fn check_contract_placed(
     let mut us: Vec<Tok> = Vec::new();
     put_events(&mut us, &c.events);
     assert(us@ =~= enc(trees_event(c.events@)));
-    check_token_list_placed(o, &grown_toks(o, &declared.events, Ghost(trees_event(k.events@))), &us)
+    check_token_list_placed(
+        o,
+        &grown_toks(o, &declared.events, Ghost(trees_event_unmarked(k.events@, f))),
+        &us,
+    )
 }
 
 } // verus!

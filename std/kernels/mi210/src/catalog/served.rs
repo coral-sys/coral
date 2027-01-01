@@ -10,7 +10,7 @@ use coral_plan_schema::contract_entry::{
 };
 use coral_plan_schema::contract_form;
 use coral_plan_schema::plan_numbers;
-use coral_plan_schema::data::{AffineWire, ContractWire, PolicyWire, ViewWire};
+use coral_plan_schema::data::{AffineWire, AssertWire, ContractWire, PolicyWire, ViewWire};
 use coral_plan_schema::ids::{BufferIxWire, ParamIxWire};
 use coral_plan_schema::kernel::*;
 use coral_plan_schema::text_read::TextRead;
@@ -187,6 +187,7 @@ pub(super) struct Given {
     pub(super) keys: Vec<(usize, Option<AffineWire>, AffineWire)>,
     pub(super) formats: Vec<BinaryFormat>,
     pub(super) masked: Vec<ViewWire>,
+    pub(super) for_value: Vec<AssertWire>,
     pub(super) origin: EntryOrigin,
 }
 
@@ -230,6 +231,7 @@ macro_rules! given {
             keys: $variant.keys()?,
             formats: $variant.formats()?,
             masked: $variant.masked()?,
+            for_value: $variant.for_value()?,
             origin: $variant.origin()?,
         }
     };
@@ -341,6 +343,7 @@ impl Given {
             keyed,
             keys: self.keys.iter().map(key).collect(),
             formats: self.formats.clone(),
+            for_value: self.for_value.clone(),
             origin: Some(self.origin.clone()),
         })
     }

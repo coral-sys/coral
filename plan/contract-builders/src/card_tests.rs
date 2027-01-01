@@ -153,6 +153,7 @@ fn once(row: u64, _: &[i64]) -> Option<DeclaredWire> {
         // Of a buffer that every launch reads, of one that nobody reads, and of one that the later
         // launches read alone.
         masked: [0, 1, 2].map(view).to_vec(),
+        for_value: vec![],
         once_launches: 1,
     })
 }
@@ -267,6 +268,7 @@ fn once_on_two(_: u64, _: &[i64]) -> Option<DeclaredWire> {
         buffers: buffers.collect(),
         placement_ports: vec![],
         masked: vec![],
+        for_value: vec![],
         once_launches: 2,
     })
 }
