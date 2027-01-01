@@ -9,7 +9,7 @@
 //! token reads, and each of these facts is checked on a finished block. If a plan writes its facts
 //! in another form than the one read here, the words have no writer, and `record_reads` refuses the
 //! plan at open.
-use super::record_window::{conclusion_of, has_word, linear_is_zero, table_of, BlockSpan};
+use super::record_window::{conclusion_of, has_word, linear_is_zero, table_of, FactPlaces};
 use super::record_writer::CellsWritePlan;
 use coral_plan_ir::data::{AssertData, LinearData, VarData, WordData};
 use coral_spec::model::value::WordKindData;
@@ -64,34 +64,24 @@ fn two_dims(l: &LinearData) -> (r: Option<(i64, i64)>) {
 
 /// The first byte of the runs and the most runs of a batched request, if `w` is the last position
 /// of run `i` of batched request `r`.
-fn runs_of(places: &[BlockSpan], w: &WordData) -> (r: Option<(usize, u32)>) {
+fn runs_of(places: FactPlaces<'_>, w: &WordData) -> (r: Option<(usize, u32)>) {
     let (by_request, run) = two_dims(&w.index)?;
     if run != 2 || by_request < 2 || by_request % 2 != 0 || by_request > 2 * (u32::MAX as i64)
         || w.index.constant < 1 || !matches!(w.kind, WordKindData::I32) {
         return None;
     }
     let off = ((w.index.constant - 1) as u64).checked_mul(4)?;
-    let mut k: usize = 0;
-    while k < places.len()
-        decreases places@.len() - k,
-    {
-        let p = &places[k];
-        if p.buffer.0 == w.buffer.0 {
-            return if p.start <= p.end && off < (p.end - p.start) as u64 {
-                Some((p.start + off as usize, (by_request / 2) as u32))
-            } else {
-                None
-            };
-        }
-        k += 1;
-    }
-    None
+    Some((places.byte_of(w.buffer, off)?, (by_request / 2) as u32))
 }
 
 /// What the table at byte `from` holds, if a fact says that it is the first position of the first
 /// page that a batched request lists in one of the stores.
-fn base_of(places: &[BlockSpan], facts: &[AssertData], cells: &[CellsWritePlan], from: usize) -> (r:
-    Option<RunBase>) {
+fn base_of(
+    places: FactPlaces<'_>,
+    facts: &[AssertData],
+    cells: &[CellsWritePlan],
+    from: usize,
+) -> (r: Option<RunBase>) {
     let mut i: usize = 0;
     while i < facts.len()
         decreases facts@.len() - i,
@@ -125,7 +115,7 @@ fn base_of(places: &[BlockSpan], facts: &[AssertData], cells: &[CellsWritePlan],
 /// is at least 0.
 #[allow(clippy::manual_map, reason = "Verus reads a plain match; Option::map takes a closure it does not specify")]
 fn lists_in(
-    places: &[BlockSpan],
+    places: FactPlaces<'_>,
     facts: &[AssertData],
     a: &AssertData,
     cells: &[CellsWritePlan],
@@ -158,10 +148,10 @@ fn lists_in(
 }
 
 /// Appends to `out` the lists that `facts` name, each once. `facts` are those that one of the
-/// plan's copies leaves. `places`: which buffer holds which bytes of the block.
+/// plan's copies leaves. `places`: where the words of the block are found.
 pub(super) fn find_groups(
     facts: &[AssertData],
-    places: &[BlockSpan],
+    places: FactPlaces<'_>,
     cells: &[CellsWritePlan],
     out: &mut Vec<GroupsListPlan>,
 ) {
@@ -187,3 +177,81 @@ pub(super) fn find_groups(
 }
 
 } // verus!
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::staged_facts::record_window::BlockSpan;
+    use coral_plan_dataflow::block_table::Column;
+    use coral_plan_ir::data::AffineData;
+    use coral_plan_ir::ids::BufferIx;
+
+    /// The word at `at`, and the words that the coordinates add.
+    fn word(at: i64, dims: &[(i64, u64)]) -> WordData {
+        WordData {
+            buffer: BufferIx(7),
+            kind: WordKindData::I32,
+            index: LinearData {
+                constant: at,
+                terms: dims.iter().map(|&(c, d)| (c, VarData::Dim(d))).collect(),
+                stride_terms: vec![],
+            },
+        }
+    }
+
+    /// The first byte of the runs that the plan's fact names, with up to 3 runs for each request
+    /// from word 10 on, counted from the words from 40 on, for the tokens' words from 50 on.
+    fn found(plugin: &[Column]) -> Vec<(usize, u32)> {
+        let fact = AssertData::AllHold {
+            rank: 3,
+            bounds: vec![],
+            guards: vec![],
+            conclusion: AffineData {
+                linear: LinearData {
+                    constant: 1,
+                    terms: vec![],
+                    stride_terms: vec![],
+                },
+                words: vec![
+                    (1, word(40, &[(1, 1)])),
+                    (1, word(11, &[(6, 1), (2, 2)])),
+                    (-1, word(50, &[(1, 0)])),
+                ],
+            },
+        };
+        let cells = CellsWritePlan {
+            starts_at: 0,
+            lens_at: 20,
+            slots_at: 36,
+            kind: WordKindData::I32,
+            slot_kind: WordKindData::I32,
+            requests: 4,
+            tokens: 4,
+            cells: 16,
+            first_at: None,
+        };
+        let spans = &[BlockSpan {
+            buffer: BufferIx(7),
+            start: 0,
+            end: 400,
+        }];
+        let mut out = vec![];
+        find_groups(&[fact], FactPlaces { spans, plugin }, &[cells], &mut out);
+        out.iter().map(|x| (x.runs, x.most)).collect()
+    }
+
+    /// A plugin's table with that fact is the plugin's, whether its words stand for the runs or for
+    /// what they are counted from.
+    #[test]
+    fn a_plugins_table_is_no_list_of_groups() {
+        let column = |word: usize, n| Column {
+            at: 4 * word,
+            step: 4,
+            n,
+            kind: WordKindData::I32,
+        };
+        assert_eq!(found(&[]), [(40, 3)]);
+        assert_eq!(found(&[column(34, 6)]), [(40, 3)]);
+        assert_eq!(found(&[column(10, 24)]), []);
+        assert_eq!(found(&[column(40, 4)]), []);
+    }
+}

@@ -16,6 +16,7 @@ pub mod leaf;
 pub mod listed;
 pub mod lists;
 pub mod picks;
+pub mod plugin_table;
 pub mod room;
 pub mod rows;
 pub mod step;

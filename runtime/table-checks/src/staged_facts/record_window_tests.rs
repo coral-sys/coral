@@ -1,6 +1,7 @@
 //! The two words of a store that is read a window back are found by the plan's facts.
-use super::record_window::{find_window, BlockSpan};
+use super::record_window::{find_window, FactPlaces, BlockSpan, WindowWritePlan};
 use super::record_writer::CellsWritePlan;
+use coral_plan_dataflow::block_table::Column;
 use coral_plan_ir::data::{AffineData, AssertData, LinearData, VarData, WordData};
 use coral_plan_ir::ids::{BufferIx, ParamIx};
 use coral_spec::model::value::WordKindData::I32;
@@ -152,10 +153,21 @@ fn places(start: usize) -> [BlockSpan; 2] {
     ]
 }
 
+/// `find_window`, where no plugin has a table.
+fn window_in(
+    facts: &[AssertData],
+    spans: &[BlockSpan],
+    store: usize,
+    w: &CellsWritePlan,
+) -> Option<WindowWritePlan> {
+    let plugin = &[];
+    find_window(facts, FactPlaces { spans, plugin }, store, w)
+}
+
 /// The first words of `listed` and `low`, and the window, that `facts` name for the store with the
 /// cells `w`.
 fn found(facts: &[AssertData], w: &CellsWritePlan) -> Option<(i64, i64, u32)> {
-    let x = find_window(facts, &places(0), 3, w)?;
+    let x = window_in(facts, &places(0), 3, w)?;
     assert!(matches!((x.store, x.listed.1, x.low.1), (3, I32, I32)));
     Some((x.listed.0 as i64 / 4, x.low.0 as i64 / 4, x.back))
 }
@@ -204,20 +216,20 @@ fn the_words_lie_where_the_part_lies() {
         first_at: w.first_at.map(|x| 64 + x),
         ..w
     };
-    let x = find_window(&all, &places(64), 0, &second_table).unwrap();
+    let x = window_in(&all, &places(64), 0, &second_table).unwrap();
     assert_eq!(
         (x.listed.0, x.low.0),
         (64 + 4 * LISTED as usize, 64 + 4 * LOW as usize)
     );
     assert!(
-        find_window(&all, &places(64), 0, &w).is_none(),
+        window_in(&all, &places(64), 0, &w).is_none(),
         "tables of another place"
     );
     // A block that ends inside `low`, and one whose copy is not listed.
     let [other, mut short] = places(64);
     short.end = 64 + 4 * (LOW as usize + TOKENS as usize) - 1;
-    assert!(find_window(&all, &[other, short], 0, &second_table).is_none());
-    assert!(find_window(&all, &[other], 0, &second_table).is_none());
+    assert!(window_in(&all, &[other, short], 0, &second_table).is_none());
+    assert!(window_in(&all, &[other], 0, &second_table).is_none());
 }
 
 #[test]
@@ -253,4 +265,33 @@ fn words_that_no_fact_names_are_not_found() {
             "without fact {needed}"
         );
     }
+}
+
+/// **A plugin's word with the facts of one of the two is not taken for it**, and the facts of the
+/// engine's own, behind the plugin's, still name them.
+#[test]
+fn a_plugins_words_are_its_own() {
+    let column = |at: i64, n| Column {
+        at: 4 * at as usize,
+        step: 4,
+        n,
+        kind: I32,
+    };
+    let w = cells(Some(FIRST));
+    let (first, second) = (
+        facts(FIRST, LISTED, LOW),
+        facts(FIRST, LISTED + 5, LOW + 20),
+    );
+    let both = [first, second].concat();
+    let found = |plugin: &[Column]| {
+        let spans = &places(0);
+        let x = find_window(&both, FactPlaces { spans, plugin }, 0, &w)?;
+        Some((x.listed.0 as i64 / 4, x.low.0 as i64 / 4))
+    };
+    assert_eq!(found(&[]), Some((LISTED, LOW)));
+    let (listed, low) = (column(LISTED, 4), column(LOW, 8));
+    assert_eq!(found(&[listed]), Some((LISTED + 5, LOW)));
+    assert_eq!(found(&[low]), Some((LISTED, LOW + 20)));
+    assert_eq!(found(&[listed, low]), Some((LISTED + 5, LOW + 20)));
+    assert_eq!(found(&[listed, column(LISTED + 5, 4)]), None);
 }

@@ -2,7 +2,7 @@
 //! a step are an attention over the rows of all tokens up to its own. So each token of an answer
 //! depends on the whole text before it.
 use crate::model::{file, model_of, VOCAB};
-use coral::graph::{Kind, Reach};
+use coral::graph::{Kind, ModelGraph, NodeIxWire, Reach};
 use coral::model::{ops, RegionWire, StoreWire, TokenModel};
 
 /// The words of the attention over rows of `len` numbers: one place a step, one head for queries
@@ -65,12 +65,24 @@ pub fn checkpoint() -> (Vec<u8>, Vec<u8>) {
 /// # Errors
 /// What the graph refuses.
 pub fn model() -> Result<TokenModel, String> {
+    model_with(|_, query| Ok(query))
+}
+
+/// The same, whose attention asks with what `then` makes, in the graph, of the row that the token
+/// names.
+///
+/// # Errors
+/// What the graph refuses, or `then`.
+pub fn model_with(
+    then: impl FnOnce(&mut ModelGraph, NodeIxWire) -> Result<NodeIxWire, String>,
+) -> Result<TokenModel, String> {
     let mut paged = vec![];
     let mut model = model_of(|g, row| {
         // The query is the same row, looked up once more: the plan builder has one place for a
         // value, so what is kept in the pages cannot also be read as this step's own.
         let look_up = g.nodes[row.0 as usize].clone();
         let query = g.node(look_up.op, &look_up.inputs, VOCAB)?;
+        let query = then(g, query)?;
         let op = g.op_index(ops::ATTENTION, &attention_words(VOCAB), Kind::Continuous)?;
         let reads = [
             (query, Reach::Now),

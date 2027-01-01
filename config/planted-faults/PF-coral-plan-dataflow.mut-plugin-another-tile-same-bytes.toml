@@ -1,0 +1,8 @@
+# Control of a plugin's table: a buffer that begins with another tile of the memory is taken to have the same bytes.
+[planted_features.expect."PF-coral-plan-dataflow.mut-plugin-another-tile-same-bytes"]
+site = "plan/dataflow/src/plugin_words.rs::by_memory"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-plugin-another-tile-same-bytes".edit]]
+file = "plan/dataflow/src/plugin_words.rs"
+fn = "by_memory"
+replace = 'if y.first == x.first {'
+with = 'if true {'

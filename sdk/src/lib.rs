@@ -132,6 +132,25 @@ pub mod author {
         pub use coral_plan_verifier::model_wire::model_of;
     }
 
+    /// Bring a table of one's own into a step's block: columns with one word for each batch token,
+    /// which the engine writes and a kernel's contract states facts of. Each such fact is judged
+    /// on the finished block, and no contract may find a place by such a word.
+    pub mod table {
+        /// The trait, and what its words may hang on.
+        pub use coral_plan_dataflow::block_table;
+        pub use coral_plan_dataflow::block_table::{
+            BlockTable, Column, CopiedPart, NoTable, OwnSteps, TablePlan,
+        };
+        pub use coral_plan_dataflow::plugin_words::{PLUGIN_INDEX, PLUGIN_READER};
+        pub use coral_plan_dataflow::with_writers::WithTables;
+        pub use coral_plan_ir::data::{AffineData, CellData, EventData, LinearData, ViewData};
+        pub use coral_plan_ir::ids::BufferIx;
+        pub use coral_runtime_table_checks::staged_facts::kept_block::plugin_table::{
+            PLUGIN_APART, PLUGIN_OUTSIDE, PLUGIN_ROWS,
+        };
+        pub use coral_spec::model::value::WordKindData;
+    }
+
     /// Declare what a kernel reads, computes and requires.
     ///
     /// Pass `builders = ::coral::author::kernel::builders` first to both attributes. The code

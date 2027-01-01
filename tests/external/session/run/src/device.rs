@@ -7,6 +7,7 @@
 //! caller's mistakes, a slot of another handle for one: its one caller is Coral's session, which
 //! has proved that it makes none.
 use crate::kernels::{works, Kernel, Work, TARGET};
+use crate::pages::PageKernel;
 use coral::author::device::{
     AllocPermit, BorrowedRecords, Captures, DeploymentData, DevRange, Device, DeviceMemory,
     DeviceOpenRefused, DeviceRecords, DeviceStream, Drained, EagerBackend, EagerOpener, Fault,
@@ -81,6 +82,7 @@ pub struct Small {
     /// The first byte of the host's memory that nobody has.
     host: u64,
     lookup: Work,
+    attend: Work,
     usable: bool,
     log: Log,
     captures: Captures,
@@ -247,7 +249,13 @@ impl DeviceStream for Small {
         let call = |code: &[u8], words: &[ResolvedWord], grid: &[u32]| {
             let mut listed = works().filter(|(digest, _)| digest[..] == *code);
             let (digest, work) = listed.next()?;
-            let lookup = digest == Kernel::Lookup.digest();
+            let work = if digest == Kernel::Lookup.digest() {
+                self.lookup
+            } else if digest == PageKernel::Attend.digest() {
+                self.attend
+            } else {
+                work
+            };
             let arg = |w: &ResolvedWord| match w {
                 ResolvedWord::Ptr { device, offset } if *device == self.row => Some(*offset),
                 ResolvedWord::Scalar { value, .. } => u64::try_from(*value).ok(),
@@ -255,7 +263,7 @@ impl DeviceStream for Small {
             };
             let rows = usize::try_from(*grid.first()?).ok()?;
             Some(Call {
-                work: if lookup { self.lookup } else { work },
+                work,
                 rows,
                 args: words.iter().map(arg).collect::<Option<_>>()?,
             })
@@ -364,6 +372,7 @@ impl MarkUnusable for Small {
 /// The device, ready to open.
 pub struct Opens {
     lookup: Work,
+    attend: Work,
 }
 
 impl OpensEager for Opens {
@@ -384,12 +393,13 @@ impl OpensEager for Opens {
         let (registration, _host) = registered.into_registration();
         let row = registration.device_id();
         let (log, captures, grants, in_flight) = registration.into_records();
-        let (memory, host, lookup) = (Memory::default(), HOST_FIRST, self.lookup);
+        let (memory, host) = (Memory::default(), HOST_FIRST);
         Ok(Small {
             row,
             memory,
             host,
-            lookup,
+            lookup: self.lookup,
+            attend: self.attend,
             usable: true,
             log,
             captures,
@@ -417,14 +427,7 @@ impl ServedTarget for OneSmall {
         given: Vec<NamedGroup>,
         at: &[u32],
     ) -> Result<((), Vec<NamedDigest>), TargetRefused> {
-        if given.is_empty() && at == [0] {
-            Ok(((), vec![]))
-        } else {
-            Err(TargetRefused::Device {
-                why: "there is one device, and it needs no file".into(),
-                held: None,
-            })
-        }
+        one_device(&given, at)
     }
 
     fn openers(
@@ -437,6 +440,61 @@ impl ServedTarget for OneSmall {
         Ok(vec![EagerOpener {
             opener: Opens {
                 lookup: self.lookup,
+                attend: PageKernel::Attend.work(),
+            },
+        }])
+    }
+
+    fn has_code(_: &EagerBackend<Small>, l: &LaunchData) -> bool {
+        works().any(|(digest, _)| digest[..] == l.digest[..])
+    }
+}
+
+/// What [`ServedTarget::check`] says of this device.
+fn one_device(given: &[NamedGroup], at: &[u32]) -> Result<((), Vec<NamedDigest>), TargetRefused> {
+    if given.is_empty() && at == [0] {
+        Ok(((), vec![]))
+    } else {
+        Err(TargetRefused::Device {
+            why: "there is one device, and it needs no file".into(),
+            held: None,
+        })
+    }
+}
+
+/// **The device with an attention of the caller's own**, for an example whose attention takes one
+/// table more.
+pub struct OneWithAttention {
+    /// What its attention does.
+    pub attend: Work,
+}
+
+impl ServedTarget for OneWithAttention {
+    type B = EagerBackend<Small>;
+    type Comm = NoComm;
+    type Opener = EagerOpener<Opens>;
+    type Join = ();
+    type Files = ();
+
+    fn check(
+        &self,
+        given: Vec<NamedGroup>,
+        at: &[u32],
+    ) -> Result<((), Vec<NamedDigest>), TargetRefused> {
+        one_device(&given, at)
+    }
+
+    fn openers(
+        &self,
+        (): (),
+        _: &DeploymentData,
+        _: &[u32],
+        _: u32,
+    ) -> Result<Vec<EagerOpener<Opens>>, TargetRefused> {
+        Ok(vec![EagerOpener {
+            opener: Opens {
+                lookup: Kernel::Lookup.work(),
+                attend: self.attend,
             },
         }])
     }

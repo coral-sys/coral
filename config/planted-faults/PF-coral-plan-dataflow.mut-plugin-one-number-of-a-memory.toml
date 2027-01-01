@@ -1,0 +1,8 @@
+# Control of a plugin's table: another buffer on the same memory is not taken, so a contract may find a place by the table under that number.
+[planted_features.expect."PF-coral-plan-dataflow.mut-plugin-one-number-of-a-memory"]
+site = "plan/dataflow/src/plugin_words.rs::by_memory"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-plugin-one-number-of-a-memory".edit]]
+file = "plan/dataflow/src/plugin_words.rs"
+fn = "by_memory"
+replace = 'if x.alloc == y.alloc &&'
+with = 'if false &&'

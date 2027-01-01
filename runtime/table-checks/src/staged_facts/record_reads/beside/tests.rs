@@ -5,6 +5,7 @@ use crate::staged_facts::record_check::InboxPart;
 use crate::staged_facts::record_write_beside::{SplitListTable, SplitListRole};
 use crate::staged_facts::record_write_states::StateWritePlan;
 use crate::staged_facts::record_writer::{BlocksCause, WriterFault};
+use coral_plan_dataflow::block_table::Column;
 use coral_plan_ir::data::{AffineData, AssertData, LinearData, VarData, WordData};
 use coral_plan_ir::ids::BufferIx;
 use coral_spec::model::value::WordKindData::I32;
@@ -144,6 +145,15 @@ fn at(word: i64) -> usize {
 
 /// What is found in `facts`, where the bytes `spans` have writers already.
 fn found(facts: &[AssertData], spans: Vec<Filled>) -> Result<Vec<SplitListTable>, WriterFault> {
+    found_beside(facts, spans, &[])
+}
+
+/// The same, where `plugin` are the columns of a plugin's table.
+fn found_beside(
+    facts: &[AssertData],
+    spans: Vec<Filled>,
+    plugin: &[Column],
+) -> Result<Vec<SplitListTable>, WriterFault> {
     let parts = [InboxPart {
         buffer: BufferIx(7),
         start: START,
@@ -154,6 +164,7 @@ fn found(facts: &[AssertData], spans: Vec<Filled>) -> Result<Vec<SplitListTable>
         parts: &parts,
         params: &[],
         spans,
+        plugin,
         windows: vec![],
         groups: vec![],
         lens_before: vec![],
@@ -286,4 +297,18 @@ fn a_table_has_one_writer_and_one_meaning() {
         cause: BlocksCause::Twice,
     };
     assert_eq!(found(&two.concat(), vec![]).err(), Some(twice));
+}
+
+/// A plugin's table with the fact of a list is the plugin's.
+#[test]
+fn a_plugins_table_is_no_list() {
+    let column = Column {
+        at: at(RUN_UNITS),
+        step: 4,
+        n: 8,
+        kind: I32,
+    };
+    let ts = said(&found_beside(&facts(), vec![], &[column]).expect("the others"));
+    assert_eq!(ts.len(), 5);
+    assert!(ts.iter().all(|x| x.0 != SplitListRole::RunUnits));
 }

@@ -7,7 +7,7 @@
 //! plan's copy states that no word of the table is over the old length, `len[s] - start[s + 1] +
 //! start[s] - before[s] >= 0`, and that fact is checked on each finished block. If a plan writes
 //! it in another form, the table has no writer, and `record_reads` refuses the plan at open.
-use super::record_window::{conclusion_of, has_word, linear_is_zero, table_of, BlockSpan};
+use super::record_window::{conclusion_of, has_word, linear_is_zero, table_of, FactPlaces};
 use super::record_writer::CellsWritePlan;
 use coral_plan_ir::data::{kind_width, AssertData};
 use coral_spec::model::value::WordKindData;
@@ -27,7 +27,7 @@ pub struct LensBeforePlan {
 }
 
 /// The table that fact `a` holds against the lengths and starts of the store `w`.
-fn before_in(places: &[BlockSpan], a: &AssertData, w: &CellsWritePlan) -> (r: Option<
+fn before_in(places: FactPlaces<'_>, a: &AssertData, w: &CellsWritePlan) -> (r: Option<
     LensBeforePlan,
 >) {
     let c = conclusion_of(a)?;
@@ -54,10 +54,10 @@ fn before_in(places: &[BlockSpan], a: &AssertData, w: &CellsWritePlan) -> (r: Op
 }
 
 /// Appends to `out` the tables that `facts` name, each once. `facts` are those that one of the
-/// plan's copies leaves. `places`: which buffer holds which bytes of the block.
+/// plan's copies leaves. `places`: where the words of the block are found.
 pub(super) fn find_lens_before(
     facts: &[AssertData],
-    places: &[BlockSpan],
+    places: FactPlaces<'_>,
     cells: &[CellsWritePlan],
     out: &mut Vec<LensBeforePlan>,
 ) {
@@ -94,6 +94,8 @@ pub(super) fn find_lens_before(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::staged_facts::record_window::BlockSpan;
+    use coral_plan_dataflow::block_table::Column;
     use coral_plan_ir::data::{AffineData, LinearData, VarData, WordData};
     use coral_plan_ir::ids::BufferIx;
 
@@ -129,6 +131,11 @@ mod tests {
 
     /// The starts are words 0 to 4 and the lengths words 5 to 8: a class of four requests.
     fn found(a: AssertData) -> Vec<(usize, u32)> {
+        beside(a, &[])
+    }
+
+    /// The same, where `plugin` are the columns of a plugin's table.
+    fn beside(a: AssertData, plugin: &[Column]) -> Vec<(usize, u32)> {
         let cells = CellsWritePlan {
             starts_at: 0,
             lens_at: 20,
@@ -146,7 +153,11 @@ mod tests {
             end: 100,
         };
         let mut out = vec![];
-        find_lens_before(&[a], &[block], &[cells], &mut out);
+        let places = FactPlaces {
+            spans: &[block],
+            plugin,
+        };
+        find_lens_before(&[a], places, &[cells], &mut out);
         out.iter().map(|x| (x.at, x.requests)).collect()
     }
 
@@ -160,5 +171,20 @@ mod tests {
         assert_eq!(found(fact(0, &[(1, 5), (-1, 1), (1, 0), (1, 13)])), []);
         assert_eq!(found(fact(0, &[(1, 5), (-1, 0), (1, 1), (-1, 13)])), []);
         assert_eq!(found(fact(0, &[(1, 5), (-1, 13)])), []);
+    }
+
+    /// A plugin's word that says how many rows a request had has this very fact. Its table is not
+    /// the engine's.
+    #[test]
+    fn a_plugins_table_of_the_older_lengths_is_its_own() {
+        let right = || fact(0, &[(1, 5), (-1, 1), (1, 0), (-1, 13)]);
+        let column = |at| Column {
+            at,
+            step: 4,
+            n: 4,
+            kind: WordKindData::I32,
+        };
+        assert_eq!(beside(right(), &[column(52)]), []);
+        assert_eq!(beside(right(), &[column(36), column(68)]), [(52, 4)]);
     }
 }

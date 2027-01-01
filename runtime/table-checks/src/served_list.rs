@@ -73,7 +73,8 @@ use coral_plan_dataflow::stores::StoreList;
 #[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::stores::StoreSpec;
 use coral_plan_dataflow::table_writer::TableWriter;
-use coral_plan_dataflow::with_writers::WithWriters;
+use coral_plan_dataflow::block_table::BlockTable;
+use coral_plan_dataflow::with_writers::{WithTables, WithWriters};
 use coral_spec::model::graph::{EdgeId, StepId};
 #[cfg(verus_keep_ghost)]
 use coral_spec::execution::plan_verifier::{args_ok, buffer_bytes};
@@ -1045,6 +1046,15 @@ impl<T: ServedList> OwnKinds for Cons<
 
 /// Writers beside the list add no kind.
 impl<S: OwnKinds, W: TableWriter> OwnKinds for WithWriters<S, W> {
+    type Kinds = S::Kinds;
+
+    proof fn lemma_split(d: DeploymentData, n: KeyParts, a: AssertData) {
+        S::lemma_split(d, n, a);
+    }
+}
+
+/// A plugin's table beside the list adds no kind.
+impl<S: OwnKinds, T: BlockTable> OwnKinds for WithTables<S, T> {
     type Kinds = S::Kinds;
 
     proof fn lemma_split(d: DeploymentData, n: KeyParts, a: AssertData) {

@@ -1,0 +1,8 @@
+# Control of a plugin's table: no device counts as a host, so a launch on the host may read the table.
+[planted_features.expect."PF-coral-runtime-execution.mut-plugin-no-host"]
+site = "runtime/execution/src/session/opened_plans/plugin_table.rs::hosts_of"
+[[planted_features.expect."PF-coral-runtime-execution.mut-plugin-no-host".edit]]
+file = "runtime/execution/src/session/opened_plans/plugin_table.rs"
+fn = "hosts_of"
+replace = 'if let DeviceKindData::Host = &d.devices[i].kind {'
+with = 'if let (true, DeviceKindData::Host) = (false, &d.devices[i].kind) {'

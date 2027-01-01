@@ -17,7 +17,9 @@ use coral_runtime_table_checks::staged_facts::kept_block::rows::RequestInputWord
 use coral_runtime_table_checks::staged_facts::kept_block::step::{
     BlockBuilderFault, CloseBlockInputs, BlockBuilder,
 };
+use coral_plan_dataflow::block_table::NoTable;
 use coral_plan_dataflow::with_writers::NoWriter;
+use coral_runtime_table_checks::staged_facts::kept_block::plugin_table::PluginBlockTable;
 use coral_runtime_table_checks::staged_facts::last_record::build_one_request_record;
 use coral_runtime_table_checks::staged_facts::owned_rows::{OwnedPages, OwnedStores};
 use coral_runtime_table_checks::staged_facts::record_build::build_written_record;
@@ -103,7 +105,7 @@ pub fn table(pool: u32) -> TableState {
 /// # Errors
 /// Why the step does not meet the plan.
 pub fn in_one(
-    side: &mut BlockBuilder<NoWriter>,
+    side: &mut BlockBuilder<NoWriter, NoTable>,
     w: &PlanBlockWriter,
     g: &CheckedStep<'_>,
     marks: &mut PageMarks,
@@ -136,7 +138,7 @@ pub fn in_one(
 
 /// The block goes back to its side, from a record that was sent or does not go.
 pub fn back(
-    side: &mut BlockBuilder<NoWriter>,
+    side: &mut BlockBuilder<NoWriter, NoTable>,
     (bytes, lent): (Vec<u8>, Option<(usize, ColumnEnds)>),
 ) {
     let (_, ends) = lent.expect("a batch's block is its plan's own");
@@ -288,7 +290,7 @@ pub struct PlanRecords<'a> {
     /// How its block is written. Nothing changes it once a record was built.
     pub writer: PlanBlockWriter,
     /// The plan's side with the block of its last record, from the first record on.
-    kept: RefCell<Option<(BlockBuilder<NoWriter>, PageMarks)>>,
+    kept: RefCell<Option<(BlockBuilder<NoWriter, NoTable>, PageMarks)>>,
 }
 
 /// What a record gives besides its rows.
@@ -428,7 +430,7 @@ impl<'a> PlanRecords<'a> {
     ///
     /// # Errors
     /// A table that no column says, or a fact that a block does not meet as it is written.
-    pub fn side(&self) -> Result<BlockBuilder<NoWriter>, BlockBuilderFault> {
+    pub fn side(&self) -> Result<BlockBuilder<NoWriter, NoTable>, BlockBuilderFault> {
         let names = (&self.params.names, self.ranges.len(), [].as_slice());
         let uploads = BlockUploads {
             contracts: self.contracts,
@@ -441,7 +443,7 @@ impl<'a> PlanRecords<'a> {
             self.entry,
             names,
             &self.at,
-            (&uploads, None),
+            (&uploads, None, None::<PluginBlockTable<NoTable>>),
         )
     }
 
@@ -449,7 +451,7 @@ impl<'a> PlanRecords<'a> {
     /// session keeps it.
     fn with_side<R>(
         &self,
-        run: impl FnOnce(&mut BlockBuilder<NoWriter>, &mut PageMarks) -> R,
+        run: impl FnOnce(&mut BlockBuilder<NoWriter, NoTable>, &mut PageMarks) -> R,
     ) -> R {
         let mut kept = self.kept.borrow_mut();
         let open = || {
@@ -514,7 +516,7 @@ impl<'a> PlanRecords<'a> {
     ) -> Result<Vec<u8>, StepInvocationsFault> {
         self.build(keys, g, vec![], table_state).map_err(|e| e.0)?;
         if let InvocationKeys::Tokens(_) = keys {
-            let block = |side: &mut BlockBuilder<NoWriter>, marks: &mut PageMarks| {
+            let block = |side: &mut BlockBuilder<NoWriter, NoTable>, marks: &mut PageMarks| {
                 self.with(keys, g, |rows| {
                     in_one(side, &self.writer, rows, marks, self.q).map(|c| {
                         let block = c.bytes().to_vec();

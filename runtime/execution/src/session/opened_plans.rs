@@ -157,6 +157,7 @@ pub mod copy_stream_eligible;
 pub mod stays;
 pub mod host_free;
 pub mod launches_bound;
+pub mod plugin_table;
 pub mod blocks;
 pub mod kept_apart;
 pub mod left;

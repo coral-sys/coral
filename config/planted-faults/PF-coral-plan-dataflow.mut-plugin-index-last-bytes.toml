@@ -1,0 +1,8 @@
+# Control of the indices by a plugin's table: a word that begins on the table's last bytes counts as beside it.
+[planted_features.expect."PF-coral-plan-dataflow.mut-plugin-index-last-bytes"]
+site = "plan/dataflow/src/plugin_words.rs::word_on_table"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-plugin-index-last-bytes".edit]]
+file = "plan/dataflow/src/plugin_words.rs"
+fn = "word_on_table"
+replace = 'if from < hi as i128 &&'
+with = 'if from < hi as i128 - 4 &&'

@@ -6,5 +6,6 @@ publish = false
 
 [dependencies]
 external-session-run = { path = "../session/run" }
+external-plugin-table-run = { path = "../plugin-table/run" }
 coral = { package = "coral-sdk", path = "CORAL_ROOT/sdk" }
 coral-ports-read = { path = "CORAL_ROOT/tests/ports-read" }

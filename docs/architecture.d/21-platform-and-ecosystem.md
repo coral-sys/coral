@@ -55,14 +55,19 @@ Parts to build a contract from are in `std/kernels/contract-parts/src/recurrent.
 
 A store of your own for the same states is `tests/external/unit-state`. The session tells it of one unit, one cell and one flag a batched request, so a state that needs other words needs an edit of Coral.
 
+**Plugin-owned block tables.** Startup opens a plan only when the engine or a plugin writes every table in its invocation block ([what the plan verifier checks](../guarantee/05d-what-the-plan-verifier-checks.md)). Implement `BlockTable` (`plan/dataflow`, named by `WithTables`; re-exported by `coral-sdk` in `coral::author::table`). Each column holds one word per batch token, defined from that token's own request steps and its place among them (seeing no other request, row, batch, or block); the engine writes it, and a per-request kernel reads the first token's word. Use a table to guide how a result is computed (as in `tests/external/plugin-table`), not what it is: no operator takes the table as input, so using a word as a bias or scale computes something outside the contract; that a kernel does not do so is believed and not checked.
+
+At startup, the plan verifier may refuse first with `"a view may load an index word that no integer fact says is written"` (word as a guard; adding the fact hits the checks below) or `"a grid, block, scalar or offset term of a launch loads a memory word"` (word in launch arguments). Startup refuses a plan with `"a plan's inbox cannot be written"` when no library names a table, and refuses by name if:
+- a column overlaps another table (`PLUGIN_APART`), leaves the block (`PLUGIN_OUTSIDE`), or has gaps or fewer words than max batch tokens (`PLUGIN_ROWS`);
+- a contract derives a place, count, guard, or carry from a table word or from a reader launch's output (`PLUGIN_INDEX`);
+- a reader launch runs on the host or writes anything other than 32-bit or `bf16` float results (`PLUGIN_READER`), including scratch memory, copies of the table or an input, whole-number results such as tokens, or filler beside its results (such as the unused heads of a fixed-size launch); each launch of a kernel is judged alone, so one that does not read the table may write anything;
+- the plan also has a `TableWriter`.
+
+*Limits.* With no proved laws, every contract fact on the table is asked on each finished block; if one fails, the step is refused (`its batch was refused: BadBinding`), requests retry alone, and one refused alone is not served. The server does not report which fact failed, so test words separately. The startup check tracks only the memory that contracts name, leaving two things outside it: GPU memory present before the step that a launch vouches for as a fact of its own contract (that launch is believed, as for all memory, not only a plugin's table), and the result of a reader launch when a later launch reads that memory under another buffer number. Some contracts do not state that kernels skip rows past a request's length, which can belong to another request ([release evidence](../release-evidence.md)); a plugin's table does not change this. Custom per-request state layouts use `TableWriter` (`plan/dataflow`), not yet allowed in served binaries because nothing proves which launch argument the writer matches.
+
 **Six such defects are known on `main`.**
 
-*A new table of a plan invocation's block.* The engine opens a plan only if its writer knows every table of a plan invocation's block
-([what the plan verifier checks](../guarantee/05d-what-the-plan-verifier-checks.md)). A plugin can
-bring one kind alone: a table that says in a kernel's own form where the batched requests of a plan invocation leave their states (`TableWriter`, `plan/dataflow`), which no server
-may use yet: nothing proves which argument of a launch the writer says it is. Its writer sees the batched requests' numbers and units, nothing else of a plan invocation. An author whose model brings another new table has to edit `runtime/table-checks`. A new fact about the tables that the writer
-knows needs no edit: where no law of the engine gives it, it is worked out at each plan invocation on the finished block. The way out
-for tables is planned and not built: one that the writer does not know is checked there too.
+*A plugin's table of places, offsets, counts, or guards.* A plugin's table is data only. Startup refuses any plan whose contract derives what it reads or writes, or how much, from a table word (`PLUGIN_INDEX`), because ownership of a place is not in the words and no check on the block can establish that a place belongs to the request. A kernel needing a custom layout for a request's rows or pages must read the engine's own tables or use a `TableWriter` (above, not yet allowed in served binaries).
 
 *Auxiliary input that later steps of a request read.* A leaf that a request fills, beside that of its tokens, may reach only the request's own output, as its
 sampling settings do (`LeafDependence::ByRequestLocal`, `core/spec/src/serving/links.rs`). A value that later steps read, such as a picture or an adapter, is a kind of value of the rule's links

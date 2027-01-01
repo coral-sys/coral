@@ -1,0 +1,8 @@
+# Control of a plugin's table: every format counts as one of real numbers, so a launch that reads the table may give whole numbers.
+[planted_features.expect."PF-coral-plan-dataflow.mut-plugin-every-format-real"]
+site = "plan/dataflow/src/plugin_words.rs::real_formats"
+[[planted_features.expect."PF-coral-plan-dataflow.mut-plugin-every-format-real".edit]]
+file = "plan/dataflow/src/plugin_words.rs"
+fn = "real_formats"
+replace = 'if codecs[i].attributes.is_empty() &&'
+with = 'if true ||'

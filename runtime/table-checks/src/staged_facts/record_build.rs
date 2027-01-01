@@ -22,6 +22,7 @@ use super::record_writer::PlanBlockWriter;
 use super::written::block::{lemma_none_came, tokens_came};
 use super::written::rows_give::{PageMarks, StepFault};
 use coral_plan_dataflow::table_writer::TableWriter;
+use coral_plan_dataflow::block_table::BlockTable;
 use vstd::prelude::*;
 
 verus! {
@@ -66,7 +67,7 @@ impl OpenInvocation {
     }
 
     /// Gives the block back to its side `side`, for a record that is not made after all.
-    pub fn return_unused_block<W: TableWriter>(self, side: &mut BlockBuilder<W>)
+    pub fn return_unused_block<W: TableWriter, T: BlockTable>(self, side: &mut BlockBuilder<W, T>)
         requires
             self.block_of(old(side).fixed()),
         ensures
@@ -81,10 +82,10 @@ impl OpenInvocation {
 /// verified startup keeps of the plan, and its one block goes out with the record. `Err`: the step
 /// does not meet the plan by its numbers, or a block table does not take its pages. The side still
 /// has the block then.
-pub fn open_written_record<W: TableWriter>(
+pub fn open_written_record<W: TableWriter, T: BlockTable>(
     g: &CheckedStep<'_>,
     w: &PlanBlockWriter,
-    side: &mut BlockBuilder<W>,
+    side: &mut BlockBuilder<W, T>,
     marks: &mut PageMarks,
     table_state: &TableState,
 ) -> (r: Result<OpenInvocation, StepInvocationsFault>)
@@ -145,10 +146,10 @@ pub fn open_written_record<W: TableWriter>(
 /// changed since. `home`: the plan's place, by which its block comes back after the submission.
 /// `Err`: a token did not come or lies outside what the plan takes, or a fact that is asked of the
 /// block does not hold. The side has the block again then.
-pub fn close_written_record<W: TableWriter>(
+pub fn close_written_record<W: TableWriter, T: BlockTable>(
     o: OpenInvocation,
     w: &PlanBlockWriter,
-    side: &mut BlockBuilder<W>,
+    side: &mut BlockBuilder<W, T>,
     x: &CloseBlockInputs<'_>,
     home: usize,
     Ghost(gs): Ghost<(CheckedStep<'_>, CheckedStep<'_>)>,
@@ -207,10 +208,10 @@ pub fn close_written_record<W: TableWriter>(
 /// invariant, and `open_uploads` that of the uploads. The session, which has the step's batch and
 /// links, gives that the batch and the leaves' values are well formed and that `g.fed` is the
 /// links' fed tokens (`fed_given`).
-pub fn build_written_record<W: TableWriter>(
+pub fn build_written_record<W: TableWriter, T: BlockTable>(
     g: &CheckedStep<'_>,
     w: &PlanBlockWriter,
-    side: &mut BlockBuilder<W>,
+    side: &mut BlockBuilder<W, T>,
     marks: &mut PageMarks,
     home: usize,
     table_state: &TableState,

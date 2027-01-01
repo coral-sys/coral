@@ -132,7 +132,7 @@ pub fn opens_with_pages() -> Opens {
 
 /// Has Coral's plan builder make the plans. Nobody believes them: the start checks each from
 /// scratch.
-fn opens_for(
+pub fn opens_for(
     model: Result<TokenModel, String>,
     catalog: &KernelCatalogWire,
     (header, data): (Vec<u8>, Vec<u8>),

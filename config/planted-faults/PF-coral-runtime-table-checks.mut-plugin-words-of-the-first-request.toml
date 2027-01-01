@@ -1,0 +1,8 @@
+# Control of a plugin's table: each token's word is asked with the steps of the record's first request, so it hangs on another's.
+[planted_features.expect."PF-coral-runtime-table-checks.mut-plugin-words-of-the-first-request"]
+site = "runtime/table-checks/src/staged_facts/kept_block/plugin_table.rs::PluginBlockTable::write_column"
+[[planted_features.expect."PF-coral-runtime-table-checks.mut-plugin-words-of-the-first-request".edit]]
+file = "runtime/table-checks/src/staged_facts/kept_block/plugin_table.rs"
+fn = "write_column"
+replace = 'batch.steps(s)'
+with = 'batch.steps(0)'

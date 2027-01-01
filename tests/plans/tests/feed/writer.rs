@@ -74,6 +74,7 @@ impl Kept {
             len: all.len,
             late: None,
             own: Ghost::assume_new(),
+            plugin: Ghost::assume_new(),
         };
         Ok(Kept {
             block: ReusedBlock::of(&columns, &NO_WRITER),

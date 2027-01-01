@@ -15,7 +15,9 @@ use coral_runtime_table_checks::staged_facts::record_keys::InvocationKeys;
 use coral_runtime_table_checks::staged_facts::record_uploads::BlockUploads;
 use coral_runtime_table_checks::staged_facts::written::block::{open_written, ready, PlanBlockProof};
 use coral_runtime_table_checks::staged_facts::written::rows_give::{PageMarks, StepFault};
+use coral_plan_dataflow::block_table::NoTable;
 use coral_plan_dataflow::with_writers::NoWriter;
+use coral_runtime_table_checks::staged_facts::kept_block::plugin_table::PluginBlockTable;
 use coral_planner_lm::plan::PlanRole;
 use coral_test_plans::llama::{pages, plans};
 use vstd::prelude::Ghost;
@@ -260,7 +262,7 @@ fn a_value_out_of_its_range_is_refused_with_its_row() -> Result<(), String> {
         o.entry,
         names,
         &o.at,
-        (&uploads, None),
+        (&uploads, None, None::<PluginBlockTable<NoTable>>),
     );
     let (mut side, mut marks) = (
         side.map_err(|e| format!("plan {q}: {e:?}"))?,

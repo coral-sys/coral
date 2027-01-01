@@ -56,6 +56,11 @@ use super::kept::{BlockColumns, ColumnEnds, ReusedBlock};
 use super::listed::ListedBatch;
 use super::room::has_room;
 use super::rows::{RequestInputWords, BatchSource};
+use super::plugin_table::PluginBlockTable;
+#[cfg(verus_keep_ghost)]
+use super::plugin_table::{
+    claims_of, lemma_claims_beside, lemma_held_stays, lemma_held_stays_one, table_held,
+};
 use super::writer::{OwnTablesWriter, PluginTableWriter};
 #[cfg(verus_keep_ghost)]
 use super::{
@@ -87,6 +92,9 @@ use super::super::record_writer::LeafWriteSpec;
 use coral_plan_ir::data::{AssertData, ContractData};
 use coral_graph_ir::ids::NodeIx;
 use coral_runtime_session_tables::lineage::FedToken;
+use coral_plan_dataflow::block_table::BlockTable;
+#[cfg(verus_keep_ghost)]
+use coral_plan_dataflow::table_writer::only_columns;
 use coral_plan_dataflow::table_writer::TableWriter;
 #[cfg(verus_keep_ghost)]
 use coral_plan_input_tables::column::only;
@@ -120,11 +128,14 @@ verus! {
 
 /// What is kept for a plan from verified startup on: what verified startup showed of it, its
 /// columns, and the block of its last record.
-pub struct BlockBuilder<W> {
+pub struct BlockBuilder<W, T> {
     plan: PlanBlockProof,
     columns: BlockColumns,
     /// The plugin's writer of the tables that a kernel of the plan wants in a form of its own.
     writer: Option<PluginTableWriter<W>>,
+    /// The plugin's own table of the block, read by a kernel of the plan. What the kernels state of
+    /// its words is judged on each finished block.
+    table: Option<PluginBlockTable<T>>,
     /// The block. `None`: it is out with a record.
     kept: Option<ReusedBlock>,
 }
@@ -567,6 +578,7 @@ impl OpenBlock {
                 &self.batch@,
                 k,
             ) && writer_wrote(s.columns.own@, self.block.block(), g)
+            &&& table_held(s.columns.plugin@, self.block.block(), *batch)
             &&& forall|i: int|
                 0 <= i < s.plan.asks.values@.len() && !is_late(
                     late_of(s.columns.late),
@@ -621,7 +633,7 @@ pub open spec fn block_belongs_to_side(
         && s.block_of(c.block(), x.1))
 }
 
-impl<W: TableWriter> BlockBuilder<W> {
+impl<W: TableWriter, T: BlockTable> BlockBuilder<W, T> {
     /// The part of the side that no step changes.
     pub closed spec fn fixed(&self) -> BlockBuilderPlan {
         BlockBuilderPlan { plan: self.plan, columns: self.columns }
@@ -655,6 +667,9 @@ impl<W: TableWriter> BlockBuilder<W> {
             s,
             self.plan.asks,
         ))
+        &&& self.table matches Some(t) ==> t.beside(self.columns.tables@, self.columns.len as int)
+            && self.columns.own@ is None
+        &&& self.columns.plugin@ == claims_of(self.table)
     }
 
     /// **What the plan asks fits the plan that `w` writes**, for a caller that carries the runs of
@@ -685,8 +700,8 @@ impl<W: TableWriter> BlockBuilder<W> {
         facts: &[AssertData],
         names: (&ParamNames, usize, &[NodeIx]),
         at: &[(u64, usize)],
-        of: (&BlockUploads<'_>, Option<OwnTablesWriter<W>>),
-    ) -> (r: Result<BlockBuilder<W>, BlockBuilderFault>)
+        of: (&BlockUploads<'_>, Option<OwnTablesWriter<W>>, Option<PluginBlockTable<T>>),
+    ) -> (r: Result<BlockBuilder<W, T>, BlockBuilderFault>)
         requires
             o.wf() && o.facts() == facts@ && w.for_plan(*t, facts@) && of.0.wf(),
             forall|i: int|
@@ -698,6 +713,7 @@ impl<W: TableWriter> BlockBuilder<W> {
                 ),
             of.1 matches Some(x) ==> x.writer.right() && laws_promised(x.writer.says(), x.laws@)
                 && x.writer.says().plan.len == w.block_len,
+            of.2 matches Some(t) ==> t.fits(w.block_len as int),
         ensures
             r matches Ok(s) ==> s.right(*w, *t, *o, *names.0, (of.0.contracts@, of.0.list@))
                 && s.fixed().tied() == names.2@,
@@ -705,8 +721,9 @@ impl<W: TableWriter> BlockBuilder<W> {
                 Some(x) => Some(x.writer.says()),
                 None => None,
             },
+            r matches Ok(s) ==> s.fixed().columns.plugin@ == claims_of(of.2),
     {
-        let (u, own) = of;
+        let (u, own, table) = of;
         let Some(mut columns) = BlockColumns::open(w) else { return Err(BlockBuilderFault::Columns)
         };
         let (writer, plan) = match own {
@@ -740,8 +757,22 @@ impl<W: TableWriter> BlockBuilder<W> {
                 ),
             );
         }
+        // A plugin's table lies beside the engine's tables, in a plan without a writer of a
+        // kernel's own tables.
+
+        let apart = match &table {
+            Some(t) => writer.is_none() && t.is_beside(columns.tables.as_slice(), columns.len),
+            None => true,
+        };
+        if !apart {
+            return Err(BlockBuilderFault::Columns);
+        }
+        columns.plugin = Ghost(claims_of(table));
+        assert(columns.wf()) by {
+            reveal(BlockColumns::wf);
+        }
         let kept = ReusedBlock::of(&columns, &writer);
-        Ok(BlockBuilder { plan, columns, writer, kept: Some(kept) })
+        Ok(BlockBuilder { plan, columns, writer, table, kept: Some(kept) })
     }
 
     /// The facts of the plan's uploads that no law gives, each as its upload's place in the list
@@ -762,6 +793,7 @@ impl<W: TableWriter> BlockBuilder<W> {
             final(self).right(*w, o.0, o.1, o.2, o.3) && final(self).fixed().tied() == old(
                 self,
             ).fixed().tied() && final(self).fixed().columns.own == old(self).fixed().columns.own,
+            final(self).fixed().columns.plugin == old(self).fixed().columns.plugin,
     {
         if x >= w.leaves_plan.len() || w.leaves_plan[x].picked_only || w.leaves_plan[x].elem_count
             != 1 || w.feed_plan.is_some() || ties_input(&self.plan.asks, x) {
@@ -895,9 +927,25 @@ impl<W: TableWriter> BlockBuilder<W> {
         proof {
             self.lemma_batch_given(*w, *g, **batch, &listed, params@);
         }
+        if let Some(t) = &self.table {
+            block.write_table(&self.columns, t, &listed);
+        }
+        let ghost table = block.block();
         block.write_record(&self.columns, &self.writer, &listed);
         proof {
             reveal(own_wrote);
+            lemma_claims_beside(self.table, self.columns.tables@, self.columns.len as int);
+            if self.table is Some {
+                assert(table.len() == self.columns.len) by {
+                    reveal(only_columns);
+                }
+                lemma_held_stays(
+                    self.columns.plugin@,
+                    self.columns.tables@,
+                    (table, block.block()),
+                    **batch,
+                );
+            }
         }
         Ok(OpenBlock { block, params, most: g.most, batch: Ghost(said) })
     }
@@ -941,6 +989,7 @@ impl<W: TableWriter> BlockBuilder<W> {
                 old(self).fixed(),
                 home,
             ),
+            r matches Ok(c) ==> table_held(old(self).fixed().columns.plugin@, c.block(), *x.batch),
             r is Err ==> final(self).has_block(),
     {
         let ghost was = o.batch@;
@@ -975,6 +1024,14 @@ impl<W: TableWriter> BlockBuilder<W> {
             }
             proof {
                 batch = was.with_tokens(x.token_ids);
+                lemma_claims_beside(self.table, self.columns.tables@, self.columns.len as int);
+                lemma_held_stays_one(
+                    self.columns.plugin@,
+                    self.columns.tables@,
+                    at.1 as int,
+                    (open, block.block()),
+                    *x.batch,
+                );
             }
         }
         proof {
@@ -1236,6 +1293,11 @@ impl<W: TableWriter> BlockBuilder<W> {
         ensures
             final(block).inv(self.columns) && final(block).block().len() == old(block).block().len()
                 && wrote_stays(self.columns.own@, old(block).block(), final(block).block()),
+            r is Ok ==> only(
+                old(block).block(),
+                final(block).block(),
+                self.columns.tables@[at.1 as int].at,
+            ) && at.1 < self.columns.tables@.len(),
             r is Ok ==> ({
                 let now = of.0.with_tokens(x.token_ids);
                 &&& now.wf() && batches_alike(&of.0, &now, at.0 as int) && values_are(

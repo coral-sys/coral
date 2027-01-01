@@ -1,0 +1,8 @@
+# Control of a plugin's table: the first plan is asked in the place of each, so a plan starts whose own contracts may go by the table's words.
+[planted_features.expect."PF-coral-runtime-execution.mut-plugin-table-of-another-plan"]
+site = "runtime/execution/src/session/path/open/checked.rs::check_plan"
+[[planted_features.expect."PF-coral-runtime-execution.mut-plugin-table-of-another-plan".edit]]
+file = "runtime/execution/src/session/path/open/checked.rs"
+fn = "check_plan"
+replace = 'table_of::<T>(d, q, &w, &u'
+with = 'table_of::<T>(d, 0, &w, &u'

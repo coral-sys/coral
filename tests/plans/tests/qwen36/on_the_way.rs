@@ -24,12 +24,17 @@ use coral_simulated_driver::device::{DeviceMem, KernelArg, KernelTable, OutOfRan
 use coral_plan_input_tables::column::Column;
 use coral_test_plans::libraries::{LmKept, LmLibrary, LmRule};
 use coral_test_plans::made_up::Kernels;
-use coral_plan_ir::data::EventData;
+use coral_plan_ir::data::{AssertData, DeploymentData, EventData};
 use coral_plan_ir::ids::BufferIx;
 use coral_plan_ir::plugin::{Library, Plugins};
+use coral_plan_ir::refusal::Refusal;
+use coral_plan_units::key_forms::KeyParts;
 use coral_plan_dataflow::guarded_words::GuardedLaw;
 use coral_plan_dataflow::table_writer::{ChosenPlan, KernelHint, TableWriter, BatchOfUnits};
-use coral_plan_dataflow::with_writers::WithWriters;
+use coral_plan_dataflow::block_table::{BlockTable, OwnSteps, TablePlan};
+use coral_plan_dataflow::stores::StoreList;
+use coral_plan_dataflow::with_writers::{WithWriters, WritesTables};
+use coral_runtime_table_checks::served_list::OwnKinds;
 use coral_plan_schema::kernel::BatchBucketWire;
 use coral_planner_lm::plan::Plans;
 use coral_plan_schema::token_step::{PromptForm, TokenModel};
@@ -152,6 +157,85 @@ fn a_library_without_a_writer_opens_no_plan_that_leaves_a_state() {
     let (plans, numbers, how) = parts(&m);
     let _server =
         open::<LmLibrary<Kernels>, LmRule, _, _>(&plans, &m.reference.data, &numbers, table, &how);
+}
+
+/// A plugin's table of the block in every plan, with no column.
+struct TableOfNothing;
+
+impl BlockTable for TableOfNothing {
+    fn find(_: &TablePlan<'_>) -> Result<Option<Self>, &'static str> {
+        Ok(Some(TableOfNothing))
+    }
+
+    fn list_columns(&self) -> Vec<Column> {
+        vec![]
+    }
+
+    fn give_token_word(&self, _: usize, _: OwnSteps, _: usize) -> i64 {
+        0
+    }
+
+    fn give_empty_word(&self, _: usize) -> i64 {
+        0
+    }
+}
+
+/// The served kinds with both a writer of a kernel's own tables and a plugin's table of the block.
+/// `WithWriters` and `WithTables` name one of the two each, so only a list of one's own has both.
+struct WriterAndTable;
+
+impl StoreList for WriterAndTable {
+    fn knows_x(a: &AssertData, steps: &mut u64) -> bool {
+        LmKept::knows_x(a, steps)
+    }
+
+    fn alone_x(a: &AssertData, steps: &mut u64) -> bool {
+        LmKept::alone_x(a, steps)
+    }
+
+    fn left_x(a: &AssertData, steps: &mut u64) -> bool {
+        LmKept::left_x(a, steps)
+    }
+
+    fn left_once_x(a: &AssertData, steps: &mut u64) -> bool {
+        LmKept::left_once_x(a, steps)
+    }
+
+    fn check_all(d: &DeploymentData, n: &KeyParts, steps: &mut u64) -> Result<(), Refusal> {
+        LmKept::check_all(d, n, steps)
+    }
+}
+
+impl WritesTables for WriterAndTable {
+    type Writer = NoneOfTheirOwn;
+
+    type Table = TableOfNothing;
+}
+
+impl OwnKinds for WriterAndTable {
+    type Kinds = <LmKept as OwnKinds>::Kinds;
+}
+
+/// The served library with both.
+type Both = Plugins<
+    <LmLibrary as Library>::Ops,
+    <LmLibrary as Library>::Laws,
+    <LmLibrary as Library>::Codecs,
+    <LmLibrary as Library>::Decodes,
+    WriterAndTable,
+    Kernels,
+>;
+
+/// **A plan with both a writer of a kernel's own tables and a plugin's table of the block does not
+/// open**: with the writer alone the same plans do (`server`).
+#[test]
+#[should_panic(
+    expected = "a plan has both a writer of a kernel's own tables and a plugin's table of the block"
+)]
+fn a_plan_with_a_writer_and_a_plugins_table_does_not_open() {
+    let m = model(TinyPart::Whole).expect("a model");
+    let (plans, numbers, how) = parts(&m);
+    let _server = open::<Both, LmRule, _, _>(&plans, &m.reference.data, &numbers, table, &how);
 }
 
 /// What is wrong in the tables of a kernel, for each request that leaves a state on the way.
