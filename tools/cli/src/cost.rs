@@ -1268,14 +1268,10 @@ mod tests {
             let ok = std::process::Command::new("git")
                 .arg("-C")
                 .arg(&repo)
-                .args([
-                    "-c",
-                    "user.name=t",
-                    "-c",
-                    "user.email=t@t",
-                    "-c",
-                    "commit.gpgsign=false",
-                ])
+                .args("-c user.name=t -c user.email=t@t -c commit.gpgsign=false".split(' '))
+                // Git's own upkeep goes on behind a commit, and would write under .git while the
+                // test lists it: it is off.
+                .args("-c maintenance.auto=false -c gc.auto=0".split(' '))
                 .args(args)
                 .output()
                 .unwrap();
