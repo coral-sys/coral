@@ -281,6 +281,14 @@ pub fn said(text: &ContractText) -> Result<SaidContract, String> {
     })
 }
 
+/// The sizes at which each row of `text` is asked, as [`said`] asks it, and the rows that take none
+/// of the sizes that were tried.
+pub fn sizes_of(text: &ContractText) -> (BTreeSet<(u64, Vec<i64>)>, Vec<u64>) {
+    let own = card(text.0);
+    let sizes = AskedAt::of(text, &own.kernels, own.all);
+    (sizes.asked, sizes.without)
+}
+
 /// Sizes that no step has, near the first of `asked` that each row takes, and rows that are not
 /// there.
 fn odd(

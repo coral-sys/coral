@@ -1306,6 +1306,29 @@ fn check_output_written(ns: &Vec<Ivl>, k: &ContractData, at: usize, steps: &mut 
     Ok(())
 }
 
+/// [`check_outputs_written`] where the ranges `ps` are asked first: a range whose least is above
+/// its largest is `false`. Code outside `verus!` calls this one (the ports test,
+/// `coral-ports-read`).
+pub fn check_outputs_written_in(ps: &Vec<Ivl>, k: &ContractData) -> (r: bool)
+    ensures
+        r ==> by_rule(ps@, *k),
+{
+    let mut i: usize = 0;
+    while i < ps.len()
+        invariant
+            i <= ps@.len(),
+            forall|p: int| 0 <= p < i ==> (#[trigger] ps@[p]).0 <= ps@[p].1,
+        decreases ps@.len() - i,
+    {
+        if ps[i].0 > ps[i].1 {
+            return false;
+        }
+        i += 1;
+    }
+    let mut steps: u64 = 0;
+    check_outputs_written(ps, k, &mut steps).is_ok()
+}
+
 /// `by_rule`, decided: of one contract, whose parameters have the ranges `ps`.
 pub fn check_outputs_written(ps: &Vec<Ivl>, k: &ContractData, steps: &mut u64) -> (r: Result<
     (),

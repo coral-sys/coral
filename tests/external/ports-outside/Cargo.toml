@@ -1,0 +1,10 @@
+[package]
+name = "external-ports-outside"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+external-session-run = { path = "../session/run" }
+coral = { package = "coral-sdk", path = "CORAL_ROOT/sdk" }
+coral-ports-read = { path = "CORAL_ROOT/tests/ports-read" }
