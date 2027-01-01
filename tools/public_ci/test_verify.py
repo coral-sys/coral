@@ -324,6 +324,41 @@ class Apart(unittest.TestCase):
         self.assertEqual(list((self.home / "verify-apart").iterdir()), [])
         self.assertEqual(len(self.units.splitlines()), 4)
 
+    def test_large_ones_do_not_meet_and_the_small_ones_fill_the_places(self):
+        gb, at_work, most, lock, seen = {"l1": 7.0, "l2": 7.0, "l3": 5.0, "huge": 40.0}, set(), [0.0], proves.threading.Lock(), []
+
+        def one(c):
+            with lock:
+                at_work.add(c)
+                seen.append(c)
+                most[0] = max(most[0], sum(gb.get(x, proves.SMALL_GB) for x in at_work))
+                alone = "huge" not in at_work or at_work == {"huge"}
+            proves.time.sleep(0.02)
+            with lock:
+                at_work.discard(c)
+            return c.upper(), alone
+        limit = mock.patch.object(proves, "ROOM_GB", 12.0)
+        limit.start()
+        self.addCleanup(limit.stop)
+        order = ["l1", "l2", "l3", "s1", "s2", "s3", "s4"]
+        got = proves.in_room(order, gb, one)
+        self.assertEqual({c: v[0] for c, v in got.items()}, {c: c.upper() for c in order})
+        self.assertLessEqual(most[0], proves.ROOM_GB)
+        self.assertLess(seen.index("l3"), seen.index("l2"))  # it has room beside the first, and the second has not
+        got = proves.in_room(["l1", "huge", "s1"], gb, one)  # one that is over the room by itself runs, alone
+        self.assertEqual((set(got), all(v[1] for v in got.values())), ({"l1", "huge", "s1"}, True))
+
+        def falls(c):
+            raise OSError(c)
+        with self.assertRaises(OSError):
+            proves.in_room(["l1", "l2"], gb, falls)
+
+    def test_the_memory_of_the_large_crates_is_in_the_table(self):
+        gb = plans.holds(plans.COSTS)
+        self.assertGreater(len(gb), 4)
+        self.assertLessEqual(max(gb.values()), proves.ROOM_GB)
+        self.assertLessEqual(set(gb), set(plans.costs(plans.COSTS)))
+
     def test_one_that_falls_takes_none_with_it(self):
         self.fails = {"low": 1}
         got, wrong = self.ask("low", "mid", "top")
@@ -450,11 +485,11 @@ class Built(unittest.TestCase):
 
     def test_only_mains_job_writes_the_folder_and_only_proofs_read_it(self):
         flows, actions = ci_workflows.files(HERE.parents[1])
-        steps = [(f, k, s) for f, text in flows.items() for k, j in ci_workflows.read(text)["jobs"].items() for s in j["steps"]]
+        steps = [(f, k, s) for f, text in flows.items() for k, j in ci_workflows.read(text)["jobs"].items() for s in j.get("steps", ())]
         self.assertEqual([(f, k) for f, k, s in steps if str(s.get("uses", "")).startswith("actions/cache")], [("folder.yml", "folder")])
         [save] = [s for f, k, s in steps if str(s.get("uses", "")).startswith("actions/cache/save@")]
         self.assertTrue(save["if"].startswith(ci_workflows.ON_MAIN + " && "), save["if"])
-        self.assertEqual([(f, k) for f, k, s in steps if s.get("uses") == "./.github/actions/verus-built"], [("ci.yml", "proofs"), ("folder.yml", "folder"), ("main.yml", "proofs")])
+        self.assertEqual([(f, k) for f, k, s in steps if s.get("uses") == "./.github/actions/verus-built"], [("ci.yml", "proofs"), ("folder.yml", "folder"), ("verify-crates.yml", "prove")])
         self.assertEqual([(f, k) for f, k, s in steps if "verify_built.py make" in str(s.get("run", ""))], [("folder.yml", "folder")])
         uses = [s["uses"] for s in ci_workflows.read(actions["actions/verus-built/action.yml"])["runs"]["steps"] if "uses" in s]
         self.assertEqual([u.split("@")[0] for u in uses], ["actions/cache/restore"])
@@ -462,7 +497,7 @@ class Built(unittest.TestCase):
     def test_the_nightly_and_a_release_never_read_a_kept_folder(self):
         flows, _ = ci_workflows.files(HERE.parents[1])
         for name in ("nightly.yml", "release.yml"):
-            steps = [s for j in ci_workflows.read(flows[name])["jobs"].values() for s in j["steps"]]
+            steps = [s for j in ci_workflows.read(flows[name])["jobs"].values() for s in j.get("steps", ())]
             self.assertGreater(len(steps), 3)
             for s in steps:
                 self.assertFalse(str(s.get("uses", "")).startswith("actions/cache"), (name, s))
@@ -474,8 +509,8 @@ class Built(unittest.TestCase):
 class Verdict(unittest.TestCase):
     def setUp(self):
         self.plan = {"commit": "c", "why": ["w"], "crates": ["a", "b"], "outside": ["p"], "left_out": ["z"],
-                     "shards": [{"name": "prove-1", "crates": ["a", "b"], "strict": [], "outside": []}, {"name": "outside-1", "crates": [], "strict": [], "outside": ["p"]}]}
-        self.answers = {"prove-1": self.answer(["a", "b"], [], {"a": 1, "b": 2}), "outside-1": self.answer([], ["p"], {"external-p": 5})}
+                     "shards": [{"name": "prove-1", "crates": ["a", "b"], "strict": [], "outside": [], "outside_crates": []}, {"name": "outside-1", "crates": [], "strict": [], "outside": ["p"], "outside_crates": ["external-p", "p-more"]}]}
+        self.answers = {"prove-1": self.answer(["a", "b"], [], {"a": 1, "b": 2}), "outside-1": self.answer([], ["p"], {"external-p": 5, "p-more": 1})}
 
     def answer(self, asked, outside, proved, commit="c", wrong=()):
         return {"commit": commit, "asked": asked, "outside": outside, "proved": proved, "wrong": list(wrong)}
@@ -487,12 +522,13 @@ class Verdict(unittest.TestCase):
     def test_green(self):
         red, told = verdicts.verdict(self.plan, self.answers, "c")
         self.assertEqual(red, [])
-        self.assertIn('2 crates asked, 2 with "0 errors"; 1 parts of tests/external asked, 1 crates in them with "0 errors"; 8 functions', told[0])
+        self.assertIn('2 crates asked, 2 with "0 errors"; 1 parts of tests/external with 2 crates, 2 with "0 errors"; 9 functions', told[0])
         self.assertIn("1 not asked", told[1])
 
     def test_red(self):
         for words, change in {"prove-1: no answer": lambda: self.answers.pop("prove-1"), "b is not proved": lambda: self.answers["prove-1"]["proved"].pop("b"), "a is not proved": lambda: self.answers["prove-1"]["proved"].update(a=0),
-                              "outside-1: no crate of p": lambda: self.answers["outside-1"]["proved"].clear(), "answer is of commit d": lambda: self.answers["prove-1"].update(commit="d"), "plan is of commit d": lambda: self.plan.update(commit="d"),
+                              "outside-1: p-more, of tests/external, is not proved": lambda: self.answers["outside-1"]["proved"].pop("p-more"), "external-p, of tests/external, is not proved": lambda: self.answers["outside-1"]["proved"].update({"external-p": 0}),
+                              "no crate is expected of p": lambda: self.plan["shards"][1]["outside_crates"].clear(), "answer is of commit d": lambda: self.answers["prove-1"].update(commit="d"), "plan is of commit d": lambda: self.plan.update(commit="d"),
                               "of other crates than the plan's": lambda: self.answers["prove-1"].update(asked=["a"]), "refused": lambda: self.answers["prove-1"].update(wrong=["refused"]), "did not ask": lambda: self.answers.update(x=self.answers["prove-1"]),
                               "do not hold its crates": lambda: self.plan["crates"].append("c"), "no shard": lambda: self.plan["shards"].clear(), "no reason": lambda: self.plan["why"].clear()}.items():
             with self.subTest(words):

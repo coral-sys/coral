@@ -41,14 +41,14 @@ merge, force-push, or push to a remote unless the user asks.
 
 Pull requests to `main` are gated by two required checks (see
 [`optimize-integration-velocity`](../optimize-integration-velocity/SKILL.md#public-ci-layout-in-coral)
-for the three-stage table):
+for the CI stage table):
 
 - **`CI`** (`.github/workflows/ci.yml`): runs quick lint, changed-file format,
   `clippy` on edited crates, and Verus proofs on edited crates that fit
-  (docs-only PRs skip Rust and Verus). Workspace tests and deferred proofs run
-  after merge on `main` and nightly; run `cargo test -p <crate>` and, for any
-  proof listed under `GOES TO MAIN` or `GOES TO NIGHTLY` in the summary,
-  `cargo verus focus -p <crate>` locally (preview with
+  (docs-only PRs skip Rust and Verus). Workspace tests run after merge in `Main`
+  and nightly, and deferred proofs run in `Verify` and nightly; run
+  `cargo test -p <crate>` and, for any proof listed under `GOES TO VERIFY` or
+  `GOES TO NIGHTLY` in the summary, `cargo verus focus -p <crate>` locally (preview with
   `python3 tools/public_ci/ci_stages.py plan --changed --stage request --out plan.json < PATHS`).
 - **`Pull request title`** (`.github/workflows/pr-title.yml`): checks that the
   title has the form of [`commit`](../commit/SKILL.md).

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What the workflow `verify` has to prove for a change, and in which shards. (Python 3.11 standard library; needs `git` and `cargo`.)
+"""Selects which Verus crates to prove for pull requests (via ci_stages.py) and shards the full proof suite for nightly; Verify uses verify_main.py. (Python 3.11 standard library; needs `git` and `cargo`.)
 
   verify_plan.py --event pull_request --head SHA --out plan.json [--github-output FILE]    HEAD is GitHub's merge of the request into its base
   verify_plan.py --event push --out plan.json [--github-output FILE]                        every crate
@@ -181,6 +181,11 @@ def reached(tree: Tree, paths: list[str], unread: tuple[str, ...] = NO_PROOF_REA
 def costs(file: Path) -> dict[str, tuple[float, float]]:
     rows = [ln.split("\t") for ln in file.read_text().splitlines() if ln and not ln.startswith("#")]
     return {r[0]: (float(r[1]), float(r[2])) for r in rows}
+
+
+def holds(file: Path) -> dict[str, float]:
+    """The GB of memory that the proof of a large crate takes, the fourth number of its line."""
+    return {r[0]: float(r[3]) for ln in file.read_text().splitlines() if ln and not ln.startswith("#") and len(r := ln.split("\t")) > 3}
 
 
 def stale(tree: Tree, paths: list[str]) -> set[str]:

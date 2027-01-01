@@ -106,14 +106,14 @@ def readers(ws: Path, paths: list[str]) -> dict[str, str]:
     return found
 
 
-def why_code(paths: list[str], ws: Path = WS) -> list[str]:
-    """Why a change of PATHS is more than pages; nothing when it is pages alone. What is not known is code."""
+def why_code(paths: list[str], ws: Path = WS, base: str = "HEAD^1") -> list[str]:
+    """Why a change of PATHS since BASE is more than pages; nothing when it is pages alone. What is not known is code."""
     if not paths:
         return ["no changed file is named"]
     if other := [p for p in paths if not PAGE.search(p) or p != posixpath.normpath(p) or p.startswith(("/", "../"))]:
         return [f"{p} is no page" for p in other]
     try:
-        for commit in ["HEAD", *(["HEAD^1"] if subprocess.run(["git", "-C", str(ws), "rev-parse", "-q", "--verify", "HEAD^1^{commit}"], capture_output=True).returncode == 0 else [])]:
+        for commit in ["HEAD", *([base] if subprocess.run(["git", "-C", str(ws), "rev-parse", "-q", "--verify", f"{base}^{{commit}}"], capture_output=True).returncode == 0 else [])]:
             for ln in git(ws, "--literal-pathspecs", "ls-tree", "-z", commit, "--", *paths).split("\0"):
                 if ln and not ln.startswith("100644 blob "):
                     return [f"{ln.split(chr(9), 1)[1]} is no plain file in {commit}: a link, a folder or a program"]

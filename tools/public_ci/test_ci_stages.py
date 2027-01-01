@@ -62,7 +62,7 @@ class Request(unittest.TestCase):
         self.assertEqual(p["goes_on"]["tests coral-collections"], "main")
 
     def test_an_edited_crate_that_does_not_fit_goes_on_by_name(self):
-        for crate, where in (("coral-runtime-session", "main"), ("coral-runtime-execution", "main"), ("coral-witness-one-gpu", "main")):
+        for crate, where in (("coral-runtime-session", "verify"), ("coral-runtime-execution", "verify")):
             p = ask("request", lib(crate))
             self.assertNotIn(f"verus {crate}", runs(p))
             self.assertEqual(p["goes_on"][f"verus {crate}"], where)
@@ -91,23 +91,28 @@ class Request(unittest.TestCase):
         cost = {k: v for k, v in TREES.verus_cost.items() if k != "coral-collections"}
         with mock.patch.object(TREES, "verus_cost", cost):
             p = ask("request", lib("coral-collections"))
-        self.assertEqual((p["goes_on"]["verus coral-collections"], p["seconds"]["verus coral-collections"]), ("nightly", None))
+        self.assertEqual((p["goes_on"]["verus coral-collections"], p["seconds"]["verus coral-collections"]), ("verify", None))
 
 
 class Main(unittest.TestCase):
     def test_edited_crates_come_first_and_the_budget_holds(self):
         p = ask("main", lib("coral-op-dense"))
         for j, s in p["reckoned"].items():
-            self.assertLessEqual(s, {"proofs": stages.MAIN_VERUS, "tests": stages.MAIN_TESTS}.get(j.split("-")[0], 700), j)
+            self.assertLessEqual(s, {"tests": stages.MAIN_TESTS}.get(j.split("-")[0], 700), j)
         self.assertIn("tests coral-op-dense", runs(p))
-        self.assertIn("verus coral-op-dense", runs(p))
 
     def test_a_crate_that_much_stands_on_names_what_goes_on(self):
         p = ask("main", lib("coral-collections"))
         self.assertIn("verus coral-runtime-session", p["goes_on"])
         self.assertIn("tests coral-test-plans/served", p["goes_on"])
-        self.assertEqual(set(p["goes_on"].values()), {"nightly"})
-        self.assertIn("verus coral-collections", runs(p))
+        self.assertEqual({(i.split(" ")[0] == "verus", w) for i, w in p["goes_on"].items()}, {(True, "verify"), (False, "nightly")})
+
+    def test_main_proves_nothing_and_names_each_proof_that_verify_has(self):
+        for p in (ask("main", lib("coral-op-dense")), ask("main", every="planted")):
+            proofs = {i for i in p["affected"] if i.startswith("verus ")}
+            self.assertTrue(proofs)
+            self.assertEqual((proofs & runs(p), {p["goes_on"][i] for i in proofs}), (set(), {"verify"}))
+            self.assertTrue(any(ln.startswith("GOES TO VERIFY") for ln in stages.told(p)))
 
     def test_pages_alone_get_the_lint(self):
         self.assertEqual(runs(ask("main", "docs/architecture.d/README.md")), {"suite lint"})
@@ -128,7 +133,7 @@ class Main(unittest.TestCase):
             self.assertLessEqual({f"tests {c}" for c in TREES.tests.at}, set(p["affected"]), path)
             self.assertTrue(p["why"][0].startswith("every test: "), p["why"][0])
         p = ask("main", "tests/hardware/bench/abba.py", lib("coral-op-shaped"))
-        self.assertIn("verus coral-op-shaped", runs(p))
+        self.assertIn("verus coral-op-shaped", p["affected"])
         self.assertNotIn("verus coral-collections", p["affected"])
         self.assertTrue({f"verus {c}" for c in TREES.proofs.proved} <= set(ask("main", "tests/hardware/bench/abba.py", "tools/lint.sh")["affected"]))
 
@@ -141,17 +146,10 @@ class Main(unittest.TestCase):
             self.assertIsNone(TREES.built_but([path, *paths]), path)
         self.assertIsNone(TREES.built_but("not known"))
 
-    def test_a_push_that_asks_everything_proves_the_theorems(self):
-        """Where main's folder is as good as new. What still goes on is named, and the nightly proves every crate (test_nightly.py)."""
-        p = ask("main", "tools/public_ci/ci_part.py")
-        self.assertEqual({i for i in p["affected"] if i.startswith("verus ") and "/" not in i}, {f"verus {c}" for c in TREES.proofs.proved})
-        self.assertIn("verus coral-theorems", runs(p))
-        self.assertLessEqual(max(s for j, s in p["reckoned"].items() if j.startswith("proofs")), stages.MAIN_VERUS)
-
     def test_every_job_of_the_plan_is_a_job_of_the_workflow(self):
         jobs = ci_workflows.read((stages.WS / ".github/workflows/main.yml").read_text())["jobs"]
-        self.assertEqual([f"proofs-{k + 1}" for k in range(stages.MAIN_VERUS_JOBS)], jobs["proofs"]["strategy"]["matrix"]["shard"])
-        self.assertEqual({"style", "build", "tests-1", *jobs["proofs"]["strategy"]["matrix"]["shard"]}, set(ask("main", every="planted")["jobs"]))
+        self.assertEqual(set(jobs), {"plan", "style", "build", "tests", "main"})
+        self.assertEqual({"style", "build", "tests-1"}, set(ask("main", every="planted")["jobs"]))
 
     def test_what_holds_much_memory_goes_to_the_nightly(self):
         p = ask("main", "tests/plans/src/lib.rs")
@@ -182,27 +180,27 @@ class LastJob(unittest.TestCase):
         self.assertEqual(stages.verdict(self.p, self.a, "c" * 40), [])
 
     def test_a_crate_that_is_in_neither_list(self):
-        for take in (lambda p: p["goes_on"].pop("verus coral-runtime-session"), lambda p: p["jobs"]["proofs-1"].pop()):
+        for take in (lambda p: p["goes_on"].pop("verus coral-runtime-session"), lambda p: p["jobs"]["tests-1"].pop()):
             p = copy.deepcopy(self.p)
             take(p)
             self.red("neither run here nor named as going on", p)
 
     def test_a_crate_in_both_lists_or_sent_nowhere_or_without_a_cost(self):
         p = copy.deepcopy(self.p)
-        p["goes_on"][p["jobs"]["proofs-1"][0]] = "nightly"
+        p["goes_on"][p["jobs"]["tests-1"][0]] = "nightly"
         self.red("is run here and sent on", p)
         p = copy.deepcopy(self.p)
         p["goes_on"]["verus coral-runtime-session"] = "later"
         self.red("which is no later stage", p)
         p = copy.deepcopy(self.p)
-        p["seconds"][p["jobs"]["proofs-1"][0]] = None
+        p["seconds"][p["jobs"]["tests-1"][0]] = None
         self.red("nobody measured it", p)
 
     def test_a_missing_answer_a_missing_count_and_a_fault(self):
         self.red("tests-1: no answer", a={k: v for k, v in self.a.items() if k != "tests-1"})
         for n in (0, None, "3"):
             a = copy.deepcopy(self.a)
-            a["proofs-1"]["counts"][self.p["jobs"]["proofs-1"][0]] = n
+            a["tests-1"]["counts"][self.p["jobs"]["tests-1"][0]] = n
             self.red("gave no count", a=a)
         a = copy.deepcopy(self.a)
         a["build"]["wrong"] = ["it was cut before it ended"]
@@ -212,45 +210,40 @@ class LastJob(unittest.TestCase):
 
 
 class Sent(unittest.TestCase):
-    """A job of proofs that finds no folder of main, or one that lacks much, keeps what fits and names the rest."""
-
-    def setUp(self):
-        self.p = ask("main", every="planted")
-        with mock.patch.object(TREES, "built_but", lambda paths: set()):  # planned as if all came built
-            self.p = ask("main", "tools/public_ci/ci_part.py")
-        # Crates that no other proved one stands on: with the folder nothing is built for them, without it all that is below.
-        tops = [n for n in TREES.proofs.proved if not (verify_plan.closure({n}, verify_plan.upwards(TREES.proofs.on)) - {n}) & TREES.proofs.proved]
-        [self.names], _ = stages.fill(sorted(tops), 1, stages.MAIN_VERUS, lambda ns: TREES.verus_s(ns, set()))
+    """A request's job of proofs that finds no folder of main, or one that lacks much, keeps what fits and names the rest."""
 
     def test_with_the_folder_all_and_without_it_what_fits(self):
-        self.assertEqual(stages.here(TREES, "main", self.names, set()), (self.names, []))
-        fits, on = stages.here(TREES, "main", self.names, None)
+        # Crates that no other proved one stands on: with the folder nothing is built for them, without it all that is below.
+        tops = [n for n in TREES.proofs.proved if not (verify_plan.closure({n}, verify_plan.upwards(TREES.proofs.on)) - {n}) & TREES.proofs.proved]
+        [names], _ = stages.fill(sorted(tops, key=lambda n: (TREES.verus_s([n]), n)), 1, stages.REQUEST_VERUS, lambda ns: TREES.verus_s(ns, set()))
+        self.assertEqual(stages.here(TREES, names, set()), (names, []))
+        fits, on = stages.here(TREES, names, None)
         self.assertTrue(fits and on)
-        self.assertEqual(sorted(fits + on), sorted(self.names))
-        self.assertLessEqual(TREES.verus_s(fits), stages.MAIN_VERUS_BARE)
-        self.assertEqual(stages.here(TREES, "request", ["coral-runtime-session"], None), ([], ["coral-runtime-session"]))
-        self.assertEqual(stages.here(TREES, "main", [], None), ([], []))
+        self.assertEqual(sorted(fits + on), sorted(names))
+        self.assertLessEqual(TREES.verus_s(fits), stages.REQUEST_VERUS)
+        self.assertEqual(stages.here(TREES, ["coral-runtime-session"], None), ([], ["coral-runtime-session"]))
+        self.assertEqual(stages.here(TREES, [], None), ([], []))
 
-    def test_what_a_job_sent_on_is_named_by_the_last_job(self):
-        for p, where in ((self.p, "nightly"), (ask("request", lib("coral-collections")), "main")):
-            a, job = answers(p), "proofs-1" if where == "nightly" else "proofs"
-            gone = p["jobs"][job][-1]
-            del a[job]["counts"][gone]
-            self.assertEqual(stages.verdict(p, a, p["commit"]), [f"{job}: {gone} gave no count"])
-            a[job]["goes_on"] = [gone]
-            self.assertEqual(stages.verdict(p, a, p["commit"]), [])
-            told = stages.as_it_went(p, a)[0]
-            self.assertEqual(told["goes_on"][gone], where)
-            self.assertTrue(any(ln.startswith(f"GOES TO {where.upper()}") and gone in ln for ln in stages.told(told)))
+    def test_what_the_job_sent_on_is_named_by_the_last_job(self):
+        p = ask("request", lib("coral-collections"), lib("coral-op-quant"))
+        a = answers(p)
+        gone = p["jobs"]["proofs"][-1]
+        del a["proofs"]["counts"][gone]
+        self.assertEqual(stages.verdict(p, a, p["commit"]), [f"proofs: {gone} gave no count"])
+        a["proofs"]["goes_on"] = [gone]
+        self.assertEqual(stages.verdict(p, a, p["commit"]), [])
+        told = stages.as_it_went(p, a)[0]
+        self.assertEqual(told["goes_on"][gone], "verify")
+        self.assertTrue(any(ln.startswith("GOES TO VERIFY") and gone in ln for ln in stages.told(told)))
 
     def test_nothing_else_can_be_sent_on(self):
-        p = self.p
-        for job, item in (("proofs-1", "suite lint"), ("style", "suite lint"), ("tests-1", p["jobs"]["tests-1"][0]), ("proofs-1", p["jobs"]["proofs-2"][0]), ("proofs-1", p["jobs"]["proofs-1"][0])):
-            a = answers(p)
-            a[job]["goes_on"] = [item]  # the last one has a count too
-            if item == "suite lint":
-                a["style"]["counts"].pop(item, None)
-            self.assertTrue(any("is not a proof of its own that it can send on" in r for r in stages.verdict(p, a, p["commit"])), (job, item))
+        p, m = ask("request", lib("coral-collections")), ask("main", every="planted")
+        for q, job, item in ((p, "check", "check coral-collections"), (p, "proofs", "verus coral-spec"), (p, "proofs", "verus coral-collections"), (m, "tests-1", m["jobs"]["tests-1"][0]), (m, "style", "suite lint")):
+            a = answers(q)
+            a[job]["goes_on"] = [item]  # the third has a count too
+            if item != "verus coral-collections":
+                a[job]["counts"].pop(item, None)
+            self.assertTrue(any("is not a proof of its own that it can send on" in r for r in stages.verdict(q, a, q["commit"])), (job, item))
 
 
 class Range(unittest.TestCase):
@@ -427,7 +420,7 @@ class Part(unittest.TestCase):
 
     def test_a_job_of_proofs_reckons_with_the_folder_it_has(self):
         """BUILT is what the action said; what changed since the folder was kept is what ci_times.py wrote."""
-        asked = ["verus coral-collections", "verus coral-runtime-execution"]
+        asked = ["verus coral-collections", "verus coral-shared-h100"]
 
         def prove(cmd, *_):
             names = cmd[cmd.index("--crates") + 1:cmd.index("--answer")]
@@ -438,8 +431,8 @@ class Part(unittest.TestCase):
             with self.subTest((built, changed)), tempfile.TemporaryDirectory() as d:
                 if changed is not None:
                     Path(d, ci_times.CHANGED).write_text(json.dumps(changed))
-                Path(d, "p").write_text(json.dumps({"stage": "main", "jobs": {"proofs-1": asked}, "why": ["planted"]}))
-                with mock.patch.dict("os.environ", {"BUILT": built, "CARGO_TARGET_DIR": f"{d}/target", "RUNNER_TEMP": d}), mock.patch.object(sys, "argv", ["ci_part.py", "proofs-1", "--plan", f"{d}/p", "--answer", f"{d}/x"]), \
+                Path(d, "p").write_text(json.dumps({"stage": "request", "jobs": {"proofs": asked}, "why": ["planted"]}))
+                with mock.patch.dict("os.environ", {"BUILT": built, "CARGO_TARGET_DIR": f"{d}/target", "RUNNER_TEMP": d}), mock.patch.object(sys, "argv", ["ci_part.py", "proofs", "--plan", f"{d}/p", "--answer", f"{d}/x"]), \
                         mock.patch.object(stages, "trees", lambda: TREES), mock.patch.object(ci_part, "run", prove), contextlib.redirect_stdout(io.StringIO()):
                     self.assertEqual(ci_part.main(), 0)
                 a = json.loads(Path(d, "x").read_text())

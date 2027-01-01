@@ -1,5 +1,5 @@
 name: The build folder that main keeps for the proofs
-description: Compiled dependencies alone, built without a proof (tools/public_ci/verify_built.py). It comes behind the setup with Verus. It only reads; the job `folder` of main.yml writes
+description: Restores prebuilt compiled dependencies without proofs (tools/public_ci/verify_built.py) after Verus setup. Read-only; folder.yml writes the cache.
 outputs:
   built:
     description: "'true': the folder is here, as it was kept and of what this job has. 'false': there is none, and all is built from nothing; the log says why"

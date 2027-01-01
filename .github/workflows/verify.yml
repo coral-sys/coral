@@ -1,0 +1,42 @@
+# Runs all Verus proofs in full after each non-docs push to main. Non-blocking: a failed run is shown on its commit and lists all commits since the last full green Verify.
+# One run proves at a time and is never interrupted. GitHub keeps at most one queued push and marks earlier waiting pushes as cancelled; verify_main.py ensures the latest main head is always proved.
+name: Verify
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Runs outside any concurrency group so a docs-only push never replaces a queued code push. Uses git diff instead of a paths filter because GitHub paths filters inspect only the first 300 files.
+  classify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.push.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Classify docs-only vs code
+        id: push
+        run: python3 tools/public_ci/verify_main.py classify --github-output "$GITHUB_OUTPUT"
+
+  # Unknown changes (including a failed classify job) are treated as code. Docs-only pushes use a separate concurrency group because GitHub does not guarantee whether a skipped job enters a group.
+  verify:
+    needs: [classify]
+    if: ${{ !cancelled() && needs.classify.outputs.code != 'false' }}
+    concurrency:
+      group: ${{ needs.classify.outputs.code == 'false' && format('verify-pages-{0}', github.run_id) || 'verify' }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/verify-crates.yml

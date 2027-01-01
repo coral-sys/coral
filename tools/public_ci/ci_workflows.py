@@ -4,6 +4,8 @@
   - ci.yml runs for every pull request and nothing else, main.yml for every push to main and by hand: no filter, no job with an `if`, no failure that is let through. No other file but the title's runs for a pull request.
   - Each ends in one job, `CI` and `Main`: that name is one job's in all files, it needs every other job of its file, it always runs, and it holds the plan against the answers. `CI` is what a pull request needs.
   - A run of main is never cancelled and never waits for another, and at most MAIN_PLACES of its jobs run at once, so that pull requests find a machine. What else a push to main starts runs one at a time, all pushes together.
+  - verify.yml proves everything behind a push to main and calls verify-crates.yml for it, which nothing else calls or starts. One job holds the one fixed group, pages alone get a group of their own, a run is never cut,
+    at most VERIFY_PLACES shards run at once, each job reads alone, and the last one holds the results against what was found.
   - Rights: `contents: read`; a job may add rights to read. No pull_request_target or workflow_run. Machines of GitHub's alone.
   - Actions of github.com/actions alone, each by its full commit with the version behind it; a checkout leaves no credentials.
   - A secret is CARGO_REGISTRY_TOKEN, in the `env` of one step, in a job of release.yml with the environment crates-io; that file is started by hand alone.
@@ -19,7 +21,10 @@ from pathlib import Path
 
 REQUIRED = {"ci.yml": "CI", "main.yml": "Main"}
 FOR_REQUESTS = ("ci.yml", "pr-title.yml")
-MAIN_PLACES = 5  # of the 20 that GitHub runs at once for us: two pushes, the nightly's 6, folder.yml's 1 and a request's 3 fit
+MAIN_PLACES, VERIFY_PLACES = 3, 4  # of the 20 that GitHub runs at once for us: two pushes' 6, verify's 4, the nightly's 6, folder.yml's 1 and a request's 3 fit
+VERIFY, VERIFY_CRATES = "verify.yml", "verify-crates.yml"
+VERIFY_IF = "${{ !cancelled() && needs.classify.outputs.code != 'false' }}"
+VERIFY_GROUP = {"group": "${{ needs.classify.outputs.code == 'false' && format('verify-pages-{0}', github.run_id) || 'verify' }}", "cancel-in-progress": "false"}
 SECRET, SECRET_FILE, SECRET_ENVIRONMENT = "CARGO_REGISTRY_TOKEN", "release.yml", "crates-io"
 MACHINE = "ubuntu-24.04"
 ON_MAIN = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
@@ -211,6 +216,86 @@ def of_required(file: str, flow: dict, on: dict) -> list[str]:
     return bad
 
 
+# The steps of verify.yml and verify-crates.yml that decide what is proved and what counts, each whole: by its command, its environment and its `if`. A word more behind one of them, another shell or a value
+# written by hand could end green with a crate that nobody proved. By job: the commands in their order, then what each checkout is given.
+TREE = {"persist-credentials": "false"}
+VERIFY_STEPS = {
+    "classify": ([{"id": "push", "run": 'python3 tools/public_ci/verify_main.py classify --github-output "$GITHUB_OUTPUT"'}], {**TREE, "fetch-depth": "0"}),
+    "plan": ([{"id": "plan", "run": 'python3 tools/public_ci/verify_main.py plan --out "$RUNNER_TEMP/plan.json" --github-output "$GITHUB_OUTPUT"'}], {**TREE, "ref": "refs/heads/main"}),
+    "prove": ([{"env": {"SHARD": "${{ matrix.shard }}", "BUILT": "${{ steps.folder.outputs.built }}"},
+                "run": 'mkdir -p "$RUNNER_TEMP/answers"\napart=()\n[ "$BUILT" != true ] || apart=(--apart)\n'
+                       'python3 tools/public_ci/verify_prove.py --plan "$RUNNER_TEMP/plan.json" --shard "$SHARD" --answer "$RUNNER_TEMP/answers/$SHARD.json" "${apart[@]}"'}],
+              {**TREE, "ref": "${{ needs.plan.outputs.commit }}"}),
+    "verified": ([{"if": "always()", "env": {"COMMIT": "${{ needs.plan.outputs.commit || github.sha }}", "GITHUB_TOKEN": "${{ github.token }}"},
+                   "run": 'python3 tools/public_ci/verify_main.py since --commit "$COMMIT" --summary "$GITHUB_STEP_SUMMARY"'},
+                  {"env": {"COMMIT": "${{ needs.plan.outputs.commit }}"},
+                   "run": 'python3 tools/public_ci/verify_verdict.py --plan "$RUNNER_TEMP/plan.json" --answers "$RUNNER_TEMP/answers" --commit "$COMMIT" --summary "$GITHUB_STEP_SUMMARY"'},
+                  {"env": {"NEEDS": "${{ toJSON(needs) }}"}, "run": "python3 tools/public_ci/ci_verdict.py"}],
+                 {**TREE, "fetch-depth": "0", "ref": "${{ needs.plan.outputs.commit }}"}),
+}
+VERIFY_KEYS = {"classify": {"outputs"}, "plan": {"outputs"}, "prove": {"needs", "strategy"}, "verified": {"name", "needs", "if", "permissions"}}
+
+
+def of_verify_steps(flow: dict) -> list[str]:
+    """Each job of these files has the steps that decide, whole, and nothing around them that changes what they do."""
+    bad = [] if set(flow) == {"name", "on", "permissions", "defaults", "jobs"} and flow["defaults"] == {"run": {"shell": "bash"}} else ["at the top stand its name, what starts it, the rights, bash and the jobs, and nothing else"]
+    for k, j in table(flow.get("jobs")).items():
+        if k not in VERIFY_STEPS:
+            continue
+        runs, tree = VERIFY_STEPS[k]
+        steps = steps_of(table(j))
+        if set(table(j)) != {"runs-on", "timeout-minutes", "steps"} | VERIFY_KEYS[k]:
+            bad.append(f"job {k}: it has a key more or less than its form: {sorted(set(table(j)) ^ ({'runs-on', 'timeout-minutes', 'steps'} | VERIFY_KEYS[k]))}")
+        if [{a: b for a, b in s.items() if a != "name"} for s in steps if "run" in s] != runs:
+            bad.append(f"job {k}: its commands are not those of VERIFY_STEPS, word for word, with their environment and `if`")
+        if [table(s.get("with")) for s in steps if str(s.get("uses", "")).startswith("actions/checkout@")] != [tree]:
+            bad.append(f"job {k}: it checks out once, this repository, as VERIFY_STEPS says")
+    return bad
+
+
+def of_verify(flow: dict, on: dict) -> list[str]:
+    """verify.yml: `classify` outside every group, and one job that holds the group and calls the proofs."""
+    bad, jobs = of_verify_steps(flow), table(flow.get("jobs"))
+    if on != {"push": {"branches": ["main"]}}:
+        bad.append("a push to main starts it, without a filter of paths, and nothing else does")
+    if "concurrency" in flow or set(jobs) != {"classify", "verify"}:
+        return [*bad, "it has the jobs classify and verify, and no group of its own: a push of pages alone would take the place of code that waits"]
+    classify, verify = table(jobs["classify"]), table(jobs["verify"])
+    if {"concurrency", "if", "needs"} & set(classify) or classify.get("outputs") != {"code": "${{ steps.push.outputs.code }}"}:
+        bad.append("classify runs for each push, in no group, and gives the word of verify_main.py")
+    if verify.get("uses") != f"./.github/workflows/{VERIFY_CRATES}" or verify.get("needs") != ["classify"] or verify.get("if") != VERIFY_IF or "strategy" in verify:
+        bad.append(f"verify calls {VERIFY_CRATES} once, and for every push that is not known to change pages alone")
+    if verify.get("concurrency") != VERIFY_GROUP:
+        bad.append("verify holds the one fixed group with cancel-in-progress `false`, and for pages alone a group of its own run")
+    if verify.get("permissions") != {"contents": "read", "actions": "read"}:
+        bad.append("verify hands on the rights to read contents and actions, and no other")
+    return bad
+
+
+def of_verify_crates(flow: dict, on: dict) -> list[str]:
+    """verify-crates.yml: main's head, the shards, and the last job that lets nothing be missing."""
+    bad, jobs = of_verify_steps(flow), table(flow.get("jobs"))
+    if on != {"workflow_call": ""}:
+        bad.append(f"{VERIFY} alone starts it, by a call")
+    if "concurrency" in flow or any("concurrency" in table(j) for j in jobs.values()):
+        bad.append(f"a group stands in it: the shards would cut each other, or the run its caller. {VERIFY} has the one group")
+    if set(jobs) != {"plan", "prove", "verified"}:
+        return [*bad, "its jobs are plan, prove and verified"]
+    plan, prove, last = (table(jobs[k]) for k in ("plan", "prove", "verified"))
+    if plan.get("outputs") != {"commit": "${{ steps.plan.outputs.commit }}"}:
+        bad.append("plan hands on the commit that it read")
+    how = table(prove.get("strategy"))
+    shards = table(how.get("matrix")).get("shard")
+    if how.get("max-parallel") != str(VERIFY_PLACES) or how.get("fail-fast") != "false" or shards != [f"verify-{k}" for k in range(1, VERIFY_PLACES + 1)]:
+        bad.append(f"prove has {VERIFY_PLACES} shards, at most {VERIFY_PLACES} at once, and one that is red ends no other")
+    if "if" in plan or "if" in prove or last.get("needs") != ["plan", "prove"] or last.get("if") != "always()" or "strategy" in last:
+        bad.append("verified runs always and needs every other job, and none of these has an `if`: a job that is left out is red")
+    named = [k for k, s in enumerate(steps_of(last)) if str(table(s.get("with")).get("name", "")).startswith("verified-")]
+    if named != [len(steps_of(last)) - 1] or "if" in steps_of(last)[-1]:
+        bad.append("the name `verified-<commit>` is the last step, so that a red run gives none")
+    return bad
+
+
 def faults(workflows: dict[str, str], actions: dict[str, str]) -> list[str]:
     """The breaches of these files, NAME -> TEXT."""
     out: list[str] = []
@@ -248,10 +333,14 @@ def faults(workflows: dict[str, str], actions: dict[str, str]) -> list[str]:
         if file == SECRET_FILE and set(on) != {"workflow_dispatch"}:
             say("it is started by hand alone")
         c = table(flow.get("concurrency"))
-        if "push" in on and file != "main.yml" and (on != {"push": {"branches": ["main"]}} or c.get("cancel-in-progress") != "false" or not c.get("group") or "${{" in str(c["group"])):
-            say("beside main.yml a push starts it: for main alone, with one concurrency group for all its runs, and none cut")
+        if "push" in on and file not in ("main.yml", VERIFY) and (on != {"push": {"branches": ["main"]}} or c.get("cancel-in-progress") != "false" or not c.get("group") or "${{" in str(c["group"])):
+            say("beside main.yml and verify.yml a push starts it: for main alone, with one concurrency group for all its runs, and none cut")
         if flow.get("permissions") != {"contents": "read"}:
             say("permissions at the top are not `contents: read` alone")
+        if "workflow_call" in on and file != VERIFY_CRATES:
+            say(f"{VERIFY_CRATES} alone is called by another workflow")
+        if "schedule" in on and file != "nightly.yml":
+            say("the nightly alone has a timer")
         jobs = table(flow.get("jobs"))
         if not jobs:
             say("it has no job")
@@ -261,9 +350,11 @@ def faults(workflows: dict[str, str], actions: dict[str, str]) -> list[str]:
             named.setdefault(name.strip().lower(), []).append(f"{file} {k}")
             if name.startswith("${{"):
                 say(f"job {k}: a name that is not known before it runs")
-            if j.get("runs-on") != MACHINE:
+            if "uses" in j and (file, k) != (VERIFY, "verify"):
+                say(f"job {k}: it calls another workflow, and only the job verify of {VERIFY} does")
+            if "uses" not in j and j.get("runs-on") != MACHINE:
                 say(f"job {k}: runs-on is not {MACHINE}")
-            if "timeout-minutes" not in j:
+            if "uses" not in j and "timeout-minutes" not in j:
                 say(f"job {k}: no timeout-minutes")
             if "continue-on-error" in j:
                 say(f"job {k}: continue-on-error lets a failure through")
@@ -272,6 +363,10 @@ def faults(workflows: dict[str, str], actions: dict[str, str]) -> list[str]:
             say(*(f"job {k}: {b}" for b in of_steps(steps_of(j))))
         if file in REQUIRED:
             say(*of_required(file, flow, on))
+        if file == VERIFY:
+            say(*of_verify(flow, on))
+        if file == VERIFY_CRATES:
+            say(*of_verify_crates(flow, on))
     for file, name in REQUIRED.items():
         where = named.get(name.lower(), [])
         if file in workflows and (len(where) != 1 or not where[0].startswith(f"{file} ")):

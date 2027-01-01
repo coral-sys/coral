@@ -25,6 +25,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -38,6 +39,7 @@ import verify_built  # noqa: E402
 import verify_plan  # noqa: E402
 
 AT_ONCE = 4  # crates that are proved side by side, one for each processor of GitHub's machine
+ROOM_GB, SMALL_GB = 10.0, 1.5  # GitHub's machine has 16 GB: no more crates at once than hold this together, by verify_costs.tsv; and what one without a number there counts
 OUTSIDE_PROVED = re.compile(r"^external: (\S+) is proved, in \d+ s$", re.M)
 
 
@@ -109,8 +111,34 @@ def own(c: str, copy: Path) -> None:
         p.unlink()
 
 
+def in_room(order: list[str], gb: dict[str, float], one) -> dict:
+    """ONE of each of ORDER, AT_ONCE at a time: whenever a place is free, the first that has room beside those at work. One that is alone always has room."""
+    left, at_work, ended, free = list(order), [], {}, threading.Condition()
+    size = lambda c: gb.get(c, SMALL_GB)
+
+    def worker() -> None:
+        while True:
+            with free:
+                while left and not (fits := [c for c in left if not at_work or sum(map(size, at_work)) + size(c) <= ROOM_GB]):
+                    free.wait()
+                if not left:
+                    return
+                left.remove(c := fits[0])
+                at_work.append(c)
+            try:
+                ended[c] = one(c)
+            finally:
+                with free:
+                    at_work.remove(c)
+                    free.notify_all()
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        for w in [pool.submit(worker) for _ in range(AT_ONCE)]:
+            w.result()
+    return ended
+
+
 def apart(crates: list[str], seed: int, at: Path, env: dict[str, str], said: str, strict: list[str], impls: str) -> tuple[dict[str, int], list[str]]:
-    """Each crate by itself, several at a time, the longest first, each in a copy of the build folder that is made of links: cargo wipes the asked crate there and writes it anew, so what the others stand on stays."""
+    """Each crate by itself, several at a time as memory allows, the longest first, each in a copy of the build folder that is made of links: cargo wipes the asked crate there and writes it anew, so what the others stand on stays."""
     if wrong := below(crates, said, at / "below", env):
         return dict.fromkeys(crates, 0), wrong
     cost = verify_plan.costs(verify_plan.COSTS)
@@ -132,8 +160,7 @@ def apart(crates: list[str], seed: int, at: Path, env: dict[str, str], said: str
         shutil.rmtree(copy)
         return n, [f"{c}: {w}" for w in red]
     order = sorted(crates, key=lambda c: (-cost.get(c, verify_plan.UNKNOWN)[1], c))
-    with ThreadPoolExecutor(AT_ONCE) as pool:
-        ended = dict(zip(order, pool.map(one, order)))
+    ended = in_room(order, verify_plan.holds(verify_plan.COSTS), one)
     with (at / "units").open("a") as f:
         for u in (at / "below/units", *(at / "apart" / c / "units" for c in crates)):
             f.write(u.read_text() if u.is_file() else "")
@@ -202,8 +229,9 @@ def main(argv: list[str]) -> int:
             if crates:
                 print(f"seed {a.seed}: {len(crates)} crates", flush=True)
                 got, wrong = prove(crates, a.seed, Path(d), env, a.apart)
-            elif parts:
-                got, wrong = outside(parts, env)
+            if parts:
+                of_parts, red = outside(parts, env)
+                got, wrong = got | of_parts, [*wrong, *red]
         except (OSError, ValueError, subprocess.CalledProcessError) as e:
             wrong.append(f"{type(e).__name__}: {e}")
         units = (Path(d) / "units").read_text() if (Path(d) / "units").is_file() else ""
@@ -216,14 +244,14 @@ def main(argv: list[str]) -> int:
     if crates:
         rest = sorted({ln.split()[0] for ln in units.splitlines() if ln.startswith(("coral-", "cargo-coral"))} - set(crates))
         print(f"DEPENDENCY BUILT, NOT PROVED HERE, {len(rest)} in this job, all others below these crates before it: {' '.join(rest)}")
-    for c in crates or sorted(got):
+    for c in [*crates, *sorted(set(got) - set(crates))]:
         print(f"PROVED {c}: {got[c]} functions, 0 errors" if got.get(c) else f"NOT PROVED {c}")
     for w in wrong:
         print(f"RED {w}")
     if not crates and not parts:
         print("nothing is asked: the plan says why")
         return 0
-    print(f"{len(crates) - len(missing)} of {len(crates)} crates proved" if crates else f"{len(answer['proved'])} crates of {len(parts)} outside parts proved", f"in {answer['seconds']} s")
+    print(" and ".join([*([f"{len(crates) - len(missing)} of {len(crates)} crates proved"] if crates else []), *([f"{len(set(answer['proved']) - set(crates))} crates of {len(parts)} outside parts proved"] if parts else [])]), f"in {answer['seconds']} s")
     return 1 if missing or wrong else 0
 
 

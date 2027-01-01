@@ -1,5 +1,5 @@
 # What a pull request needs, within some 5 minutes: three jobs side by side and the one required check, `CI`. No secret, no rights but to read; nothing is saved.
-# tools/public_ci/ci_stages.py says what the change reaches, what of it runs here, and by name what goes on to main (main.yml) or to the nightly. Each job starts and answers for every change, one of pages alone too.
+# tools/public_ci/ci_stages.py computes what the change reaches, what runs here, and what is deferred to main.yml, verify.yml (proofs), or nightly.yml. Every job starts and reports for every PR, including docs-only ones.
 name: Checks
 
 on:

@@ -19,10 +19,11 @@ hygiene.
 | Stage | Workflow | Required | What runs |
 | --- | --- | --- | --- |
 | Pull request | `.github/workflows/ci.yml` (`CI`) | yes (with `Pull request title`) | Quick lint gates, changed-file format, generated tables, workflow tests, `clippy` on edited crates, and Verus proofs on edited crates that fit (docs-only PRs check links, local images, and Markdown only; workspace tests do not run). |
-| Push to `main` | `.github/workflows/main.yml` (`Main`) | no | Full format and lint, workspace `clippy` and `cargo doc`, and tests and proofs of crates reached since the last green commit that fit (edited crates first). |
+| Push to `main` | `.github/workflows/main.yml` (`Main`) | no | Changed-file format, lint, workspace `clippy` and `cargo doc`, and tests of crates reached since the last green `Main` run that fit (edited crates first; no Verus proofs). |
+| Push to `main` (proofs) | `.github/workflows/verify.yml` (`Verify`) | no | All Verus proofs in the workspace and `tests/external` on every non-docs push (one run at a time, up to four shards, proving the latest `main` head; non-blocking). |
 | Nightly | `.github/workflows/nightly.yml` | no | Full verification, all workspace tests, simulated GPU, Python suites, external crates, external links, and planted faults. |
 
-`tools/public_ci/ci_stages.py` plans pull-request and `main` runs, listing every reached crate and suite in the summary under `RUNS HERE` or `GOES TO MAIN` / `GOES TO NIGHTLY` (unmeasured costs count as too large; anything missing from both lists fails the final job).
+`tools/public_ci/ci_stages.py` plans pull-request and `Main` runs, listing every reached crate and suite in the summary under `RUNS HERE`, `GOES TO MAIN` (tests and suites), `GOES TO VERIFY` (proofs), or `GOES TO NIGHTLY` (unmeasured costs count as too large; anything missing fails the final job).
 
 ## Hard rules
 
