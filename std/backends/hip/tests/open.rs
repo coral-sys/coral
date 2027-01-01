@@ -7,9 +7,10 @@ use coral_backend_gpu::device::{DeviceOpenRefusal, JOB_ENV, LEASE_ENV, REQUIRE_L
 use coral_runtime_plugin::plugin::pinned::PinnedFile;
 use coral_driver_ffi::FfiErr;
 
-/// Where neither a job nor a lease is named, the driver refuses with the very words that it has
-/// inside a job's lease (`leased`). The lease's look refuses there when a lease is required, and a
-/// lease without a job or a variable that is set to nothing always.
+/// Where neither a job nor a lease is named, the driver refuses as it does inside a job's lease
+/// (`leased`): for the process's threads, whose number may have changed since. The lease's look
+/// refuses there when a lease is required, and a lease without a job or a variable that is set to
+/// nothing always.
 fn on_own_hardware(
     open: &dyn Fn() -> Option<DeviceOpenRefusal>,
     leased: &Option<DeviceOpenRefusal>,
@@ -23,7 +24,7 @@ fn on_own_hardware(
     std::env::remove_var(LEASE_ENV);
     let r = open();
     assert!(
-        matches!(r, Some(DeviceOpenRefusal::Ffi(_))) && format!("{r:?}") == format!("{leased:?}"),
+        matches!(r, Some(DeviceOpenRefusal::Ffi(FfiErr::EnvThreads(_)))),
         "on own hardware the driver answers: {r:?}, and in a lease {leased:?}"
     );
     std::env::set_var(REQUIRE_LEASE_ENV, "1");
