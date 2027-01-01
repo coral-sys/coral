@@ -26,7 +26,10 @@ pub(super) open spec fn is_said<K: KernelDeclarations>(
     o: OriginData,
     a: Option<SaidKernel>,
 ) -> bool {
-    a matches Some(x) ==> answers::<K>(o, x.kernel) && x.tokens.are_of(x.kernel.contract)
+    a matches Some(x) ==> answers::<K>(o, x.kernel) && x.tokens.are_of(
+        x.kernel.contract,
+        x.kernel.for_value@,
+    )
 }
 
 /// Whether two origins ask a card the same: one kernel, one variant and the same sizes.
@@ -79,7 +82,7 @@ impl<'a, K: KernelDeclarations> KeptAnswers<'a, K> {
         if i == self.of.len() {
             let answer = match asked::<K>(o) {
                 Some(kernel) => {
-                    let tokens = DeclaredTokens::of(&kernel.contract);
+                    let tokens = DeclaredTokens::of(&kernel.contract, &kernel.for_value);
                     Some(SaidKernel { kernel, tokens })
                 },
                 None => None,

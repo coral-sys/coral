@@ -783,6 +783,7 @@ pub(crate) fn built(k: PageKernel, need: &NeedWire<'_>) -> Result<BuiltWire, &'s
             codecs: (0..).zip(formats).collect(),
             rank_devices: vec![(need.rank, need.device)],
             states_values: true,
+            for_value: vec![],
         }),
     })
 }
@@ -827,5 +828,6 @@ pub(crate) fn declared(name: &str, row: u64, args: &[i64]) -> Option<DeclaredKer
             .collect(),
         places: vec![],
         masked: vec![],
+        for_value: vec![],
     })
 }

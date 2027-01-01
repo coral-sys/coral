@@ -992,10 +992,24 @@ pub(super) fn number(constant: i64) -> AffineWire {
     }
 }
 
+/// `all`, one for each thing that event `event` asks, without those of what it asks for the value
+/// alone.
+fn keep_unmarked<T>(all: &mut Vec<T>, event: u64, for_value: &[(u64, u64)]) {
+    let mut place = 0..;
+    all.retain(|_| {
+        !place
+            .next()
+            .is_some_and(|p| for_value.contains(&(event, p)))
+    });
+}
+
 /// Removes every value from `plan`. Its contracts, which no other plan runs, then say only what
 /// their launches read and write and which integer facts hold before and after them, and the plan's
 /// own facts are the integer ones. `carried` are the facts that every plan of the deployment passes
 /// on. This plan passes them on too, whether or not one of its kernels reads them.
+///
+/// What a launch asks for the value alone goes too (`DeclarationOriginWire::for_value`): a start
+/// refuses a contract without values that asks it.
 ///
 /// **The original of each kernel's contract stays in the list**, after the others, and no unit runs
 /// it. It says exactly the same of the launch, and also what the launch computes. A test of the
@@ -1053,6 +1067,7 @@ fn without_values(
             .iter_mut()
             .find(|(at, _)| *at == u.contract.0 as usize)
             .map(|(_, of)| of);
+        let for_value = of.as_ref().map_or_else(Vec::new, |of| of.for_value.clone());
         let whole = of.map(|of| DeclarationOriginWire {
             states_values: true,
             ..std::mem::replace(
@@ -1072,6 +1087,10 @@ fn without_values(
         k.inputs.clear();
         k.body.clear();
         k.outputs.clear();
+        for ((e, asked), sources) in (0..).zip(&mut k.events).zip(&mut u.int_srcs) {
+            keep_unmarked(&mut asked.int_pre, e, &for_value);
+            keep_unmarked(&mut sources.srcs, e, &for_value);
+        }
         u.binding = empty_binding();
         u.int_srcs
             .iter_mut()
@@ -1232,6 +1251,19 @@ fn check_handed_on(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What an event asks for the value alone goes by its place, out of that event and no other.
+    #[test]
+    fn what_is_asked_for_the_value_alone_goes_by_its_place() {
+        let left = |event| {
+            let mut all = vec!["a", "b", "c"];
+            keep_unmarked(&mut all, event, &[(0, 1), (2, 0), (2, 2)]);
+            all
+        };
+        assert_eq!(left(0), ["a", "c"]);
+        assert_eq!(left(1), ["a", "b", "c"]);
+        assert_eq!(left(2), ["b"]);
+    }
 
     /// **How far a network looks back** is its largest window, and all positions as soon as one
     /// read has none. A network whose rows read no other row says so.

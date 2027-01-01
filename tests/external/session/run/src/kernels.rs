@@ -616,6 +616,7 @@ fn built(k: Kernel, need: &NeedWire<'_>) -> Result<BuiltWire, &'static str> {
             codecs: (0..).zip(formats).collect(),
             rank_devices: vec![(need.rank, need.device)],
             states_values: true,
+            for_value: vec![],
         }),
     })
 }
@@ -769,6 +770,7 @@ impl KernelDeclarations for Declared {
                 .collect(),
             places: vec![],
             masked: vec![],
+            for_value: vec![],
         })
     }
 }

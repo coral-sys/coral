@@ -1393,9 +1393,10 @@ impl DeepSeek4Model {
             "coral/u32",
         ]
         .map(|id| codec_spec(id, &[]));
-        // The formats in which a plan stores values. A weight's row names the format of the file,
-        // whose scales are powers of two. A GPU reads the same codes with 32-bit scales. It also
-        // keeps rows as codes alone, with their scales, one byte each, in a value of their own.
+        // The formats in which a plan stores values. A weight's row names the file's, whose scales
+        // are powers of two. A GPU reads the same codes with 32-bit scales, and keeps rows as codes
+        // alone, with their scales, one byte each, in a value of their own. It keeps an FP4 scale
+        // less by `SCALE_SHIFT`, so 1 to `SCALES`, and no other byte is one.
         let mut codecs: Vec<_> = plain.into();
         for w in &weights {
             let read = match w.codec.id.as_str() {
@@ -1406,12 +1407,10 @@ impl DeepSeek4Model {
                 ],
                 _ => vec![w.codec.clone()],
             };
-            codecs.extend(
-                read.into_iter()
-                    .filter(|row| !codecs.contains(row))
-                    .collect::<Vec<_>>(),
-            );
+            let new = read.into_iter().filter(|row| !codecs.contains(row));
+            codecs.extend(new.collect::<Vec<_>>());
         }
+        codecs.push(codec_spec(BYTES_WITHIN, &[1, SCALES]));
         Ok(ReferenceModelWire {
             data: ModelWire {
                 graph: self

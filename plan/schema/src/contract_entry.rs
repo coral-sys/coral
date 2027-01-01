@@ -101,6 +101,8 @@ pub struct EntryVariant {
     pub keys: Vec<EntryKey>,
     /// The formats of the buffers. Only one that another crate brings is looked up here.
     pub formats: Vec<BinaryFormat>,
+    /// The facts that its launches ask for the value alone.
+    pub for_value: Vec<AssertWire>,
     /// Which declaration the contract is. `None`: a contract that no declaration has.
     pub origin: Option<EntryOrigin>,
 }
@@ -287,6 +289,7 @@ pub fn built(
     need: &NeedWire<'_>,
 ) -> Result<BuiltWire, &'static str> {
     let mut variant = variant.clone();
+    let for_value = asked_for_value(&contract, &variant);
     let of = |own: u64| {
         need.params
             .get(usize::try_from(own.checked_sub(OWN)?).ok()?)
@@ -309,7 +312,7 @@ pub fn built(
     let origin = variant
         .origin
         .as_ref()
-        .map(|o| origin(o, &contract, variant, need))
+        .map(|o| origin(o, (&contract, for_value), variant, need))
         .transpose()?;
     let contract = filled(contract, builds, digest_of, &variant.formats, need)?;
     Ok(BuiltWire {
@@ -349,7 +352,14 @@ pub fn laid(
     let origin = variant
         .origin
         .as_ref()
-        .map(|o| origin(o, &contract, variant, need))
+        .map(|o| {
+            origin(
+                o,
+                (&contract, asked_for_value(&contract, variant)),
+                variant,
+                need,
+            )
+        })
         .transpose()?;
     let contract = filled(contract, builds, digest_of, &variant.formats, need)?;
     let nothing = || along(0, None);
@@ -369,10 +379,22 @@ pub fn laid(
     })
 }
 
+/// The facts `asks`, each by its event and its place there, once the first `n` events are gone. A
+/// cut puts what it adds to an event behind what the event asks, so each place stays.
+///
+/// # Errors
+/// One of the first `n` events asks such a fact: they say no value.
+pub(crate) fn behind(asks: &[(u64, u64)], n: u64) -> Result<Vec<(u64, u64)>, &'static str> {
+    asks.iter()
+        .map(|(event, place)| Some((event.checked_sub(n)?, *place)))
+        .collect::<Option<_>>()
+        .ok_or("a launch that runs once a step asks a fact for the value alone")
+}
+
 /// `built` with its first `n` launches in `run_first` and out of `contract` ([`cut_scratch`]).
 ///
 /// # Errors
-/// As [`cut_scratch`].
+/// As [`cut_scratch`], and a fact that one of the first launches asks for the value alone.
 pub fn apart(built: BuiltWire, n: usize) -> Result<BuiltWire, &'static str> {
     let BuiltWire {
         contract,
@@ -384,6 +406,14 @@ pub fn apart(built: BuiltWire, n: usize) -> Result<BuiltWire, &'static str> {
     if before.is_some() {
         return Err("the launches that run once a step are out of the contract already");
     }
+    let origin = origin
+        .map(|o| {
+            Ok::<_, &'static str>(DeclarationOriginWire {
+                for_value: behind(&o.for_value, n as u64)?,
+                ..o
+            })
+        })
+        .transpose()?;
     let (first, contract, made) = cut_scratch(contract, n, |b| {
         buffers.iter().any(|r| r.buffer == b && r.scratch)
     })?;
@@ -400,12 +430,24 @@ pub fn apart(built: BuiltWire, n: usize) -> Result<BuiltWire, &'static str> {
     })
 }
 
+/// What `contract` asks for the value alone, as the variant says it: each such fact by its event
+/// and its place there. Both are in the numbers of the text.
+fn asked_for_value(contract: &ContractWire, variant: &EntryVariant) -> Vec<(u64, u64)> {
+    let of = |(event, e): (u64, &EventWire)| {
+        let asks = (0..).zip(&e.int_pre);
+        asks.filter(|(_, a)| variant.for_value.contains(a))
+            .map(|(place, _)| (event, place))
+            .collect::<Vec<_>>()
+    };
+    (0..).zip(&contract.events).flat_map(of).collect()
+}
+
 /// The origin of `contract`, which is `of` in its own numbers: those that [`filled`] puts in their
 /// place, and each buffer of the declaration where the contract has it. The table of rank 0 that a
 /// later rank names its items by ([`bound`]) is none of them: no launch is handed it.
 fn origin(
     of: &EntryOrigin,
-    contract: &ContractWire,
+    (contract, for_value): (&ContractWire, Vec<(u64, u64)>),
     variant: &EntryVariant,
     need: &NeedWire<'_>,
 ) -> Result<DeclarationOriginWire, &'static str> {
@@ -422,6 +464,7 @@ fn origin(
         codecs: codecs(contract, &variant.formats, need)?,
         rank_devices: cards(contract, need),
         states_values: true,
+        for_value,
     })
 }
 

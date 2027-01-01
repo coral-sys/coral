@@ -52,6 +52,24 @@ fn sizes_moved(
     }
 }
 
+/// The contracts with a fact that is asked for the value alone (`requires_for_value!`). Of each it
+/// is believed that its launches stay inside their bytes where the fact does not hold: limit (10)
+/// of `trust/assumptions/kernel-declarations.md`, which names them.
+const MARKED: [&str; 1] = ["H100/sorted_fp4_experts"];
+
+/// Whether some answer of the contract has such a fact.
+fn is_marked(now: &SaidContract) -> bool {
+    let has = |a: &ContractAnswer| {
+        assert!(
+            a.whole.contains("for_value: ["),
+            "{}: no such list",
+            now.name
+        );
+        !a.whole.contains("for_value: []")
+    };
+    now.asked.iter().filter_map(|x| x.answer.as_ref()).any(has)
+}
+
 #[test]
 fn every_contract_says_what_its_digest_was_made_of() {
     let all = each(contracts::ALL, |t| {
@@ -64,9 +82,20 @@ fn every_contract_says_what_its_digest_was_made_of() {
             let sizes = in_short(&offers(t, now.most.as_deref(), &now.asked, PINNED));
             (sizes_moved(offered::ALL, &now.name, &sizes), sizes)
         });
-        ((moved(t.4, now), sizes), plans)
+        let marked = now.as_ref().is_ok_and(is_marked).then(|| name_of(t));
+        ((moved(t.4, now), sizes), (plans, marked))
     });
     let (moves, plans): (Vec<_>, Vec<_>) = all.into_iter().unzip();
+    let (plans, marked): (Vec<_>, Vec<_>) = plans.into_iter().unzip();
+    let marked: Vec<String> = marked.into_iter().flatten().collect();
+    println!(
+        "{} contracts ask a fact for the value alone: {marked:?}",
+        marked.len()
+    );
+    assert_eq!(
+        marked, MARKED,
+        "a mark is a new belief: say it in limit (10) of trust/assumptions/kernel-declarations.md, then here"
+    );
     let (moves, sizes): (Vec<_>, Vec<_>) = moves.into_iter().unzip();
     let asked: usize = plans.iter().map(|p| p.asked).sum();
     let other: Vec<&String> = plans.iter().flat_map(|p| &p.wrong).collect();

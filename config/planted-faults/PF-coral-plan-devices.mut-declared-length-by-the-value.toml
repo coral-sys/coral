@@ -1,0 +1,12 @@
+# Control: a stated length may rest on a fact that is asked for the value alone, which a plan without values does not ask. check_event_kept must not verify.
+[planted_features.expect."PF-coral-plan-devices.mut-declared-length-by-the-value"]
+site = "plan/devices/src/declared/lengths.rs::check_event_kept"
+[[planted_features.expect."PF-coral-plan-devices.mut-declared-length-by-the-value".edit]]
+file = "plan/devices/src/declared/lengths.rs"
+fn = "check_event_kept"
+replace = '''
+    let some = if x.for_value.is_empty() {
+'''
+with = '''
+    let some = if true {
+'''

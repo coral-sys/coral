@@ -99,6 +99,7 @@ impl Made {
                 .collect(),
             places: vec![],
             masked: vec![],
+            for_value: vec![],
         })
     }
 }
@@ -217,6 +218,7 @@ pub fn origins(d: &DeploymentData) -> Result<Vec<Option<DeclarationOriginWire>>,
             codecs: (0..d.policy.codecs.len() as u64).map(|n| (n, n)).collect(),
             rank_devices: (0..ranks).map(|n| (n, n)).collect(),
             states_values: true,
+            for_value: vec![],
         });
     }
     Ok(all)

@@ -140,13 +140,19 @@ fn what_rustc_refuses_of_a_part() -> Result<(), String> {
         )
     };
     assert_eq!(errors(NAMES)?, Vec::<String>::new(), "each name is used");
-    // What a build masks is no part's to say. Of a number with a name rustc does not get to say so:
-    // nothing tells it the type of `t`.
+    // What a build masks and what is asked for the value alone is no part's to say. Of a number
+    // with a name rustc does not get to say so: nothing tells it the type of `t`.
     for (name, old, new, why) in [
         (
             "masked",
             "{ let cell",
             "{ masked![none]; let cell",
+            "cannot find value `only_a_contract_says_this_`",
+        ),
+        (
+            "for the value",
+            "requires![at l",
+            "requires_for_value![at l",
             "cannot find value `only_a_contract_says_this_`",
         ),
         (

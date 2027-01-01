@@ -1248,6 +1248,8 @@ fn origin_at(of: &DeclarationOriginWire, places: &[Placed], alone: bool) -> Decl
     DeclarationOriginWire {
         name,
         places: of.places.iter().map(place).collect(),
+        // Those of the other launches: one that runs once a step has none (`apart`).
+        for_value: if alone { vec![] } else { of.for_value.clone() },
         ..of.clone()
     }
 }

@@ -91,6 +91,7 @@ fn entry(nth: usize, place: BatchBucketWire) -> KernelEntryWire {
         keyed: None,
         keys: vec![],
         formats: vec![],
+        for_value: vec![],
         origin: None,
     };
     let contract = row.contract().expect("its contract");

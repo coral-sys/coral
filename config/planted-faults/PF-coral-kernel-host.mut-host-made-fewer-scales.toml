@@ -1,0 +1,8 @@
+# Control: the kernel that makes stored scales takes no number format that lacks one of them: a weight with that scale would be stored as no number.
+[planted_features.expect."PF-coral-kernel-host.mut-host-made-fewer-scales"]
+site = "std/kernels/host/src/made.rs::bounds_scales"
+[[planted_features.expect."PF-coral-kernel-host.mut-host-made-fewer-scales".edit]]
+file = "std/kernels/host/src/made.rs"
+fn = "bounds_scales"
+replace = 'to.1 >= SCALES'
+with = 'to.1 >= 1'

@@ -14,6 +14,7 @@ use crate::kernel::unit_ranges;
 use crate::kernel::{sent_words, unit_binds, HostSliceKernel};
 use coral_format_tensor::bounded::U8Within;
 use coral_format_tensor::place::FormatAt;
+use coral_op_quant::experts::SCALES;
 use coral_op_quant::humming::card_scales::Fp4Scales;
 use coral_op_quant::humming::tiled::Fp4Tiles;
 use coral_op_quant::humming::written::{card_scales_in_place, tiles_in_place};
@@ -41,10 +42,12 @@ use {
     crate::meets::made::{
         host_made_body, host_made_run, lemma_host_made_meets, lemma_host_made_numbers,
         lemma_made_intro, lemma_made_sizes, made_ok, made_value, matrix_bytes, one_scales_row,
-        op_makes, reads_bytes, reads_bytes_or_none,
+        lemma_between_made, lemma_between_or_none, op_makes, reads_between, reads_bytes,
+        reads_bytes_or_none, reads_made,
     },
     crate::meets::{host_slice_spec, lemma_touched_intro, HostSliceSpec},
     crate::slice::HostSlice,
+    coral_format_tensor::bounded::u8_within,
     coral_math::index::lemma_split_digits,
     coral_op_quant::humming::card_scales::card_scales_fit,
     coral_op_quant::humming::tiled::tiles_fit,
@@ -89,12 +92,13 @@ pub open spec fn made_runs(u: HostSliceUnit, from: Seq<u8>, after: SlotView) -> 
 }
 
 /// What unit `u` needs of the plan: its operator means what the kernel makes, the number format of
-/// the weight reads a byte as its own number or as none, and that of the part as its own number.
+/// the weight reads a byte as its own number or as none, and that of the part reads what the kernel
+/// makes as its own number.
 // verus-lint: allow(no-new-open-spec): three conditions, each opaque
 pub open spec fn made_means(u: HostSliceUnit, sem: Sem) -> bool {
-    op_makes(sem, unit_spec(u)) && reads_bytes_or_none(sem, unit_spec(u).codec) && reads_bytes(
+    op_makes(sem, unit_spec(u)) && reads_bytes_or_none(sem, unit_spec(u).codec) && reads_made(
         sem,
-        unit_spec(u).out_codec,
+        unit_spec(u),
     )
 }
 
@@ -581,59 +585,127 @@ fn reads_a_byte<C: CodecList>(codecs: &[RegisteredSpec], c: u64) -> (r: bool)
     whole
 }
 
-/// **Whether row `c` of the plan's number formats reads a byte as its own number or as none**: it
-/// is the format of a byte between two bounds, whatever the bounds are.
-fn reads_a_byte_within<C: FormatAt<U8Within, P>, P>(codecs: &[RegisteredSpec], c: u64) -> (r: bool)
+/// Row `c` of the format of a byte between two bounds reads the bytes from `least` to `most`.
+proof fn lemma_row_between<C: FormatAt<U8Within, P>, P>(
+    codecs: Seq<RegisteredSpec>,
+    c: nat,
+    least: nat,
+    most: nat,
+)
+    requires
+        c < codecs.len(),
+        C::index_of(codecs[c as int].id@) == <C as FormatAt<U8Within, P>>::format_pos(),
+        attr_words(codecs[c as int].attributes@) =~= seq![least, most],
     ensures
-        r ==> forall|sem: Sem|
-            sem.codecs == codecs_of::<C>(codecs@) ==> #[trigger] reads_bytes_or_none(
+        forall|sem: Sem|
+            sem.codecs == codecs_of::<C>(codecs) ==> #[trigger] reads_between(
+                sem,
+                CodecId(c),
+                least,
+                most,
+            ),
+{
+    <C as FormatAt<U8Within, P>>::lemma_format_at();
+    reveal(codecs_of);
+    reveal(reads_between);
+    let at = <C as FormatAt<U8Within, P>>::format_pos() as int;
+    let w = attr_words(codecs[c as int].attributes@);
+    assert forall|sem: Sem| sem.codecs == codecs_of::<C>(codecs) implies #[trigger] reads_between(
+        sem,
+        CodecId(c),
+        least,
+        most,
+    ) by {
+        assert forall|b: u8| #[trigger]
+            (sem.codecs.decode)(CodecId(c), 0, seq![seq![b]]) == u8_within(least, most, b) by {
+            let cells = seq![seq![b]];
+            assert((sem.codecs.decode)(CodecId(c), 0, cells) == C::decode_at(at, w, 0, cells));
+            assert(C::decode_at(at, w, 0, cells) == U8Within::decode(w, 0, cells));
+            assert(cells[0][0] == b);
+        }
+    }
+}
+
+/// **The bounds of row `c` of the plan's number formats**, if it is the format of a byte between
+/// two bounds: a byte between them is its own number, and any other is none.
+fn bounds_of<C: FormatAt<U8Within, P>, P>(codecs: &[RegisteredSpec], c: u64) -> (r: Option<
+    (u64, u64),
+>)
+    ensures
+        r matches Some(b) ==> forall|sem: Sem|
+            sem.codecs == codecs_of::<C>(codecs@) ==> #[trigger] reads_between(
                 sem,
                 CodecId(c as nat),
+                b.0 as nat,
+                b.1 as nat,
             ),
 {
     if c >= codecs.len() as u64 || C::len_exec().is_none() {
-        return false;
+        return None;
     }
     let row = &codecs[c as usize];
-    let at = match C::find(&row.id) {
-        Some(at) => at,
-        None => return false,
-    };
-    let within = <C as FormatAt<U8Within, P>>::is_format_at(at);
-    proof {
-        if within {
-            <C as FormatAt<U8Within, P>>::lemma_format_at();
-            reveal(codecs_of);
-            reveal(reads_bytes_or_none);
-            let w = attr_words(row.attributes@);
-            assert forall|sem: Sem|
-                sem.codecs == codecs_of::<C>(codecs@) implies #[trigger] reads_bytes_or_none(
-                sem,
-                CodecId(c as nat),
-            ) by {
-                assert forall|b: u8|
-                    (#[trigger] (sem.codecs.decode)(
-                        CodecId(c as nat),
-                        0,
-                        seq![seq![b]],
-                    )) matches Scalar::Finite(x) ==> x == b as real by {
-                    assert((sem.codecs.decode)(CodecId(c as nat), 0, seq![seq![b]]) == C::decode_at(
-                        at as int,
-                        w,
-                        0,
-                        seq![seq![b]],
-                    ));
-                    assert(C::decode_at(at as int, w, 0, seq![seq![b]]) == U8Within::decode(
-                        w,
-                        0,
-                        seq![seq![b]],
-                    ));
-                    assert(seq![seq![b]][0][0] == b);
-                }
-            }
-        }
+    let at = C::find(&row.id)?;
+    if row.attributes.len() != 2 || !<C as FormatAt<U8Within, P>>::is_format_at(at) {
+        return None;
     }
-    within
+    let bounds = (row.attributes[0], row.attributes[1]);
+    proof {
+        let (least, most) = (bounds.0 as nat, bounds.1 as nat);
+        assert(attr_words(row.attributes@) =~= seq![least, most]);
+        lemma_row_between::<C, P>(codecs@, c as nat, least, most);
+    }
+    Some(bounds)
+}
+
+/// Whether `of` has scales alone and `to` has each stored one, for a unit whose words `more` say
+/// that it makes stored scales.
+fn bounds_scales(more: &[u64], of: (u64, u64), to: (u64, u64)) -> (r: bool)
+    ensures
+        r ==> more@.len() == 4 && more@[0] == 1 && more@[3] < of.0 && of.1 <= more@[3] + SCALES
+            && to.0 <= 1 && SCALES <= to.1,
+{
+    more.len() == 4 && more[0] == 1 && more[3] < of.0 && of.0 <= of.1 && of.1 - more[3] <= SCALES
+        && to.0 <= 1 && to.1 >= SCALES
+}
+
+/// **The two formats of a unit that makes stored numbers do**: that of the weight, a byte between
+/// the bounds `of` or a plain one, and that of the part, a plain byte or one between the bounds
+/// `to`, for stored scales.
+proof fn lemma_formats_do(
+    sem: Sem,
+    u: HostSliceSpec,
+    of: Option<(u64, u64)>,
+    to: Option<(u64, u64)>,
+    plain: bool,
+)
+    requires
+        of matches Some(a) ==> reads_between(sem, u.codec, a.0 as nat, a.1 as nat),
+        of is None ==> reads_bytes(sem, u.codec),
+        plain ==> reads_bytes(sem, u.out_codec),
+        !plain ==> match (of, to) {
+            (Some(a), Some(b)) => {
+                &&& reads_between(sem, u.out_codec, b.0 as nat, b.1 as nat)
+                &&& u.more.len() == 4 && u.more[0] == 1
+                &&& u.more[3] < a.0 && a.1 <= u.more[3] + SCALES
+                &&& b.0 <= 1 && SCALES <= b.1
+            },
+            _ => false,
+        },
+    ensures
+        reads_bytes_or_none(sem, u.codec) && reads_made(sem, u),
+{
+    if let Some(a) = of {
+        lemma_between_or_none(sem, u.codec, a.0 as nat, a.1 as nat);
+    } else {
+        reveal(reads_bytes);
+        reveal(reads_bytes_or_none);
+    }
+    if plain {
+        reveal(reads_made);
+    } else {
+        let (a, b) = (of->0, to->0);
+        lemma_between_made(sem, u, (a.0 as nat, a.1 as nat), (b.0 as nat, b.1 as nat));
+    }
 }
 
 impl<
@@ -650,14 +722,20 @@ impl<
             Some(op) => op,
             None => return false,
         };
-        if op >= ops.len() as u64 || !is_made_row(u, &ops[op as usize]) || !reads_a_byte::<C>(
-            codecs,
-            u.out_codec,
-        ) {
+        if op >= ops.len() as u64 || !is_made_row(u, &ops[op as usize]) {
             return false;
         }
-        let whole = reads_a_byte::<C>(codecs, u.codec);
-        if !whole && !reads_a_byte_within::<C, PlaceIn<N, U8Within>>(codecs, u.codec) {
+        let of = bounds_of::<C, PlaceIn<N, U8Within>>(codecs, u.codec);
+        if of.is_none() && !reads_a_byte::<C>(codecs, u.codec) {
+            return false;
+        }
+        let plain = reads_a_byte::<C>(codecs, u.out_codec);
+        let to = bounds_of::<C, PlaceIn<N, U8Within>>(codecs, u.out_codec);
+        let scales = match (of, to) {
+            (Some(of), Some(to)) => bounds_scales(&u.more, of, to),
+            _ => false,
+        };
+        if !plain && !scales {
             return false;
         }
         proof {
@@ -670,14 +748,7 @@ impl<
                     sem,
                     unit_spec(*u),
                 );
-                assert(reads_bytes(sem, CodecId(u.out_codec as nat)));
-                assert(reads_bytes_or_none(sem, CodecId(u.codec as nat))) by {
-                    if whole {
-                        assert(reads_bytes(sem, CodecId(u.codec as nat)));
-                        reveal(reads_bytes);
-                        reveal(reads_bytes_or_none);
-                    }
-                }
+                lemma_formats_do(sem, unit_spec(*u), of, to, plain);
             }
         }
         true

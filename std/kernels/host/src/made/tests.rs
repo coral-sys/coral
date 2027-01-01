@@ -1,7 +1,7 @@
 //! The kernel that makes bytes: its contract says what it reads, writes and makes; it is read back
 //! from the contract; a run gives the matrices of the part and no others; and an op row that says
 //! another part, another shift or another order is not the unit's.
-use super::{is_made_row, makes_whole, Making};
+use super::{bounds_scales, is_made_row, makes_whole, Making};
 use coral_collections::parts::{FillWhole, PartRunner};
 use coral_collections::pieces::BytePieces;
 use crate::contract::{
@@ -219,4 +219,26 @@ fn words_that_make_nothing_are_refused() {
     let mut inside = tiles();
     inside.slice.runs[0].first -= 64;
     assert!(!makes_whole(&inside));
+}
+
+/// **Stored scales may have a format of their own**, 1 to 12, where the file's has scales alone:
+/// 118 to 129 for the shift 117. A file's format with one byte more, a stored one with one scale
+/// less, and FP4 codes, which are no scales, are each refused.
+#[test]
+fn a_format_of_scales_is_taken_for_scales_alone() {
+    let made = scales().more;
+    assert_eq!(made, [1, 64, 4, 117]);
+    for (of, to) in [((118, 129), (1, 12)), ((120, 121), (0, 255))] {
+        assert!(bounds_scales(&made, of, to), "{of:?} {to:?}");
+    }
+    for (of, to) in [
+        ((117, 129), (1, 12)),
+        ((118, 130), (1, 12)),
+        ((118, 129), (2, 12)),
+        ((118, 129), (1, 11)),
+        ((130, 118), (1, 12)),
+    ] {
+        assert!(!bounds_scales(&made, of, to), "{of:?} {to:?}");
+    }
+    assert!(!bounds_scales(&tiles().more, (118, 129), (1, 12)));
 }

@@ -72,6 +72,16 @@ fn keeps(bytes: &[Option<u64>], events: Vec<EventData>) -> bool {
 /// The same where the plan serves the rows `served`, of the 0 to 64 that are legal. The plan counts
 /// them in its second parameter.
 fn keeps_at(served: (i64, i64), bytes: &[Option<u64>], events: Vec<EventData>) -> bool {
+    keeps_marked(served, bytes, events, vec![])
+}
+
+/// The same of a kernel that asks the facts `for_value` for the value alone.
+fn keeps_marked(
+    served: (i64, i64),
+    bytes: &[Option<u64>],
+    events: Vec<EventData>,
+    for_value: Vec<AssertData>,
+) -> bool {
     let sum = AffineData {
         linear: line(1, 0),
         words: vec![],
@@ -98,6 +108,7 @@ fn keeps_at(served: (i64, i64), bytes: &[Option<u64>], events: Vec<EventData>) -
         roles,
         places: vec![],
         masked: vec![],
+        for_value,
     };
     let plan = FrameData {
         params: vec![(0, 9_999), served],
@@ -241,6 +252,15 @@ fn a_row_that_a_word_tells_is_held_by_its_fact() {
         !keeps(&[Some(8_192), Some(32)], one(vec![fact(0, 1)])),
         "no fact bounds the row"
     );
+    // What is asked for the value alone counts for no length: a plan without values does not ask
+    // it.
+    let marked = |facts| keeps_marked((1, 8), &[Some(8_192), Some(32)], one(held()), facts);
+    assert!(
+        !marked(vec![fact(31, -1)]),
+        "the fact that bounds the row is asked for the value alone"
+    );
+    assert!(!marked(held()), "both facts are");
+    assert!(marked(vec![fact(30, -1)]), "another fact is");
     // Of a pool nothing is asked but the table that says where in it the launch goes.
     assert!(keeps(&[None, Some(32)], one(vec![])) && keeps(&[None, None], one(vec![])));
     assert!(

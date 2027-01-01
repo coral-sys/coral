@@ -282,7 +282,7 @@ fn assert_back(m: AssertData) -> (w: Option<AssertWire>)
 }
 
 /// The same facts; none where one of them is about a stored value, which no text says.
-fn asserts_back(m: Vec<AssertData>) -> (w: Option<Vec<AssertWire>>)
+pub(crate) fn asserts_back(m: Vec<AssertData>) -> (w: Option<Vec<AssertWire>>)
     ensures
         w matches Some(w) ==> same_list(w@, m@, |a: AssertWire, b: AssertData| same_assert(a, b)),
 {

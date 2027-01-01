@@ -8,6 +8,23 @@ use crate::oracle::joint_choice::read;
 /// The made numbers of this file.
 const SEED: u64 = 71;
 
+/// Numbers that name no entry, which no part tells: halves, and one that no `i32` holds. A kernel
+/// has to tell each by its whole part, and the large one as the largest `i32`.
+fn numbers_of_no_entry(parts: usize, chosen: usize) -> InputCase {
+    let part = |p: usize| {
+        let ids = (0..chosen).map(move |c| {
+            if c == 1 {
+                3e9
+            } else {
+                (c * parts + p) as f64 + 0.5
+            }
+        });
+        let scores = (0..chosen).map(move |c| number(&[SEED, 3, p as u64, c as u64]));
+        PortNumbers::Of(ids.chain(scores).collect())
+    };
+    InputCase::one("numbers-of-no-entry", &[], (0..parts).map(part).collect())
+}
+
 /// The rows.
 ///
 /// # Errors
@@ -59,5 +76,6 @@ pub fn rows(words: &[u64], _: &dyn Unit) -> Result<Vec<Set>, String> {
             &|p, c| own(2)(p, c) - 2.0,
         ),
         case("no-entry", &[], &|_| 0, &|_, _| 0.0),
+        numbers_of_no_entry(of.parts, of.chosen),
     ])])
 }

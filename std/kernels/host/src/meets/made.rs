@@ -3,11 +3,13 @@
 //! byte an element. Only the body's operator is another, and the launch says behind the slice's
 //! words how the bytes are made (`HostSliceSpec::more`).
 //!
-//! The number format says what a byte is worth. In the one that is written each byte is its own
-//! number (`reads_bytes`). In the one that is read it is that or none (`reads_bytes_or_none`),
-//! because a file's format may leave bytes out, and a weight with such a byte has no value. A slice
-//! needs no such condition: it writes the bytes that it reads, in the same format, and equal bytes
-//! are equal numbers in any format.
+//! The number format says what a byte is worth. In the one that is read it is its own number or
+//! none (`reads_bytes_or_none`), because a file's format may leave bytes out, and a weight with
+//! such a byte has no value. In the one that is written each byte that the kernel makes of a weight
+//! with a value is its own number (`reads_made`): every byte is, or the bytes are stored scales, 1
+//! to 12, and the file's format has no byte that is no scale. So a card's kernel may read them in a
+//! format that has those twelve alone. A slice needs no such condition: it writes the bytes that it
+//! reads, in the same format, and equal bytes are equal numbers in any format.
 use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
 use {
@@ -19,7 +21,11 @@ use {
     },
     crate::slice::{lemma_cuts_inside, HostSlice},
     coral_op_dense::sections::section_taken,
-    coral_op_quant::humming::card_scales::{scales_of, Fp4Scales},
+    coral_format_tensor::bounded::u8_within,
+    coral_op_quant::experts::{is_scale, scales_ok, SCALES},
+    coral_op_quant::humming::card_scales::{
+        lemma_scales_taken_alike, scales_of, taken_scales, Fp4Scales,
+    },
     coral_graph_ir::plugin::op::OpSpec,
     coral_op_quant::humming::tiled::tiles_of,
     coral_op_quant::humming::tiles::whole_tiles,
@@ -100,6 +106,73 @@ pub open spec fn reads_bytes_or_none(sem: Sem, codec: CodecId) -> bool {
     forall|b: u8|
         (#[trigger] (sem.codecs.decode)(codec, 0, seq![seq![b]])) matches Scalar::Finite(x) ==> x
             == b as real
+}
+
+/// The number format `codec` reads the bytes from `least` to `most` as their own numbers, and no
+/// other byte as one.
+#[verifier::opaque]
+pub open spec fn reads_between(sem: Sem, codec: CodecId, least: nat, most: nat) -> bool {
+    forall|b: u8| #[trigger]
+        (sem.codecs.decode)(codec, 0, seq![seq![b]]) == u8_within(least, most, b)
+}
+
+/// The number format `codec` has no number for a byte that is no scale (`is_scale`).
+#[verifier::opaque]
+pub open spec fn names_scales(sem: Sem, codec: CodecId, shift: nat) -> bool {
+    forall|b: u8|
+        (#[trigger] (sem.codecs.decode)(codec, 0, seq![seq![b]])) is Finite ==> is_scale(
+            b as int,
+            shift,
+        )
+}
+
+/// The number format `codec` reads each stored scale, 1 to `SCALES`, as its own number.
+#[verifier::opaque]
+pub open spec fn reads_scales(sem: Sem, codec: CodecId) -> bool {
+    forall|b: u8|
+        1 <= b <= SCALES ==> #[trigger] (sem.codecs.decode)(codec, 0, seq![seq![b]])
+            == Scalar::Finite(b as real)
+}
+
+/// **The format of the part reads each byte that the kernel makes of a weight with a value as its
+/// own number**: it reads every byte so, or the kernel makes stored scales, the weight's format has
+/// scales alone, and that of the part has the stored ones.
+#[verifier::opaque]
+pub open spec fn reads_made(sem: Sem, u: HostSliceSpec) -> bool {
+    reads_bytes(sem, u.out_codec) || (u.more.len() == 4 && u.more[0] == 1 && names_scales(
+        sem,
+        u.codec,
+        u.more[3],
+    ) && reads_scales(sem, u.out_codec))
+}
+
+/// A format of the bytes between two bounds reads a byte as its own number or as none.
+pub proof fn lemma_between_or_none(sem: Sem, codec: CodecId, least: nat, most: nat)
+    requires
+        reads_between(sem, codec, least, most),
+    ensures
+        reads_bytes_or_none(sem, codec),
+{
+    reveal(reads_between);
+    reveal(reads_bytes_or_none);
+}
+
+/// **Two formats of bytes between bounds do for stored scales**: `of`, the weight's, has scales
+/// alone, and `to`, the part's, has all of 1 to `SCALES`.
+pub proof fn lemma_between_made(sem: Sem, u: HostSliceSpec, of: (nat, nat), to: (nat, nat))
+    requires
+        reads_between(sem, u.codec, of.0, of.1),
+        reads_between(sem, u.out_codec, to.0, to.1),
+        u.more.len() == 4 && u.more[0] == 1,
+        u.more[3] < of.0 && of.1 <= u.more[3] + SCALES,
+        to.0 <= 1 && SCALES <= to.1,
+    ensures
+        reads_made(sem, u),
+{
+    reveal(reads_between);
+    reveal(names_scales);
+    reveal(reads_scales);
+    reveal(reads_made);
 }
 
 /// The bytes of the whole weight at memory `m`.
@@ -246,6 +319,80 @@ proof fn lemma_weight_numbers(sem: Sem, u: HostSliceSpec, ev: UnitEvent) -> (t: 
     t
 }
 
+/// **A weight that has a value has scales alone**, where its format names nothing else.
+proof fn lemma_weight_scales(sem: Sem, u: HostSliceSpec, ev: UnitEvent)
+    requires
+        made_ok(u.more, u.slice),
+        names_scales(sem, u.codec, u.more[3]),
+        host_touched(u, ev),
+        item_inputs(sem.codecs, entry(ev), ev.args, host_slice_spec(u), 0) is Some,
+    ensures
+        scales_ok(numbers(weight_bytes(u, ev.args, ev.events[0].m0)), 0, u.more[3]),
+{
+    let (m0, args) = (ev.events[0].m0, ev.args);
+    let own = numbers(weight_bytes(u, args, m0));
+    lemma_run_basics(u, ev);
+    lemma_made_sizes(u.more, u.slice, Seq::empty());
+    let t = lemma_inputs(sem, u, ev);
+    assert forall|e: int| 0 <= e < own.len() implies is_scale(
+        (#[trigger] own[e]).floor() + 0,
+        u.more[3],
+    ) by {
+        let b = m0.bytes[src_addr(u, args, e)];
+        assert(m0.bytes.contains_key(src_addr(u, args, e))) by {
+            reveal(host_touched);
+        }
+        assert(src_flat(u).width == 1) by {
+            reveal(made_ok);
+        }
+        lemma_byte_value(sem, m0, args, src_flat(u), e);
+        assert(view_scalar(sem.codecs, m0, args, src_view(u), element_point(e)) == Some(
+            Scalar::Finite(t[e]),
+        ));
+        assert((sem.codecs.decode)(u.codec, 0, seq![seq![b]]) is Finite);
+        assert(is_scale(b as int, u.more[3])) by {
+            reveal(names_scales);
+        }
+        assert(own[e] == b as real);
+    }
+    reveal(scales_ok);
+}
+
+/// **What the kernel makes of scales are stored scales**, 1 to `SCALES`.
+proof fn lemma_scale_made(made: Seq<nat>, s: HostSlice, t: Tensor, y: int)
+    requires
+        made_ok(made, s),
+        made.len() == 4 && made[0] == 1,
+        t.len() == s.whole(),
+        scales_ok(t, 0, made[3]),
+        0 <= y < s.part(),
+    ensures
+        1 <= made_value(made, s, t)[y].floor() <= SCALES,
+{
+    let (one, run) = (matrix_bytes(made), s.cuts()[0]);
+    let (from, count) = (run.first / one, run.count / one);
+    lemma_made_sizes(made, s, t);
+    assert(one >= 1 && made[1] >= 1 && made[2] >= 1 && made[1] % 64 == 0 && one == made[1]
+        * made[2]) by {
+        reveal(made_ok);
+    }
+    vstd::arithmetic::div_mod::lemma_div_pos_is_pos(run.first as int, one as int);
+    vstd::arithmetic::div_mod::lemma_div_pos_is_pos(run.count as int, one as int);
+    vstd::arithmetic::mul::lemma_mul_is_distributive_add_other_way(
+        one as int,
+        from as int,
+        count as int,
+    );
+    assert(scales_ok(taken_scales(t, one, from, count), 0, made[3])) by {
+        vstd::arithmetic::mul::lemma_mul_nonnegative(from as int, one as int);
+        vstd::arithmetic::mul::lemma_mul_nonnegative(count as int, one as int);
+        reveal(scales_ok);
+    }
+    lemma_scales_taken_alike(t, made[1], made[2], from, count, made[3]);
+    reveal(made_value);
+    reveal(scales_ok);
+}
+
 /// Byte `y` of the part is there at exit, and is the number that the kernel made.
 proof fn lemma_made_byte(sem: Sem, u: HostSliceSpec, ev: UnitEvent, y: int)
     requires
@@ -270,8 +417,9 @@ proof fn lemma_made_byte(sem: Sem, u: HostSliceSpec, ev: UnitEvent, y: int)
 proof fn lemma_made_point(sem: Sem, u: HostSliceSpec, ev: UnitEvent, pt: Point)
     requires
         made_ok(u.more, u.slice),
-        reads_bytes(sem, u.out_codec),
+        reads_made(sem, u),
         host_made_run(sem, u, ev),
+        item_inputs(sem.codecs, entry(ev), ev.args, host_slice_spec(u), 0) is Some,
         point_ok(exit(ev), ev.args, dst_view(u), pt),
     ensures
         pt.len() == 3 && pt[0] == 0 && pt[1] == 0,
@@ -301,7 +449,19 @@ proof fn lemma_made_point(sem: Sem, u: HostSliceSpec, ev: UnitEvent, pt: Point)
     lemma_made_byte(sem, u, ev, e);
     assert(dst_addr(u, args, e) == addr_plus(args.base[f.buffer], f.base + e));
     lemma_byte_value(sem, m1, args, f, e);
-    reveal(reads_bytes);
+    let b = m1.bytes[dst_addr(u, args, e)];
+    assert((sem.codecs.decode)(u.out_codec, 0, seq![seq![b]]) == Scalar::Finite(b as real)) by {
+        reveal(reads_made);
+        if reads_bytes(sem, u.out_codec) {
+            reveal(reads_bytes);
+        } else {
+            let own = numbers(weight_bytes(u, args, ev.events[0].m0));
+            lemma_weight_scales(sem, u, ev);
+            lemma_scale_made(u.more, u.slice, own, e);
+            assert(made_value(u.more, u.slice, own)[e] == b as real);
+            reveal(reads_scales);
+        }
+    }
 }
 
 /// Item 0 is correct when its input decodes.
@@ -309,7 +469,7 @@ proof fn lemma_made_item(sem: Sem, u: HostSliceSpec, ev: UnitEvent)
     requires
         made_ok(u.more, u.slice),
         op_makes(sem, u),
-        reads_bytes_or_none(sem, u.codec) && reads_bytes(sem, u.out_codec),
+        reads_bytes_or_none(sem, u.codec) && reads_made(sem, u),
         host_made_run(sem, u, ev),
         item_inputs(sem.codecs, entry(ev), ev.args, host_slice_spec(u), 0) is Some,
     ensures
@@ -361,7 +521,7 @@ pub proof fn lemma_host_made_meets(sem: Sem, u: HostSliceSpec, ev: UnitEvent)
     requires
         made_ok(u.more, u.slice),
         op_makes(sem, u),
-        reads_bytes_or_none(sem, u.codec) && reads_bytes(sem, u.out_codec),
+        reads_bytes_or_none(sem, u.codec) && reads_made(sem, u),
         host_made_run(sem, u, ev),
     ensures
         meets(host_slice_spec(u), sem, ev),
@@ -389,12 +549,13 @@ pub proof fn lemma_host_made_meets(sem: Sem, u: HostSliceSpec, ev: UnitEvent)
     lemma_meets_one(sem, k, ev);
 }
 
-/// **It stores numbers**: a byte is one.
+/// **It stores numbers**, of a weight that has a value.
 pub proof fn lemma_host_made_numbers(sem: Sem, u: HostSliceSpec, ev: UnitEvent)
     requires
         made_ok(u.more, u.slice),
-        reads_bytes(sem, u.out_codec),
+        reads_made(sem, u),
         host_made_run(sem, u, ev),
+        item_inputs(sem.codecs, entry(ev), ev.args, host_slice_spec(u), 0) is Some,
     ensures
         !output_nonfinite(sem.codecs, host_slice_spec(u), ev, 0),
 {

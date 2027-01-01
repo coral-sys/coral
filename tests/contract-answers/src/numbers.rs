@@ -290,6 +290,7 @@ fn declared(x: &mut DeclaredWire, f: Visit) {
         buffers,
         placement_ports,
         masked,
+        for_value,
         once_launches,
     } = x;
     contract(of, f);
@@ -328,5 +329,6 @@ fn declared(x: &mut DeclaredWire, f: Visit) {
         .iter_mut()
         .for_each(|x| f(Number::Unsigned(x)));
     masked.iter_mut().for_each(|x| view(x, f));
+    for_value.iter_mut().for_each(|x| fact(x, f));
     f(Number::Count(once_launches));
 }

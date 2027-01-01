@@ -3,7 +3,7 @@
 //! its best entries with their scores. The choice has one answer, also among equal scores, so every
 //! device makes the same one and nothing else is accepted.
 use super::family::{tensor_of, FamilyOp, FamilyOperator, Words};
-use super::{int_at, Members, Value};
+use super::{Members, Value};
 use crate::inputs::joint_choice as inputs;
 use crate::judge::ops::{OpEntry, OpRule};
 use crate::judge::stored::Elem;
@@ -16,9 +16,9 @@ pub const OPERATORS: &[FamilyOperator] = &[FamilyOperator {
         id: "coral/choice-of-parts",
         rule: OpRule::Exact,
         digest: Some([
-            0x4a, 0x55, 0xf8, 0x68, 0xd5, 0xb7, 0xe0, 0x34, 0x01, 0x8b, 0x8b, 0x44, 0x39, 0xf1,
-            0xfb, 0xbc, 0xb2, 0x5e, 0xb2, 0xdd, 0xb3, 0xb9, 0xa7, 0x51, 0x7b, 0x01, 0xe9, 0x97,
-            0xbb, 0x2e, 0x8e, 0xf1,
+            0x09, 0xb4, 0xcb, 0x7b, 0x5a, 0xff, 0x93, 0x63, 0x80, 0xa3, 0xc3, 0x71, 0xd9, 0xf6,
+            0x6f, 0xa7, 0x54, 0x97, 0xa7, 0x45, 0xe2, 0x76, 0xbf, 0x47, 0x22, 0x8a, 0xaf, 0x7b,
+            0x6e, 0xd0, 0x52, 0xf2,
         ]),
     },
     ty: "ChoiceOfParts",
@@ -32,7 +32,8 @@ pub const OPERATORS: &[FamilyOperator] = &[FamilyOperator {
 }];
 
 /// `coral/choice-of-parts` (parts, chosen): of each part `chosen` numbers, -1 for each that is not
-/// there, and then their scores.
+/// there, and then their scores. A number that names no entry is one too: it is told by its whole
+/// part, and as the largest `i32` where it is larger.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct JointChoiceOp {
     /// How many parts tell their best.
@@ -85,7 +86,9 @@ impl FamilyOp for JointChoiceOp {
         let told = self.told(args)?;
         for part in &told {
             let (ids, scores) = part.split_at(self.chosen);
-            ids.iter().try_for_each(|id| int_at(*id).map(|_| ()))?;
+            if let Some(id) = ids.iter().find(|id| !id.is_finite()) {
+                return Err(format!("the number {id}"));
+            }
             if let Some(s) = scores.iter().find(|s| !s.is_finite()) {
                 return Err(format!("the score {s}"));
             }

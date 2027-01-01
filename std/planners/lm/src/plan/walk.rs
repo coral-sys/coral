@@ -87,6 +87,18 @@ impl<'a> Walk<'a> {
         self.further_param() + self.others
     }
 
+    /// Whether the fact at `ask`, an event of a contract and a place among what it asks, needs no
+    /// source: the contract asks it for the value alone, and this is a plan of passes, which states
+    /// no value once it is whole and then asks no such fact (`without_values`).
+    pub(super) fn goes_with_the_values(
+        &self,
+        origin: Option<&DeclarationOriginWire>,
+        (event, place): (usize, usize),
+    ) -> bool {
+        let ask = (event as u64, place as u64);
+        self.passes.is_some() && origin.is_some_and(|o| o.for_value.contains(&ask))
+    }
+
     /// The parameter behind those that every plan has.
     pub(super) fn further_param(&self) -> u64 {
         let (graph, t) = (self.graph, self.t);

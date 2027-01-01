@@ -285,6 +285,7 @@ values if nothing it was computed from faulted or missed.
   step reads (the logits, the sampler) takes one token, since the host sends each token
   to the next step. A rule that feeds its tokens on the device would lose the later
   tokens then too; no served model has one.
+  An input counts even when the operator did not read it (such as an entry that DeepSeek-V4's index left out of a text longer than 2,048 tokens): a fault or miss there makes the value guarantee silent on later tokens of that request and of any later request sharing its cached prefix, without showing those tokens wrong.
 - *Whose a miss can be.* A kernel's or a copy's alone. `release_claim` says so under its conditions
   on the devices, the host and the kernels (`calls_ran`), of every call of every record that was
   read. Each call ran to its end and read what its record says was there. When it started, the memory

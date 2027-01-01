@@ -105,6 +105,7 @@ fn row(ops: &[OpModeWire], copied: &[Option<usize>]) -> EntryVariant {
         keyed: None,
         keys: vec![],
         formats: vec![],
+        for_value: vec![],
     }
 }
 
@@ -899,6 +900,7 @@ fn two_counts_under_one_number_do_not_change_the_order() -> Result<(), &'static 
         });
         let said = EntryVariant {
             origin,
+            for_value: vec![fact(params[1].0, 3)],
             ..row(&[OpModeWire::Compute], &[None])
         };
         let read = TextRead::of(text(params.map(|p| p.0)), vec![], said, 0)?;
@@ -914,10 +916,23 @@ fn two_counts_under_one_number_do_not_change_the_order() -> Result<(), &'static 
         one.contract.events[0].int_pre,
         [fact(5, 2), fact(5, 3), fact(5, 1), fact(5, 3)]
     );
+    // What is asked for the value alone is told by its place, and so it is the one of the two that
+    // the text means. A launch that runs once a step states no value and asks none for one.
+    let place = |b: &BuiltWire| b.origin.as_ref().map(|o| o.for_value.clone());
+    assert_eq!(
+        (place(&two), place(&one)),
+        (Some(vec![(0, 1)]), Some(vec![(0, 1)]))
+    );
+    assert_eq!(
+        apart(two, 1).err(),
+        Some("a launch that runs once a step asks a fact for the value alone")
+    );
     assert_eq!(
         one.origin.ok_or("no origin")?.params,
         [ParamIxWire(5), ParamIxWire(5)]
     );
+    // Of the launches behind the first two each ask has its place, one event number less by two.
+    assert_eq!(behind(&[(2, 1), (4, 0)], 2), Ok(vec![(0, 1), (2, 0)]));
     // Told one number for both, the sort gives another order and drops the fact that is there
     // twice.
     assert_eq!(

@@ -39,15 +39,26 @@ fn the_best_of_the_parts_are_chosen() {
     );
 }
 
-/// What is no list of a part: another length, a number that is no whole one, a score that is none;
-/// and words that are not its own.
+/// **A number that names no entry is told as a whole one that an `i32` holds**: by its whole part,
+/// and as the largest of them where it is larger. One below 0 stands for no entry, whole or not.
+#[test]
+fn a_number_that_names_no_entry_is_told_whole() {
+    let told: &[f64] = &[0.5, 3e9, 2.75, -0.5, 1.0, 1.0, 1.0, 1.0];
+    assert_eq!(
+        chosen(&[1, 4], &[told]).expect("a choice"),
+        [0.0, f64::from(i32::MAX), 2.0, -1.0]
+    );
+}
+
+/// What is no list of a part: another length, a number or a score that is none; and words that are
+/// not its own.
 #[test]
 fn what_no_part_tells_has_no_choice() {
     let right: &[f64] = &[0.0, 1.0, 0.5, 0.5];
     assert!(chosen(&[2, 2], &[right, right]).is_ok());
     for wrong in [
         &[0.0, 1.0, 0.5][..],
-        &[0.5, 1.0, 0.5, 0.5],
+        &[f64::INFINITY, 1.0, 0.5, 0.5],
         &[0.0, 1.0, f64::NAN, 0.5],
     ] {
         assert!(chosen(&[2, 2], &[right, wrong]).is_err(), "{wrong:?}");

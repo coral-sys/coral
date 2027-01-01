@@ -27,6 +27,8 @@ use coral_plan_devices::declared::{
 
 /// The kernels of the made-up card.
 const ADD: &str = "add";
+/// Asks a fact for the value alone.
+const ASKING: &str = "asking";
 const SUM_OF_TWO: &str = "sum of two";
 const BESIDE_A_SUM: &str = "a sum and a kernel";
 const NO_LAUNCH: &str = "nothing";
@@ -118,6 +120,22 @@ thread_local! {
     static ASKED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
+/// A fact of its own for each `n`.
+fn fact(n: i64) -> AssertData {
+    AssertData::AllHold {
+        rank: 0,
+        bounds: vec![],
+        guards: vec![],
+        conclusion: aff(n),
+    }
+}
+
+/// `k` whose first event asks the facts `facts`.
+fn asking(mut k: ContractData, facts: &[i64]) -> ContractData {
+    k.events[0].int_pre = facts.iter().map(|n| fact(*n)).collect();
+    k
+}
+
 /// A made-up card.
 struct Card;
 
@@ -135,11 +153,22 @@ impl KernelDeclarations for Card {
             scratch: false,
         };
         let (mut params, mut roles, mut masked) = (vec![], vec![first], vec![]);
+        let mut for_value = vec![];
         let contract = match (name, row, args) {
             (ADD, 0, [block @ 1..=4_096]) => contract_of(vec![LaunchData {
                 block: vec![aff(*block)],
                 ..launch(0, None, 0)
             }]),
+            (ASKING, 0, [block @ 1..=4_096]) => {
+                for_value = vec![fact(5)];
+                asking(
+                    contract_of(vec![LaunchData {
+                        block: vec![aff(*block)],
+                        ..launch(0, None, 0)
+                    }]),
+                    &[3, 5],
+                )
+            }
             (SUM_OF_TWO, 0, []) => contract_of(
                 [0, 1]
                     .map(|r| LaunchData {
@@ -201,6 +230,7 @@ impl KernelDeclarations for Card {
             roles,
             places: vec![],
             masked,
+            for_value,
         })
     }
 }
@@ -605,6 +635,45 @@ fn a_contract_without_values_has_the_declared_calls() {
     let mut other = silent;
     other.contracts[0].events[0].launches[0].block = vec![aff(65)];
     refused_for(asked(&other, &mute()), not_as_declared());
+}
+
+/// **What a launch asks for the value alone is asked where a value is stated, and only there**: the
+/// kernel asks the facts 3 and 5, the second for the value alone. A plan that states values asks
+/// both; one that states none asks the first alone. All else is refused.
+#[test]
+fn a_fact_for_the_value_is_asked_with_a_value_and_only_then() {
+    let start = |values: bool, facts: &[i64]| {
+        let d = changed(|k| {
+            k.events[0].int_pre = facts.iter().map(|n| fact(*n)).collect();
+            if !values {
+                (k.items, k.body, k.outputs) = (aff(1), vec![], vec![]);
+            }
+        });
+        let of = OriginData {
+            name: ASKING.into(),
+            values,
+            ..from_add()
+        };
+        asked(&d, &[Some(of)])
+    };
+    assert_eq!(start(true, &[3, 5]), None);
+    assert_eq!(start(false, &[3]), None);
+    for (values, facts, what) in [
+        (true, &[3][..], "a value without the fact for it"),
+        (true, &[5], "a value without the other fact"),
+        (false, &[3, 5], "no value, and the fact for it"),
+        (false, &[], "no value, and no fact at all"),
+        (
+            false,
+            &[5],
+            "no value, and the fact for it in the other's place",
+        ),
+        (false, &[3, 3], "no value, and one fact twice"),
+    ] {
+        let r = start(values, facts);
+        assert!(r.is_some(), "taken: {what}");
+        refused_for(r, not_as_declared());
+    }
 }
 
 // ---------------------------------------------------------------- Refused: the contract
