@@ -21,13 +21,12 @@
 use super::control::record_works::{keep_launches, KeptLaunch};
 use super::names::plan_takes::{open_kind, KindRefused};
 use coral_runtime_table_checks::frame_names::kind::{
-    names_batched_requests_x, stepless, InvocationKind,
+    names_batched_requests_x, runs_last_step, stepless, InvocationKind,
 };
 use super::names::pieces_read_by_tables::{check_pieces, PieceRefused};
 use super::names::words::{check_words, WordsRefused};
 use super::opened::weight_limits::check_weight_limits;
 use super::opened::{check_leaf_lengths, check_startup, OpenFault, CheckedLoadPlan};
-use coral_runtime_table_checks::frame_names::kind::runs_last_step;
 use coral_runtime_table_checks::staged_facts::record_writer::plain::{
     open_plain_writer, ProposingPlanWriter,
 };

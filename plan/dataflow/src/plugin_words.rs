@@ -345,6 +345,55 @@ proof fn lemma_bytes_pushed(s: Seq<TableBytes>, b: TableBytes)
     }
 }
 
+/// Word `w`, whose index lies in `at` at the points that `ds` bounds, so that its bytes lie from
+/// `span.0` on and before `span.1`, is none of the bytes of `t` there.
+proof fn lemma_word_off(
+    w: WordData,
+    f: FrameData,
+    ds: Option<Vec<Ivl>>,
+    t: TableBytes,
+    at: Ivl,
+    span: (i128, i128),
+)
+    requires
+        forall|args: Args, pt: Point| #[trigger]
+            in_box_of(f, ds, args, pt) ==> val_in(eval_linear(args, pt, w.index.den()), at),
+        ({
+            let n = word_width(w.kind.den()) as int;
+            ||| n == 1 && span.0 == at.0 && span.1 == at.1 + 1
+            ||| n == 4 && span.0 == 4 * at.0 && span.1 == 4 * at.1 + 4
+            ||| n == 8 && span.0 == 8 * at.0 && span.1 == 8 * at.1 + 8
+        }),
+        span.1 <= t.1 || t.2 <= span.0,
+    ensures
+        forall|args: Args, pt: Point| #[trigger]
+            in_box_of(f, ds, args, pt) ==> (eval_linear(args, pt, w.index.den()) matches Some(i)
+                ==> i * word_width(w.kind.den()) + word_width(w.kind.den()) <= t.1 || t.2 <= i
+                * word_width(w.kind.den())),
+{
+    let n = word_width(w.kind.den()) as int;
+    let (first, last) = at;
+    if n == 1 {
+        assert(first * 1 == first && last * 1 == last);
+    } else if n == 4 {
+        assert(first * 4 == 4 * first && last * 4 == 4 * last);
+    } else {
+        assert(n == 8 && first * 8 == 8 * first && last * 8 == 8 * last);
+    }
+    assert(span.0 == first * n && span.1 == last * n + n);
+    assert forall|args: Args, pt: Point| #[trigger] in_box_of(f, ds, args, pt) implies (eval_linear(
+        args,
+        pt,
+        w.index.den(),
+    ) matches Some(i) ==> i * n + n <= t.1 || t.2 <= i * n) by {
+        assert(val_in(eval_linear(args, pt, w.index.den()), (first, last)));
+        if let Some(i) = eval_linear(args, pt, w.index.den()) {
+            vstd::arithmetic::mul::lemma_mul_inequality(first as int, i, n);
+            vstd::arithmetic::mul::lemma_mul_inequality(i, last as int, n);
+        }
+    }
+}
+
 /// Whether word `w`, at the points that `ds` bounds, may lie on one of `ts`. One in a buffer of
 /// `ts` whose index has no bound may.
 fn word_on_table(w: &WordData, f: &FrameData, ds: &Option<Vec<Ivl>>, ts: &[TableBytes]) -> (r: bool)
@@ -379,27 +428,7 @@ fn word_on_table(w: &WordData, f: &FrameData, ds: &Option<Vec<Ivl>>, ts: &[Table
                 return true;
             }
             proof {
-                let n = word_width(w.kind.den()) as int;
-                if n == 1 {
-                    assert(first * 1 == first && last * 1 == last);
-                } else if n == 4 {
-                    assert(first * 4 == 4 * first && last * 4 == 4 * last);
-                } else {
-                    assert(n == 8 && first * 8 == 8 * first && last * 8 == 8 * last);
-                }
-                assert(from == first * n && to == last * n + n);
-                assert forall|args: Args, pt: Point| #[trigger]
-                    in_box_of(*f, *ds, args, pt) implies (eval_linear(
-                    args,
-                    pt,
-                    w.index.den(),
-                ) matches Some(i) ==> i * n + n <= lo || hi <= i * n) by {
-                    assert(val_in(eval_linear(args, pt, w.index.den()), (first, last)));
-                    if let Some(i) = eval_linear(args, pt, w.index.den()) {
-                        vstd::arithmetic::mul::lemma_mul_inequality(first as int, i, n);
-                        vstd::arithmetic::mul::lemma_mul_inequality(i, last as int, n);
-                    }
-                }
+                lemma_word_off(*w, *f, *ds, ts@[t as int], (first, last), (from, to));
             }
         }
         t += 1;
@@ -984,6 +1013,35 @@ pub proof fn lemma_pushed(s: Seq<u64>, b: u64)
     }
 }
 
+/// What `check_reader` found of the first `n` events of `k` holds of a longer list of results too.
+proof fn lemma_results_stay(
+    k: ContractData,
+    f: FrameData,
+    n: int,
+    tables: Seq<TableBytes>,
+    hosts: Seq<u64>,
+    formats: Seq<u64>,
+    (before, made): (Seq<u64>, Seq<u64>),
+)
+    requires
+        n <= k.events@.len(),
+        forall|b: u64| before.contains(b) ==> #[trigger] made.contains(b),
+        forall|x: int|
+            0 <= x < n ==> event_reads_none(f, #[trigger] k.events@[x], tables)
+                || event_gives_results(k, k.events@[x], formats, before) && runs_on_none(
+                k.events@[x],
+                hosts,
+            ),
+    ensures
+        forall|x: int|
+            0 <= x < n ==> event_reads_none(f, #[trigger] k.events@[x], tables)
+                || event_gives_results(k, k.events@[x], formats, made) && runs_on_none(
+                k.events@[x],
+                hosts,
+            ),
+{
+}
+
 /// **Refuses contract `k` if an event of it may read a byte of `tables` and writes anything but
 /// results of real numbers, or runs on the host.** `hosts`: the devices that are hosts. `formats`:
 /// the plan's numbers of the formats of real numbers ([`real_formats`]). `Ok`: the buffers of those
@@ -1068,14 +1126,7 @@ pub fn check_reader(
                 v += 1;
             }
             proof {
-                assert forall|x: int| 0 <= x < e implies event_reads_none(
-                    *f,
-                    #[trigger] k.events@[x],
-                    tables@,
-                ) || event_gives_results(*k, k.events@[x], formats@, made@) && runs_on_none(
-                    k.events@[x],
-                    hosts@,
-                ) by {}
+                lemma_results_stay(*k, *f, e as int, tables@, hosts@, formats@, (before, made@));
             }
         }
         e += 1;

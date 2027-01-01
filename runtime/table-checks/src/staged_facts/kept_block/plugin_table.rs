@@ -227,7 +227,7 @@ impl<T: BlockTable> PluginBlockTable<T> {
         let ghost all = own_tokens(batch.batch());
         let ghost len = b@.len() as int;
         proof {
-            reveal(only_columns);
+            lemma_none_written(old, self.columns@);
             reveal(columns_written);
             self.lemma_own_apart(ts, len);
         }
@@ -249,8 +249,7 @@ impl<T: BlockTable> PluginBlockTable<T> {
             k += 1;
         }
         proof {
-            reveal(table_written);
-            reveal(columns_written);
+            lemma_all_written(self.table, b@, all);
         }
     }
 
@@ -310,7 +309,7 @@ impl<T: BlockTable> PluginBlockTable<T> {
                 put(b, &c, x, v);
                 proof {
                     lemma_only_next(old, mid, b@, c);
-                    reveal(words_written);
+                    lemma_next_word(self.table, mid, b@, all, k as int, x as int);
                 }
                 j += 1;
                 x += 1;
@@ -344,13 +343,12 @@ impl<T: BlockTable> PluginBlockTable<T> {
             put(b, &c, x, v);
             proof {
                 lemma_only_next(old, mid, b@, c);
-                reveal(words_written);
+                lemma_next_word(self.table, mid, b@, all, k as int, x as int);
             }
             x += 1;
         }
         proof {
-            reveal(words_written);
-            reveal(column_written);
+            lemma_words_are_column(self.table, b@, all, k as int);
         }
     }
 }
@@ -479,6 +477,40 @@ spec fn words_written<T: BlockTable>(t: T, b: Seq<u8>, ts: Seq<OwnToken>, k: int
     forall|x: int| 0 <= x < n ==> #[trigger] word_of(b, t.columns()[k], x) == word_due(t, ts, k, x)
 }
 
+/// One more word of column `k` is written, and those before it stay.
+proof fn lemma_next_word<T: BlockTable>(
+    t: T,
+    old: Seq<u8>,
+    new: Seq<u8>,
+    ts: Seq<OwnToken>,
+    k: int,
+    n: int,
+)
+    requires
+        words_written(t, old, ts, k, n) && word_of(new, t.columns()[k], n) == word_due(t, ts, k, n),
+        forall|x: int|
+            0 <= x < n ==> #[trigger] word_of(new, t.columns()[k], x) == word_of(
+                old,
+                t.columns()[k],
+                x,
+            ),
+    ensures
+        words_written(t, new, ts, k, n + 1),
+{
+    reveal(words_written);
+}
+
+/// A column with all its words written is written.
+proof fn lemma_words_are_column<T: BlockTable>(t: T, b: Seq<u8>, ts: Seq<OwnToken>, k: int)
+    requires
+        words_written(t, b, ts, k, t.columns()[k].n as int),
+    ensures
+        column_written(t, b, ts, k),
+{
+    reveal(words_written);
+    reveal(column_written);
+}
+
 /// Column `k` is written.
 // verus-lint: allow(bytes): the block's bytes, which the engine fills
 #[verifier::opaque]
@@ -499,6 +531,17 @@ spec fn columns_written<T: BlockTable>(t: T, b: Seq<u8>, ts: Seq<OwnToken>, n: i
     forall|k: int, x: int|
         0 <= k < n && 0 <= x < t.columns()[k].n ==> #[trigger] word_of(b, t.columns()[k], x)
             == word_due(t, ts, k, x)
+}
+
+/// A table with all its columns written is written.
+proof fn lemma_all_written<T: BlockTable>(t: T, b: Seq<u8>, ts: Seq<OwnToken>)
+    requires
+        columns_written(t, b, ts, t.columns().len() as int),
+    ensures
+        table_written(t, b, ts),
+{
+    reveal(table_written);
+    reveal(columns_written);
 }
 
 /// One more column is written, and those before it stay.

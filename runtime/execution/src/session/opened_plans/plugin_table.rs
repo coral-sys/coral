@@ -200,20 +200,7 @@ fn table_bytes(
         proof {
             assert(more@.subrange(0, more@.len() as int) =~= more@);
             assert(ts@ == before + more@);
-            assert forall|x: int| 0 <= x < k + 1 implies span_on(
-                #[trigger] spans@[x],
-                parts@,
-                list@,
-                ts@,
-                np,
-                nu,
-            ) by {
-                if x < k {
-                    lemma_span_stays(spans@[x], parts@, list@, (before, ts@), np, nu);
-                } else {
-                    lemma_span_behind(s, parts@, list@, (before, more@), np, nu);
-                }
-            }
+            lemma_one_more_span(spans@, parts@, list@, k as int, (before, more@), np, nu);
         }
         k += 1;
     }
@@ -246,6 +233,119 @@ proof fn lemma_span_behind(
     }
 }
 
+/// The first `k + 1` spans are on `before + more`: those before by `before`, span `k` by `more`.
+proof fn lemma_one_more_span(
+    spans: Seq<(usize, usize)>,
+    parts: Seq<(BufferIx, usize, usize)>,
+    list: Seq<BlockUpload>,
+    k: int,
+    (before, more): (Seq<TableBytes>, Seq<TableBytes>),
+    np: int,
+    nu: int,
+)
+    requires
+        0 <= k < spans.len() && span_on(spans[k], parts, list, more, np, nu),
+        forall|x: int| 0 <= x < k ==> span_on(#[trigger] spans[x], parts, list, before, np, nu),
+    ensures
+        forall|x: int|
+            0 <= x < k + 1 ==> span_on(#[trigger] spans[x], parts, list, before + more, np, nu),
+{
+    assert forall|x: int| 0 <= x < k + 1 implies span_on(
+        #[trigger] spans[x],
+        parts,
+        list,
+        before + more,
+        np,
+        nu,
+    ) by {
+        if x < k {
+            lemma_span_stays(spans[x], parts, list, (before, before + more), np, nu);
+        } else {
+            lemma_span_behind(spans[x], parts, list, (before, more), np, nu);
+        }
+    }
+}
+
+/// Part `p` is done: where it holds a byte of `s`, `ts` has the span behind `before`, from the
+/// part's first byte on.
+proof fn lemma_next_part(
+    s: (usize, usize),
+    parts: Seq<(BufferIx, usize, usize)>,
+    list: Seq<BlockUpload>,
+    (before, ts): (Seq<TableBytes>, Seq<TableBytes>),
+    p: int,
+)
+    requires
+        0 <= p < parts.len() && before.is_prefix_of(ts),
+        span_on(s, parts, list, before, p, 0),
+        parts[p].1 < s.1 && s.0 < parts[p].2 ==> before.len() < ts.len() && is_place(
+            ts[before.len() as int],
+            parts[p].0,
+            s,
+            parts[p].1,
+        ),
+    ensures
+        span_on(s, parts, list, ts, p + 1, 0),
+{
+    lemma_span_stays(s, parts, list, (before, ts), p, 0);
+    assert forall|j: int|
+        #![trigger parts_on(parts, ts, j, p + 1)]
+        #![trigger uploads_on(list, ts, j, 0)]
+        s.0 <= j < s.1 implies parts_on(parts, ts, j, p + 1) && uploads_on(list, ts, j, 0) by {
+        assert(parts_on(parts, ts, j, p));
+        if parts[p].1 <= j < parts[p].2 {
+            assert(ts[before.len() as int].0 == parts[p].0.0);
+            assert(on_list(ts, parts[p].0.0, j - parts[p].1));
+        }
+    }
+}
+
+/// Upload `u` is done: where its part holds a byte of `s`, `ts` has the span behind `before` in the
+/// part, in the host's slot and in the GPU's copy.
+proof fn lemma_next_upload(
+    s: (usize, usize),
+    parts: Seq<(BufferIx, usize, usize)>,
+    list: Seq<BlockUpload>,
+    (before, ts): (Seq<TableBytes>, Seq<TableBytes>),
+    np: int,
+    u: int,
+)
+    requires
+        0 <= u < list.len() && before.is_prefix_of(ts),
+        span_on(s, parts, list, before, np, u),
+        list[u].part.start < s.1 && s.0 < list[u].part.end ==> {
+            let m = before.len() as int;
+            &&& m + 2 < ts.len()
+            &&& is_place(ts[m], list[u].part.buffer, s, list[u].part.start)
+            &&& is_place(ts[m + 1], list[u].slot, s, list[u].part.start)
+            &&& is_place(ts[m + 2], list[u].dev, s, list[u].part.start)
+        },
+    ensures
+        span_on(s, parts, list, ts, np, u + 1),
+{
+    let part = list[u].part;
+    lemma_span_stays(s, parts, list, (before, ts), np, u);
+    assert forall|j: int|
+        #![trigger parts_on(parts, ts, j, np)]
+        #![trigger uploads_on(list, ts, j, u + 1)]
+        s.0 <= j < s.1 implies parts_on(parts, ts, j, np) && uploads_on(list, ts, j, u + 1) by {
+        assert(parts_on(parts, ts, j, np) && uploads_on(list, ts, j, u));
+        if part.start <= j < part.end {
+            let m = before.len() as int;
+            assert(ts[m].0 == part.buffer.0 && ts[m + 1].0 == list[u].slot.0 && ts[m + 2].0
+                == list[u].dev.0);
+            assert(on_list(ts, part.buffer.0, j - part.start));
+            assert(on_list(ts, list[u].slot.0, j - part.start));
+            assert(on_list(ts, list[u].dev.0, j - part.start));
+        }
+    }
+}
+
+/// `t` is the span `s` of the block in buffer `b`, which holds the block from byte `start` on.
+spec fn is_place(t: TableBytes, b: BufferIx, s: (usize, usize), start: usize) -> bool {
+    t.0 == b.0 && t.1 == s.0 - start && t.2 == s.1 - start
+}
+
 /// The places of the bytes `s` of the block.
 fn span_bytes(s: (usize, usize), parts: &[(BufferIx, usize, usize)], list: &[BlockUpload]) -> (r:
     Option<Vec<TableBytes>>)
@@ -273,22 +373,7 @@ fn span_bytes(s: (usize, usize), parts: &[(BufferIx, usize, usize)], list: &[Blo
             ts.push((buffer.0, less(first, start)?, less(end, start)?));
         }
         proof {
-            lemma_span_stays(s, parts@, list@, (before, ts@), p as int, 0);
-            assert forall|j: int|
-                #![trigger parts_on(parts@, ts@, j, p + 1)]
-                #![trigger uploads_on(list@, ts@, j, 0)]
-                s.0 <= j < s.1 implies parts_on(parts@, ts@, j, p + 1) && uploads_on(
-                list@,
-                ts@,
-                j,
-                0,
-            ) by {
-                assert(parts_on(parts@, ts@, j, p as int));
-                if start <= j < stop {
-                    assert(ts@[before.len() as int].0 == buffer.0);
-                    assert(on_list(ts@, buffer.0, j - start));
-                }
-            }
+            lemma_next_part(s, parts@, list@, (before, ts@), p as int);
         }
         p += 1;
     }
@@ -314,27 +399,7 @@ fn span_bytes(s: (usize, usize), parts: &[(BufferIx, usize, usize)], list: &[Blo
             ts.push((list[u].dev.0, lo, hi));
         }
         proof {
-            let np = parts@.len() as int;
-            lemma_span_stays(s, parts@, list@, (before, ts@), np, u as int);
-            assert forall|j: int|
-                #![trigger parts_on(parts@, ts@, j, np)]
-                #![trigger uploads_on(list@, ts@, j, u + 1)]
-                s.0 <= j < s.1 implies parts_on(parts@, ts@, j, np) && uploads_on(
-                list@,
-                ts@,
-                j,
-                u + 1,
-            ) by {
-                assert(parts_on(parts@, ts@, j, np) && uploads_on(list@, ts@, j, u as int));
-                if part.start <= j < part.end {
-                    let m = before.len() as int;
-                    assert(ts@[m].0 == part.buffer.0 && ts@[m + 1].0 == list@[u as int].slot.0
-                        && ts@[m + 2].0 == list@[u as int].dev.0);
-                    assert(on_list(ts@, part.buffer.0, j - part.start));
-                    assert(on_list(ts@, list@[u as int].slot.0, j - part.start));
-                    assert(on_list(ts@, list@[u as int].dev.0, j - part.start));
-                }
-            }
+            lemma_next_upload(s, parts@, list@, (before, ts@), parts@.len() as int, u as int);
         }
         u += 1;
     }
@@ -589,6 +654,23 @@ proof fn lemma_unit_gives(
 {
 }
 
+/// `unit_gives_results` of a unit that is the engine's own way of the block to a GPU.
+proof fn lemma_way_gives(
+    d: DeploymentData,
+    q: int,
+    x: int,
+    bytes: Seq<TableBytes>,
+    list: Seq<BlockUpload>,
+    numbers: (Seq<u64>, Seq<u64>),
+    ts: Seq<TableBytes>,
+)
+    requires
+        way_of_block(list, x, d.contracts@[d.plans@[q].units@[x].contract.0 as int], numbers.0),
+    ensures
+        unit_gives_results(d, q, x, bytes, list, numbers, ts),
+{
+}
+
 /// **Plan `q`, whose plugin's table lies at `bytes`, goes by none of its words.** There is a list
 /// `ts` of bytes, the table's own among them, by which no contract of the plan finds a place; and
 /// whatever a launch that reads the table writes is a result of real numbers that is on that list.
@@ -645,7 +727,8 @@ proof fn lemma_units_stay(
     bytes: Seq<TableBytes>,
     list: Seq<BlockUpload>,
     numbers: (Seq<u64>, Seq<u64>),
-    (a, b): (Seq<TableBytes>, Seq<TableBytes>),
+    a: Seq<TableBytes>,
+    b: Seq<TableBytes>,
 )
     requires
         a.is_prefix_of(b),
@@ -674,6 +757,41 @@ proof fn lemma_units_stay(
                 );
             lemma_whole_stays(made, a, b);
             assert(reader_right(d.plans@[q].frame, k, bytes, numbers.0, numbers.1, made));
+        }
+    }
+}
+
+/// One more unit is asked: those before it held by the list `a`, and it holds by the longer `b`.
+proof fn lemma_one_more_unit(
+    d: DeploymentData,
+    q: int,
+    n: int,
+    bytes: Seq<TableBytes>,
+    list: Seq<BlockUpload>,
+    numbers: (Seq<u64>, Seq<u64>),
+    a: Seq<TableBytes>,
+    b: Seq<TableBytes>,
+)
+    requires
+        a.is_prefix_of(b) && unit_gives_results(d, q, n, bytes, list, numbers, b),
+        forall|x: int|
+            0 <= x < n ==> #[trigger] unit_gives_results(d, q, x, bytes, list, numbers, a),
+    ensures
+        forall|x: int|
+            0 <= x < n + 1 ==> #[trigger] unit_gives_results(d, q, x, bytes, list, numbers, b),
+{
+    lemma_units_stay(d, q, n, bytes, list, numbers, a, b);
+    assert forall|x: int| 0 <= x < n + 1 implies #[trigger] unit_gives_results(
+        d,
+        q,
+        x,
+        bytes,
+        list,
+        numbers,
+        b,
+    ) by {
+        if x >= n {
+            assert(x == n);
         }
     }
 }
@@ -851,12 +969,13 @@ fn check_isolated(
     let formats = real_formats(d.policy.codecs.as_slice());
     let mut ts = bytes;
     let bytes = copy_bytes(ts.as_slice());
+    let ghost numbers = (hosts@, formats@);
     let mut nodes: Vec<NodeIdData> = Vec::new();
     let mut x: usize = 0;
     while x < d.plans[q].units.len()
         invariant
             q < d.plans@.len() && bytes@.is_prefix_of(ts@),
-            x <= d.plans@[q as int].units@.len(),
+            x <= d.plans@[q as int].units@.len() && numbers == (hosts@, formats@),
             forall|y: int|
                 0 <= y < x ==> #[trigger] unit_gives_results(
                     *d,
@@ -864,7 +983,7 @@ fn check_isolated(
                     y,
                     bytes@,
                     uploads@,
-                    (hosts@, formats@),
+                    numbers,
                     ts@,
                 ),
         decreases d.plans@[q as int].units@.len() - x,
@@ -887,56 +1006,17 @@ fn check_isolated(
             proof {
                 let c = d.plans@[q as int].units@[x as int].contract.0;
                 assert(*k == d.contracts@[c as int]);
-                lemma_unit_gives(
-                    *d,
-                    q as int,
-                    x as int,
-                    bytes@,
-                    uploads@,
-                    (hosts@, formats@),
-                    ts@,
-                    made@,
-                );
+                lemma_unit_gives(*d, q as int, x as int, bytes@, uploads@, numbers, ts@, made@);
             }
         } else {
             proof {
                 let c = d.plans@[q as int].units@[x as int].contract.0;
                 assert(*k == d.contracts@[c as int]);
-                assert(way_of_block(uploads@, x as int, *k, hosts@));
-                assert(unit_gives_results(
-                    *d,
-                    q as int,
-                    x as int,
-                    bytes@,
-                    uploads@,
-                    (hosts@, formats@),
-                    ts@,
-                ));
+                lemma_way_gives(*d, q as int, x as int, bytes@, uploads@, numbers, ts@);
             }
         }
         proof {
-            lemma_units_stay(
-                *d,
-                q as int,
-                x as int,
-                bytes@,
-                uploads@,
-                (hosts@, formats@),
-                (before, ts@),
-            );
-            assert forall|y: int| 0 <= y < x + 1 implies #[trigger] unit_gives_results(
-                *d,
-                q as int,
-                y,
-                bytes@,
-                uploads@,
-                (hosts@, formats@),
-                ts@,
-            ) by {
-                if y >= x {
-                    assert(y == x as int);
-                }
-            }
+            lemma_one_more_unit(*d, q as int, x as int, bytes@, uploads@, numbers, before, ts@);
         }
         x += 1;
     }

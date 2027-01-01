@@ -23,6 +23,8 @@ use super::writer::{
 };
 #[cfg(verus_keep_ghost)]
 use super::super::record_cells::tokens_before;
+#[cfg(verus_keep_ghost)]
+use crate::batch::Batch;
 use coral_plan_input_tables::column::{fill, Column};
 use coral_plan_input_tables::layout::columns_apart;
 #[cfg(verus_keep_ghost)]
@@ -35,7 +37,9 @@ use coral_plan_input_tables::{
 use coral_plan_dataflow::block_table::BlockTable;
 use super::plugin_table::TableClaims;
 #[cfg(verus_keep_ghost)]
-use super::plugin_table::{claims_of, lemma_held_is_written, table_held};
+use super::plugin_table::{
+    claims_of, lemma_claims_beside, lemma_held_is_written, lemma_held_stays, table_held,
+};
 #[cfg(verus_keep_ghost)]
 use coral_plan_dataflow::table_writer::only_columns;
 use coral_plan_dataflow::table_writer::TableWriter;
@@ -76,6 +80,17 @@ pub open spec fn late_of(late: Option<(usize, usize)>) -> Option<usize> {
 }
 
 impl BlockColumns {
+    /// `now`, the same columns with what the plan's own table says, is right too: that table is no
+    /// part of `wf`.
+    pub(super) proof fn lemma_with_table(self, now: BlockColumns)
+        requires
+            self.wf() && now == (BlockColumns { plugin: now.plugin, ..self }),
+        ensures
+            now.wf(),
+    {
+        reveal(BlockColumns::wf);
+    }
+
     /// The tables lie in the block, and the empty word of each fits its kind.
     #[verifier::opaque]
     pub open spec fn wf(&self) -> bool {
@@ -589,28 +604,66 @@ impl ReusedBlock {
             table_held(claims_of(Some(*t)), final(self).block(), batch.batch()),
             forall|b: &R| old(self).counts_match(b) ==> #[trigger] final(self).counts_match(b),
     {
-        let ghost old = self.bytes@;
+        let ghost old = *self;
         proof {
             t.lemma_beside(p.tables@, p.len as int);
         }
         t.write_in(self.bytes.as_mut_slice(), batch, Ghost(p.tables@));
         proof {
             lemma_held_is_written(*t, self.bytes@, batch.batch());
-            lemma_ends_beside(
-                p.tables@,
-                t.columns@,
-                old,
-                self.bytes@,
-                (
-                    self.ends.used.requests as int,
-                    self.ends.used.steps as int,
-                    self.ends.used.outputs as int,
-                ),
-                (p.late_at(), self.ends.late as int),
-            );
-            assert(self.bytes@.len() == old.len()) by {
+            self.lemma_columns_beside(old, *p, t.columns@);
+        }
+    }
+
+    /// The block `old` with words written in columns `cs` beside the plan's tables is still a block
+    /// of the plan, and its tables end where they did.
+    proof fn lemma_columns_beside(self, old: ReusedBlock, p: BlockColumns, cs: Seq<Column>)
+        requires
+            old.inv(p) && p.own@ is None && self.ends == old.ends,
+            laid_out(columns(p.tables@) + cs, p.len as int),
+            only_columns(old.block(), self.block(), cs),
+        ensures
+            self.inv(p) && self.block().len() == old.block().len(),
+    {
+        let used = self.ends.used;
+        lemma_ends_beside(
+            p.tables@,
+            cs,
+            old.bytes@,
+            self.bytes@,
+            (used.requests as int, used.steps as int, used.outputs as int),
+            (p.late_at(), self.ends.late as int),
+        );
+        assert(self.bytes@.len() == old.bytes@.len()) by {
+            reveal(only_columns);
+        }
+    }
+
+    /// The words of the plan's own table `t`, if it has one, stand in the block as they stood in
+    /// `old`, after which only the engine's tables were written.
+    pub(super) proof fn lemma_table_stays<T: BlockTable>(
+        self,
+        old: ReusedBlock,
+        p: BlockColumns,
+        t: Option<PluginBlockTable<T>>,
+        batch: Batch,
+    )
+        requires
+            self.inv(p),
+            t matches Some(x) ==> x.beside(p.tables@, p.len as int) && only_columns(
+                old.block(),
+                self.block(),
+                columns(p.tables@),
+            ) && table_held(claims_of(t), old.block(), batch),
+        ensures
+            table_held(claims_of(t), self.block(), batch),
+    {
+        lemma_claims_beside(t, p.tables@, p.len as int);
+        if t is Some {
+            assert(old.block().len() == p.len) by {
                 reveal(only_columns);
             }
+            lemma_held_stays(claims_of(t), p.tables@, (old.block(), self.block()), batch);
         }
     }
 
