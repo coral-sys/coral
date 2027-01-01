@@ -69,6 +69,12 @@ for ((i = 5; i < ${#command[@]}; i += 2)); do
 done
 GPUS=$(seq -s, 0 $((gpus - 1)))
 RANKS=$GPUS
+# The build gives the kernels for this number of GPUs alone; with --objects of your own it is yours to say. A list that is none is the server's to refuse.
+for ((i = 0; i + 1 < ${#options[@]}; i++)); do
+  [[ ${options[i]} == --gpus && ${options[i + 1]} =~ ^[0-9]+(,[0-9]+)*$ && " ${options[*]} " != *" --objects "* ]] || continue
+  commas=${options[i + 1]//[0-9]/}
+  [ $((${#commas} + 1)) = "$gpus" ] || refuse "--gpus ${options[i + 1]} names $((${#commas} + 1)), and the kernels that are built for $target are for $gpus: name $gpus, such as --gpus $GPUS, or leave --gpus out"
+done
 # What the build does not give has to be here already: ROCm's files, for an MI210. All that lacks is told at once, and before the build.
 lacks=""
 for name in $(printf '%s\n' "${kept[@]}" | sed -n 's/^{\([A-Z][A-Z0-9_]*\)}$/\1/p'); do

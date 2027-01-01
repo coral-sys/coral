@@ -339,6 +339,33 @@ class Launcher(unittest.TestCase):
         self.assertEqual([given["words"].count(w) for w in ("--host-cache-pages", "--host-cache-states", "16000", "200", "72000", "1000")], [1, 1, 1, 1, 0, 0], said)
         self.assertEqual(self.start("127.0.0.2:9", "--x", "1")[2]["words"][3], "127.0.0.2:9")
 
+    def test_a_number_of_gpus_without_kernels_is_told_before_the_build(self):
+        for more, given, count in ((("--gpus", "0"), "0", 1), (("--gpus", "1,2,3"), "1,2,3", 3), (("--gpus", "12"), "12", 1), (("--name", "x", "--gpus", "0"), "0", 1)):
+            self.refused(self.play("serve", "mi210", self.model, *more, SLURM_JOB_ID="17", **ROCM), "REFUSED: --gpus %s names %d, and the kernels that are built for mi210 are for 2: name 2, such as --gpus 0,1" % (given, count))
+        # The right number; one's own kernels, named before the GPUs or behind them; and words that are no list, which the server refuses. Each of these would count as another number than 2.
+        for more in (("--gpus", "4,7"), ("--gpus", "0", "--objects", "/own"), ("--objects", "/own", "--gpus", "0"), ("--gpus", "all"), ("--gpus", "0;1;2")):
+            code, said, given = self.play("serve", "mi210", self.model, *more, SLURM_JOB_ID="17", **ROCM)
+            self.assertEqual((code, given and given["words"][-len(more):]), (0, list(more)), said)
+
+    def test_each_target_starts_on_the_number_of_gpus_that_its_build_is_for(self):
+        served = []
+        for file in sorted(os.listdir(f"{REPRO}/deployments")):
+            with open(f"{REPRO}/deployments/{file}") as f:
+                target, count = re.fullmatch(r"(\S+) on (\d+) GPUs", json.load(f)["served_target"]).groups()
+            served.append(target)
+            other, right = ",".join(map(str, range(int(count) + 1))), ",".join(map(str, range(4, 4 + int(count))))
+            with self.subTest(target):
+                play = lambda *more, target=target: self.play("serve", target, self.model, *more, SLURM_JOB_ID="17", **ROCM)
+                self.refused(play("--gpus", other), "REFUSED: --gpus %s names %d, and the kernels that are built for %s are for %s: name %s, such as" % (other, int(count) + 1, target, count, count))
+                for more in ((), ("--gpus", right), ("--gpus", other, "--objects", "/own")):
+                    code, said, given = play(*more)
+                    self.assertEqual(code, 0, said)
+                    words = given["words"]
+                    self.assertEqual(words[words.index("--gpus") + 1], more[1] if more else ",".join(map(str, range(int(count)))), said)
+                shutil.rmtree(self.build)
+                os.remove(self.model + "/coral.pins")
+        self.assertGreaterEqual(len(served), 6, served)
+
     def test_the_exit_status_and_the_signals_are_the_servers(self):
         self.assertEqual(self.start(ENDS_WITH="3")[0], 3)
         p = subprocess.Popen([self.root + "/coral", "serve", V2, self.model], env=self.env({"SLURM_JOB_ID": "17", "WAITS": "1"}), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
@@ -444,6 +471,12 @@ FAULTS = {
     "it does not look for the model": ('[ -d "$model" ] &&', "true ||", "test_a_missing_model", "no .safetensors"),
     "it does not look for config.json": ('[ -f "$model/config.json" ] ||', "true ||", "test_a_model_without_its_config", "no config.json"),
     "it builds before it asks for ROCm's files": ('[ -z "$lacks" ] ||', "true ||", "test_the_files_that_an_mi210_needs_are_told_before_the_build", "does not name"),
+    "it takes any number of GPUs": ('= "$gpus" ] ||', '= "$gpus" ] || true ||', "test_a_number_of_gpus_without_kernels_is_told_before_the_build", "REFUSED: --gpus 0 names 1"),
+    "it counts for one's own kernels too": ('&& " ${options[*]} " != *" --objects "* ]]', "]]", "test_a_number_of_gpus_without_kernels_is_told_before_the_build", "names 1, and the kernels"),
+    "it takes any word for a list of GPUs": ("=~ ^[0-9]+(,[0-9]+)*$ &&", "== * &&", "test_a_number_of_gpus_without_kernels_is_told_before_the_build", "REFUSED: --gpus all names 4"),
+    "it reads GPUs of one digit alone": ("=~ ^[0-9]+(,[0-9]+)*$ &&", "=~ ^[0-9](,[0-9])*$ &&", "test_a_number_of_gpus_without_kernels_is_told_before_the_build", "REFUSED: --gpus 12 names 1"),
+    "it reads the first option alone": ("for ((i = 0; i + 1 < ${#options[@]}; i++))", "for ((i = 0; i < 1 && i + 1 < ${#options[@]}; i++))", "test_a_number_of_gpus_without_kernels_is_told_before_the_build", "REFUSED: --gpus 0 names 1"),
+    "it looks for one's own kernels behind the GPUs alone": ('" ${options[*]} " != *" --objects "*', '" ${options[*]:i} " != *" --objects "*', "test_a_number_of_gpus_without_kernels_is_told_before_the_build", "names 1, and the kernels"),
     "it starts a script that is not ready": ('[ -z "$not_ready" ] ||', "true ||", "test_a_script_that_is_not_ready", "NOT READY"),
     "it takes a flag for a pair": ("[[ ${command[i]} == --* &&", "[[ 1 ]] || [[", "test_a_script_whose_option_has_no_value", "gives no value"),
     "it takes any build folder": ("[[ $BUILD =~", "[[ / =~", "test_the_build_folder", "whole path"),
