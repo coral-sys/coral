@@ -3,7 +3,7 @@
 
   verify_main.py classify --github-output FILE               whether this push brings more than pages: code=true, or code=false. What is not known is code
   verify_main.py plan --out FILE [--github-output FILE]      every crate that asks for Verus and every part of tests/external, found in the tree, in SHARDS shards; the commit that is checked out is the one proved
-  verify_main.py since --commit SHA [--summary FILE]         the commits since the last full green Verify, which the last job prints; it never fails
+  verify_main.py since --commit SHA [--summary FILE]         prints commits since the last full green Verify and whether Nightly is overdue; never fails
 
 One run of code proves at a time. GitHub keeps one more waiting, the one that came last, and it promises no order. So a run reads main's head when its turn has come and proves that: whatever took the place of
 a push that waited has that push in it. The proved commit is in the name of an artifact of the last job, `verified-<commit>`."""
@@ -16,7 +16,6 @@ import os
 import re
 import subprocess
 import sys
-import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -25,7 +24,9 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 import ci_base  # noqa: E402
 import ci_docs  # noqa: E402
+import nightly_when  # noqa: E402
 import verify_plan  # noqa: E402
+from nightly_when import asked  # noqa: E402
 
 SHARDS = 4  # at once, so that pushes, requests and the nightly find machines beside them
 # Seconds on GitHub's machine, to deal the shards by and for nothing else: a job of proofs takes this share of verify_costs.tsv; the outside crates need Coral's built for them, once a shard, and then so much each.
@@ -96,13 +97,6 @@ def plan(tree: verify_plan.Tree, crates_of: dict[str, list[str]], commit: str, c
     made = [{"name": f"verify-{k}", "crates": c, "strict": [x for x in c if x in tree.strict], "outside": p, "outside_crates": sorted(x for q in p for x in crates_of[q]), "reckoned": round(s)}
             for k, (c, p, s) in enumerate(deal(tree, crates_of, cost), 1)]
     return {"commit": commit, "why": ["a push to main: every crate, whatever it changes"], "crates": sorted(tree.proved), "outside": sorted(tree.outside), "left_out": [], "shards": made}
-
-
-def asked(url: str) -> dict:
-    ask = urllib.request.Request(f"{os.environ.get('GITHUB_API_URL', 'https://api.github.com')}/repos/{os.environ['GITHUB_REPOSITORY']}/actions/{url}",
-                                 headers={"Accept": "application/vnd.github+json", "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"})
-    with urllib.request.urlopen(ask, timeout=10) as r:
-        return json.load(r)
 
 
 def last_verified(head: str, ask=asked) -> str | None:
@@ -179,7 +173,7 @@ def main(argv: list[str]) -> int:
         out(a.github_output, f"code={str(bool(why)).lower()}")
         print("\n".join(["code, so every crate is proved:", *why[:20]] if why else ["pages alone, that no build and no test reads: nothing is proved, and no push that waits is displaced"]))
         return 0
-    lines = since(a.commit or os.environ.get("GITHUB_SHA", "HEAD"), event)
+    lines = [*since(a.commit or os.environ.get("GITHUB_SHA", "HEAD"), event, asked), *nightly_when.late(asked)]
     print("\n".join(lines))
     out(a.summary, "\n".join(["", "```", *(ln.replace("`", "'") for ln in lines), "```"]))
     return 0
