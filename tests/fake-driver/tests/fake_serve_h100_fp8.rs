@@ -8,7 +8,7 @@
 //!
 //! It is its own server (`support/own_server.rs`). Most of a start is to write, hash, check and
 //! load the weights. So `RUSTFLAGS="--cfg coral_fake_driver" cargo test --features only-by-run-sh
-//! --test fake_serve_h100_fp8` runs the first two tests alone, and `-- --all` all of them, one by
+//! --test fake_serve_h100_fp8` runs the first three tests alone, and `-- --all` all of them, one by
 //! one: `-- <part of a name>`. Two more starts of the same server have a program beside this one,
 //! `fake_serve_h100_fp8_wait.rs`, so that the starts share out their seconds.
 #![allow(
@@ -59,6 +59,10 @@ fn main() -> std::process::ExitCode {
             "requests_take_every_size_of_a_step",
             tests::requests_take_every_size_of_a_step,
         ),
+        (
+            "host_cache_more_places_than_a_driver_pins_buffers",
+            tests::more_places_than_a_driver_pins_buffers,
+        ),
         ("chats_go_on", || go_on(ALIKE_AT_ONCE, &[])),
         ("newcomers_beside_long_answers_are_read_soon", || {
             long_writer::newcomers_are_read(&[])
@@ -93,10 +97,6 @@ fn main() -> std::process::ExitCode {
         (
             "host_cache_pages_bring_the_plans_that_copy",
             tests::host_cache_pages_bring_the_plans_that_copy,
-        ),
-        (
-            "host_cache_more_places_than_a_driver_pins_buffers",
-            tests::more_places_than_a_driver_pins_buffers,
         ),
         ("host_cache_chats_come_back_with_their_own_places", || {
             kept_transfers::after_restore(8, false)
@@ -273,7 +273,7 @@ fn main() -> std::process::ExitCode {
     let more = std::env::args()
         .skip(1)
         .any(|a| a == "--all" || !a.starts_with("--"));
-    own_server::main(if more { ALL } else { &ALL[..2] }, serve)
+    own_server::main(if more { ALL } else { &ALL[..3] }, serve)
 }
 
 #[cfg(not(coral_fake_driver))]
@@ -459,11 +459,32 @@ mod tests {
     }
 
     /// **A start with more places than a driver pins buffers at once** (`recorder::MOST_PINNED`):
-    /// it listens, and it ends well.
+    /// it listens, and it ends well. As it stops it says how much of the host's memory goes back,
+    /// before its counts and its closing line.
     pub fn more_places_than_a_driver_pins_buffers() -> Result<(), Error> {
         let places = (coral_ffi_fakes::recorder::MOST_PINNED + 1_000).to_string();
-        let (last, code, _) = start(&["--pages", "40", "--host-cache-pages", &places])?.stop()?;
-        assert_eq!(code, Some(0), "{last}");
+        let (mut last, code, _) =
+            start(&["--pages", "40", "--host-cache-pages", &places])?.ended()?;
+        assert_eq!(code, Some(0), "{last:?}");
+        let (Some(closing), Some(counts)) = (last.pop(), last.pop()) else {
+            return Err(Error::other(
+                "it did not say its counts and its closing line",
+            ));
+        };
+        assert_eq!(closing, "coral-server: received SIGTERM, closing");
+        assert!(counts.starts_with("coral-server: counts "), "{counts}");
+        let memory = last.pop().unwrap_or_default();
+        let gb: u64 = memory
+            .strip_prefix("coral-server: nothing is served any more; ")
+            .and_then(|l| l.split_once(" GB of the host's memory go back"))
+            .and_then(|(gb, _)| gb.parse().ok())
+            .ok_or_else(|| {
+                Error::other(format!(
+                    "before its counts it does not say how much memory goes back: {memory:?}"
+                ))
+            })?;
+        println!("{places} places are {gb} GB");
+        assert!(gb > 0, "{memory}");
         Ok(())
     }
 
