@@ -8,7 +8,7 @@ DeepSeek-V4-Flash is served [on four H100s](05k-target-h100-deepseek4-drafts.md)
 
 | | What |
 | --- | --- |
-| **Proved** | That the plan is a right form of the model's graph, cut over eight chips. That a read of older blocks of text reads rows of its own request alone, and none that the same step stores. What holds of every session that the checked startup opens. Of its programs' texts the head's alone, over exact numbers and with the limits below |
+| **Proved** | That the plan is a right form of the model's graph, cut over eight chips, over exact numbers. That the plan and its tables name, for a read of older blocks of text, rows of its own text alone, its own or those that an earlier request with the same beginning left, and none that the same step stores; that the programs read no others is believed. What holds of every session that the checked startup opens. Of its programs' texts the head's alone, over exact numbers and with the limits below |
 | **Believed** | That the text of each of the two steps does what its contract says, whole. That an exchange between the chips brings each number to its place |
 | **Only tested** | Some layers at the model's own widths, and small servers, one with all 43 layers among them, on simulated chips with made-up weights |
 | **Not shown** | Everything on a chip: right words, right numbers, a start, memory in use |
@@ -27,7 +27,7 @@ DeepSeek-V4-Flash is served [on four H100s](05k-target-h100-deepseek4-drafts.md)
 
 | What | How it is known |
 | --- | --- |
-| A row reads the entries of closed blocks of its own request, those that the same step closes too | The plan verifier asks it of both plans and took both. That a read of older blocks has no place that the step itself stores: proved |
+| A row reads the entries of closed blocks of its own text, those that the same step closes too | The plan verifier asks it of both plans and took both. That a read of older blocks has no place that the step itself stores: proved |
 | The facts that the kernels ask of the tables of pages | Each is settled by a rule of the engine, at the opening or as a step's tables are written; none is tried one by one at a step. A planted fault in a list whose first pages are gone was not tried |
 | The list of a step's rows that each close a block | A list with too few places is refused as the session opens, and not by the plan verifier |
 | The search for the best 512 entries | By scores as the chips computed them. That these are near the exact ones is tested and not claimed |
@@ -43,12 +43,12 @@ The words stand in [the trust page](../../trust/assumptions/xla-program-contract
 - **No two rows of a step go to one place of a store.** Each store promises the compiler that. It is proved of the store by itself, for places that are as its contract says; that each store is handed such places is not shown while the check takes neither step.
 - **A whole number that a text works out in two places is the same in both.** If it were not, a row could read an entry that another request kept. Nothing is stored by such a number. Before this target can be claimed, such a place is to be held inside the row's own entries. These programs do not do that yet.
 
-**A kept row that is no number** is stored with a mark, and the program keeps a marked place from every other row. That a healthy row never gets the mark is proved; that a sick one always does is only tested. A finite key that overflows as it is turned may make rows of its own request none, in front of it too. No other request is touched within the step. A page that is kept may carry it to a later request with the same beginning, as with every served model.
+**A kept row that is no number** is stored with a mark, and the program keeps a marked place from every other row. That a healthy row never gets the mark is proved of the lines that the emitter writes, over exact numbers; that a sick one always does is only tested. A finite key that overflows as it is turned may make rows of its own request none, in front of it too. That no other request is touched within the step is believed (`xla-reads-what-is-named`), and was seen on simulated chips alone. A page that is kept may carry it to a later request with the same beginning, as with every served model.
 
 #### What is proved of the programs' texts, and what it does not say
 A check in proved code was run over the three texts, outside a server. No start makes it.
 - It takes the head. **It refuses both steps, by the name of the experts' kernel and by nothing else,** so nothing is concluded of them. What that kernel is to do is written down, and it is believed of no text yet. Asked as if the kernel were on the list, the check takes both steps: what its yes lacks is that kernel alone. In an earlier state, asked so for one layer of each kind, one of the eight chips and up to three wrong tables for each right one, it refused every wrong table.
-- **Of the numbers of the step of 32 rows even such a yes would say next to nothing.** It draws tokens, and for that the statement asks that every 32-bit float is read as its format reads it. It also gives back 32-bit floats, and an exact number is almost never one. So hardly any run fits both, and nothing much is said of the token either. This was read from the statement and not proved. Of its bytes such a yes would say what the contract says.
+- **Of the numbers of the step of 32 rows even such a yes would say next to nothing.** It draws tokens, and for that the statement asks that every 32-bit float is read as its format reads it. It also gives back 32-bit floats, and an exact number is almost never one. So hardly any run fits both, and nothing much is said of the token either. This was read from the statement and not proved. Of its bytes such a yes would say that it writes nowhere but where its contract lets it write, what it only copies is exact, and the facts on whole numbers hold that the contract gives afterwards, and not which row's key or value lies at which of these places.
 - **Of the numbers of the step of 1,024 rows it would say nothing, whatever the weights are.** It speaks there of runs that leave each exact number in the bytes of its result; two bytes tell at most 65,536 numbers apart, and the step stores more. The same holds of the step of 32 rows. How near a step comes is tested and not proved.
 - Of a row with a number of 2^128 or more nothing is said of its request from there on in that step. No start checks it.
 

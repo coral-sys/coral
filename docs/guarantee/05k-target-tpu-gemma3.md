@@ -8,7 +8,7 @@ It stands beside [Llama 3.1 8B on the same chips](05k-target-tpu-v6e.md). What i
 
 | | What |
 | --- | --- |
-| **Proved** | That the plan is a right form of the model's graph, cut over eight chips. That a merged step reads the rows that the step itself stores, also through a window. That a step into two stores goes by each store's own page table. That a page which left the window goes to nobody while a step may still read it |
+| **Proved** | That the plan is a right form of the model's graph, cut over eight chips, over exact numbers. That a merged step reads the rows that the step itself stores, also through a window. That a step into two stores goes by each store's own page table. That a page which left the window is given to nobody to write while a step may still read it |
 | **Believed** | That the contract of each kernel says what the kernel is to do, that each of the 16 programs' texts does what its contract says, and that the twelve texts of the attention's kernel do what is written below |
 | **Only tested** | The attention's kernel by itself on one chip. A small Gemma, whole, on simulated chips |
 | **Not shown** | Anything of a whole step of this target on the chips: right words, a server, and that the requests of a step stay apart there |
@@ -23,7 +23,7 @@ It stands beside [Llama 3.1 8B on the same chips](05k-target-tpu-v6e.md). What i
 - Short prompts are read before long ones, as on [Llama's target](05k-target-tpu-v6e.md#what-a-client-gets). No proof speaks of this order.
 - Left out: draft tokens, and pages in the host's memory.
 
-**The cut over the chips.** Each chip has an eighth of the embedding's rows, of the feed-forward layer's inner numbers and of the head's words, and 4 of the 32 query heads with 2 of the 16 key heads. The norms and the sums with a layer's input are a whole copy on each. That the parts make up the whole follows from laws that are proved for any number of parts.
+**The cut over the chips.** Each chip has an eighth of the embedding's rows, of the feed-forward layer's inner numbers and of the head's words, and 4 of the 32 query heads with 2 of the 16 key heads. The norms and the sums with a layer's input are a whole copy on each. That the parts make up the whole follows from laws that are proved for any number of parts, over exact numbers.
 
 #### What is believed of the attention's kernel
 It is the published kernel of vLLM's TPU project, in twelve pinned texts, each for the pages of one layer, compiled with its bounds checks off. In steps of 128 rows and more it also writes the pages. The full words stand in [the trust page](../../trust/assumptions/xla-program-contract.md) under `xla-emitted-text`. In short, and only where the tables are as its contract asks:
@@ -41,7 +41,7 @@ It is the published kernel of vLLM's TPU project, in twelve pinned texts, each f
 | Two stores in one merged step | Proved: each byte that a step stores goes by a fact over the page table of the very store |
 | **Every value that a request still lists before its window is a number** | **Neither checked nor proved.** A request lists whole pages, so it may list up to 127 positions that its first row does not see. No theorem carries "an earlier step stored a number" from step to step. Whether a claim needs it is not settled |
 | No request has more rows in a step than the window | The step's size gives it, and the plan verifier refuses a larger one |
-| A page that leaves the window is given to nobody before the last step that may read it has ended | Proved |
+| A page that leaves the window is given to nobody to write before the last step that may read it has ended. Others who hold it, or the prefix cache, keep it | Proved |
 | Every other byte of a store stays as it was | Believed of the kernel's text; seen on one chip in every step that was asked |
 | Two key heads a chip, both keys and then both values | Believed of the text. Both orders have one shape, so no check of a shape tells them apart |
 | The gate by the tanh form of GELU, computed as `x / (1 + exp(-2z))` | Believed to keep the declared bound. Not shown with the real weights |
@@ -49,7 +49,7 @@ It is the published kernel of vLLM's TPU project, in twelve pinned texts, each f
 | The sums over the chips have the same bits on all eight | Believed (`xla-equal-copies`). What was compared on chips had shorter rows than this model's |
 | The graph with a window is the published model | Not proved. Proved is that our attention gives the same value over the last positions as over all with the window's mask. The graph was tested on small models and not on the 27B |
 
-**From the texts to a session.** A check that is itself proved took all 16 texts, over the plans that a start makes. It is run outside the server, and no start makes it. Of the numbers of nearly every step its yes says nothing, whatever the weights are, and how near they come is tested; of bytes, whole numbers and places it says what the contract says. Tested, and no part of what it promises: it refused texts with one constant changed, and plans that show a row the page of another request. The theorem on [Llama's page](05k-target-tpu-v6e.md#what-stands-behind-a-programs-text) speaks of this target too, with the same limits. No session of this target was ever opened on a chip, and its premises together are shown of none.
+**From the texts to a session.** A check that is itself proved took all 16 texts, over the plans that a start makes. It is run outside the server, and no start makes it. Of the numbers of nearly every step its yes says nothing, whatever the weights are, and how near they come is tested; of its bytes it says that it writes nowhere but where its contract lets it write, what it only copies is exact, and the facts on whole numbers hold that the contract gives afterwards, and not which row's key or value lies at which of these places. Tested, and no part of what it promises: it refused texts with one constant changed, and plans that show a row the page of another request. The theorem on [Llama's page](05k-target-tpu-v6e.md#what-stands-behind-a-programs-text) speaks of this target too, with the same limits. No session of this target was ever opened on a chip, and its premises together are shown of none.
 
 #### What was seen
 - **The attention's kernel by itself,** on one v6e chip with made-up numbers: every check against a plain attention was right, and every planted fault was seen, the two key heads exchanged and a page of another request among them. Ten of the twelve listed texts ran from their files. The two others ran as the kernel built from its source.

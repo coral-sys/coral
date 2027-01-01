@@ -13,7 +13,7 @@ import subprocess
 import sys
 import tempfile
 
-from lint_harness import Base, crate_path
+from lint_harness import HERE, Base, crate_path
 
 TOOL, WIRES = (crate_path("coral-device-tpu-vendor", f) for f in ("make_wires.py", "src/wires.rs"))
 DIGESTS, ROWS = (crate_path("coral-kernel-tpu", f) for f in ("src/launch_digests.rs", "src/programs/rows.rs"))
@@ -22,6 +22,10 @@ PART_V6E = crate_path("coral-device-tpu-vendor", "src/wires_v6e/llama31/part_2.r
 # A program of over 2,000 arrays, which stand two a line.
 LONG_V6E = crate_path("coral-device-tpu-vendor", "src/wires_v6e/deepseek4/part_2.rs")
 DIGESTS_V6E = crate_path("coral-kernel-tpu", "src/v6e/llama31_digests.rs")
+# The folder whole, so that an edit of any model's part asks this suite, and not one of the files above alone.
+PARTS_V6E = crate_path("coral-device-tpu-vendor", "src/wires_v6e/")
+# An edit of the formatter asks it too.
+FORM = "tools/rust_form.py"
 
 
 class TpuTables(Base):
@@ -32,10 +36,27 @@ class TpuTables(Base):
     def test_each_table_is_what_the_script_writes(self):
         code, said = self.said()
         self.assertEqual(code, 0, said)
-        parts = list((self.t.root / WIRES_V6E).parent.glob("*/part_*.rs"))
-        models = list((self.t.root / WIRES_V6E).parent.glob("*.rs"))
+        parts = list((self.t.root / PARTS_V6E).glob("*/part_*.rs"))
+        models = list((self.t.root / PARTS_V6E).glob("*.rs"))
         self.assertGreater(len(parts), 1)
         self.assertIn(f"{3 + 3 * len(models) + len(parts)} files, ", said)
+
+    def test_the_formatter_leaves_each_table_as_it_is(self):
+        """Script and formatter have to agree, or whoever formats the tree writes a table that the script does not: the one line of a head that was over 100 columns was broken in two so, for the model with the longest name."""
+        root = self.t.root
+        files = [*(root / PARTS_V6E).rglob("*.rs"), *(root / DIGESTS_V6E).parent.glob("*_digests.rs"), *(root / DIGESTS_V6E).parent.glob("*_rows.rs")]
+        self.assertGreater(len(files), 20)
+
+        def formed():
+            p = subprocess.run([sys.executable, "-B", HERE.parent / FORM, "--check", *files], capture_output=True, text=True)
+            return p.returncode, p.stdout + p.stderr
+
+        code, said = formed()
+        self.assertEqual(code, 0, said)
+        self.t.edit(LONG_V6E, "not edited by\n//! hand.", "not edited by hand.")
+        code, said = formed()
+        self.assertEqual(code, 1, said)
+        self.assertIn(LONG_V6E, said)
 
     def test_a_part_that_no_list_names_is_refused(self):
         self.t.write(WIRES_V6E.removesuffix(".rs") + "/part_9.rs", "")

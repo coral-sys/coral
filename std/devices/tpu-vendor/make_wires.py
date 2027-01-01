@@ -19,6 +19,7 @@ import hashlib
 import pathlib
 import re
 import sys
+import textwrap
 
 HERE = pathlib.Path(__file__).resolve().parent
 CORAL = HERE.parents[2]
@@ -208,8 +209,9 @@ class Form:
         return self.wires.with_suffix("") / f"part_{n}.rs"
 
     def part_head(self, n):
-        return (f"//! Part {n} of the programs of {V6E[self.model]} for v6e. Made by `make_wires.py`, not edited by hand.\n"
-                "use " + WIRES_USES + "\n/// The programs, by name.\n#[rustfmt::skip]\npub(crate) const PROGRAMS: &[Row] = &[\n")
+        said = f"Part {n} of the programs of {V6E[self.model]} for v6e. Made by `make_wires.py`, not edited by hand."
+        # As the formatter sets a comment, at most 100 columns: it breaks a longer line, and the file would no longer be this script's.
+        return ("".join(f"//! {line}\n" for line in textwrap.wrap(said, 96)) + "use " + WIRES_USES + "\n/// The programs, by name.\n#[rustfmt::skip]\npub(crate) const PROGRAMS: &[Row] = &[\n")
 
     def parts_there(self):
         return sorted(self.wires.with_suffix("").glob("*"))

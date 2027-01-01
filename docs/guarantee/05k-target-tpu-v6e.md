@@ -15,7 +15,7 @@
 - **Nothing here promises the same words twice, also not with a seed.** The number of neighbours decides the size of a step, and another size runs another program. Where a request stands in a step changes its numbers a little too.
 
 #### What is believed
-The claim says: if ten assumptions hold of a run, what a client got is what the model allows. For this target the ten need not be assumed. It is proved that the record of a session can be written down as such a run, **if the following holds** (`v6e_session_is_a_run`, [tests/witness/tpu-root](../../tests/witness/tpu-root/README.md)). After a panic that lost the session's state nothing is said.
+The claim says: if ten assumptions hold of a run, what a client got is what the model allows, but for tokens that were computed from a wrong or faulty result. *Wrong* is what the measure that one takes refuses ([wrong numbers](05i-wrong-numbers.md)). The server's own measure takes every finite number of a result that is rounded, if the result has the right length, so by it alone two rows exchanged in such a result are not wrong. For this target the ten need not be assumed. It is proved that the record of a session can be written down as such a run, **if the following holds** (`v6e_session_is_a_run`, [tests/witness/tpu-root](../../tests/witness/tpu-root/README.md)). After a panic that lost the session's state nothing is said.
 
 | Believed | Row |
 | --- | --- |
@@ -30,8 +30,9 @@ The claim says: if ten assumptions hold of a run, what a client got is what the 
 | Each call to the library does what our binding says of it | [`std/drivers/pjrt`](../../trust/assumptions/std/drivers/pjrt.md) |
 
 **What the theorem does not say.**
-- That a program's numbers are right. That is believed of its text (`xla-emitted-text`), and the claim allows rounding.
+- That a program's numbers are right. That is believed of its text (`xla-emitted-text`). The claim has no bound for how far a rounded number may be off.
 - Which values a program computed inside.
+- **Anything of the tokens behind a wrong result in a step of 32 to 256 rows.** One program does such a step whole, and what it computes for a row counts as one: if the measure refuses a result of it, the choice of the token included, nothing is said of any later token of that request, nor of any token of another request that goes on from a kept page with that row in it. In larger steps the head is a program of its own, and a wrong choice there takes one token; a wrong result in the program of the layers costs the same as in a small step ([what a miss takes](05i-wrong-numbers.md)).
 - Anything of the one or two steps that the host has not read yet, or of what a chip did after a fault. An error of the library ends the server.
 - That some session has all of the premises together. They are shown true together of one run that is written down, and of no session.
 
@@ -46,14 +47,14 @@ There are 26 texts. Eight are a whole step, for 32, 64, 128 and 256 rows. Six ho
 - It is run outside the server, and that it was run is the word of the tool that runs it.
 - It holds if the plan's tables of operators and number formats mean what they are believed to mean, and for launches whose arrays lie where the plan says and whose facts on whole numbers hold. Those facts are checked elsewhere, and not by this check.
 - Of a row that has a number that is none among its inputs it says nothing. Nor does it say what a program does with bytes that it is handed and its contract does not read, such as rows past the live ones.
-- Of whole numbers, of places and of what is left alone it says that the program does what the contract says.
+- **Of the program's bytes it says three things, for every step:** it writes nowhere but where its contract lets it write, what it only copies is exact, and the facts on whole numbers hold that the contract gives afterwards. **It does not say which row's key or value lies at which of these places, nor which token was chosen.** That belongs to the half about the other numbers, of which the next point speaks, so for nearly every step it is believed. That one request's results hang on nothing of another's was never taken from this check. It is an assumption, here as for every kernel of a GPU: *item isolation* ([section 5.2](50-trust.md); assumptions `kernel-contracts` and `xla-reads-what-is-named`), and what was asked of it on chips is told further down.
 - **Of the other numbers of nearly every step it says nothing, whatever the weights are.** It speaks there of runs that leave each exact number in the bytes of its result. Two bytes tell at most 65,536 numbers apart, and a step of several rows stores more. So that a step computes the contract's numbers, in exact arithmetic too, is believed of these texts, and how near they come is tested.
 - Tested, and no part of what it promises: it refused texts of these programs with one constant changed, and programs that draw without the bounds of their settings.
 - Of a drawn token it says, where it speaks of the numbers at all, that the request's settings allow it, if a 32-bit float is read as its format is, and but for a temperature above 0 and below 2^-126. The server reads a temperature below 0.00001 as 0, and no session takes a request with such a one.
 - It rests on what is believed of the ten pinned attention kernels that the texts call.
 - That the whole text means, over exact numbers, what the program means that it was printed from is proved line by line and put together by reading.
 
-A theorem goes one step further: if the check took every text of a session, if each file was compiled from its text, if the chips did what the lines say, and if the pinned kernels do what is believed of them, then it is concluded, and not believed, that each program keeps to its contract in what it does with bytes: which it reads and writes, whole numbers, places and copies (`v6e_session_by_its_texts`). Of the other numbers it concludes nothing. No server carries the check or the theorem, and all of its premises together are shown of no session.
+A theorem goes one step further: if the check took every text of a session, if each file was compiled from its text, if the chips did what the lines say, if the pinned kernels do what is believed of them, and if the data name the kinds of arrays that each file takes, then it is concluded, and not believed, that each program keeps to its contract in what it does with bytes: it writes nowhere but where its contract lets it write, what it only copies is exact, and the facts on whole numbers hold that the contract gives afterwards (`v6e_session_by_its_texts`). Still believed are which row's key or value lies at which of these places, and that its results hang on no byte but those that the contract names (`xla-reads-what-is-named`). Of the other numbers it concludes nothing. What it concludes of the session asks besides that the library told of each end and that a slot gave back what was put there. No server carries the check or the theorem, and all of its premises together are shown of no session.
 
 **That a compiled file is of its text** is the word of the tool that built it (`xla-file-of-text`). Two builds of one text differ in their bytes, so nobody can check it by building again.
 

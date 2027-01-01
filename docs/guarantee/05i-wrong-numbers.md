@@ -283,7 +283,11 @@ values if nothing it was computed from faulted or missed.
   such a cached position was computed from takes them all. If the cached position is on a shared prefix page,
   it takes the tokens of every request that reads the page. A miss in what no later
   step reads (the logits, the sampler) takes one token, since the host sends each token
-  to the next step. It is the same where a step took its token on the device, as `tpu-v6e` does with two
+  to the next step. **But where one program does a whole step,** as in the smaller steps of each TPU target but `tpu` (on `tpu-v6e` those of 32 to 256 rows), all
+  that it computes for a row is one item: a miss anywhere in it, in the sampler too, counts for the keys and values that
+  it stored for the row as well, and so it takes every later token of the request, and of every other request that goes on
+  from a kept page with that row in it. Where the sampler is in a program of
+  its own, it takes one token also where a step took its token on the device, as `tpu-v6e` does with two
   steps under way, once the host has read that token: the claim reads the run as if the host had
   sent it (`seen_read`). The later tokens are then judged as those that follow the token that the
   client was given, right or wrong. Until it is read, what was computed from it counts as computed

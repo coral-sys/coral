@@ -270,6 +270,19 @@ fn a_region_is_as_large_as_its_units() {
     );
 }
 
+/// **A page row that has no equal share for each device is refused**, with its bytes and the number
+/// of devices. Here the sizes alone are asked, without a split of the graph, which may refuse the
+/// same model first and for a reason of its own. One device takes the row as it is.
+#[test]
+fn a_page_row_without_equal_shares_is_refused_by_its_bytes() {
+    let mut m = two_layers();
+    m.regions[1].cell_bytes += 1;
+    let on_devices = |devices| pool_of(&m, &on(devices), &[each(1)]).map(|p| p.regions.len());
+    assert_eq!(on_devices(vec![1]), Ok(2));
+    let why = "a page row of 65 bytes has no 2 equal shares".to_string();
+    assert_eq!(on_devices(vec![1, 2]), Err(BuildError::NoSplit(why)));
+}
+
 /// **A target may keep more states than its plan invocations need, but not fewer.** A store that
 /// needs 3 units may have 3 or 65; 2 are refused with the store's number. The pages stay as they
 /// are, and the number changes nothing in a model without a store of states.

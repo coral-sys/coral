@@ -124,6 +124,21 @@ fn what_it_does_not_serve_is_refused_by_name() -> std::io::Result<()> {
     Ok(())
 }
 
+/// **Two batches in flight are refused by name**, since no run on this card has shown that the
+/// recurrent states go rightly from one batch to the next. With one the start gets past that
+/// option.
+#[test]
+fn two_batches_in_flight_beside_its_states_are_refused() -> std::io::Result<()> {
+    let why =
+        "refused: --max-in-flight 2: beside recurrent states this card takes one batch in flight, \
+         since no run on it has shown that states go rightly from one to the next\n";
+    let two = start("two-in-flight", FP8, &["--max-in-flight", "2", FLAG])?;
+    assert!(two.ends_with(why), "{two}");
+    let one = start("one-in-flight", FP8, &["--max-in-flight", "1", FLAG])?;
+    assert!(!one.contains("--max-in-flight"), "{one}");
+    Ok(())
+}
+
 /// What a start prints once it has built its plans, with all of the target's pages.
 fn built(t: &Application) -> String {
     format!(

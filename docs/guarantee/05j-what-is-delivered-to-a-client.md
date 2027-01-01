@@ -58,7 +58,11 @@ explanation. One tainted output excuses no other. A later output that was comput
 is tainted too. One whose step got the earlier output from the host does not count as computed from it: it can be clean, and
 is explained on the outputs before it as they were, right or wrong. (It is the same where the next step
 took the output on the device, as `tpu-v6e` does, once the host has read that token. Until then the step counts as
-computed from it, and no client is given a token that the host has not read.) The client is not told which outputs are tainted.
+computed from it, and no client is given a token that the host has not read.) That is so where the program that chose the wrong token
+stored nothing that a later step reads. Where one program does a whole step, as in the smaller steps of each TPU target but `tpu`,
+what it stored for that row counts as wrong with the token, and each later output of the request is tainted,
+as is each output of another request that goes on from a kept page with that row in it
+([which tokens a miss takes](05i-wrong-numbers.md)). The client is not told which outputs are tainted.
 
 **An answer none of whose outputs is tainted.** `outputs_untainted` (`core/spec/src/serving/response.rs`)
 says of all outputs of an answer, those that the client is not shown too: no value that one of them

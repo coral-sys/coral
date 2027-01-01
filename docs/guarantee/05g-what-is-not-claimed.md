@@ -257,8 +257,13 @@
   - That the leaf of such a step holds the token is a reading of the run and no record of ours.
 
   One thing is stronger: a miss behind a fed token no longer takes the next output out of the claim once that token was read
-  (`clean_outputs`). In what order the server gave a page out and read its tokens is not said: only that they were read by
+  (`clean_outputs`), where the program that missed stored nothing that a later step reads. Where one program does a whole
+  step, a miss anywhere in it takes every later output of the request, and every output of another request that goes on from a
+  kept page with that row in it ([why](05i-wrong-numbers.md)). In what order the server gave a page out and read its tokens is not said: only that they were read by
   the last record collected.
+
+  That no output goes out after devices decided differently (`emitted_decisions_match`) compares the copies that two devices
+  have of one decision. The eight chips of a TPU target are one device to the plan, so of such a server it says nothing.
 
   A request can have steps that are neither of its prompt nor of those that its client's tokens come
   from, such as one after a stop token. Which token such a step was fed the claim does not say, on any

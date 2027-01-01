@@ -2,10 +2,10 @@
 //! that it reads, and that the rows it reads are shown (`coral_plan_devices::declared`), by the
 //! proved checks that the start runs, for every kernel and row of the table at three step sizes.
 #![allow(clippy::expect_used, clippy::panic, reason = "a test: it fails loudly")]
-use coral_kernel_tpu::declared::{declared, KERNELS};
+use coral_kernel_tpu::declared::{all_codes, declared, KERNELS};
 use coral_plan_devices::declared::{check_masked_read, check_rows_shown};
 use coral_plan_kernel_declarations::kernel_of;
-use coral_plan_schema::declared::DeclaredWire;
+use coral_plan_schema::declared::{CardKernel, DeclaredWire};
 use std::collections::BTreeSet;
 
 /// The sizes of a kernel whose most are `most`, in a step of `rows` rows: of 32 requests and of the
@@ -49,6 +49,61 @@ fn all(rows: i64) -> Vec<(String, DeclaredWire)> {
     all
 }
 
+/// Whether `program` is the one that `build` names, captured at these sizes or at others: the names
+/// are alike word by word, but for the numbers that are a size.
+fn at_some_size(build: &str, args: &[i64], program: &str) -> bool {
+    let cut = |w: &str| {
+        let letters = w.trim_end_matches(|c: char| c.is_ascii_digit());
+        (letters.to_string(), w[letters.len()..].to_string())
+    };
+    let of_size = |n: &str| n.parse().is_ok_and(|n: i64| args.contains(&n));
+    build.split('_').count() == program.split('_').count()
+        && build.split('_').zip(program.split('_')).all(|(b, p)| {
+            let ((b, n), (p, m)) = (cut(b), cut(p));
+            b == p && (n == m || of_size(&n))
+        })
+}
+
+/// Whether the kernel has a program, at whatever size. One without any cannot be launched by a
+/// start, and no size of it is asked. A kernel that no size above makes a text of counts as one
+/// that has a program, so that it is missed.
+fn has_a_program(k: &CardKernel) -> bool {
+    let texts: Vec<(Vec<i64>, Vec<String>)> = [32, 512, 1_024]
+        .into_iter()
+        .flat_map(|rows| sizes(k.most, rows))
+        .flat_map(|args| (0..32).map(move |row| (row, args.clone())))
+        .filter_map(|(row, args)| {
+            let text = (k.text.declared)(row, &args)?;
+            Some((args, text.builds.iter().map(ToString::to_string).collect()))
+        })
+        .collect();
+    texts.is_empty()
+        || texts.iter().any(|(args, builds)| {
+            builds
+                .iter()
+                .all(|b| all_codes().any(|(name, _)| at_some_size(b, args, name)))
+        })
+}
+
+#[test]
+fn a_program_is_known_at_another_size() {
+    let build = "all8_experts_fp8_e256_r32_bf16";
+    assert!(at_some_size(
+        build,
+        &[32],
+        "all8_experts_fp8_e256_r1024_bf16"
+    ));
+    assert!(at_some_size(build, &[32], build));
+    for other in [
+        "all8_experts_fp4_e256_r1024_bf16",
+        "all8_experts_fp8_e128_r32_bf16",
+        "all8_experts_fp8_e256_n32_r32_bf16",
+        "all8_gates_fp8_e256_r32_bf16",
+    ] {
+        assert!(!at_some_size(build, &[32], other), "{other}");
+    }
+}
+
 #[test]
 fn a_start_takes_what_each_kernel_masks_and_shows() {
     let mut seen = BTreeSet::new();
@@ -60,13 +115,30 @@ fn a_start_takes_what_each_kernel_masks_and_shows() {
         println!("{name}: {} masks", k.masked.len());
         seen.insert(kernel);
     }
-    // Every kernel of the table: a head is made for some of the step sizes alone.
-    let named: BTreeSet<_> = KERNELS.iter().map(|k| k.text.name.to_string()).collect();
-    let missed: Vec<_> = named.difference(&seen).collect();
-    assert!(
-        missed.is_empty() && seen.len() == KERNELS.len(),
-        "{missed:?}"
+    // A head is made for some of the step sizes alone.
+    let (here, without): (Vec<_>, Vec<_>) = KERNELS.iter().partition(|k| has_a_program(k));
+    let without: Vec<_> = without.iter().map(|k| k.text.name).collect();
+    println!(
+        "ASKED {} kernels; {} without a program: {without:?}",
+        seen.len(),
+        without.len()
     );
+    let missed = |seen: &BTreeSet<String>| -> Vec<&str> {
+        let all = here.iter().map(|k| k.text.name);
+        all.filter(|name| !seen.contains(*name)).collect()
+    };
+    assert_eq!(missed(&seen), [""; 0]);
+    assert_eq!(seen.len() + without.len(), KERNELS.len(), "{without:?}");
+    assert!(
+        seen.len() > without.len(),
+        "most of the table has no program"
+    );
+    // Planted: a kernel that has a program and was not asked.
+    for kernel in &seen {
+        let mut fewer = seen.clone();
+        fewer.remove(kernel);
+        assert_eq!(missed(&fewer), [kernel.as_str()]);
+    }
 }
 
 /// An attention over latents says of each rank's pool what counts for nothing there: the one that
