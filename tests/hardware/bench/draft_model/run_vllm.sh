@@ -29,8 +29,9 @@ if [ "$k" -gt 0 ]; then
   cfg=$base-$draft-k$k
   spec=(--speculative-config "{\"method\": \"draft_model\", \"model\": \"$DRAFT\", \"num_speculative_tokens\": $k}")
 fi
+# Without --host vLLM listens on every address of the machine; this line sets no API key.
 HF_HUB_OFFLINE=1 VLLM_NO_USAGE_STATS=1 setsid "$VLLM_PY" -m vllm.entrypoints.openai.api_server --model "$TARGET" \
-  --served-model-name "$name" --port "$port" --max-model-len 4096 --max-num-seqs 32 \
+  --served-model-name "$name" --host 127.0.0.1 --port "$port" --max-model-len 4096 --max-num-seqs 32 \
   --gpu-memory-utilization 0.85 "${spec[@]}" > "$out/vllm-$cfg.log" 2>&1 &
 pid=$!
 trap 'kill -INT -$pid 2>/dev/null; wait $pid 2>/dev/null || true' EXIT

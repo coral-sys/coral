@@ -72,7 +72,7 @@ On 30 December 2026, `./coral` started all three MI210 targets on two MI210s eac
 - `CORAL_RCCL_TUNER`, `VLLM_RCCL_TUNER`: our RCCL plugin, which picks the way of the all-reduces, in the build that each server takes: Coral's has sums of its own besides; "Building Coral" makes both.
 - `VLLM_IMAGE` (vLLM's container as an Apptainer file: `apptainer pull vllm.sif docker://vllm/vllm-openai-rocm@DIGEST`, the digest of `containers` in `deployments/<deployment>.json`).
 
-**On H100s** also: `VLLM_SETUP` (a folder whose `venv` has the packages of the lease kit's `vllm-requirements.txt`), `VLLM_NVCC` (the CUDA compiler that vLLM
+**On H100s** also: `VLLM_SETUP` (a folder whose `venv` holds the packages from the lease kit's `vllm-requirements.txt`, kept at the published-result versions despite known vulnerabilities; use it only for this comparison with servers bound to `127.0.0.1`, and never run `transformers serve` from it), `VLLM_NVCC` (the CUDA compiler that vLLM
 builds kernels with) and `VLLM_KERNELS` (a folder where it keeps them). `CUDA` (the folder of `libcudart.so.13`), `CUBLASLT` (that of `libcublasLt.so.13`), `NCCL` (the file
 `libnccl.so.2`) and `CORAL_NCCL_TUNER` (our plugin for NCCL, for the four GPUs of V4) come out of "Building Coral".
 
