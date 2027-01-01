@@ -84,6 +84,10 @@ pub fn lookup_or_auxiliary<
         forall |t < n| has[t] <= 0 ==> word[t] < VOCAB && at[t] == word[t],
         forall |t < n| 1 <= has[t] ==> VOCAB <= word[t] && at[t] == word[t] + AUXILIARY * unit[t],
     ];
+    // The kernel is given `at` and not `word`, which a fact ties to it; the contract states the
+    // read of `word` all the same, since the operator's input is `word`: each byte that an input
+    // shows stands in a stated read.
+    reads![at l: word[4 * t][t < n, _ < 1, _ < 1]];
     let [own, table] = ports![word, flat(table, n)];
     let rows = port![
         kept[size(F) * (AUXILIARY * WIDTH * unit[t] + el)][t < n, _ < 1, el < AUXILIARY * WIDTH] when has[t] where 0 <= unit[t] && unit[t] < UNITS

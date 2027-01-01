@@ -15,6 +15,8 @@ import json
 import os
 import random
 import re
+import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -1225,6 +1227,71 @@ class NaturalTraceTests(unittest.TestCase):
             self.assertEqual([r["prompt"] for r in rows], ["Hi", "Sum 2 and 2."])
             self.assertEqual({r["max_tokens"] for r in rows}, {64})
             self.assertEqual([B.normalize_row(r, i)["prompt"] for i, r in enumerate(rows)], ["Hi", "Sum 2 and 2."])
+
+
+# What draft_model/run_vllm.sh starts in the place of vLLM's Python. Like vLLM it listens on every address unless --host names one. At each
+# reading of its counters it writes down whether another address of this machine than the script's 127.0.0.1 gets a connection.
+STAND_IN_VLLM = """#!%(python)s
+import http.server, signal, socket, sys
+sys.path.insert(0, %(here)r)
+import test_bench as T
+words = dict(zip(sys.argv, sys.argv[1:]))
+host, port = words.get("--host", ""), int(words["--port"])
+
+class Server(T.Mock):
+    def do_GET(self):
+        if self.path == "/metrics":
+            try:
+                socket.create_connection(("127.0.0.2", port), 5).close()
+                said = "open"
+            except ConnectionRefusedError:
+                said = "refused"
+            with open(%(said)r, "a") as f:
+                f.write(said + chr(10))
+        self.send_response(200)
+        self.end_headers()
+
+signal.signal(signal.SIGINT, signal.default_int_handler)
+http.server.ThreadingHTTPServer((host, port), Server).serve_forever()
+"""
+
+
+@unittest.skipUnless(sys.platform == "linux", "127.0.0.2 is an address of this machine on Linux alone")
+class DraftModelScriptTests(unittest.TestCase):
+    def play(self, edit=lambda text: text):
+        """Runs the script, its text put through `edit`, over the stand-in: what the other address got at each reading of the counters."""
+        with tempfile.TemporaryDirectory() as d:
+            bench, said, trace, python = (os.path.join(d, n) for n in ("bench", "said", "trace.jsonl", "python"))
+            os.makedirs(os.path.join(bench, "draft_model"))
+            for name in os.listdir(HERE):
+                if name != "draft_model":
+                    os.symlink(os.path.join(HERE, name), os.path.join(bench, name))
+            script = os.path.join(bench, "draft_model", "run_vllm.sh")
+            with open(os.path.join(HERE, "draft_model", "run_vllm.sh")) as f, open(script, "w") as g:
+                g.write(edit(f.read()))
+            with open(python, "w") as f:
+                f.write(STAND_IN_VLLM % dict(python=sys.executable, here=HERE, said=said))
+            os.chmod(python, 0o755)
+            with open(trace, "w") as f:
+                f.write(json.dumps({"id": "a", "session": "a", "turn": 0, "prompt": "one two", "max_tokens": 4}) + "\n")
+            with socket.socket() as s:
+                s.bind(("127.0.0.1", 0))
+                port = s.getsockname()[1]
+            out = os.path.join(d, "out")
+            env = dict(os.environ, VLLM_PY=python, TARGET="target", DRAFT="draft", PORT=str(port), TRACE=trace, CS="1", STRICT="1")
+            r = subprocess.run(["bash", script, "4", out], env=env, capture_output=True, text=True, timeout=120)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            for mode in ("greedy", "sampled"):  # its client found the server
+                with open(os.path.join(out, mode, "llama31-8b-h100-draft1b-k4-vllm-%s-c1.json" % mode)) as f:
+                    self.assertEqual(json.load(f)["label"], "vllm-" + mode)
+            with open(said) as f:
+                return f.read().split()
+
+    def test_vllm_answers_this_machine_alone(self):
+        self.assertEqual(self.play(), ["refused"] * 4)
+        # Control: without --host the same run is open to the other address.
+        self.assertEqual(self.play(lambda text: text.replace(" --host 127.0.0.1", "")), ["open"] * 4)
+
 
 if __name__ == "__main__":
     unittest.main()

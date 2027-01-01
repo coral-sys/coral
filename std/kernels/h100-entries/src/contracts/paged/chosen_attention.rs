@@ -16,7 +16,10 @@ use coral_kernel_contract_parts::kept::{attend_kept_and_chosen, listed_rows, Pag
 ///   names no closed block of the token's request gives -1, so a choice from another GPU needs no
 ///   bound of its own.
 ///
-/// The kernel looks at the first `counts_2[t]` places alone, and loads page 0 for one of -1.
+/// The kernel loads the words of the list in blocks of 64, up to the count rounded up, and forms
+/// addresses of kept rows from the first `counts_2[t]` places alone; for a place of -1, or one
+/// behind the count, it loads row `(2^32 - 1) % PAGE` of page 0 (`splitkv_mla.cuh:171-176`,
+/// `:533-539`).
 #[kernel_contract(
     { list: V4_BLOCK_LIST_I32, rows: V4_INDEX_ROWS_I32, plan: FLASHMLA_V4_SCHED_BOTH, named: V4_CHOSEN_ROWS_I32, attend: FLASHMLA_V4_SPARSE_H64, join: FLASHMLA_COMBINE_BF16_S160, S: V4_ROWS, E: V4_ENTRIES_4, BLOCK: 4, BLOCKS: 131_072, CHOSEN: 512, HEADS: 16, FILLED: 64, LEN: 512, WINDOW: 128, STEP: 64, SMS: 132, FIXED: 5, META: 8, FROM: 2, SUMS: 4, FLAGS: 2, COLS: 64, MOST: 4096, MODEL: 1, SCALE: kept_scale(&V4_ROWS).to_bits(), SCALE_LOG2: kept_scale_log2(&V4_ROWS).to_bits(), LANES: 32, NUMBERS: crate::pools::LIST_NUMBERS, on: UNSERVED },
 )]

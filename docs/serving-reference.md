@@ -69,7 +69,7 @@ On a dedicated machine with neither `CORAL_GPU_LEASE` nor `SLURM_JOB_ID` set (an
 
 On the first start, `./coral`:
 
-1. Verifies the target name, checks that the model folder contains at least one `.safetensors` file and `config.json` and is writable (when `coral.pins` is absent), checks the GPU lease, and checks required environment variables (such as `ROCM`, `HIPBLASLT`, and `RCCL` on MI210) before building anything.
+1. Verifies the target name, checks that the model folder contains at least one `.safetensors` file and `config.json` and is writable (when `coral.pins` is absent), checks the GPU lease, checks that `--gpus` (when passed without `--objects`) lists the exact number of GPUs the target's kernels require, and checks required environment variables (such as `ROCM`, `HIPBLASLT`, and `RCCL` on MI210) before building anything.
 2. Locks `$CORAL_BUILD/launcher.lock` and runs `tests/hardware/bench/repro/lib/build_coral.sh` to build the server, kernel objects, and libraries at `HEAD`. The first build for DeepSeek-V2-Lite (no GPU) took 29 minutes with 8 processors on a shared machine, and about 15 minutes with 10 jobs in a second run (downloads included). On MI210, the server took 8 minutes with 8 processors and its 30 to 39 kernel objects under 3 minutes.
 3. Runs `"$CORAL" pin <target> <model-dir>` if `<model-dir>/coral.pins` does not exist.
 4. Prints the exact `coral serve` command and replaces itself (`exec`) with `coral serve`. Signals and exit status come from the server; exit code `2` is also returned when `./coral` or the server refuses to start without serving.
